@@ -30,9 +30,12 @@ static void ligne_s(void)
 {
 	gps_t *g = &g_gps;
 	bool frais = g->fix && k_uptime_get() - g->vu_ms < 3000;
-	lien_printf("S,%d,%.2f,%d,%d,%u,%d,%.7f,%.7f,%.0f,%.1f,%u,%lld,%d", g_en.pct, (double)g_en.vbat, g_en.charge, g_en.usb, g_voies_ok,
-		    g->sats, frais ? g->lat : 0, frais ? g->lon : 0, (double)(frais ? g->cap : -1), (double)(frais ? g->kmh : 0),
-		    g_n_releves_session, gps_utc(), calib_n());
+	/* 15e champ (capGyro) : 0 cap GPS, 1 cap tenu par le gyroscope, 2 idem en marche arriere */
+	int src; float cap = cap_voiture(&src);
+	if (src == 0) cap = frais ? g->cap : -1;
+	lien_printf("S,%d,%.2f,%d,%d,%u,%d,%.7f,%.7f,%.0f,%.1f,%u,%lld,%d,%d", g_en.pct, (double)g_en.vbat, g_en.charge, g_en.usb, g_voies_ok,
+		    g->sats, frais ? g->lat : 0, frais ? g->lon : 0, (double)cap, (double)(frais ? g->kmh : 0),
+		    g_n_releves_session, gps_utc(), calib_n(), src);
 }
 
 static void bouton_tick(void)

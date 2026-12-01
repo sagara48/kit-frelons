@@ -4,6 +4,7 @@
 #include <math.h>
 #include <stdarg.h>
 #include "chef.h"
+#include <stdlib.h>
 
 int64_t essai_ms;
 cfg_t g_cfg = { .fwd = 0, .beam = 70, .vmin = 4 };
@@ -14,15 +15,25 @@ bool lien_connecte(void) { return true; }
 void boite_ecrire(const char *l, int64_t u) { (void)l; (void)u; }
 int64_t gps_utc(void) { return 1764600000 + essai_ms / 1000; }
 void cfg_save(void) {}
+bool gps_position_a(int64_t t, double *lat, double *lon, float *cap, float *kmh) { (void)t; (void)lat; (void)lon; (void)cap; (void)kmh; return false; }
+float cap_voiture(int *s) { *s = 0; return g_gps.cap >= 0 && g_gps.kmh >= g_cfg.vmin ? g_gps.cap : -1; }
 
 static double modele(double d, double beam) { double x = 2 * d / beam, p = -3 * x * x; return p < -25 ? -25 : p; }
 static double ecart(double a, double b) { return fmod(a - b + 540.0, 360.0) - 180.0; }
 static uint32_t graine = 12345;
 
+/* diagramme « reel » des panneaux pour l'essai du diagramme mesure : ondulations et lobe arriere plus fort que le modele */
+static int reel;
+static double panneau(double e, double beam)
+{
+	double p = modele(e, beam);
+	if (reel) { p += 2.5 * sin(e * 0.06) + (fabs(e) > 110 ? 9 : 0); if (fabs(e) < 30) p += e > 0 ? 1.5 : -1.5; }
+	return p;
+}
 static void mesures(double phi, double niv, double fwd, double beam, const double g[4], double bruit, float r[4])
 {
 	for (int i = 0; i < 4; i++) {
-		double v = niv + modele(ecart(phi, fwd + 90 * i), beam) + g[i] + bruit * gauss(&graine);
+		double v = niv + panneau(ecart(phi, fwd + 90 * i), beam) + g[i] + bruit * gauss(&graine);
 		r[i] = v < -100 ? -128 : (float)v;                    /* sous la sensibilite : voie absente */
 	}
 }
@@ -48,6 +59,56 @@ static void essai_direction(void)
 	float r[4] = { -90, -96, -128, -128 }, q;
 	float a = angle_relatif(r, &q);
 	VERIF(a >= 0 && q < 70, "2 voies faibles : angle %.0f qualite %.0f (qualite attendue faible)", a, q);
+}
+
+static float etalonner(double fwd, double beam, const double g[4], double bruit)
+{
+	g_cfg.fwd = 0; g_cfg.beam = 70; g_cfg.pat_ok = false; for (int i = 0; i < 4; i++) g_cfg.gain[i] = 0;
+	const double tla = 45.05, tlo = 3.88, kx = 111320 * cos(tla * M_PI / 180), ky = 110540;
+	g_gps = (gps_t){ .fix = true, .lat = tla, .lon = tlo, .vu_ms = essai_ms };
+	calib_pos(); calib_debut(7);
+	for (int k = 0; k < 8; k++) {
+		double cap = k * 45 + 10, c = cap * M_PI / 180, off = 25 + 5 * k;
+		for (double s = -250; s <= 250; s += 2.8) {
+			double x = s * sin(c) + off * cos(c), y = s * cos(c) - off * sin(c);
+			essai_ms += 500;
+			g_gps.lat = tla + y / ky; g_gps.lon = tlo + x / kx; g_gps.cap = (float)cap; g_gps.kmh = 20; g_gps.vu_ms = essai_ms;
+			double b = atan2(-x, -y) * 180 / M_PI, phi = fmod(b - cap + 720, 360);
+			double d = hypot(x, y), niv = -45 - 22 * log10(d / 10);
+			float r[4]; mesures(phi, niv, fwd, beam, g, bruit, r);
+			calib_mesure(7, r);
+		}
+	}
+	calib_fin();
+	return 0;
+}
+/* erreur mediane de direction sur des trames neuves */
+static float erreur_mediane(double fwd, double beam, const double g[4], double bruit)
+{
+	float err[200]; int n = 0;
+	for (double th = 0; th < 360; th += 1.9) {
+		float r[4], q; mesures(th, -70, fwd, beam, g, bruit, r);
+		float a = angle_relatif(r, &q);
+		if (a >= 0) err[n++] = fabsf((float)ecart(a, th));
+	}
+	qsort(err, n, sizeof err[0], cmpf);
+	return err[n / 2];
+}
+static void essai_diagramme(void)
+{
+	const double g[4] = { 1, -1, 0.5, -0.5 };
+	reel = 1;
+	etalonner(15, 75, g, 1.0);
+	printf("  panneaux non ideaux, etalonnage : %s\n", derniere);
+	int nchamps = 0; for (const char *p = derniere; *p; p++) nchamps += *p == ',';
+	VERIF(nchamps == 9, "ligne K a %d champs (10 attendus)", nchamps + 1);
+	float diag_err = (float)atof(strrchr(derniere, ',') + 1);
+	VERIF(g_cfg.pat_ok && diag_err >= 0, "diagramme mesure non retenu (%s)", derniere);
+	float avec = erreur_mediane(15, 75, g, 1.0);
+	g_cfg.pat_ok = false; float sans = erreur_mediane(15, 75, g, 1.0); g_cfg.pat_ok = true;
+	printf("  erreur mediane : %.1f deg avec le modele, %.1f deg avec le diagramme mesure\n", sans, avec);
+	VERIF(avec < sans, "le diagramme mesure n'ameliore pas (%.1f contre %.1f)", avec, sans);
+	reel = 0; g_cfg.pat_ok = false;
 }
 
 static void essai_etalonnage(void)
@@ -92,5 +153,6 @@ int main(void)
 {
 	essai_direction();
 	essai_etalonnage();
+	essai_diagramme();
 	return BILAN("toit");
 }

@@ -20,6 +20,8 @@ typedef struct {
 	int auto_min;                /* extinction apres coupure du contact (min), 0 = jamais */
 	uint8_t cle[32]; bool cle_ok;
 	uint32_t n_releves;
+	/* diagramme mesure de chaque voie (etalonnage), par secteur de 10 deg autour de son axe, en demi-dB ; pat_ok = utilise */
+	int8_t pat[NV][36]; bool pat_ok;
 } cfg_t;
 extern cfg_t g_cfg;
 void cfg_init(void);
@@ -33,6 +35,11 @@ typedef struct { bool fix; int sats; double lat, lon; float cap, kmh; int64_t ut
 extern gps_t g_gps;
 void gps_init(void);
 int64_t gps_utc(void);                       /* secondes UTC courantes (0 si inconnues) */
+bool gps_position_a(int64_t t_ms, double *lat, double *lon, float *cap, float *kmh);   /* position a un instant */
+
+/* ---------- cap a l'arret par gyroscope facultatif (imu.c) ---------- */
+bool imu_presente(void);
+float cap_voiture(int *source);              /* deg, -1 inconnu ; source : 0 GPS, 1 gyroscope, 2 marche arriere */
 
 /* ---------- voies (voies.c) ---------- */
 typedef struct { uint8_t tag; int8_t max, moy; uint8_t n, seq, etat, pile; } mes_t;
@@ -57,6 +64,8 @@ void nid_diffuser(double lat, double lon, float err, uint8_t tag);
 /* ---------- releves (releve.c) ---------- */
 void releve_fenetre(rapport_t r[NV + 1], rapport_t lp[NV + 1]);
 float angle_relatif(const float r[NV], float *q);     /* -1 si impossible */
+float diag(int voie, float e);                         /* niveau relatif d'une voie a e deg de son axe (modele ou diagramme mesure) */
+float modele_panneau(float e, float beam);
 extern bool g_brut;
 extern uint32_t g_n_releves_session;
 

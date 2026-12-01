@@ -46,6 +46,7 @@ static void executer(char *l)
 		lien_printf("K,ROT,%.0f,%.0f", (double)x, (double)g_cfg.fwd);
 	}
 	else if (!strcmp(c, "brut")) g_brut = x > 0;
+	else if (!strcmp(c, "pat") && n > 1 && x == 0) { g_cfg.pat_ok = false; cfg_save(); ligne_c(); }   /* retour au modele */
 	else if (!strcmp(c, "nid") && n > 4) {
 		double la = strtod(a[1], NULL), lo = strtod(a[2], NULL);
 		if (fabs(la) > 90 || fabs(lo) > 180) { lien_printf("K,ERR,position invalide"); return; }

@@ -47,7 +47,7 @@ void calib_mesure(uint8_t tag, const float r[NV])
 	t->phi = phi; nt++; dern_ms = k_uptime_get();
 }
 
-static float modele(float d, float beam) { float x = 2 * d / beam, p = -3 * x * x; return p < -25 ? -25 : p; }
+#define modele modele_panneau
 static float ecart(float a, float b) { return fmodf(a - b + 540.f, 360.f) - 180.f; }
 
 /* cout d'un couple (fwd, beam) ; calcule les gains (moyenne nulle) par 3 passes alternees */
@@ -85,19 +85,57 @@ void calib_fin(void)
 		if (b < 30) continue;
 		float c = cout(f, b, g); if (c < best) { best = c; bf = f; bb = b; memcpy(bg, g, sizeof g); }
 	}
-	/* erreur obtenue avec les nouveaux reglages */
+	/* erreur obtenue avec les nouveaux reglages (modele) */
 	cfg_t sauve = g_cfg;
-	g_cfg.fwd = fmodf(bf + 360, 360); g_cfg.beam = bb; memcpy(g_cfg.gain, bg, sizeof bg);
+	g_cfg.fwd = fmodf(bf + 360, 360); g_cfg.beam = bb; memcpy(g_cfg.gain, bg, sizeof bg); g_cfg.pat_ok = false;
 	double se = 0; int ne = 0;
 	for (int k = 0; k < n; k++) {
 		float r[NV], q; for (int i = 0; i < NV; i++) r[i] = T[k].r[i];
 		float a = angle_relatif(r, &q);
 		if (a >= 0) { float d = ecart(a, T[k].phi); se += (double)(d * d); ne++; }
 	}
+	/* diagramme reel : niveau de chaque voie par secteur de 10 deg autour de son axe, appris sur 4 trames sur 5 ;
+	 * garde seulement s'il fait mieux que le modele sur la 5e (trames qui n'ont pas servi a le construire) */
+	float err_diag = -1;
+	{
+		static float som[NV][36]; static uint16_t cnt[NV][36];
+		memset(som, 0, sizeof som); memset(cnt, 0, sizeof cnt);
+		for (int k = 0; k < n; k++) {
+			if (k % 5 == 0) continue;
+			tr_t *t = &T[k]; float s = 0; int m = 0;
+			for (int i = 0; i < NV; i++) if (t->r[i] > -128) { s += t->r[i] - g_cfg.gain[i] - modele(ecart(t->phi, g_cfg.fwd + 90 * i), g_cfg.beam); m++; }
+			if (m < 2) continue;
+			float A = s / m;
+			for (int i = 0; i < NV; i++) if (t->r[i] > -128) {
+				int sec = (int)((ecart(t->phi, g_cfg.fwd + 90 * i) + 180) / 10) % 36;
+				som[i][sec] += t->r[i] - g_cfg.gain[i] - A; cnt[i][sec]++;
+			}
+		}
+		int8_t pat[NV][36];
+		for (int i = 0; i < NV; i++) for (int sec = 0; sec < 36; sec++) {
+			float v = cnt[i][sec] >= 3 ? som[i][sec] / cnt[i][sec] : modele(sec * 10 - 175, g_cfg.beam);   /* secteur vide : modele */
+			if (v > 10) v = 10;
+			if (v < -40) v = -40;
+			pat[i][sec] = (int8_t)lrintf(v * 2);
+		}
+		double sm = 0, sd = 0; int nv = 0;
+		cfg_t essai = g_cfg;
+		for (int k = 0; k < n; k += 5) {
+			float r[NV], q, a1, a2; for (int i = 0; i < NV; i++) r[i] = T[k].r[i];
+			g_cfg.pat_ok = false; a1 = angle_relatif(r, &q);
+			memcpy(g_cfg.pat, pat, sizeof pat); g_cfg.pat_ok = true; a2 = angle_relatif(r, &q);
+			g_cfg = essai;
+			if (a1 < 0 || a2 < 0) continue;
+			float d1 = ecart(a1, T[k].phi), d2 = ecart(a2, T[k].phi);
+			sm += (double)(d1 * d1); sd += (double)(d2 * d2); nv++;
+		}
+		if (nv >= 8 && sd < sm) { memcpy(g_cfg.pat, pat, sizeof pat); g_cfg.pat_ok = true; err_diag = sqrtf(sd / nv); }
+	}
 	nt = -1;
 	float err = ne ? sqrtf(se / ne) : 999;
 	if (err > 60) { g_cfg = sauve; lien_printf("K,ERR,etalonnage incoherent (erreur %.0f deg), reglages conserves", (double)err); return; }
 	cfg_save();
-	lien_printf("K,%.0f,%.0f,%.1f,%.1f,%.1f,%.1f,%.0f,%d", (double)g_cfg.fwd, (double)g_cfg.beam, (double)g_cfg.gain[0], (double)g_cfg.gain[1],
-		    (double)g_cfg.gain[2], (double)g_cfg.gain[3], (double)err, n);
+	/* 10e champ : erreur avec le diagramme mesure (-1 = modele garde), comme l'attend l'appli (proto/toit.ts) */
+	lien_printf("K,%.0f,%.0f,%.1f,%.1f,%.1f,%.1f,%.0f,%d,%.1f", (double)g_cfg.fwd, (double)g_cfg.beam, (double)g_cfg.gain[0], (double)g_cfg.gain[1],
+		    (double)g_cfg.gain[2], (double)g_cfg.gain[3], (double)err, n, (double)err_diag);
 }
