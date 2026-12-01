@@ -1,0 +1,17 @@
+Item,Qty per panel,Designator,Manufacturer,Mfg Part #,Description,Package,Type,LCSC ref (info),Notes
+1,9,"U1_1,U1_2,U1_3,U1_4,U1_5,U1_6,U1_7,U1_8,U1_9",Nordic Semiconductor,nRF52820-CFAA-D-R7,"BLE SoC nRF52820, WLCSP-44 2.53x2.53 mm, pitch 0.35 mm",WLCSP-44,SMD,C3606806,Cut tape / small quantity from DigiKey or Mouser OK
+2,9,"X1_1,X1_2,X1_3,X1_4,X1_5,X1_6,X1_7,X1_8,X1_9",any,,"Crystal 32 MHz, CL 8 pF, +-10 ppm, 2016 4-pad",2016,SMD,C718072,
+3,18,"C1_1,C2_1,C1_2,C2_2,C1_3,C2_3,C1_4,C2_4,C1_5,C2_5,C1_6,C2_6,C1_7,C2_7,C1_8,C2_8,C1_9,C2_9",any,,Capacitor 12 pF C0G 50 V,0402,SMD,C1547,
+4,9,"C3_1,C3_2,C3_3,C3_4,C3_5,C3_6,C3_7,C3_8,C3_9",Murata,GJM0335C1E1R0BB01D,Capacitor 1.0 pF C0G (RF),0201,SMD,C91603,RF matching - exact part
+5,9,"C4_1,C4_2,C4_3,C4_4,C4_5,C4_6,C4_7,C4_8,C4_9",Murata,GJM0335C1H1R2WB01D,Capacitor 1.2 pF C0G (RF),0201,SMD,C1864231,RF matching - exact part
+6,18,"C5_1,C7_1,C5_2,C7_2,C5_3,C7_3,C5_4,C7_4,C5_5,C7_5,C5_6,C7_6,C5_7,C7_7,C5_8,C7_8,C5_9,C7_9",any,,Capacitor 100 nF X7R 16 V,0402,SMD,C1525,
+7,9,"C6_1,C6_2,C6_3,C6_4,C6_5,C6_6,C6_7,C6_8,C6_9",any,,Capacitor 4.7 uF X5R 10 V,0402,SMD,C23733,
+8,9,"C12_1,C12_2,C12_3,C12_4,C12_5,C12_6,C12_7,C12_8,C12_9",any,,Capacitor 1 uF X7R 10 V,0402,SMD,C52923,
+9,9,"C20_1,C20_2,C20_3,C20_4,C20_5,C20_6,C20_7,C20_8,C20_9",any,,Capacitor 47 uF X5R 6.3 V,0603,SMD,C140782,
+10,9,"L1_1,L1_2,L1_3,L1_4,L1_5,L1_6,L1_7,L1_8,L1_9",Murata,LQP03TN4N7H02D,Inductor 4.7 nH (RF),0201,SMD,C86126,RF matching - exact part
+11,9,"L2_1,L2_2,L2_3,L2_4,L2_5,L2_6,L2_7,L2_8,L2_9",Murata,LQP03TN2N2B02D,Inductor 2.2 nH (RF),0201,SMD,C98041,RF matching - exact part
+12,9,"R2_1,R2_2,R2_3,R2_4,R2_5,R2_6,R2_7,R2_8,R2_9",any,,Resistor 0 ohm,0402,SMD,C17168,
+13,9,"R3_1,R3_2,R3_3,R3_4,R3_5,R3_6,R3_7,R3_8,R3_9",any,,Resistor 10 Mohm 1%,0402,SMD,C26083,
+14,9,"LS1_1,LS1_2,LS1_3,LS1_4,LS1_5,LS1_6,LS1_7,LS1_8,LS1_9",Everlight,ALS-PT19-315C/L177/TR8,Ambient light phototransistor,0805 (1.7x0.8),SMD,C146233,Collector = top pad (VDD)
+15,9,"BT1_1,BT1_2,BT1_3,BT1_4,BT1_5,BT1_6,BT1_7,BT1_8,BT1_9",Seiko Instruments,ML414H-IV01E,"Rechargeable Li coin cell 3 V 1 mAh, with solder tabs","4.8 x 1.4 mm, tabs",Hand solder,C53984194,"HAND SOLDER after reflow: + tab to top pad (marked +), - tab to bottom pad (marked -). Do not reflow."
+16,9,"ANT_1,ANT_2,ANT_3,ANT_4,ANT_5,ANT_6,ANT_7,ANT_8,ANT_9",-,-,"Antenna: enamelled copper wire 0.25 mm, length 29 mm, soldered on round pad 'ANT' (right edge), straight along board axis",wire,Hand solder,-,"Optional: if not possible, leave pad empty (customer will do it)"

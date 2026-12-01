@@ -1,0 +1,275 @@
+# Brochage des cartes (retrouvé à partir des fichiers de fabrication)
+
+Les fichiers de conception d'origine sont perdus. Il n'existe pas de projet KiCad : les cartes ont été dessinées par script,
+et seuls restent les Gerber, les perçages, les nomenclatures et les fichiers de placement envoyés à PCBWay (commande W1173826AS3).
+Le câblage ci-dessous a été retrouvé en suivant le cuivre :
+
+- chaque îlot de cuivre de chaque couche ;
+- les trous métallisés, qui relient les couches entre elles ;
+- les pastilles (couche de pâte) et le placement des composants.
+
+Les outils sont dans `outils/` (`nets.py`, `e73.py`).
+
+**Module E73-2G4M08S1CX (nRF52840).** La numérotation des 43 pastilles suit la notice Ebyte. Elle est confirmée sur les deux
+cartes par les broches dont le rôle est sûr :
+
+| Pastille | Rôle | Relié à |
+|---|---|---|
+| 19, 23 (et 25/26) | VDD | 3V3 |
+| 5, 21, 24 | GND | masse |
+| 27 | VBUS | VBUS de l'USB-C |
+| 29, 31 | D-, D+ | USB-C |
+| 37, 39 | SWDIO, SWCLK | connecteur SWD |
+
+La pastille 25 (DCCH) est reliée au 3V3 sur toutes les cartes. C'est voulu, d'après le script de la carte voie.
+La pastille 26 (RESET, P0.18) n'est câblée que sur la voie : elle y sert de reset commandé par le chef.
+
+Les cartes à module E73 sont toutes vues de la même façon, module tourné de 180°. La position de chaque pastille est dans `outils/e73.py`.
+
+## Toit, carte chef (`toit_chef`, 112 × 84 mm)
+
+| Fonction | Broche nRF52840 | Remarque |
+|---|---|---|
+| Bus I2C des voies : SDA | P0.04 | rappel 2,2 kΩ (R11) au 3V3, commun aux 4 connecteurs J3 à J6 |
+| Bus I2C des voies : SCL | P0.12 | rappel 2,2 kΩ (R10) au 3V3 |
+| SYNC des voies | P0.03 | top de départ commun aux 4 voies |
+| RESET des voies | P0.28 | relié à la broche RESET (P0.18) des 4 voies : à tenir haut, bas = reset |
+| GPS ATGM336H, TXD → nRF | P0.10 (NFC2) | il faut `CONFIG_NFCT_PINS_AS_GPIOS` |
+| GPS ATGM336H, RXD ← nRF | P1.06 | |
+| Mémoire W25Q32 : CS | P0.06 | |
+| Mémoire W25Q32 : SCK | P0.08 | |
+| Mémoire W25Q32 : MOSI (DI) | P1.09 | |
+| Mémoire W25Q32 : MISO (DO) | P0.26 | WP et HOLD au 3V3 |
+| LED rouge | P0.02 | active à l'état haut, 1 kΩ |
+| Bouton SW1 | P0.29 | vers la masse : rappel interne |
+| Tension de l'accu 18650 | P0.30 (AIN6) | pont 1 MΩ / 1 MΩ, soit la moitié de la tension |
+| Charge en cours (TP4056 CHRG) | P1.11 | collecteur ouvert, bas pendant la charge : rappel interne |
+| Présence de l'alimentation | VBUS (détection USB) | contact coupé = plus de VBUS |
+| Antenne | IPEX du module | antenne omni (la « voie omni ») |
+
+Connecteurs des voies J3 à J6 (JST PH 6 points, câble droit), même brochage que J3 sur la voie (`toit_voie/voie_pcb.py`) :
+
+| Broche | Signal |
+|---|---|
+| 1 | VSYS (USB ou accu, avant le 3,3 V) |
+| 2 | RST |
+| 3 | GND |
+| 4 | SCL |
+| 5 | SDA |
+| 6 | SYNC |
+
+## Toit, carte voie (`toit_voie`, × 4 identiques)
+
+Source : le script de dessin `toit_voie/voie_pcb.py` (avec les noms des signaux), la nomenclature et le placement. Les Gerber
+de la voie n'ont pas été retrouvés.
+
+| Fonction | Broche nRF52840 | Remarque |
+|---|---|---|
+| I2C esclave : SDA | P0.04 | adresse 0x30 + ID |
+| I2C esclave : SCL | P0.12 | |
+| SYNC (venant du chef) | P0.03 | |
+| ID bit 0 (JP1) | P1.11 | pont de soudure vers GND = 0 : rappel interne, ouvert = 1 |
+| ID bit 1 (JP2) | P1.10 | |
+| ID bit 2 (JP3) | P0.28 | |
+| LED d'activité | P0.29 | active à l'état haut, 1 kΩ |
+| RESET | P0.18 (pastille 26) | relié au RST du connecteur |
+| Préampli SKY65405 | toujours alimenté | SMA (panneau patch) → préampli → U.FL → IPEX du module |
+
+## Portatif (`recepteur_v21`, 72 × 140 mm)
+
+| Fonction | Broche nRF52840 | Remarque |
+|---|---|---|
+| Écran TFT 2" (J2) : DIN (MOSI) | P1.04 | bus SPI partagé avec la mémoire |
+| Écran : CLK | P1.02 | |
+| Écran : CS | P0.13 | |
+| Écran : DC | P0.22 | |
+| Écran : RST | P0.24 | |
+| Écran : rétroéclairage BL | P1.00 | |
+| Mémoire W25Q32 : CS | P0.06 | même bus SPI que l'écran |
+| Mémoire W25Q32 : MISO (DO) | P0.26 | |
+| Bus I2C : SDA ou SCL | P0.04 | rappel 4,7 kΩ (R12) |
+| Bus I2C : SCL ou SDA | P0.12 | rappel 4,7 kΩ (R13). Sur le bus : boussole IIS2MDC (0x1E), horloge PCF8563 (0x51), jauge MAX17048 (0x36) |
+| GPS ATGM336H, TXD → nRF | P0.10 (NFC2) | il faut `CONFIG_NFCT_PINS_AS_GPIOS` |
+| GPS ATGM336H, RXD ← nRF | P1.06 | |
+| Choix de l'antenne GPS (U12) | P1.09 | 1 = antenne céramique ANT1, 0 = SMA externe J6 |
+| Aiguillage RF côté module (U15, J8) | P0.09 (NFC1) | 1 = sortie du préampli (et préampli allumé), 0 = direct |
+| Aiguillage RF côté antenne (U13, J7) | P0.15 | 1 = direct, 0 = entrée du préampli |
+| Bouton SW1 | P1.10 | vers la masse |
+| Bouton SW2 | P0.03 | vers la masse |
+| Bouton SW3 | P0.29 | vers la masse |
+| Bouton SW4 | P0.31 | vers la masse |
+| Buzzer MLT-8530 (transistor Q1) | P1.13 | PWM vers 2,7 kHz |
+| Vibreur (transistor Q2) | P0.02 | |
+| LED rouge | P0.08 | |
+| Capteur de lumière ALS-PT19 | P0.30 (AIN6) | |
+| Tension de l'accu | P0.05 (AIN3) | pont 1 MΩ / 1 MΩ |
+| Charge en cours (TP4056 CHRG) | P1.11 | bas pendant la charge |
+| Survolteur SX1308 : marche | P0.28 | voir la remarque ci-dessous |
+
+**Raccordement des antennes (important).** Le bloc préampli a été copié de la carte voie, mais il est branché à l'envers :
+- son entrée est du côté de l'aiguillage U13, relié au U.FL J7 ;
+- sa sortie est du côté de U15, relié à la SMA J8.
+
+Sans retoucher le circuit, il suffit d'**inverser les câbles** :
+- l'**antenne** se branche sur **J7 (U.FL)**, avec une rallonge U.FL → SMA femelle de traversée fixée dans le boîtier ;
+- le **module** (IPEX) se branche sur **J8 (SMA)**, avec une rallonge IPEX → SMA mâle.
+
+La sérigraphie « J8 SMA ANTENNE » est donc à ignorer. Le préampli est alimenté par P0.09 au travers de R19 : il n'est allumé
+qu'en mode préampli.
+
+Le survolteur 5 V (U9, L1, D3, C6, R14, R15) n'alimente rien : il est retiré de la nomenclature et du placement (BOM rév. B).
+
+Voies RF avec ce raccordement (protocole de l'appli : 0 préampli, 1 direct, 2 atténuateur) :
+
+| Voie | P0.09 | P0.15 |
+|---|---|---|
+| 0, préampli | 1 | 0 |
+| 1, direct | 0 | 1 |
+| 2, atténuateur | 0 | 0 |
+
+L'atténuateur correspond aux deux aiguillages croisés : le signal ne passe que par la fuite des commutateurs, soit environ 25 dB de moins.
+
+Points à vérifier sur la carte montée (le suivi du cuivre ne les explique pas) :
+
+- la sortie du survolteur SX1308 ne va nulle part : il n'est pas monté (voir plus haut) ;
+- R19 relie bien P0.09 à la broche de mise en marche du préampli : sa pastille touche celle du SKY65405.
+
+## Nacelle du drone (`nacelle_drone`, 92 × 52 mm, 2 couches)
+
+L'antenne patch 2,4 GHz est gravée sur la face inférieure.
+
+| Fonction | Broche nRF52840 | Remarque |
+|---|---|---|
+| LoRa E22-900M22S (SX1262) : NSS | P0.22 | |
+| LoRa : SCK | P0.24 | |
+| LoRa : MOSI | P1.00 | |
+| LoRa : MISO | P1.02 | |
+| LoRa : NRST | P1.04 | |
+| LoRa : BUSY | P1.06 | |
+| LoRa : DIO1 (interruption) | P0.10 (NFC2) | `CONFIG_NFCT_PINS_AS_GPIOS` |
+| LoRa : RXEN | P0.13 | TXEN est relié à DIO2 : le SX1262 commande lui-même l'émission (`DIO2 as RF switch`) |
+| GPS ATGM336H, TXD → nRF | P0.01 (XL2) | pas de quartz 32 kHz : horloge basse fréquence interne (RC) |
+| GPS, RXD ← nRF | P0.00 (XL1) | |
+| Alimentation du GPS (transistor P Q2) | P1.13 | rappel 100 kΩ au 3V3 : haut = GPS éteint, bas = GPS allumé. VBAT du GPS sur le 3V3 (démarrage à chaud) |
+| Bouton SW1 | P1.11 | vers la masse |
+| LED | P1.10 | active à l'état haut, 1 kΩ |
+| Charge en cours (TP4056 CHRG) | P0.28 | bas pendant la charge |
+| Présence USB | VBUS | |
+
+U.FL J2 : antenne GPS externe. Le U.FL J1 ne paraît relié à rien côté dessus : il sert sans doute au raccord avec l'antenne patch.
+
+**Version V1.1** (fichiers de ce dossier) : ajout de la mesure de la LiPo, qui manquait. Pont 1 MΩ (R4) et 1 MΩ (R5),
+plus 100 nF (C5), sous la carte, vers **P0.05 (AIN3)** : la tension lue est la moitié de celle de la LiPo.
+Le cuivre a été modifié directement dans les Gerber (`outils/nacelle_v2.py`). Le contrôle des liaisons (`outils/comparer.py`)
+ne montre aucune autre différence avec la V1.
+
+| Fonction ajoutée | Broche |
+|---|---|
+| Tension de la LiPo (pont 1/2) | P0.05 (AIN3) |
+
+## Dos de l'écran (`dos_ecran`, 142 × 52 mm, 4 couches) : récepteur SOL-Frelons et batterie de l'écran
+
+| Fonction | Broche nRF52840 | Remarque |
+|---|---|---|
+| LoRa E22-900M22S : NSS | P1.11 | |
+| LoRa : SCK | P1.10 | |
+| LoRa : MOSI | P0.03 | |
+| LoRa : MISO | P0.28 | |
+| LoRa : NRST | P1.13 | |
+| LoRa : BUSY | P0.02 | |
+| LoRa : DIO1 | P0.29 | |
+| LoRa : RXEN | P0.31 | TXEN relié à DIO2 |
+| Survolteur 5 V de l'écran (SX1308 U9) : marche | P0.09 (NFC1) | alimente l'écran par l'USB-C J2 (sortie 5 V, CC 22 kΩ) |
+| Tension des accus (2 × 18650) | P0.05 (AIN3) | pont 1 MΩ / 1 MΩ |
+| Bouton SW1 | P0.24 | vers la masse |
+| LED | P0.13 | active à l'état haut, 1 kΩ |
+| Présence USB (charge par J1) | VBUS | |
+
+## Tag V4.1 (`tag_v41`, nRF52820 WLCSP)
+
+La position des billes a été retrouvée grâce aux broches sûres : XC1/XC2 vers le quartz, VDD, masses, DEC4/DEC6, ANT, SWD.
+
+| Fonction | Bille | Broche | Remarque |
+|---|---|---|---|
+| Phototransistor ALS-PT19 (émetteur, 10 MΩ vers GND) | D7 | P0.00 probable | lecture tout-ou-rien : le nRF52820 n'a pas de convertisseur analogique |
+| Contact « chargeur » (3e pastille) | C7 | P0.01 probable | tiré au 3,0 V par 1 kΩ quand le tag est posé sur le chargeur |
+| SWDIO / SWDCLK | G1 / G2 | | pastilles de programmation |
+
+Les noms P0.00/P0.01 sont déduits par analogie (la table Nordic du nRF52820 ne donne pas D7 et C7). Le premier firmware
+le vérifiera : il fera clignoter et lira ces broches.
+
+Pastilles de contact du tag, au pas de 1,75 mm :
+
+| Rangée | Pastilles |
+|---|---|
+| Rangée du chargeur | VDD (+ pile), GND, C7 |
+| Pastilles SWD | SWDCLK, SWDIO |
+
+## Chargeur 6 places (`chargeur6v3`, CH32V003F4P6)
+
+Les révisions rev2 (fichiers de la commande) et rev3 donnent le même câblage du microcontrôleur.
+
+Pour chaque place, 3 pointes :
+- P1 : + de la pile du tag, par 2,2 kΩ depuis le 3,0 V. Elle va aussi à une entrée analogique : mesure de la présence et de la charge.
+- P2 : GND.
+- P3 : contact C7 du tag, par 1 kΩ vers le 3,0 V.
+
+| Place | Mesure (P1) | LED |
+|---|---|---|
+| 1 | PD3 (A4) | PC7 |
+| 2 | PD4 (A7) | PC6 |
+| 3 | PD5 (A5) | PC5 |
+| 4 | PD6 (A6) | PC4 |
+| 5 | PA1 (A1) | PC3 |
+| 6 | PA2 (A0) | PC0 |
+
+| Autre fonction | Broche |
+|---|---|
+| Écran OLED (J2) : SDA | PC1 |
+| Écran OLED : SCL | PC2 |
+| Programmation (J3) | PD1 (SWIO) |
+
+Brochage de J2 : SDA, SCL, 3V3, GND.
+
+**Défaut des rev2 et rev3, corrigé en rev2.1** (`gerber_rev2.1/`) : sous la carte, la piste de la place 6 croisait celle
+de la place 5, ce qui mettait PA1 et PA2 en court-circuit. En rev2.1 :
+- les deux pistes sont redessinées sans croisement ;
+- l'écart entre le cuivre et une pastille de J3 passe de 0,10 à 0,25 mm.
+
+Le contrôle des liaisons ne montre aucune autre différence. La BOM et le CPL ne changent pas.
+
+**Les cartes livrées sont en rev2 : il faut les réparer** (`rev2_reparation.png`, vue de dessous) :
+1. Couper la piste juste sous la via de PA2, la plus à gauche des 5 vias vue de dessous.
+2. Couper la piste verticale qui descend vers la via de la place 6.
+3. Relier ces deux vias par un fil émaillé.
+
+Après réparation : place 5 = PA1, place 6 = PA2. Le firmware vérifie au démarrage que les deux mesures sont bien séparées.
+
+## Platine de programmation (`programmation`)
+
+Elle ne porte pas de microcontrôleur, donc pas de firmware :
+- USB-C → régulateur 3,0 V → LED ;
+- 4 pointes : VDD, GND, SWDIO, SWDCLK, au pas de 1,75 mm comme les pastilles du tag ;
+- connecteur Cortex 10 points 1,27 mm pour la sonde J-Link.
+
+**Défaut de la rev2, corrigé en rev2.1** (`gerber_rev2.1/`) : les broches de masse 3, 5 et 9 du connecteur Cortex ne
+touchaient leurs vias de masse que par un point (bord de la pastille tangent au cercle de la via). La liaison risquait de ne
+pas exister sur la carte fabriquée. En rev2.1, un pont de cuivre de 0,5 mm les relie.
+
+**Carte livrée en rev2** (`rev2_verification.png`) : vérifier au multimètre la continuité entre les broches 3, 5 et 9 de J2 et la
+masse. Si elle manque, faire une goutte de soudure entre chaque pastille et sa via.
+
+## Contrôle des autres cartes (1er décembre 2026)
+
+Les liaisons de chaque carte ont été relues en suivant le cuivre :
+
+| Carte | Points vérifiés | Résultat |
+|---|---|---|
+| Toit chef | chargeur TP4056 et protection DW01A + FS8205A, partage USB/accu par le transistor Q1, régulateur, pont de mesure, GPS, mémoire, USB | conforme |
+| Dos de l'écran | chargeur et protection des 2 × 18650, survolteur 5 V réglé par R14/R15 (5,0 V), alimentation de l'écran par l'USB-C J2 (22 kΩ sur les CC = 1,5 A annoncés), LoRa, mesure | conforme |
+| Tag V4.1 | quartz, découplages DEC1/DEC4/DEC6, antenne, capteur de lumière, contacts | conforme |
+
+Remarques :
+- **Toit chef** : les pastilles de R12 et de la grille de Q1 se touchent. Elles sont du même signal, il n'y a donc pas de défaut électrique.
+- **Écarts de 0,07 mm** sur les connecteurs USB-C (toit, dos de l'écran, portatif) : ils séparent deux pastilles de masse de la même empreinte, sans conséquence.
+- **Carte voie** : sans ses Gerber, seul son script a pu être relu. Le préampli y est bien dans le bon sens (antenne → préampli → module).

@@ -1,0 +1,10 @@
+Item,Qty per board,Designator,Manufacturer,Mfg Part #,Description / Value,Package,Type,Supplier,Supplier Part #,Notes
+1,1,J1,Korean Hroparts,TYPE-C-31-M-12,USB-C 16P receptacle TYPE-C-31-M-12,USB-C-16P,SMD,LCSC,C165948,
+2,1,U1,Torex,XC6206P302MR,XC6206P302MR LDO 3.0V,SOT-23,SMD,LCSC,C347375,
+3,1,D1,,BAT54,BAT54 Schottky simple,SOT-23,SMD,LCSC,C2847015,
+4,2,"C1,C2",,,1uF 50V X7R,0805,SMD,LCSC,C28323,
+5,2,"R6,R7",,,5.1k 1%,0805,SMD,LCSC,C27834,
+6,1,R5,,,1k 1%,0805,SMD,LCSC,C17513,
+7,1,LED1,,,LED red,0805,SMD,LCSC,C84256,
+8,4,"P1,P2,P3,P4",,,SMT spring loaded pogo pin 3.5mm (base <= 1.3mm),POGO-SMD-1.5,SMD,LCSC,C17702549,
+9,1,J2,,,Pin header 2x5 1.27mm SMD (Cortex debug),HDR-2x5-1.27-SMD,SMD,LCSC,C41376037,
