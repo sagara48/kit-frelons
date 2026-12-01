@@ -9,7 +9,7 @@
 #include <app_version.h>
 #include <string.h>
 
-uint8_t g_cause_rst;
+uint16_t g_cause_rst;
 K_MUTEX_DEFINE(g_verrou);
 const char *version_fw(void) { return APP_VERSION_STRING; }
 
@@ -54,7 +54,7 @@ int main(void)
 {
 	uint32_t rc = 0;
 	if (!hwinfo_get_reset_cause(&rc)) hwinfo_clear_reset_cause();
-	g_cause_rst = rc & RESET_WATCHDOG ? 4 : rc & RESET_SOFTWARE ? 2 : rc & RESET_PIN ? 1 : rc & RESET_POR ? 8 : rc & RESET_BROWNOUT ? 16 : 0;
+	g_cause_rst = (uint16_t)(rc & 0x1FF);           /* masque hwinfo tel quel : l'appli le decode (calc/activite.ts) */
 
 	gpio_pin_configure_dt(&led, GPIO_OUTPUT_ACTIVE);
 	gpio_pin_configure_dt(&bouton, GPIO_INPUT);

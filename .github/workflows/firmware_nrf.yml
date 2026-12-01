@@ -5,10 +5,10 @@ name: Firmwares nRF
 on:
   push:
     branches: ['**']   # sans cette ligne, la seule presence de « tags » limite le declenchement aux etiquettes
-    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/portatif/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
     tags: ['toit-v*', 'portatif-v*', 'drone-v*']
   pull_request:
-    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/portatif/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**']
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**']
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,7 +18,7 @@ jobs:
     container: ghcr.io/nrfconnect/sdk-nrf-toolchain:v3.1.0
     strategy:
       matrix:
-        appli: [chef, voie, portatif, nacelle, sol]
+        appli: [chef, voie, rx_v2, nacelle, sol]   # rx_v2 = portatif : nom attendu par l'appli (dfu/paquet.ts)
     defaults:
       run:
         shell: bash
@@ -46,6 +46,11 @@ jobs:
           mkdir -p $GITHUB_WORKSPACE/sortie
           cp build/dfu_application.zip $GITHUB_WORKSPACE/sortie/${{ matrix.appli }}_${v}_maj.zip
           cp build/merged.hex $GITHUB_WORKSPACE/sortie/${{ matrix.appli }}_${v}_complet_jlink.hex
+          # noms que l'appli cherche dans la derniere version publiee de son depot (services/paquets.ts)
+          case "${{ matrix.appli }}" in
+            chef) cp build/dfu_application.zip $GITHUB_WORKSPACE/sortie/chef_mise_a_jour_bluetooth.zip ;;
+            rx_v2) cp build/dfu_application.zip $GITHUB_WORKSPACE/sortie/portatif_mise_a_jour_bluetooth.zip ;;
+          esac
           rm -f "$RUNNER_TEMP/mcuboot.pem"
       - uses: actions/upload-artifact@v4
         with:

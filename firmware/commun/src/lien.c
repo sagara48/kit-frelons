@@ -116,6 +116,7 @@ static void smp_ouvrir(void)
 	if (!smp_on && !smp_bt_register()) smp_on = true;
 	if (cle_ok()) k_work_reschedule(&smp_fin, K_MINUTES(10));
 }
+void lien_maj_ouvrir(void) { smp_ouvrir(); }
 static void smp_fermer(struct k_work *w) { if (smp_on && cle_ok() && !smp_bt_unregister()) smp_on = false; }
 
 /* resultat d'une commande de securite : « K,AUTH,OK » ou {"type":"secu","AUTH":"OK"} */

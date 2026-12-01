@@ -6,7 +6,7 @@ CC="${CC:-gcc} -O2 -Wall -Wno-unused-function -Wno-format -Wno-misleading-indent
 mkdir -p construit
 $CC essai_commun.c ../commun/src/sha256.c ../commun/src/tag.c ../commun/src/air_suivi.c -lm -o construit/essai_commun
 $CC -I../chef/src essai_toit.c ../chef/src/releve.c ../chef/src/calib.c -lm -o construit/essai_toit
-$CC -I../portatif/src essai_portatif.c ../portatif/src/tour.c ../portatif/src/est.c ../portatif/src/carte.c -lm -o construit/essai_portatif
+$CC -I../rx_v2/src essai_portatif.c ../rx_v2/src/tour.c ../rx_v2/src/est.c ../rx_v2/src/carte.c -lm -o construit/essai_portatif
 echec=0
 for e in commun toit portatif; do ./construit/essai_$e || echec=1; done
 exit $echec

@@ -1,5 +1,5 @@
 /* Boutons, bips, vibreur, voyant, retroeclairage (capteur de lumiere), mode poche, extinction.
- * SW1 : page suivante (appui long : mode poche) ; SW2 : action de la page ; SW3 : tag suivant ;
+ * SW1 : page suivante (appui long : mode poche) ; SW2 : action de la page (appui long : voiture garee ici) ; SW3 : tag suivant ;
  * SW4 : son marche/arret (appui long 3 s : extinction). En mode poche, une touche le quitte. */
 #include "porta.h"
 #include <zephyr/drivers/gpio.h>
@@ -88,7 +88,7 @@ static void touche(int k, bool longue)
 	bip(3000, 15);
 	switch (k) {
 	case 0: if (longue) poche(true); else ui_page_suivante(); break;
-	case 1: action(); break;
+	case 1: if (longue) voiture_ici(); else action(); break;
 	case 2: tag_suivant(); break;
 	case 3: if (longue) eteindre(); else { g_cfg.son = !g_cfg.son; cfg_save(); ui_message(g_cfg.son ? "Son active" : "Son coupe", 1000); } break;
 	}

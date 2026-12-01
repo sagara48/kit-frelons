@@ -1,6 +1,7 @@
 /* Voie du toit (x 4) : ecoute les tags sur son panneau directif et rend compte au chef par I2C.
  * Fenetres de mesure synchronisees par l'impulsion SYNC du chef ; protocole : docs/protocoles/radio_et_bus.md (section 3). */
 #include <zephyr/kernel.h>
+#include <zephyr/dfu/mcuboot.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/i2c.h>
 #include <zephyr/drivers/hwinfo.h>
@@ -138,7 +139,8 @@ int main(void)
 {
 	uint32_t rc = 0;
 	if (!hwinfo_get_reset_cause(&rc)) { hwinfo_clear_reset_cause(); }
-	cause = rc & RESET_WATCHDOG ? 4 : rc & RESET_SOFTWARE ? 2 : rc & RESET_PIN ? 1 : rc & RESET_POR ? 8 : rc & RESET_BROWNOUT ? 16 : 0;
+	/* masque hwinfo sur un octet (protocole du bus) ; le blocage du processeur (bit 8) passe en bit 6, le chef le remet */
+	cause = (uint8_t)((rc & 0xBF) | (rc & RESET_CPU_LOCKUP ? 0x40 : 0));
 
 	struct wdt_timeout_cfg wc = { .window = { 0, 4000 }, .flags = WDT_FLAG_RESET_SOC };
 	wdt_canal = wdt_install_timeout(wdt, &wc);
@@ -159,6 +161,7 @@ int main(void)
 	i2c_target_register(i2c, &tcfg);
 
 	bt_enable(NULL);
+	boot_write_img_confirmed();                              /* image demarree : MCUboot la garde (sinon retour a l'ancienne) */
 	bt_le_scan_cb_register(&scan_cb);
 	struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_CODED,
 				       .interval = 0x0060, .window = 0x0060 };

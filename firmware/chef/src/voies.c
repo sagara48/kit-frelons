@@ -7,7 +7,8 @@
 static const struct device *bus = DEVICE_DT_GET(DT_NODELABEL(i2c0));
 static const struct gpio_dt_spec sync = GPIO_DT_SPEC_GET(DT_NODELABEL(sync), gpios);
 static const struct gpio_dt_spec rst = GPIO_DT_SPEC_GET(DT_NODELABEL(rst_voies), gpios);
-uint8_t g_voies_ok, g_voie_fw[NV], g_voie_rst[NV];
+uint8_t g_voies_ok, g_voie_fw[NV];
+uint16_t g_voie_rst[NV];
 static uint8_t echecs[NV];
 static bool info_lue[NV];
 
@@ -40,15 +41,16 @@ void voies_info(void)
 	for (int v = 0; v < NV; v++) {
 		uint8_t c = CMD_INFO, b[8];
 		if (i2c_write_read(bus, 0x30 + v, &c, 1, b, sizeof b)) continue;
-		uint8_t rst_avant = g_voie_rst[v];
 		g_voie_fw[v] = b[0];
-		g_voie_rst[v] = b[3];
+		/* octet de cause de la voie : masque hwinfo, blocage du processeur (bit 8) transmis en bit 6 */
+		uint16_t rc = b[3] & 0x40 ? (uint16_t)((b[3] & ~0x40) | 0x100) : b[3];
+		g_voie_rst[v] = rc;
 		uint32_t up; memcpy(&up, b + 4, 4);
 		/* redemarrage d'une voie depuis la derniere lecture : elle repart avec un temps de marche court */
 		static uint32_t up_avant[NV];
 		if (info_lue[v] && up + 5 < up_avant[v])
-			lien_printf("E,voie,%d,%u,%s", v, b[3], b[3] & 4 ? "chien de garde" : b[3] & 16 ? "baisse de tension" : "redemarrage");
-		up_avant[v] = up; info_lue[v] = true; (void)rst_avant;
+			lien_printf("E,voie,%d,%u,%s", v, rc, rc & 0x10 ? "chien de garde" : rc & 0x100 ? "blocage" : rc & 0x4 ? "baisse de tension" : "redemarrage");
+		up_avant[v] = up; info_lue[v] = true;
 	}
 }
 void voies_lire(rapport_t r[NV], rapport_t lp[NV])

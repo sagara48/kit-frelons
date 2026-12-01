@@ -63,7 +63,7 @@ Le chef écrit un octet de commande, puis lit la réponse :
 
 | Commande | Réponse |
 |---|---|
-| 0x01 INFO | 8 octets : version du firmware, protocole (2), ID, cause du dernier redémarrage, temps depuis le démarrage (s, 4 octets LE) |
+| 0x01 INFO | 8 octets : version du firmware, protocole (2), ID, cause du dernier redémarrage (masque hwinfo de Zephyr sur un octet ; le blocage du processeur, bit 8, passe en bit 6), temps depuis le démarrage (s, 4 octets LE) |
 | 0x02 RAPPORT | 1 octet n (au plus 12), 1 octet numéro de fenêtre, puis n × 7 octets : tag, RSSI max (int8), RSSI moyen (int8), nombre de trames, dernier compteur du tag, état du tag, pile du tag |
 | 0x03 RAPPORT_LP | même format, trames en PHY codée (longue portée) seulement |
 | 0x10 MAJ | la voie passe 10 min en mode mise à jour (nom `VOIE-AV-MAJ`…, SMP), puis redémarre |

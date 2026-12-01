@@ -2,7 +2,7 @@
  * ecoute des ordres 30 ms toutes les 2 s (section 2).
  * Numero du tag et cle du kit dans l'UICR (ecrits a la programmation par programmer.py, jamais dans le depot) :
  *   CUSTOMER[0] = numero (1-250) ; CUSTOMER[1..8] = cle du kit (32 octets) ; tout a 0xFF = pas de cle.
- * Etat : bit 7 = obscurite depuis 30 s (tag au nid), bits 0-6 = temperature + 40. Pile : seuils du comparateur
+ * Etat : bit 7 = dans le noir (depuis 4 s), bits 0-6 = temperature + 40. Pile : seuils du comparateur
  * d'alimentation (POFCON, pas de convertisseur analogique sur le nRF52820), au pas de 0,1 V jusqu'a 2,8 V. */
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/gpio.h>
@@ -70,8 +70,10 @@ static void mesurer(void)
 	static int n;
 	bool l = gpio_pin_get_dt(&lum) == 1;
 	if (l) { clair++; sombre = 0; } else { sombre++; clair = 0; }
-	if (sombre >= 15) nuit = true;                            /* 30 s d'obscurite */
-	if (clair >= 3) nuit = false;
+	/* 2 mesures de suite (4 s) : l'appli compte elle-meme les sorties (calc/activite.ts) et la recette des cartes
+	 * demande de cacher le tag dans la main quelques secondes */
+	if (sombre >= 2) nuit = true;
+	if (clair >= 2) nuit = false;
 	sur_chargeur = gpio_pin_get_dt(&chg) == 1;
 	if (n++ % 30 == 0) {                                      /* toutes les minutes */
 		int32_t t = mpsl_temperature_get() / 4;

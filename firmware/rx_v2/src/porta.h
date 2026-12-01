@@ -14,6 +14,7 @@ typedef struct {
 	int8_t p1m[256];                 /* niveau a 1 m de chaque tag (dBm), 0 = inconnu */
 	float nexp;                      /* exposant du terrain (affaiblissement) */
 	float rf_gain[3];                /* correction de chaque voie RF (dB) : preampli, direct, attenuateur */
+	bool rf_ok;                      /* rf_gain mesure par « rfcal » (sinon valeurs d'usine) */
 	int16_t mag_min[3], mag_max[3];  /* etalonnage de la boussole */
 	bool mag_ok;
 	uint8_t lna_mode;                /* 0 auto, 1 marche, 2 arret, 3 attenue */
@@ -21,6 +22,7 @@ typedef struct {
 	int16_t tag;                     /* tag suivi, -1 aucun */
 	uint8_t cle[32]; bool cle_ok;
 	double voit_lat, voit_lon;       /* voiture garee (0 : inconnue) */
+	uint32_t voit_utc;               /* heure ou elle a ete notee (s UTC, 0 inconnue) */
 } cfg_t;
 extern cfg_t g_cfg;
 void cfg_init(void);
@@ -128,9 +130,10 @@ void commande(const char *ligne);
 void ligne_st(void);
 void ligne_ver(void);
 void annoncer_connexion(void);
+void voiture_ici(void);           /* note la voiture a la position actuelle (SW2 tenu 3 s) */
 
 /* ---------- divers ---------- */
-extern uint8_t g_cause_rst;
+extern uint16_t g_cause_rst;
 const char *version_fw(void);
 void eteindre(void);
 float niveau_dist(float niveau, float p1m);    /* distance estimee (m) ; -1 si p1m inconnu */

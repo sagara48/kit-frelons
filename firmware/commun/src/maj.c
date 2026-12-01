@@ -1,16 +1,15 @@
 /* Mode mise a jour sous un nom particulier (SOL-MAJ, NACELLE-MAJ) : jeu d'annonce connectable a part, service SMP
- * enregistre ; redemarrage au bout du delai (la mise a jour, si elle a eu lieu, s'installe a ce moment-la). */
+ * enregistre. Au bout du delai, l'annonce s'arrete (l'appli fait elle-meme redemarrer l'appareil apres l'envoi). */
 #include "lien.h"
 #include <zephyr/kernel.h>
 #include <zephyr/bluetooth/bluetooth.h>
 #include <zephyr/mgmt/mcumgr/transport/smp_bt.h>
-#include <zephyr/sys/reboot.h>
 #include <string.h>
 
 static struct bt_le_ext_adv *jeu;
 static struct k_work_delayable fin;
 static bool actif;
-static void terminer(struct k_work *w) { sys_reboot(SYS_REBOOT_COLD); }
+static void terminer(struct k_work *w) { if (jeu) bt_le_ext_adv_stop(jeu); actif = false; }
 bool maj_en_cours(void) { return actif; }
 
 int maj_annoncer(const char *nom, int minutes)

@@ -54,7 +54,11 @@ static void voie_auto(float brut)
 }
 void rfcal_debut(void)
 {
-	if (g_cfg.tag < 0) { ui_message("Etalonnage RF : choisir un tag\net le poser a 2-3 m", 3000); return; }
+	if (g_cfg.tag < 0) {
+		ui_message("Etalonnage RF : choisir un tag\net le poser a 2-3 m", 3000);
+		lien_printf("{\"type\":\"cal\",\"quoi\":\"rf\",\"ok\":0,\"err\":\"tag\"}");
+		return;
+	}
 	memset(&rc, 0, sizeof rc); rc.actif = true; rc.t0 = k_uptime_get();
 	voie(0);
 	ui_message("Etalonnage RF (18 s) :\nne pas bouger", 2500);
@@ -66,14 +70,15 @@ static void rfcal_tick(void)
 	int etape = dt / 2000;                                    /* 0,1,2,0,1,2,... toutes les 2 s, 9 etapes */
 	if (etape < 9) { voie(etape % 3); return; }
 	rc.actif = false;
-	if (rc.n[0] < 5 || rc.n[1] < 5 || rc.n[2] < 5) { ui_message("Etalonnage RF rate :\ntag pas assez entendu", 3000); lien_printf("{\"type\":\"rfcal\",\"ok\":0}"); }
+	if (rc.n[0] < 5 || rc.n[1] < 5 || rc.n[2] < 5) { ui_message("Etalonnage RF rate :\ntag pas assez entendu", 3000); lien_printf("{\"type\":\"cal\",\"quoi\":\"rf\",\"ok\":0}"); }
 	else {
 		float d = rc.s[1] / rc.n[1];
 		for (int v = 0; v < 3; v++) g_cfg.rf_gain[v] = rc.s[v] / rc.n[v] - d;
-		cfg_save();
+		g_cfg.rf_ok = true; cfg_save();
 		char m[64]; snprintf(m, sizeof m, "RF etalonnee : preampli %+.0f dB\nattenuateur %+.0f dB", (double)g_cfg.rf_gain[0], (double)g_cfg.rf_gain[2]);
 		ui_message(m, 3000);
-		lien_printf("{\"type\":\"rfcal\",\"ok\":1,\"g\":[%.1f,%.1f,%.1f]}", (double)g_cfg.rf_gain[0], (double)g_cfg.rf_gain[1], (double)g_cfg.rf_gain[2]);
+		/* format de l'appli (services/etalonnages.ts) : gain du preampli et de l'attenuateur par rapport a la voie directe */
+		lien_printf("{\"type\":\"cal\",\"quoi\":\"rf\",\"ok\":1,\"lna\":%d,\"att\":%d}", (int)lrintf(g_cfg.rf_gain[0]), (int)lrintf(g_cfg.rf_gain[2]));
 	}
 	rf_mode(g_cfg.lna_mode);
 	if (!g_cfg.lna_mode) voie(1);

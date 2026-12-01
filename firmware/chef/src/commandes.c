@@ -52,7 +52,11 @@ static void executer(char *l)
 		nid_diffuser(la, lo, strtof(a[3], NULL), (uint8_t)atoi(a[4]));
 		lien_printf("K,NID");
 	}
-	else if (!strcmp(c, "maj")) lien_printf("K,MAJ,VOIES,%d", voies_maj());
+	else if (!strcmp(c, "maj")) {
+		/* l'ecran demande la mise a jour du toit entier : voies en VOIE-xx-MAJ et service SMP du chef ouvert 10 min */
+		lien_maj_ouvrir();
+		lien_printf("K,MAJ,VOIES,%d", voies_maj());
+	}
 	else if (!strcmp(c, "ordre") && n > 2) {
 		int o = 0;
 		for (int i = 1; i < (int)ARRAY_SIZE(ORDRES); i++) if (!strcmp(a[2], ORDRES[i])) o = i;

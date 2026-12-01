@@ -41,7 +41,6 @@ export type PortatifEtat = {
   pasRecus?: number; // points de la carte à pied reçus du portatif après une période sans téléphone
   est?: PortatifEst | null; // nid estimé en marchant
   etal?: PortatifEtal | null; // dernier résultat d'étalonnage
-  rfGain?: [number, number, number]; // gains mesurés des voies RF (préampli, direct, atténuateur), dB
   tour?: (PortatifTour & { sig: number | null; recuMs: number }) | null; // dernier tour sur soi-même (1.4.0)
 };
 const portatifInitial = (): PortatifEtat => ({ source: 'aucune', connexion: 'arrete', message: '', st: null, sw: null, autres: {}, recuMs: 0, historique: [], version: null });
@@ -470,13 +469,6 @@ export function recevoirLignePortatif(texte: string) {
       case 'est':
         p.est = l;
         noterExterne(n, l.tag, 'marche', l.ok ? { lat: l.lat, lon: l.lon, errM: Math.max(10, l.err), src: 'marche' } : null);
-        break;
-      case 'rfcal':
-        if (l.ok && l.g) p.rfGain = l.g;
-        n.evenements = [l.ok && l.g ? `Voies RF étalonnées : préampli ${l.g[0] >= 0 ? '+' : ''}${l.g[0].toFixed(0)} dB, atténuateur ${l.g[2].toFixed(0)} dB` : 'Étalonnage RF raté : tag pas assez entendu (le poser à 2-3 m)', ...e.evenements].slice(0, 50);
-        break;
-      case 'cmpcal':
-        n.evenements = [l.ok ? 'Boussole du portatif étalonnée' : 'Étalonnage de la boussole raté : tourner le portatif dans tous les sens pendant 20 s', ...e.evenements].slice(0, 50);
         break;
       case 'etal': p.etal = l; n.evenements = [l.p1m ? `Tag ${l.id} étalonné : ${l.p1m} dBm à 1 m` : `Étalonnage du tag ${l.id} raté (${l.n} trames)`, ...e.evenements].slice(0, 50); break;
       case 'pas': {
