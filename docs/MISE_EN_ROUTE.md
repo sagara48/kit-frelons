@@ -94,7 +94,7 @@ Ensuite, faire l'étalonnage depuis l'appli : `calpos` près du tag posé, `cal 
 | Batterie | `bat` en %, cohérente | `-1` : jauge MAX17048 absente (I2C P0.04/P0.12, adresse 0x36) |
 | GPS | `fix=1` dehors | `gps ext` / `gps int` depuis l'appli : choix de l'antenne (P1.09) |
 
-**Écran** (⚠ contrôleur ST7789V 240 × 320 supposé, module 2" à 8 broches), dans `firmware/portatif/app.overlay` :
+**Écran** (⚠ contrôleur ST7789V 240 × 320 supposé, module 2" à 8 broches), dans `firmware/rx_v2/app.overlay` :
 - écran noir mais rétroéclairage allumé : vérifier CS P0.13, DC P0.22, RST P0.24 ;
 - écran tout noir sans lumière : rétroéclairage P1.00 ;
 - couleurs inversées (fond blanc) : ajouter `inversion-off;` dans le nœud `tft` ;
@@ -104,7 +104,7 @@ Ensuite, faire l'étalonnage depuis l'appli : `calpos` près du tag posé, `cal 
 **Boussole** (⚠ axes de l'IIS2MDC supposés alignés sur la carte, Y vers l'antenne SMA) :
 1. Lancer `cmpcal` depuis l'appli, puis tourner le portatif dans tous les sens pendant 20 s. Le message « Boussole étalonnée » s'affiche.
 2. Pointer l'antenne vers le nord, avec un téléphone en boussole. La page Piste doit afficher un cap proche de 0.
-   - Si l'écart est d'environ 90°, 180° ou 270°, corriger la formule dans `mag_tick()` (`firmware/portatif/src/capteurs.c`). Écart de 180° : `atan2f(sx, -sy)`.
+   - Si l'écart est d'environ 90°, 180° ou 270°, corriger la formule dans `mag_tick()` (`firmware/rx_v2/src/capteurs.c`). Écart de 180° : `atan2f(sx, -sy)`.
    - Si le cap tourne à l'envers, inverser le signe de X.
 
 **Voies RF** :
@@ -156,7 +156,7 @@ python3 programmer.py tag_2.0.0.hex 12        # numéro 12 ; le code du kit est 
 |---|---|---|
 | Annonce | le portatif ou le toit voit le tag 12 dans les 2 s | rien : vérifier que la programmation a abouti ; quartz 32 MHz |
 | Pile | 2,5 à 3,0 V (au-dessus de 2,8 V, la valeur affichée est 2,95 V) | 0 : le comparateur de tension (POFCON) ne répond pas comme prévu |
-| Nid | tag dans le noir (boîte fermée) : bit « nid » au bout de 30 s, retiré 6 s après le retour à la lumière | toujours « nid » ou jamais : capteur pas sur P0.00. Échanger P0.00 et P0.01 dans `firmware/boards/frelons/frelons_tag/frelons_tag_nrf52820.dts` |
+| Nid | tag caché dans la main : « au nid » au bout de 4 s, « en chasse » 4 s après l'avoir découvert (c'est aussi le test de la Recette des cartes) | toujours « nid » ou jamais : capteur pas sur P0.00. Échanger P0.00 et P0.01 dans `firmware/boards/frelons/frelons_tag/frelons_tag_nrf52820.dts` |
 | Chargeur | tag posé : drapeau « chargeur » (ligne `chg` du portatif) | même chose : échanger les deux broches |
 | Ordres | `ordre 12 ping` depuis l'appli : réponse `ok` en moins de 10 s | `echec` : le code du kit diffère entre l'appli et le tag (reprogrammer le tag) |
 

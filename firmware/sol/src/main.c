@@ -131,6 +131,9 @@ int main(void)
 	if (bt_enable(NULL)) return 0;
 	lien_init(&ops);
 	boot_write_img_confirmed();
+	/* 2 min apres la mise sous tension, le dos de l'ecran est visible en « SOL-MAJ » : l'appli peut le mettre a jour
+	 * sans passer par l'ecran (Parametres -> Mises a jour). L'image doit de toute facon etre signee pour demarrer. */
+	maj_annoncer("SOL-MAJ", 2);
 	mesurer();
 
 	int64_t appui = -1;

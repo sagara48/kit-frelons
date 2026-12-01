@@ -8,7 +8,7 @@
 #include <app_version.h>
 #include <string.h>
 
-uint8_t g_cause_rst;
+uint16_t g_cause_rst;
 K_MUTEX_DEFINE(g_verrou);
 const char *version_fw(void) { return APP_VERSION_STRING; }
 static const struct device *wdt = DEVICE_DT_GET(DT_NODELABEL(wdt0));
@@ -37,7 +37,7 @@ int main(void)
 {
 	uint32_t rc = 0;
 	if (!hwinfo_get_reset_cause(&rc)) hwinfo_clear_reset_cause();
-	g_cause_rst = rc & RESET_WATCHDOG ? 4 : rc & RESET_SOFTWARE ? 2 : rc & RESET_PIN ? 1 : rc & RESET_POR ? 8 : rc & RESET_BROWNOUT ? 16 : 0;
+	g_cause_rst = (uint16_t)(rc & 0x1FF);           /* masque hwinfo tel quel : l'appli le decode (calc/activite.ts) */
 	struct wdt_timeout_cfg wc = { .window = { 0, 5000 }, .flags = WDT_FLAG_RESET_SOC };
 	if (device_is_ready(wdt) && (canal_wdt = wdt_install_timeout(wdt, &wc)) >= 0) wdt_setup(wdt, WDT_OPT_PAUSE_HALTED_BY_DBG);
 

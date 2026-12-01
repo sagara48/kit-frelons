@@ -38,7 +38,8 @@ int64_t gps_utc(void);                       /* secondes UTC courantes (0 si inc
 typedef struct { uint8_t tag; int8_t max, moy; uint8_t n, seq, etat, pile; } mes_t;
 typedef struct { uint8_t n; mes_t m[12]; } rapport_t;
 extern uint8_t g_voies_ok;                   /* masque des voies qui repondent */
-extern uint8_t g_voie_fw[NV], g_voie_rst[NV];
+extern uint8_t g_voie_fw[NV];
+extern uint16_t g_voie_rst[NV];             /* cause du dernier redemarrage de chaque voie (masque hwinfo) */
 void voies_init(void);
 void voies_sync(void);                       /* impulsion SYNC (debut d'une fenetre) */
 void voies_lire(rapport_t r[NV], rapport_t lp[NV]);   /* rapports de la fenetre qui vient de se fermer */
@@ -79,6 +80,6 @@ void boite_ecrire(const char *ligne, int64_t utc);
 void boite_relire(int64_t depuis);
 
 /* ---------- divers ---------- */
-extern uint8_t g_cause_rst;
+extern uint16_t g_cause_rst;
 const char *version_fw(void);
 extern struct k_mutex g_verrou;              /* boucle des fenetres <-> commandes */

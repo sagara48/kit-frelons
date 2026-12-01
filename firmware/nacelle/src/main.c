@@ -14,6 +14,7 @@
 #include <zephyr/bluetooth/bluetooth.h>
 #include <zephyr/bluetooth/gap.h>
 #include <zephyr/sys/poweroff.h>
+#include <zephyr/sys/reboot.h>
 #include <zephyr/random/random.h>
 #include <zephyr/dfu/mcuboot.h>
 #include <hal/nrf_gpio.h>
@@ -176,7 +177,8 @@ static void chien(void) { if (canal_wdt >= 0) wdt_feed(wdt, canal_wdt); }
 static void mode_maj(void)
 {
 	if (bt_enable(NULL) || maj_annoncer("NACELLE-MAJ", 10)) return;
-	for (int i = 0; ; i++) { gpio_pin_set_dt(&led, (i % 10) < 5); chien(); k_msleep(100); }   /* redemarre seul au bout de 10 min */
+	for (int i = 0; maj_en_cours(); i++) { gpio_pin_set_dt(&led, (i % 10) < 5); chien(); k_msleep(100); }
+	sys_reboot(SYS_REBOOT_COLD);                               /* 10 min sans mise a jour : redemarrage normal */
 }
 
 int main(void)

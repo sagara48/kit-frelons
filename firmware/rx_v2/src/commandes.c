@@ -35,7 +35,9 @@ float niveau_dist(float niveau, float p1m)
 /* ---------- lignes ---------- */
 void ligne_ver(void)
 {
-	lien_printf("{\"type\":\"ver\",\"fw\":\"%s\",\"proto\":%d,\"rst\":%u,\"up\":%u}", version_fw(), PROTO_PORTATIF, g_cause_rst, (unsigned)(k_uptime_get() / 1000));
+	/* rfc / lna / att / cmpc : etat des etalonnages, rappele a chaque connexion (appli : services/etalonnages.ts) */
+	lien_printf("{\"type\":\"ver\",\"fw\":\"%s\",\"proto\":%d,\"rst\":%u,\"up\":%u,\"rfc\":%d,\"lna\":%d,\"att\":%d,\"cmpc\":%d}", version_fw(), PROTO_PORTATIF,
+		    g_cause_rst, (unsigned)(k_uptime_get() / 1000), g_cfg.rf_ok, (int)lrintf(g_cfg.rf_gain[0]), (int)lrintf(g_cfg.rf_gain[2]), g_cfg.mag_ok);
 }
 void ligne_st(void)
 {
@@ -60,10 +62,24 @@ void ligne_st(void)
 		}
 	}
 }
+static void ligne_voit(void)
+{
+	if (g_cfg.voit_lat == 0) return;
+	lien_printf("{\"type\":\"voit\",\"lat\":%.7f,\"lon\":%.7f,\"utc\":%u}", g_cfg.voit_lat, g_cfg.voit_lon, g_cfg.voit_utc);
+}
+void voiture_ici(void)
+{
+	if (!gps_frais()) { ui_message("Voiture : pas de position GPS", 2000); return; }
+	g_cfg.voit_lat = g_gps.lat; g_cfg.voit_lon = g_gps.lon; g_cfg.voit_utc = (uint32_t)gps_utc(); cfg_save();
+	ui_message("Voiture notee ici", 1500); bip(2400, 100);
+	ligne_voit();                                             /* l'appli la garde (services/voiture.ts) */
+}
+
 void annoncer_connexion(void)
 {
 	k_mutex_lock(&g_verrou, K_FOREVER);
 	ligne_ver();
+	ligne_voit();
 	k_mutex_unlock(&g_verrou);
 	tour_renvoyer();
 	pas_renvoyer();
@@ -98,7 +114,7 @@ static void executer(char *l)
 	}
 	else if (!strcmp(c, "sweep")) tour_debut();
 	else if (!strcmp(c, "carte")) g_page = PAGE_CARTE;
-	else if (!strcmp(c, "voit") && n > 2) { g_cfg.voit_lat = strtod(a[1], NULL); g_cfg.voit_lon = strtod(a[2], NULL); cfg_save(); }
+	else if (!strcmp(c, "voit") && n > 2) { g_cfg.voit_lat = strtod(a[1], NULL); g_cfg.voit_lon = strtod(a[2], NULL); g_cfg.voit_utc = (uint32_t)gps_utc(); cfg_save(); }
 	else if (!strcmp(c, "retour")) {
 		if (g_cfg.voit_lat == 0) { ui_message("Voiture inconnue", 1500); return; }
 		cible_poser(g_cfg.voit_lat, g_cfg.voit_lon, "VOITURE"); g_page = PAGE_NAV;

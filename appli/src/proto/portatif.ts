@@ -23,19 +23,14 @@ export type PortatifOrdre = { type: 'ordre'; tag: number; ordre: OrdreTag; res: 
 export type PortatifChg = { type: 'chg'; tag: number; batt: number; fw: number; rssi: number; utc: number };
 /** Fin d'un tour sur soi-même (1.4.0) : meilleure direction, contraste (dB) et position du tour. */
 export type PortatifTour = { type: 'tour'; tag: number; brg: number; ctr: number; n: number; fix: number; lat: number; lon: number; utc: number };
-/** Résultat de l'étalonnage des voies RF (« rfcal ») : gain mesuré du préampli, de la voie directe (0) et de l'atténuateur, en dB. */
-export type PortatifRfcal = { type: 'rfcal'; ok: number; g?: [number, number, number] };
-/** Résultat de l'étalonnage de la boussole (« cmpcal »). */
-export type PortatifCmpcal = { type: 'cmpcal'; ok: number };
-export type LignePortatif = PortatifRfcal | PortatifCmpcal | PortatifTour | PortatifChg | PortatifSt | PortatifSw | PortatifTag | PortatifNid | PortatifVer | PortatifPas | PortatifEst | PortatifEtal | PortatifOrdre;
+export type LignePortatif = PortatifTour | PortatifChg | PortatifSt | PortatifSw | PortatifTag | PortatifNid | PortatifVer | PortatifPas | PortatifEst | PortatifEtal | PortatifOrdre;
 /** Ordres à distance aux tags : ping (« tu m'entends ? »), rech (mode recherche 10 min), fin (fin du mode recherche), off (désactivation). */
 export type OrdreTag = 'ping' | 'rech' | 'fin' | 'off';
 
 export function parsePortatif(ligne: string): LignePortatif | null {
   try {
     const o = JSON.parse(ligne.trim());
-    if (o && (o.type === 'st' || o.type === 'sw' || o.type === 'tag' || o.type === 'nest' || o.type === 'pas' || o.type === 'est' || o.type === 'etal' || o.type === 'ordre' || o.type === 'chg' || o.type === 'tour' || o.type === 'cmpcal')) return o as LignePortatif;
-    if (o && o.type === 'rfcal') return { type: 'rfcal', ok: Number(o.ok) || 0, ...(Array.isArray(o.g) && o.g.length === 3 ? { g: o.g.map(Number) as [number, number, number] } : {}) };
+    if (o && (o.type === 'st' || o.type === 'sw' || o.type === 'tag' || o.type === 'nest' || o.type === 'pas' || o.type === 'est' || o.type === 'etal' || o.type === 'ordre' || o.type === 'chg' || o.type === 'tour')) return o as LignePortatif;
     if (o && o.type === 'ver' && typeof o.fw === 'string') return { type: 'ver', fw: o.fw, proto: Number(o.proto), ...(typeof o.rst === 'number' ? { rst: o.rst, up: Number(o.up) || 0 } : {}) };
   } catch {}
   return null;

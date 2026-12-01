@@ -16,8 +16,10 @@ void lien_init(const lien_ops_t *ops);
 void lien_printf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 bool lien_connecte(void);
 bool lien_maj_permise(void);
+/* ouvre le service de mise a jour SMP 10 min (commande deja autorisee, ex. « maj » du toit) */
+void lien_maj_ouvrir(void);
 
 /* Mode mise a jour annonce sous un autre nom (SOL-MAJ, NACELLE-MAJ) : annonce connectable + service SMP pendant
- * « minutes », puis redemarrage. */
+ * « minutes ». */
 int maj_annoncer(const char *nom, int minutes);
 bool maj_en_cours(void);

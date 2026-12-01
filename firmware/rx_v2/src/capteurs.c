@@ -61,11 +61,11 @@ static void cal_terminer(void)
 {
 	cal_fin = 0;
 	int ex = cmax[0] - cmin[0], ey = cmax[1] - cmin[1];
-	if (ex < 200 || ey < 200) { ui_message("Boussole : etalonnage rate\n(pas assez tourne)", 3000); lien_printf("{\"type\":\"cmpcal\",\"ok\":0}"); return; }
+	if (ex < 200 || ey < 200) { ui_message("Boussole : etalonnage rate\n(pas assez tourne)", 3000); lien_printf("{\"type\":\"cal\",\"quoi\":\"cmp\",\"ok\":0}"); return; }
 	memcpy(g_cfg.mag_min, cmin, sizeof cmin); memcpy(g_cfg.mag_max, cmax, sizeof cmax); g_cfg.mag_ok = true; cfg_save();
 	rayon_ref = 0;
 	ui_message("Boussole etalonnee", 2000);
-	lien_printf("{\"type\":\"cmpcal\",\"ok\":1}");
+	lien_printf("{\"type\":\"cal\",\"quoi\":\"cmp\",\"ok\":1}");
 }
 
 static void mag_tick(void)

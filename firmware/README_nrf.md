@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | `chef/` | toit, carte principale | 1.5.0 | `chef` → toit | TOIT-Frelons |
 | `voie/` | toit, 4 voies directives | 2.0.0 | `voie` | VOIE-AV/DR/AR/GA-MAJ (mise à jour) |
-| `portatif/` | récepteur portatif | 1.5.0 | `portatif` → portatif | RX-Frelons |
+| `rx_v2/` | récepteur portatif (le nom du dossier est celui que l'appli attend dans le paquet) | 1.5.0 | `rx_v2` → portatif | RX-Frelons |
 | `nacelle/` | nacelle du drone | 1.0.0 | `nacelle` | NACELLE-MAJ (bouton tenu 5 s à l'allumage) |
 | `sol/` | dos de l'écran (station au sol) | 1.0.0 | `sol` | SOL-Frelons, SOL-MAJ (commande `maj`) |
 | `tag/` | tag V4.1 (nRF52820) | 2.0.0 | J-Link seulement | aucun (annonce sans nom) |
@@ -37,13 +37,13 @@ au J-Link avec `voie_2.0.0_complet_jlink.hex` (l'identité AV/DR/AR/GA vient des
 | Bouton | Appui court | Appui long (3 s) |
 |---|---|---|
 | SW1 | page suivante (Piste → Tour → Nav → Carte) | mode poche (écran éteint, vibreur) |
-| SW2 | action de la page : tour sur place / ajouter le point / retour voiture / échelle de la carte | |
+| SW2 | action de la page : tour sur place / ajouter le point / retour voiture / échelle de la carte | voiture garée ici (envoyée à l'appli) |
 | SW3 | tag suivant (parmi ceux entendus depuis 60 s) | |
 | SW4 | son marche / arrêt | extinction (SW4 rallume) |
 
 À vérifier à la première mise sous tension :
-- **Boussole** : axes de l'IIS2MDC supposés alignés sur la carte (Y vers l'antenne SMA). Si la direction est fausse de 90° ou 180°, corriger `mag_tick()` dans `portatif/src/capteurs.c`. Étalonner ensuite depuis l'appli (Étalonnages → boussole).
-- **Écran** : contrôleur ST7789V 240 × 320 supposé (module 2" à 8 broches). Couleurs inversées ou image décalée : régler `mdac` / `inversion-off` / `x-offset` dans `portatif/app.overlay`.
+- **Boussole** : axes de l'IIS2MDC supposés alignés sur la carte (Y vers l'antenne SMA). Si la direction est fausse de 90° ou 180°, corriger `mag_tick()` dans `rx_v2/src/capteurs.c`. Étalonner ensuite depuis l'appli (Étalonnages → boussole).
+- **Écran** : contrôleur ST7789V 240 × 320 supposé (module 2" à 8 broches). Couleurs inversées ou image décalée : régler `mdac` / `inversion-off` / `x-offset` dans `rx_v2/app.overlay`.
 - **GPS** : pas de commande d'alimentation sur la carte ; il reste alimenté quand le portatif est éteint (couper l'accu pour un long stockage).
 - **Voies RF** : `rfcal` depuis l'appli, tag posé à 2-3 m, pour mesurer le gain réel du préampli et de l'atténuateur.
 
@@ -72,7 +72,7 @@ python3 firmware/tag/programmer.py tag_2.0.0.hex 12      # numéro 12 ; le scrip
 - **Numéro et clé :** le numéro et la clé du kit vont dans l'UICR du tag. La clé se calcule depuis le code tapé au moment de la programmation et n'est écrite nulle part ailleurs.
 - **Ordres :** sans clé, le tag accepte les ordres non signés.
 - **Pile :** il n'y a pas de convertisseur analogique sur le nRF52820. La tension est lue par seuils de 0,1 V jusqu'à 2,8 V ; au-dessus, elle s'affiche « ≥ 2,9 V ».
-- **Au nid :** le bit nid passe à 1 après 30 s d'obscurité.
+- **Au nid :** le bit « dans le noir » passe à 1 après 4 s d'obscurité (l'appli compte elle-même les sorties).
 - **Ordre « off » :** le tag s'éteint ; le poser sur le chargeur le rallume.
 - **À vérifier au premier tag :** les billes D7 et C7 sont supposées être P0.00 (capteur de lumière) et P0.01 (chargeur). Le tag doit afficher « nid » dans le noir et « sur chargeur » une fois posé.
 
