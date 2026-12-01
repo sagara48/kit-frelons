@@ -1,0 +1,52 @@
+/* Nacelle du drone V1.1 (materiel/BROCHAGE.md) : LoRa E22-900M22S, GPS ATGM336H, antenne 2,4 GHz gravee */
+#include <zephyr/dt-bindings/lora/sx126x.h>
+&pinctrl {
+	spi1_l: spi1_l { group1 { psels = <NRF_PSEL(SPIM_SCK, 0, 24)>, <NRF_PSEL(SPIM_MOSI, 1, 0)>, <NRF_PSEL(SPIM_MISO, 1, 2)>; }; };
+	spi1_l_sleep: spi1_l_sleep { group1 { psels = <NRF_PSEL(SPIM_SCK, 0, 24)>, <NRF_PSEL(SPIM_MOSI, 1, 0)>, <NRF_PSEL(SPIM_MISO, 1, 2)>; low-power-enable; }; };
+	uart0_gps: uart0_gps {
+		group1 { psels = <NRF_PSEL(UART_TX, 0, 0)>; };
+		group2 { psels = <NRF_PSEL(UART_RX, 0, 1)>; bias-pull-up; };
+	};
+	uart0_gps_sleep: uart0_gps_sleep { group1 { psels = <NRF_PSEL(UART_TX, 0, 0)>, <NRF_PSEL(UART_RX, 0, 1)>; low-power-enable; }; };
+};
+&spi1 {
+	compatible = "nordic,nrf-spim";
+	pinctrl-0 = <&spi1_l>; pinctrl-1 = <&spi1_l_sleep>; pinctrl-names = "default", "sleep";
+	cs-gpios = <&gpio0 22 GPIO_ACTIVE_LOW>;
+	status = "okay";
+	lora: e22@0 {
+		compatible = "semtech,sx1262";
+		reg = <0>;
+		spi-max-frequency = <8000000>;
+		reset-gpios = <&gpio1 4 GPIO_ACTIVE_LOW>;
+		busy-gpios = <&gpio1 6 GPIO_ACTIVE_HIGH>;
+		dio1-gpios = <&gpio0 10 GPIO_ACTIVE_HIGH>;
+		rx-enable-gpios = <&gpio0 13 GPIO_ACTIVE_HIGH>;
+		dio2-tx-enable;
+		dio3-tcxo-voltage = <SX126X_DIO3_TCXO_1V8>;
+		tcxo-power-startup-delay-ms = <5>;
+	};
+};
+&uart0 {
+	compatible = "nordic,nrf-uarte";
+	current-speed = <9600>;
+	pinctrl-0 = <&uart0_gps>; pinctrl-1 = <&uart0_gps_sleep>; pinctrl-names = "default", "sleep";
+	status = "okay";
+};
+&adc { status = "okay"; #address-cells = <1>; #size-cells = <0>;
+	channel@0 { reg = <0>; zephyr,gain = "ADC_GAIN_1_6"; zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 40)>;
+		zephyr,input-positive = <NRF_SAADC_AIN3>; zephyr,resolution = <12>; zephyr,oversampling = <4>; };
+};
+&wdt0 { status = "okay"; };
+/ {
+	aliases { lora0 = &lora; };
+	zephyr,user { io-channels = <&adc 0>; };
+	nacelle {
+		compatible = "gpio-keys";
+		gps_pwr: gps_pwr { gpios = <&gpio1 13 GPIO_ACTIVE_LOW>; };   /* transistor P : bas = GPS alimente */
+		bouton: bouton { gpios = <&gpio1 11 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>; };
+		chrg: chrg { gpios = <&gpio0 28 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>; };
+	};
+	leds { compatible = "gpio-leds"; led: led { gpios = <&gpio1 10 GPIO_ACTIVE_HIGH>; }; };
+};

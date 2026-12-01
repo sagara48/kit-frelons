@@ -8,9 +8,16 @@ typedef struct {
 	bool (*cle)(uint8_t k[32]);                 /* code du kit pose ? (et sa cle) */
 	void (*cle_poser)(const uint8_t *k);        /* nouvelle cle a garder ; NULL = retirer */
 	void (*autorisee)(void);                    /* une connexion vient d'etre autorisee (facultatif) */
+	bool lecture_libre;                         /* lignes envoyees meme sans authentification (dos de l'ecran : l'appli
+	                                               lit les trames du drone sans code) ; les commandes restent protegees */
 } lien_ops_t;
 
 void lien_init(const lien_ops_t *ops);
 void lien_printf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 bool lien_connecte(void);
 bool lien_maj_permise(void);
+
+/* Mode mise a jour annonce sous un autre nom (SOL-MAJ, NACELLE-MAJ) : annonce connectable + service SMP pendant
+ * « minutes », puis redemarrage. */
+int maj_annoncer(const char *nom, int minutes);
+bool maj_en_cours(void);

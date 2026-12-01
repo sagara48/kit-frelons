@@ -1,0 +1,62 @@
+/* Liaison LoRa nacelle -> dos de l'ecran (SOL) : E22-900M22S (SX1262), 869,525 MHz, SF7, 500 kHz, CR 4/5, CRC.
+ * Bande g3 (869,4-869,65 MHz) : 500 mW et 10 % du temps permis ; une trame ~25 ms toutes les 500 ms (5 %).
+ * Detail : docs/protocoles/radio_et_bus.md, section 5. */
+#pragma once
+#include <stdint.h>
+#include <string.h>
+
+#define AIR_FREQ 869525000
+#define AIR_MAGIC 0xF7
+#define AIR_TRAME 'D'       /* trame courante */
+#define AIR_RATTRAP 'd'     /* trame rejouee apres une coupure */
+#define AIR_ACQ 'A'         /* accuse du SOL */
+#define AIR_MAXTAGS 8
+#define AIR_FIX 1
+#define AIR_BALISE 2
+
+typedef struct { uint8_t id; int8_t rssi; uint8_t cnt; } air_tag_t;
+typedef struct {
+	uint8_t type, sess;     /* sess : tire au demarrage de la nacelle (redemarrage = nouvelle numerotation) */
+	uint16_t seq, plus_ancien;   /* plus ancienne trame que la nacelle peut encore rejouer */
+	int32_t lat, lon;       /* 1e-7 deg */
+	int32_t alt_cm;
+	uint8_t drap, sats, batt, n;
+	air_tag_t t[AIR_MAXTAGS];
+} air_trame_t;
+/* accuse : tout est recu jusqu'a « cont » ; bit i de « masque » = trame cont+2+i deja recue ; cont+1 manque toujours */
+typedef struct { uint8_t sess; uint16_t cont, dernier; uint64_t masque; } air_acq_t;
+
+static inline int air_ecrire(const air_trame_t *f, uint8_t *b)
+{
+	int i = 0, n = f->n > AIR_MAXTAGS ? AIR_MAXTAGS : f->n;
+	b[i++] = AIR_MAGIC; b[i++] = f->type; b[i++] = f->sess;
+	memcpy(b + i, &f->seq, 2); i += 2; memcpy(b + i, &f->plus_ancien, 2); i += 2;
+	memcpy(b + i, &f->lat, 4); i += 4; memcpy(b + i, &f->lon, 4); i += 4; memcpy(b + i, &f->alt_cm, 4); i += 4;
+	b[i++] = f->drap; b[i++] = f->sats; b[i++] = f->batt; b[i++] = (uint8_t)n;
+	for (int k = 0; k < n; k++) { b[i++] = f->t[k].id; b[i++] = (uint8_t)f->t[k].rssi; b[i++] = f->t[k].cnt; }
+	return i;
+}
+static inline int air_lire(const uint8_t *b, int len, air_trame_t *f)
+{
+	if (len < 23 || b[0] != AIR_MAGIC || (b[1] != AIR_TRAME && b[1] != AIR_RATTRAP)) return -1;
+	int i = 1;
+	f->type = b[i++]; f->sess = b[i++];
+	memcpy(&f->seq, b + i, 2); i += 2; memcpy(&f->plus_ancien, b + i, 2); i += 2;
+	memcpy(&f->lat, b + i, 4); i += 4; memcpy(&f->lon, b + i, 4); i += 4; memcpy(&f->alt_cm, b + i, 4); i += 4;
+	f->drap = b[i++]; f->sats = b[i++]; f->batt = b[i++]; f->n = b[i++];
+	if (f->n > AIR_MAXTAGS || len < i + 3 * f->n) return -1;
+	for (int k = 0; k < f->n; k++) { f->t[k].id = b[i++]; f->t[k].rssi = (int8_t)b[i++]; f->t[k].cnt = b[i++]; }
+	return 0;
+}
+static inline int air_ecrire_acq(const air_acq_t *a, uint8_t *b)
+{
+	b[0] = AIR_MAGIC; b[1] = AIR_ACQ; b[2] = a->sess;
+	memcpy(b + 3, &a->cont, 2); memcpy(b + 5, &a->dernier, 2); memcpy(b + 7, &a->masque, 8);
+	return 15;
+}
+static inline int air_lire_acq(const uint8_t *b, int len, air_acq_t *a)
+{
+	if (len != 15 || b[0] != AIR_MAGIC || b[1] != AIR_ACQ) return -1;
+	a->sess = b[2]; memcpy(&a->cont, b + 3, 2); memcpy(&a->dernier, b + 5, 2); memcpy(&a->masque, b + 7, 8);
+	return 0;
+}

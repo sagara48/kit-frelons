@@ -5,6 +5,8 @@
 | `chef/` | toit, carte principale | 1.5.0 | `chef` → toit | TOIT-Frelons |
 | `voie/` | toit, 4 voies directives | 2.0.0 | `voie` | VOIE-AV/DR/AR/GA-MAJ (mise à jour) |
 | `portatif/` | récepteur portatif | 1.5.0 | `portatif` → portatif | RX-Frelons |
+| `nacelle/` | nacelle du drone | 1.0.0 | `nacelle` | NACELLE-MAJ (bouton tenu 5 s à l'allumage) |
+| `sol/` | dos de l'écran (station au sol) | 1.0.0 | `sol` | SOL-Frelons, SOL-MAJ (commande `maj`) |
 
 Code commun : `commun/` (trames des tags, ordres, SHA-256/HMAC, liaison Bluetooth sécurisée `lien.c`). Carte : `boards/frelons/frelons_e73`.
 Protocoles : `docs/protocoles/radio_et_bus.md` et `appli/src/proto/toit.ts` (référence).
@@ -42,3 +44,17 @@ au J-Link avec `voie_2.0.0_complet_jlink.hex` (l'identité AV/DR/AR/GA vient des
 - **Écran** : contrôleur ST7789V 240 × 320 supposé (module 2" à 8 broches). Couleurs inversées ou image décalée : régler `mdac` / `inversion-off` / `x-offset` dans `portatif/app.overlay`.
 - **GPS** : pas de commande d'alimentation sur la carte ; il reste alimenté quand le portatif est éteint (couper l'accu pour un long stockage).
 - **Voies RF** : `rfcal` depuis l'appli, tag posé à 2-3 m, pour mesurer le gain réel du préampli et de l'atténuateur.
+
+## Nacelle et dos de l'écran
+
+Liaison LoRa : `docs/protocoles/radio_et_bus.md`, section 5.
+
+- **Nacelle** : SW1 sert d'interrupteur.
+  - Un appui l'allume. Un appui long de 3 s l'éteint et coupe le GPS.
+  - Un appui court bascule le mode balise, pour une nacelle posée à l'appât. Le voyant s'allume 0,6 s quand le mode passe en marche, 0,1 s quand il s'arrête.
+  - Bouton tenu 5 s à l'allumage : mode mise à jour (NACELLE-MAJ) pendant 10 min.
+  - Le voyant s'allume pendant chaque émission. S'il clignote vite en continu, le module LoRa ne répond pas.
+- **Dos de l'écran** : il alimente l'écran dès l'allumage. Un appui long de 3 s l'éteint ; le bouton ou l'USB le rallume.
+  - Le voyant brille brièvement à chaque trame reçue et bat lentement le reste du temps.
+  - Les trames du drone sont lisibles sans code du kit, comme l'appli les lit. La commande `maj` (SOL-MAJ, 10 min) suit le code du kit.
+- À vérifier à la première mise sous tension : la tension du TCXO de l'E22 (1,8 V supposée, `dio3-tcxo-voltage`). Si le module ne répond pas, essayer 2,2 V ou 3,3 V.

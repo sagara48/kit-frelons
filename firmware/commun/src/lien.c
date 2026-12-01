@@ -40,7 +40,9 @@ static struct k_work_delayable smp_fin, adv_work;
 
 static bool permis(cx_t *c) { return c->c && (c->auth || !cle_ok()); }
 bool lien_maj_permise(void) { return smp_on; }
-bool lien_connecte(void) { for (int i = 0; i < NC; i++) if (permis(&C[i])) return true; return false; }
+static bool recoit(cx_t *c) { return c->c && (ops->lecture_libre || permis(c)); }
+bool lien_connecte(void) { for (int i = 0; i < NC; i++) if (recoit(&C[i])) return true; return false; }
+
 
 /* ---------- envoi ---------- */
 static void ecrire(const char *b, int n)
@@ -80,14 +82,14 @@ static void tache_tx(void)
 		k_sem_take(&tx_sem, K_MSEC(100));
 		for (;;) {
 			uint32_t mtu = 244;
-			for (int i = 0; i < NC; i++) if (permis(&C[i])) mtu = MIN(mtu, bt_nus_get_mtu(C[i].c));
+			for (int i = 0; i < NC; i++) if (recoit(&C[i])) mtu = MIN(mtu, bt_nus_get_mtu(C[i].c));
 			if (mtu < 20) mtu = 20;
 			k_mutex_lock(&mx, K_FOREVER);
 			uint32_t n = ring_buf_peek(&tx, b, mtu);
 			k_mutex_unlock(&mx);
 			if (!n) break;
 			int err = 0;
-			for (int i = 0; i < NC; i++) if (permis(&C[i])) {
+			for (int i = 0; i < NC; i++) if (recoit(&C[i])) {
 				int e = bt_nus_send(C[i].c, b, n);
 				if (e == -ENOMEM || e == -EAGAIN) err = e;        /* tampons pleins : on reessaie tout le paquet */
 			}

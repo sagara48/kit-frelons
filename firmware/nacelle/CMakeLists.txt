@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20.0)
+list(APPEND BOARD_ROOT ${CMAKE_CURRENT_LIST_DIR}/..)
+list(APPEND ZEPHYR_EXTRA_MODULES ${CMAKE_CURRENT_LIST_DIR}/../commun)
+find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
+project(nacelle)
+FILE(GLOB SRC src/*.c)
+target_sources(app PRIVATE ${SRC})
