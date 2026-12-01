@@ -1,0 +1,46 @@
+# Ecran de la voiture : test du coeur sur PC, compilation ESP-IDF 5.3.2, binaires en artefact ;
+# une etiquette « ecran-vX.Y.Z » publie aussi une version GitHub avec les binaires.
+name: Ecran voiture
+on:
+  push:
+    paths: ['firmware/ecran_voiture/**', '.github/workflows/ecran_voiture.yml']
+    tags: ['ecran-v*']
+  pull_request:
+    paths: ['firmware/ecran_voiture/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  compiler:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.3.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test du coeur (PC, AddressSanitizer)
+        working-directory: firmware/ecran_voiture/test
+        run: ./test.sh
+      - name: Compilation
+        working-directory: firmware/ecran_voiture
+        shell: bash
+        run: |
+          . $IDF_PATH/export.sh
+          idf.py build
+          mkdir -p ../../sortie
+          cp build/ecran_frelons.bin ../../sortie/ecran_frelons_0x10000.bin
+          python -m esptool --chip esp32s3 merge_bin -o ../../sortie/ecran_frelons_complet_0x0.bin \
+            --flash_mode qio --flash_freq 80m --flash_size 8MB \
+            0x0 build/bootloader/bootloader.bin 0x8000 build/partition_table/partition-table.bin 0x10000 build/ecran_frelons.bin
+          (cd ../../sortie && sha256sum *.bin > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ecran_voiture
+          path: sortie/
+      - name: Version GitHub
+        if: startsWith(github.ref, 'refs/tags/ecran-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: sortie/*
+          body: |
+            Écran de la voiture ${{ github.ref_name }}.
+            - `ecran_frelons_complet_0x0.bin` : image complète, à écrire à l'adresse 0x0 (première installation ou en cas de doute).
+            - `ecran_frelons_0x10000.bin` : programme seul, à l'adresse 0x10000.
