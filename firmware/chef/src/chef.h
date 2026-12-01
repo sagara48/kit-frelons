@@ -84,3 +84,4 @@ void boite_relire(int64_t depuis);
 extern uint8_t g_cause_rst;
 extern bool g_maj_permise;
 const char *version_fw(void);
+extern struct k_mutex g_verrou;              /* boucle des fenetres <-> commandes */

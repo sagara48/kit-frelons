@@ -92,7 +92,7 @@ int ordre_lancer(uint8_t tag, uint8_t ordre)
 {
 	if (od.actif) return -1;
 	if (++num_ordre == 0) num_ordre = 1;
-	od = (typeof(od)){ true, tag, num_ordre, ordre, k_uptime_get() };
+	od = (__typeof__(od)){ true, tag, num_ordre, ordre, k_uptime_get() };
 	uint8_t ad[31]; int len = ordre_annonce(ad, tag, num_ordre, ordre, g_cfg.cle_ok ? g_cfg.cle : NULL);
 	diffuser(ad, len);
 	lien_printf("K,TAG,%u,%s,go", tag, NOM_ORDRE[ordre]);

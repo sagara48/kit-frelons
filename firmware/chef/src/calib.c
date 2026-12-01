@@ -13,6 +13,7 @@ typedef struct { float phi; int8_t r[NV]; } tr_t;
 static tr_t *T; static int nt = -1;
 static double tag_lat, tag_lon; static bool pos_ok; static uint8_t tag_cal;
 static int64_t dern_ms;
+static int ncal;                                           /* trames figees pour le calcul (calib_fin) */
 
 void calib_pos(void)
 {
@@ -35,9 +36,9 @@ void calib_mesure(uint8_t tag, const float r[NV])
 {
 	if (nt < 0 || tag != tag_cal || nt >= MAXT) return;
 	gps_t *g = &g_gps;
-	if (!g->fix || g->cap < 0 || g->kmh < 5 || k_uptime_get() - g->vu_ms > 2000) return;
+	if (!g->fix || g->cap < 0 || g->kmh < g_cfg.vmin || k_uptime_get() - g->vu_ms > 2000) return;
 	if (k_uptime_get() - dern_ms < 400) return;
-	double kx = 111320.0 * cos(g->lat * D2R), dy = (tag_lat - g->lat) * 110540.0, dx = (tag_lon - g->lon) * kx;
+	double kx = 111320.0 * cos(g->lat * 0.017453292519943295), dy = (tag_lat - g->lat) * 110540.0, dx = (tag_lon - g->lon) * kx;
 	if (hypot(dx, dy) < 10) return;                           /* trop pres : direction mal definie */
 	float b = atan2f(dx, dy) / D2R, phi = fmodf(b - g->cap + 720, 360);
 	int n = 0; tr_t *t = &T[nt];
@@ -56,7 +57,7 @@ static float cout(float fwd, float beam, float g[NV])
 	float e = 0;
 	for (int pass = 0; pass < 3; pass++) {
 		float sg[NV] = { 0 }; int ng[NV] = { 0 }; e = 0;
-		for (int k = 0; k < nt; k++) {
+		for (int k = 0; k < ncal; k++) {
 			tr_t *t = &T[k]; float s = 0; int n = 0, m[NV];
 			float p[NV];
 			for (int i = 0; i < NV; i++) { m[i] = t->r[i] > -128; p[i] = modele(ecart(t->phi, fwd + 90 * i), beam); if (m[i]) { s += t->r[i] - g[i] - p[i]; n++; } }
@@ -75,7 +76,7 @@ void calib_fin(void)
 	if (n < 0) { lien_printf("K,ERR,pas d'etalonnage en cours"); return; }
 	nt = -1;
 	if (n < 40) { lien_printf("K,ERR,trop peu de trames (%d)", n); return; }
-	nt = n;                                                   /* pour cout() */
+	ncal = n;
 	float best = 1e30f, bf = g_cfg.fwd, bb = g_cfg.beam, g[NV], bg[NV] = { 0 };
 	for (float f = 0; f < 360; f += 4) for (float b = 40; b <= 120; b += 10) {
 		float c = cout(f, b, g); if (c < best) { best = c; bf = f; bb = b; memcpy(bg, g, sizeof g); }
@@ -91,7 +92,7 @@ void calib_fin(void)
 	for (int k = 0; k < n; k++) {
 		float r[NV], q; for (int i = 0; i < NV; i++) r[i] = T[k].r[i];
 		float a = angle_relatif(r, &q);
-		if (a >= 0) { float d = ecart(a, T[k].phi); se += d * d; ne++; }
+		if (a >= 0) { float d = ecart(a, T[k].phi); se += (double)(d * d); ne++; }
 	}
 	nt = -1;
 	float err = ne ? sqrtf(se / ne) : 999;

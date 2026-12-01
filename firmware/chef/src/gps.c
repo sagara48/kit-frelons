@@ -31,7 +31,7 @@ static void traiter(char *l)
 		g_gps.fix = ok;
 		if (ok) {
 			g_gps.lat = degres(f[3], f[4]); g_gps.lon = degres(f[5], f[6]);
-			g_gps.kmh = atof(f[7]) * 1.852f;
+			g_gps.kmh = (float)(atof(f[7]) * 1.852);
 			g_gps.cap = f[8][0] ? atof(f[8]) : -1;
 			g_gps.vu_ms = k_uptime_get();
 		}

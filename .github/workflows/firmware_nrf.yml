@@ -1,0 +1,61 @@
+# Firmwares nRF52840 (carte E73 commune) : toit (chef et voies), puis les suivants. nRF Connect SDK v3.1.0.
+# La cle MCUboot n'est jamais dans le depot : secret MCUBOOT_KEY_PEM (cle ECDSA-P256 au format PEM).
+# Une etiquette « toit-vX.Y.Z » publie aussi une version GitHub avec les paquets de mise a jour.
+name: Firmwares nRF
+on:
+  push:
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
+    tags: ['toit-v*']
+  pull_request:
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/commun/**', 'firmware/boards/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  compiler:
+    runs-on: ubuntu-latest
+    container: ghcr.io/nrfconnect/sdk-nrf-toolchain:v3.1.0
+    strategy:
+      matrix:
+        appli: [chef, voie]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kit
+      - name: nRF Connect SDK v3.1.0
+        run: |
+          west init -m https://github.com/nrfconnect/sdk-nrf --mr v3.1.0 ncs
+          cd ncs && west update --narrow -o=--depth=1
+      - name: Cle MCUboot
+        env:
+          CLE: ${{ secrets.MCUBOOT_KEY_PEM }}
+        run: |
+          if [ -z "$CLE" ]; then echo "::error::secret MCUBOOT_KEY_PEM absent (Settings > Secrets and variables > Actions)"; exit 1; fi
+          umask 077; printf '%s\n' "$CLE" > "$RUNNER_TEMP/mcuboot.pem"
+      - name: Compilation
+        run: |
+          export FRELONS_CLE_MCUBOOT="$RUNNER_TEMP/mcuboot.pem"
+          cd ncs
+          west build -b frelons_e73/nrf52840 -d build $GITHUB_WORKSPACE/kit/firmware/${{ matrix.appli }} --sysbuild -- \
+            -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware
+          v=$(awk -F' = ' '/MAJOR/{a=$2}/MINOR/{b=$2}/PATCHLEVEL/{c=$2}END{print a"."b"."c}' $GITHUB_WORKSPACE/kit/firmware/${{ matrix.appli }}/VERSION)
+          mkdir -p $GITHUB_WORKSPACE/sortie
+          cp build/dfu_application.zip $GITHUB_WORKSPACE/sortie/${{ matrix.appli }}_${v}_maj.zip
+          cp build/merged.hex $GITHUB_WORKSPACE/sortie/${{ matrix.appli }}_${v}_complet_jlink.hex
+          rm -f "$RUNNER_TEMP/mcuboot.pem"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.appli }}
+          path: sortie/
+      - name: Version GitHub
+        if: startsWith(github.ref, 'refs/tags/toit-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: sortie/*
+          body: |
+            Firmwares du toit ${{ github.ref_name }}.
+            - `*_maj.zip` : mise à jour par Bluetooth depuis l'appli (Paramètres → Mises à jour).
+            - `*_complet_jlink.hex` : première programmation au J-Link (MCUboot + programme).
