@@ -1,4 +1,4 @@
-Board: "nacelle_drone" - Drone pod board
+Board: "nacelle_drone" - Drone pod board - revision V1.1 (battery voltage divider added on the bottom side: R4, R5, C5)
 Order W1173826AS3 - customer Nicolas
 
 These are the original design output files. The board was designed with our own scripted CAD tool

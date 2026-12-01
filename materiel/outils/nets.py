@@ -12,7 +12,7 @@ class UF:
     def u(s, a, b): s.p[s.f(a)] = s.f(b)
 
 def analyser(base):
-    L = {k: couche(glob.glob(base + '-' + f)[0]) for k, f in [('F', 'F_Cu.gtl'), ('I1', 'In1_Cu.g2'), ('I2', 'In2_Cu.g3'), ('B', 'B_Cu.gbl')]}
+    L = {k: couche(glob.glob(base + '-' + f)[0]) for k, f in [('F', 'F_Cu.gtl'), ('I1', 'In1_Cu.g2'), ('I2', 'In2_Cu.g3'), ('B', 'B_Cu.gbl')] if glob.glob(base + '-' + f)}
     trees = {k: STRtree(v) for k, v in L.items()}
     uf = UF()
     def ile(k, x, y):

@@ -92,8 +92,8 @@ de la voie n'ont pas été retrouvés.
 | GPS ATGM336H, TXD → nRF | P0.10 (NFC2) | il faut `CONFIG_NFCT_PINS_AS_GPIOS` |
 | GPS ATGM336H, RXD ← nRF | P1.06 | |
 | Choix de l'antenne GPS (U12) | P1.09 | 1 = antenne céramique ANT1, 0 = SMA externe J6 |
-| Aiguillage RF côté antenne (U15) | P0.09 (NFC1) | 1 = vers le préampli, 0 = vers le direct |
-| Aiguillage RF côté module (U13) | P0.15 | 1 = direct, 0 = sortie du préampli |
+| Aiguillage RF côté module (U15, J8) | P0.09 (NFC1) | 1 = sortie du préampli (et préampli allumé), 0 = direct |
+| Aiguillage RF côté antenne (U13, J7) | P0.15 | 1 = direct, 0 = entrée du préampli |
 | Bouton SW1 | P1.10 | vers la masse |
 | Bouton SW2 | P0.03 | vers la masse |
 | Bouton SW3 | P0.29 | vers la masse |
@@ -106,7 +106,20 @@ de la voie n'ont pas été retrouvés.
 | Charge en cours (TP4056 CHRG) | P1.11 | bas pendant la charge |
 | Survolteur SX1308 : marche | P0.28 | voir la remarque ci-dessous |
 
-Voies RF (protocole de l'appli : 0 préampli, 1 direct, 2 atténuateur) :
+**Raccordement des antennes (important).** Le bloc préampli a été copié de la carte voie, mais il est branché à l'envers :
+- son entrée est du côté de l'aiguillage U13, relié au U.FL J7 ;
+- sa sortie est du côté de U15, relié à la SMA J8.
+
+Sans retoucher le circuit, il suffit d'**inverser les câbles** :
+- l'**antenne** se branche sur **J7 (U.FL)**, avec une rallonge U.FL → SMA femelle de traversée fixée dans le boîtier ;
+- le **module** (IPEX) se branche sur **J8 (SMA)**, avec une rallonge IPEX → SMA mâle.
+
+La sérigraphie « J8 SMA ANTENNE » est donc à ignorer. Le préampli est alimenté par P0.09 au travers de R19 : il n'est allumé
+qu'en mode préampli.
+
+Le survolteur 5 V (U9, L1, D3, C6, R14, R15) n'alimente rien : il est retiré de la nomenclature et du placement (BOM rév. B).
+
+Voies RF avec ce raccordement (protocole de l'appli : 0 préampli, 1 direct, 2 atténuateur) :
 
 | Voie | P0.09 | P0.15 |
 |---|---|---|
@@ -118,8 +131,8 @@ L'atténuateur correspond aux deux aiguillages croisés : le signal ne passe que
 
 Points à vérifier sur la carte montée (le suivi du cuivre ne les explique pas) :
 
-- la sortie du survolteur SX1308 (5 V : diode D3, pont R14/R15) ne semble reliée qu'à C6 et R14 ;
-- une extrémité de R19 (100 Ω, côté P0.09) ne semble reliée à rien. Le préampli SKY65405 est alimenté en permanence par FB1.
+- la sortie du survolteur SX1308 ne va nulle part : il n'est pas monté (voir plus haut) ;
+- R19 relie bien P0.09 à la broche de mise en marche du préampli : sa pastille touche celle du SKY65405.
 
 ## Nacelle du drone (`nacelle_drone`, 92 × 52 mm, 2 couches)
 
@@ -145,8 +158,14 @@ L'antenne patch 2,4 GHz est gravée sur la face inférieure.
 
 U.FL J2 : antenne GPS externe. Le U.FL J1 ne paraît relié à rien côté dessus : il sert sans doute au raccord avec l'antenne patch.
 
-Point à vérifier : **aucune mesure de la tension de la LiPo** n'est câblée. La charge de la nacelle ne pourra être estimée
-que par la chute du 3,3 V en fin de décharge.
+**Version V1.1** (fichiers de ce dossier) : ajout de la mesure de la LiPo, qui manquait. Pont 1 MΩ (R4) et 1 MΩ (R5),
+plus 100 nF (C5), sous la carte, vers **P0.05 (AIN3)** : la tension lue est la moitié de celle de la LiPo.
+Le cuivre a été modifié directement dans les Gerber (`outils/nacelle_v2.py`). Le contrôle des liaisons (`outils/comparer.py`)
+ne montre aucune autre différence avec la V1.
+
+| Fonction ajoutée | Broche |
+|---|---|
+| Tension de la LiPo (pont 1/2) | P0.05 (AIN3) |
 
 ## Dos de l'écran (`dos_ecran`, 142 × 52 mm, 4 couches) : récepteur SOL-Frelons et batterie de l'écran
 

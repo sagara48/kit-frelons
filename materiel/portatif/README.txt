@@ -1,4 +1,4 @@
-Board: "recepteur_v21" - Handheld receiver V2.1
+Board: "recepteur_v21" - Handheld receiver V2.1 - BOM rev B (boost converter not mounted: U9, L1, D3, C6, R14, R15 removed from BOM and CPL)
 Order W1173826AS3 - customer Nicolas
 
 These are the original design output files. The board was designed with our own scripted CAD tool

@@ -20,3 +20,6 @@ SW1,44.000mm,47.000mm,Top,0
 U7,73.000mm,37.000mm,Top,0
 C10,81.400mm,44.600mm,Bottom,90
 C11,79.500mm,23.000mm,Bottom,90
+R4,57.000mm,5.000mm,Bottom,0
+R5,51.000mm,8.000mm,Bottom,0
+C5,51.000mm,10.500mm,Bottom,0

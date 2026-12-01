@@ -20,3 +20,29 @@ def dessiner(base, out, s=16, couches=(('F_Cu.gtl',(200,120,40)),('F_Silkscreen.
     im.save(out)
 if __name__ == '__main__':
     pass
+
+def grille(base, out, layer, box, s=20, pas=1.0, extra=()):
+    from PIL import ImageFont
+    geo = couche(glob.glob(base + '-' + layer)[0])
+    x0, y0, x1, y1 = box
+    im = Image.new('RGB', (int((x1 - x0) * s), int((y1 - y0) * s)), (10, 30, 10)); d = ImageDraw.Draw(im)
+    T = lambda x, y: ((x - x0) * s, (y1 - y) * s)
+    for i, p in enumerate(geo):
+        c = (60, 90, 200) if p.area > 500 else (200, 120, 40)
+        d.polygon([T(*q) for q in p.exterior.coords], fill=c)
+        for h in p.interiors: d.polygon([T(*q) for q in h.coords], fill=(10, 30, 10))
+    for g, c in extra:
+        for p in (g.geoms if hasattr(g, 'geoms') else [g]):
+            d.polygon([T(*q) for q in p.exterior.coords], outline=c)
+    import math
+    x = math.ceil(x0 / pas) * pas
+    while x <= x1:
+        d.line([T(x, y0), T(x, y1)], fill=(255, 255, 255) if abs(x % 5) < 1e-6 else (90, 90, 90), width=1)
+        if abs(x % 5) < 1e-6: d.text((T(x, y1)[0] + 2, 2), f'{x:.0f}', fill=(255, 255, 0))
+        x += pas
+    y = math.ceil(y0 / pas) * pas
+    while y <= y1:
+        d.line([T(x0, y), T(x1, y)], fill=(255, 255, 255) if abs(y % 5) < 1e-6 else (90, 90, 90), width=1)
+        if abs(y % 5) < 1e-6: d.text((2, T(x0, y)[1] + 2), f'{y:.0f}', fill=(255, 255, 0))
+        y += pas
+    im.save(out)
