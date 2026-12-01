@@ -8,10 +8,10 @@
 #include "esp_timer.h"
 
 roof_t g_roof = { .cal_n = -1, .heading = -1 };
-tag_t g_tags[MAX_TAGS];
+EXT_RAM_BSS_ATTR tag_t g_tags[MAX_TAGS];
 int g_sel = -1;
-double g_track[MAX_TRACK][2]; int g_ntrack;
-heat_t g_heat[MAX_HEAT]; int g_nheat;
+EXT_RAM_BSS_ATTR double g_track[MAX_TRACK][2]; int g_ntrack;
+EXT_RAM_BSS_ATTR heat_t g_heat[MAX_HEAT]; int g_nheat;
 nest_t g_nests[MAX_NESTS]; int g_nnests;
 bool g_mute, g_dirty;
 int g_theme;
@@ -37,8 +37,8 @@ static float angle_ok(const char *s)      /* -1 = inconnu */
 	if (!isfinite(a) || a < 0) return -1.0f;
 	return fmodf(a, 360.0f);
 }
-static bool pos_ok(double la, double lo) { return isfinite(la) && isfinite(lo) && la != 0 && fabs(la) <= 90 && fabs(lo) <= 180; }
-static int split(char *s, char **f, int max)
+bool pos_ok(double la, double lo) { return isfinite(la) && isfinite(lo) && la != 0 && fabs(la) <= 90 && fabs(lo) <= 180; }
+int split(char *s, char **f, int max)
 {
 	int n = 0; f[n++] = s;
 	for (; *s && n < max; s++) if (*s == ',') { *s = 0; f[n++] = s + 1; }

@@ -20,7 +20,7 @@ void fusion_add_point(uint8_t tag, double lat, double lon, float err, const char
 
 static void compute(tag_t *t)
 {
-	static eline_t L[MAX_LINES + MAX_VIS + MAX_BAITS]; static epoint_t P[MAX_EXT]; ering_t R[8];
+	static eline_t L[MAX_LINES + MAX_VIS + MAX_BAITS]; static epoint_t P[MAX_EXT + 1]; ering_t R[8];
 	int nl = 0, np = 0, nok = 0, nvis = 0;
 	for (int i = 0; i < t->nlines; i++) if (!t->lines[i].out) nok++;
 	float wcar = nok > 8 ? 8.0f / nok : 1;                     /* releves voiture correles : poids total plafonne */
@@ -32,7 +32,9 @@ static void compute(tag_t *t)
 	int nr = 0, ncap = bait_sources(t->id, R, 8, L + nl, MAX_BAITS); nr = ncap >> 8; ncap &= 0xff; nl += ncap;
 	int npt = 0;
 	for (int i = 0; i < next; i++) if (ext[i].tag == t->id) { P[np++] = (epoint_t){ ext[i].lat, ext[i].lon, ext[i].err, 1 }; npt++; }
-	if (nvis + nr + ncap + npt == 0) { t->fus_ok = false; t->fus_src[0] = 0; return; }   /* releves seuls : nest_estimate */
+	int ndr = 0; rest_t *d = &g_dest[t->id];
+	if (d->ok) { P[np++] = (epoint_t){ d->lat, d->lon, d->err_m < 10 ? 10 : d->err_m, 1 }; ndr = 1; }
+	if (nvis + nr + ncap + npt + ndr == 0) { t->fus_ok = false; t->fus_src[0] = 0; return; }   /* releves seuls : nest_estimate */
 	fres_t f = est_fuse(L, nl, P, np, R, nr);
 	t->fus_ok = f.ok;
 	if (f.ok) { t->fus_lat = f.lat; t->fus_lon = f.lon; t->fus_err = f.err_m; }
@@ -40,7 +42,8 @@ static void compute(tag_t *t)
 	if (t->nlines) o += snprintf(t->fus_src + o, sizeof t->fus_src - o, "voiture %d", t->nlines);
 	if (nvis) o += snprintf(t->fus_src + o, sizeof t->fus_src - o, "%sœil %d", o ? " + " : "", nvis);
 	if (npt) o += snprintf(t->fus_src + o, sizeof t->fus_src - o, "%sportatif %d", o ? " + " : "", npt);
-	if (nr + ncap) snprintf(t->fus_src + o, sizeof t->fus_src - o, "%sappât %d", o ? " + " : "", nr + ncap);
+	if (nr + ncap) o += snprintf(t->fus_src + o, sizeof t->fus_src - o, "%sappât %d", o ? " + " : "", nr + ncap);
+	if (ndr && o < (int)sizeof t->fus_src) snprintf(t->fus_src + o, sizeof t->fus_src - o, "%sdrone", o ? " + " : "");
 }
 
 /* recalcul quand les sources d'un tag changent (empreinte simple), au plus un tag par appel */
@@ -52,6 +55,7 @@ void fusion_tick(void)
 		if (!t->used) continue;
 		uint32_t s = (uint32_t)t->nlines * 2654435761u ^ (uint32_t)t->nrej * 40503u ^ (uint32_t)g_nvis * 977u ^ (uint32_t)next * 7919u;
 		for (int b = 0; b < g_nbaits; b++) if (g_baits[b].tag == t->id) s ^= (uint32_t)(g_baits[b].ntrip * 131 + g_baits[b].ndep * 17 + g_baits[b].nret + b * 1000003);
+		if (g_dest[t->id].ok) s ^= (uint32_t)(g_dest[t->id].lat * 1e6) * 31u ^ (uint32_t)(g_dest[t->id].err_m * 10);
 		if (t->nlines) s ^= (uint32_t)(t->lines[t->nlines - 1].abs_deg * 100) ^ (uint32_t)(t->lines[t->nlines - 1].lat * 1e6);
 		if (s == sig_last[i] && s) continue;
 		sig_last[i] = s; compute(t); rr = i + 1; return;

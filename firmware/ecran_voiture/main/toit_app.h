@@ -2,6 +2,7 @@
  * Donnees : lignes du toit (chef) via Bluetooth, trames de la nacelle via le dos de l'ecran (SOL-Frelons).
  * Toutes les donnees sont modifiees sous le verrou LVGL (toit_lvgl_lock) : une seule tache a la fois. */
 #pragma once
+#include "esp_attr.h"
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -10,6 +11,8 @@
 
 /* ---------- temps, geometrie ---------- */
 int64_t now_ms(void);
+bool pos_ok(double la, double lo);
+int split(char *s, char **f, int max);
 double geo_dist_m(double la1, double lo1, double la2, double lo2);
 float geo_bearing(double la1, double lo1, double la2, double lo2);
 #define D2R 0.017453292519943295
@@ -133,13 +136,13 @@ typedef struct {
 } drone_t;
 extern drone_t g_drone; extern bool g_drone_mode; extern char g_drone_msg[96];
 #define MAX_DPTS 4000
-typedef struct { double lat, lon; uint8_t id; int8_t rssi; } dpt_t;
+typedef struct { double lat, lon; uint8_t id; int8_t rssi; uint8_t h; } dpt_t;   /* id 0 = point de trace sans tag ; h = hauteur (m) */
 extern dpt_t g_dpts[MAX_DPTS]; extern int g_ndpts;
-typedef struct { bool ok, inside; double lat, lon; float err_m; } rest_t;
+typedef struct { bool ok, inside; double lat, lon; float err_m, h; int n; } rest_t;   /* nid d'apres le vol (ajustement du signal en 3D) */
 extern rest_t g_dest[256];
 typedef struct { bool connected, usb; int pct; int64_t usb_lost_ms, last_ms; } sol_t;
 extern sol_t g_sol;
-void drone_line(char *line);
+void drone_line(char *line);                                   /* D, d (rattrapee) et P (etat du dos) */
 int drone_target(void);
 void drone_estimate_tick(void);
 void drone_watch(void);
@@ -177,6 +180,7 @@ int tw_estimer(double lat, double lon, int r_km, bool photo);
 void tw_auto_tick(double lat, double lon);
 
 /* ---------- sauvegarde (persist.c) ---------- */
+int64_t utc_now(void);                                         /* heure UTC (s) d apres le GPS du toit, 0 si inconnue */
 void state_save(void);
 void state_load(void);
 void backup_at_start(void);
