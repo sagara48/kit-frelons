@@ -147,7 +147,7 @@ static void recevoir(int r, const uint8_t *d, int n)
 		if (c != '\n') { if (p->n < (int)sizeof p->buf - 1) p->buf[p->n++] = c; continue; }
 		p->buf[p->n] = 0;
 		if (p->n && !ligne_secu(r, p->buf)) {
-			ligne_t L = { (uint8_t)r }; snprintf(L.l, sizeof L.l, "%s", p->buf);
+			ligne_t L; L.qui = (uint8_t)r; snprintf(L.l, sizeof L.l, "%s", p->buf);
 			if (q) xQueueSend(q, &L, 0);
 		}
 		p->n = 0;

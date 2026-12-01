@@ -22,12 +22,12 @@ fres_t est_fuse(const eline_t *L, int nl, const epoint_t *P, int np, const ering
 	}
 	for (int i = 0; i < np; i++) { px[i] = (P[i].lon - lo0) * kx; py[i] = (P[i].lat - la0) * KY; }
 
-#define COST(X, Y, OUT) do { double _x = (X), _y = (Y), c = 0; \
-	for (int i = 0; i < nr; i++) { double d = hypot(_x - grx[i], _y - gry[i]); double e = (d - R[i].r) / fmax(R[i].sig, 10); c += R[i].w * fmin(e * e, 9); } \
+#define COST(X, Y, OUT) do { double _x = (X), _y = (Y), _c = 0; \
+	for (int i = 0; i < nr; i++) { double d = hypot(_x - grx[i], _y - gry[i]); double e = (d - R[i].r) / fmax(R[i].sig, 10); _c += R[i].w * fmin(e * e, 9); } \
 	for (int i = 0; i < nl; i++) { double dx = _x - lx[i], dy = _y - ly[i], along = dx * lsin[i] + dy * lcos[i], perp = dx * lcos[i] - dy * lsin[i], t; \
-		if (along < -20) t = 9; else { double sg = fmax(15, fabs(along) * ltan[i]); t = fmin(perp * perp / (sg * sg), 9); } c += L[i].w * t; } \
-	for (int i = 0; i < np; i++) { double dx = _x - px[i], dy = _y - py[i], e = fmax(P[i].err, 3); c += P[i].w * fmin((dx * dx + dy * dy) / (e * e) * 4, 25); } \
-	OUT = c; } while (0)
+		if (along < -20) t = 9; else { double sg = fmax(15, fabs(along) * ltan[i]); t = fmin(perp * perp / (sg * sg), 9); } _c += L[i].w * t; } \
+	for (int i = 0; i < np; i++) { double dx = _x - px[i], dy = _y - py[i], e = fmax(P[i].err, 3); _c += P[i].w * fmin((dx * dx + dy * dy) / (e * e) * 4, 25); } \
+	OUT = _c; } while (0)
 
 	/* assez d'information ? un point, ou deux relevements croises a plus de 15 deg */
 	bool crossed = false;
