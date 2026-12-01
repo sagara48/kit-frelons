@@ -231,9 +231,12 @@ Pour chaque place, 3 pointes :
 
 Brochage de J2 : SDA, SCL, 3V3, GND.
 
-**Défaut du circuit imprimé (rev2 et rev3)** : sur la face inférieure, les pistes de mesure des places 5 et 6 se touchent
-(PA1 et PA2 en court-circuit). Le firmware n'utilisera qu'une des deux broches et ne pourra pas distinguer les places 5 et 6.
-Pour réparer : couper l'une des deux pistes là où elles se rejoignent, sous U3, puis la reprendre par un fil émaillé.
+**Défaut des rev2 et rev3, corrigé en rev2.1** (`gerber_rev2.1/`) : sous la carte, la piste de la place 6 croisait celle
+de la place 5, ce qui mettait PA1 et PA2 en court-circuit. En rev2.1 :
+- les deux pistes sont redessinées sans croisement ;
+- l'écart entre le cuivre et une pastille de J3 passe de 0,10 à 0,25 mm.
+
+Le contrôle des liaisons ne montre aucune autre différence. La BOM et le CPL ne changent pas.
 
 ## Platine de programmation (`programmation`)
 
@@ -241,3 +244,22 @@ Elle ne porte pas de microcontrôleur, donc pas de firmware :
 - USB-C → régulateur 3,0 V → LED ;
 - 4 pointes : VDD, GND, SWDIO, SWDCLK, au pas de 1,75 mm comme les pastilles du tag ;
 - connecteur Cortex 10 points 1,27 mm pour la sonde J-Link.
+
+**Défaut de la rev2, corrigé en rev2.1** (`gerber_rev2.1/`) : les broches de masse 3, 5 et 9 du connecteur Cortex ne
+touchaient leurs vias de masse que par un point (bord de la pastille tangent au cercle de la via). La liaison risquait de ne
+pas exister sur la carte fabriquée. En rev2.1, un pont de cuivre de 0,5 mm les relie.
+
+## Contrôle des autres cartes (1er décembre 2026)
+
+Les liaisons de chaque carte ont été relues en suivant le cuivre :
+
+| Carte | Points vérifiés | Résultat |
+|---|---|---|
+| Toit chef | chargeur TP4056 et protection DW01A + FS8205A, partage USB/accu par le transistor Q1, régulateur, pont de mesure, GPS, mémoire, USB | conforme |
+| Dos de l'écran | chargeur et protection des 2 × 18650, survolteur 5 V réglé par R14/R15 (5,0 V), alimentation de l'écran par l'USB-C J2 (22 kΩ sur les CC = 1,5 A annoncés), LoRa, mesure | conforme |
+| Tag V4.1 | quartz, découplages DEC1/DEC4/DEC6, antenne, capteur de lumière, contacts | conforme |
+
+Remarques :
+- **Toit chef** : les pastilles de R12 et de la grille de Q1 se touchent. Elles sont du même signal, il n'y a donc pas de défaut électrique.
+- **Écarts de 0,07 mm** sur les connecteurs USB-C (toit, dos de l'écran, portatif) : ils séparent deux pastilles de masse de la même empreinte, sans conséquence.
+- **Carte voie** : sans ses Gerber, seul son script a pu être relu. Le préampli y est bien dans le bon sens (antenne → préampli → module).
