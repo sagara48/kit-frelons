@@ -1,0 +1,131 @@
+/* Essais du code commun : SHA-256 / HMAC (vecteurs de reference), annonces des tags, ordres signes, trames LoRa,
+ * et simulation de la liaison nacelle -> SOL avec pertes et coupure (rattrapage complet attendu). */
+#include "essai.h"
+#include <math.h>
+#include <string.h>
+#include "sha256.h"
+#include "tag.h"
+#include "air.h"
+int64_t essai_ms;
+
+static void hex(const uint8_t *b, int n, char *o) { for (int i = 0; i < n; i++) sprintf(o + 2 * i, "%02x", b[i]); }
+
+static void essai_sha(void)
+{
+	uint8_t h[32]; char x[65];
+	fr_sha256((const uint8_t *)"abc", 3, h); hex(h, 32, x);
+	VERIF(!strcmp(x, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"), "SHA-256(abc) = %s", x);
+	fr_hmac_sha256((const uint8_t *)"Jefe", 4, (const uint8_t *)"what do ya want for nothing?", 28, h); hex(h, 32, x);
+	VERIF(!strcmp(x, "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"), "HMAC RFC 4231 n2 = %s", x);
+	/* cle longue (> 64 octets) : RFC 4231 n6 */
+	uint8_t k[131]; memset(k, 0xaa, sizeof k);
+	const char *m = "Test Using Larger Than Block-Size Key - Hash Key First";
+	fr_hmac_sha256(k, sizeof k, (const uint8_t *)m, strlen(m), h); hex(h, 32, x);
+	VERIF(!strcmp(x, "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54"), "HMAC RFC 4231 n6 = %s", x);
+}
+
+static void essai_tags(void)
+{
+	/* annonce telle que le tag la construit : FFFF 'F' 'R' 2 id seq pile etat ack drap */
+	uint8_t ad[] = { 12, 0xFF, 0xFF, 0xFF, 'F', 'R', 2, 17, 200, 95, 0x80 | 62, 9, 0x21 };
+	tag_trame_t t;
+	VERIF(tag_lire(ad, sizeof ad, &t), "annonce de tag non reconnue");
+	VERIF(t.id == 17 && t.seq == 200 && t.pile == 95 && t.etat == (0x80 | 62) && t.ack == 9 && t.drap == 0x21, "champs du tag faux");
+	VERIF(tag_pile_mv(t.pile) == 2950 && tag_pile_pct(t.pile) == 90, "pile %d mV %d %%", tag_pile_mv(t.pile), tag_pile_pct(t.pile));
+	ad[6] = 1; VERIF(!tag_lire(ad, sizeof ad, &t), "ancien format accepte");
+	ad[6] = 2; ad[7] = 0; VERIF(!tag_lire(ad, sizeof ad, &t), "tag 0 accepte");
+	uint8_t court[] = { 6, 0xFF, 0xFF, 0xFF, 'F', 'R', 2 };
+	VERIF(!tag_lire(court, sizeof court, &t), "annonce tronquee acceptee");
+
+	/* ordres : signe avec la cle du kit, refuse avec une autre cle, non signe accepte par un tag sans cle */
+	uint8_t cle[32], autre[32], o[31]; uint8_t tg, num, ord;
+	fr_sha256((const uint8_t *)"frelons-kit:ABC123", 18, cle); fr_sha256((const uint8_t *)"frelons-kit:XYZ", 15, autre);
+	int n = ordre_annonce(o, 42, 7, ORDRE_OFF, cle);
+	VERIF(n <= 31, "annonce d'ordre trop longue (%d)", n);
+	VERIF(ordre_lire(o, n, &tg, &num, &ord, cle) && tg == 42 && num == 7 && ord == ORDRE_OFF, "ordre signe refuse");
+	VERIF(!ordre_lire(o, n, &tg, &num, &ord, autre), "ordre accepte avec une autre cle");
+	o[n - 5] ^= 1; VERIF(!ordre_lire(o, n, &tg, &num, &ord, cle), "ordre modifie accepte");
+	n = ordre_annonce(o, 42, 8, ORDRE_PING, NULL);
+	VERIF(ordre_lire(o, n, &tg, &num, &ord, NULL) && num == 8, "ordre non signe refuse par un tag sans cle");
+	VERIF(!ordre_lire(o, n, &tg, &num, &ord, cle), "ordre non signe accepte par un tag avec cle");
+	VERIF(!tag_lire(o, n, &t), "un ordre est pris pour une annonce de tag");
+}
+
+static void essai_trames_lora(void)
+{
+	air_trame_t f = { .type = AIR_TRAME, .sess = 9, .seq = 65535, .plus_ancien = 64512, .lat = 450483716, .lon = 38839642, .alt_cm = 61234,
+			  .drap = AIR_FIX | AIR_BALISE, .sats = 11, .batt = 87, .n = 3, .t = { { 7, -61, 4 }, { 12, -95, 1 }, { 250, -128, 255 } } };
+	uint8_t b[64]; air_trame_t g;
+	int n = air_ecrire(&f, b);
+	VERIF(n == 23 + 9, "taille %d", n);
+	VERIF(!air_lire(b, n, &g) && !memcmp(&f.t, &g.t, sizeof f.t[0] * 3) && g.seq == f.seq && g.lat == f.lat && g.lon == f.lon && g.alt_cm == f.alt_cm
+	      && g.drap == f.drap && g.plus_ancien == f.plus_ancien && g.sess == 9 && g.batt == 87, "aller-retour de la trame");
+	VERIF(air_lire(b, n - 1, &g), "trame tronquee acceptee");
+	air_acq_t a = { 3, 100, 140, 0x8000000000000001ULL }, c;
+	n = air_ecrire_acq(&a, b);
+	VERIF(!air_lire_acq(b, n, &c) && c.cont == 100 && c.dernier == 140 && c.masque == a.masque && c.sess == 3, "aller-retour de l'accuse");
+	VERIF(air_lire(b, n, &g), "un accuse est pris pour une trame");
+}
+
+/* Simulation de la liaison : la nacelle emet toutes les 500 ms, le SOL accuse ; pertes aleatoires dans les deux sens,
+ * puis une coupure de 60 s (drone derriere une colline) et une de 10 min (plus longue que la memoire de la nacelle). */
+#define NR 1024
+static int simuler(double perte, int coupure_debut, int coupure_duree, int ncycles, int *recues, int *doublons, int *attendues, uint32_t graine)
+{
+	static air_trame_t R[NR]; static int64_t rejoue[NR]; static uint8_t vu[65536];
+	air_suivi_t sol = { 0 }; air_acq_t acq = { 0 }; bool acq_ok = false;
+	memset(vu, 0, sizeof vu); *recues = *doublons = 0;
+	uint32_t s = graine; uint16_t seq = 0; int64_t t = 0;
+	for (int c = 0; c < ncycles; c++, seq++, t += 500) {
+		bool coupe = c >= coupure_debut && c < coupure_debut + coupure_duree;
+		air_trame_t f = { .type = AIR_TRAME, .sess = 5, .seq = seq, .plus_ancien = c >= NR - 1 ? (uint16_t)(seq - (NR - 1)) : 0 };
+		R[seq % NR] = f; rejoue[seq % NR] = -100000; vu[seq] = 0;   /* nouveau tour de numerotation */
+		air_trame_t envois[3]; int ne = 0; envois[ne++] = f;
+		/* trame courante */
+		bool passe = !coupe && alea01(&s) > perte;
+		if (passe) {
+			if (air_suivi_noter(&sol, &f)) { if (vu[f.seq]++) (*doublons)++; else (*recues)++; }
+			air_acq_t a; air_suivi_acq(&sol, &a);
+			if (alea01(&s) > perte) { acq = a; acq_ok = true; }
+		}
+		/* rejeux (2 au plus) */
+		if (acq_ok) {
+			uint16_t m[65]; int nm = air_manquantes(&acq, seq, m, 65), fait = 0;
+			for (int i = 0; i < nm && fait < 2; i++) {
+				uint16_t q = m[i];
+				if ((uint16_t)(seq - q) > NR - 1 || R[q % NR].seq != q || t - rejoue[q % NR] < 3000) continue;
+				air_trame_t r = R[q % NR]; r.type = AIR_RATTRAP; rejoue[q % NR] = t; fait++;
+				if (!coupe && alea01(&s) > perte && air_suivi_noter(&sol, &r)) { if (vu[r.seq]++) (*doublons)++; else (*recues)++; }
+			}
+		}
+		(void)envois; (void)ne;
+	}
+	/* trames qu'on pouvait encore recuperer : toutes sauf celles sorties de la memoire de la nacelle pendant la coupure */
+	int perdues_memoire = coupure_duree > NR - 1 ? coupure_duree - (NR - 1) : 0;
+	*attendues = ncycles - perdues_memoire;
+	return 0;
+}
+static void essai_liaison(void)
+{
+	int r, d, a;
+	simuler(0.0, 1 << 30, 0, 2000, &r, &d, &a, 1);
+	VERIF(r == 2000 && d == 0, "liaison parfaite : %d recues, %d doublons", r, d);
+	simuler(0.15, 1 << 30, 0, 3000, &r, &d, &a, 2);
+	VERIF(d == 0 && r >= 2998, "15 %% de pertes : %d / 3000 recues, %d doublons", r, d);
+	simuler(0.10, 600, 120, 3000, &r, &d, &a, 3);              /* coupure de 60 s */
+	VERIF(d == 0 && r >= a - 2, "coupure de 60 s : %d / %d recues, %d doublons", r, a, d);
+	simuler(0.05, 600, 1200, 4000, &r, &d, &a, 4);             /* coupure de 10 min : la memoire de la nacelle deborde */
+	VERIF(d == 0 && r >= a - 2 && r <= a, "coupure de 10 min : %d / %d recues, %d doublons", r, a, d);
+	simuler(0.30, 1 << 30, 0, 70000, &r, &d, &a, 5);           /* plus de 65536 trames : le numero fait le tour */
+	VERIF(d == 0 && r >= 69998, "numero qui fait le tour, 30 %% de pertes : %d / 70000 recues, %d doublons", r, d);
+	printf("  liaison LoRa simulee : rattrapage verifie (pertes, coupures de 1 et 10 min, numero qui fait le tour)\n");
+}
+
+int main(void)
+{
+	essai_sha();
+	essai_tags();
+	essai_trames_lora();
+	essai_liaison();
+	return BILAN("commun");
+}

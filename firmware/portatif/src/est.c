@@ -1,66 +1,50 @@
-/* Nid estime en marchant : filtre a particules sur (position du nid, niveau a 1 m). Modele du niveau :
- * N = P1m - 10 n log10(d), bruit 6 dB ; n = exposant du terrain (nexp, appris par l'appli). Une mesure toutes les 2 s
- * au plus (moyenne des trames), position GPS de l'observateur. Ligne « est » toutes les 5 s. */
+/* Nid estime en marchant : grille de positions candidates (61 x 61 cases de 20 m autour de la premiere mesure).
+ * Modele du niveau : N = P1m - 10 n log10(d) ; n = exposant du terrain (nexp, appris par l'appli). Pour chaque case on
+ * garde les sommes des residus r = N + 10 n log10(d) ; P1m s'en deduit (moyenne, bornee a [-75, -35] dBm, ou a +-6 dB
+ * de la valeur etalonnee du tag) et l'ecart quadratique dit si la case explique les mesures. Vraisemblance exp(-e / 2 s^2), s = bruit
+ * estime (au moins 6 dB) ; position = moyenne ponderee, erreur = ecart-type de la zone. Comme nid3D de l'appli, en 2D.
+ * Une mesure toutes les 2 s au plus (moyenne des trames), seulement apres 3 m de marche. Ligne « est » toutes les 5 s. */
 #include "porta.h"
-#include <zephyr/random/random.h>
 #include <math.h>
 #include <string.h>
 
-#define NP 400
-#define SIG_DB 6.0f
+#define G 61
+#define PAS 20.0f
 est_t g_est;
-typedef struct { float x, y, p, w; } part_t;
-static part_t P[NP], Q[NP];
+static float S1[G][G], S2[G][G];                         /* sommes des residus et de leurs carres, par case */
+static int N;
 static bool init; static double la0, lo0, kx;
-static int tag_est = -1;
+static int tag_est = -1; static float p1m_tag;
 static float acc; static int nacc; static int64_t dern_mes;
 static double dern_lat, dern_lon; static bool dern_ok;
-static uint32_t gr;
-
-static uint32_t alea(void) { gr ^= gr << 13; gr ^= gr >> 17; gr ^= gr << 5; return gr; }
-static float u01(void) { return (alea() >> 8) * (1.0f / 16777216.0f); }
-static float gauss(void) { float a = u01() + 1e-7f, b = u01(); return sqrtf(-2 * logf(a)) * cosf(6.2831853f * b); }
 
 void est_raz(void)
 {
-	init = false; g_est = (est_t){ 0 }; nacc = 0; acc = 0; dern_ok = false;
-}
-
-static void demarrer(double lat, double lon, float p1m)
-{
-	if (!gr) gr = sys_rand32_get() | 1;
-	la0 = lat; lo0 = lon; kx = 111320.0 * cos(lat * 0.017453292519943295);
-	for (int i = 0; i < NP; i++) {
-		float r = 600 * sqrtf(u01()), a = 6.2831853f * u01();
-		P[i].x = r * sinf(a); P[i].y = r * cosf(a);
-		P[i].p = p1m ? p1m + 3 * gauss() : -70 + 30 * u01();
-		P[i].w = 1.0f / NP;
-	}
-	init = true;
+	init = false; g_est = (est_t){ 0 }; nacc = 0; acc = 0; dern_ok = false; N = 0;
+	memset(S1, 0, sizeof S1); memset(S2, 0, sizeof S2);
 }
 
 static void appliquer(double lat, double lon, float niv)
 {
-	float ox = (float)((lon - lo0) * kx), oy = (float)((lat - la0) * 110540.0), n = g_cfg.nexp, s = 0;
-	for (int i = 0; i < NP; i++) {
-		float d = hypotf(P[i].x - ox, P[i].y - oy); if (d < 1) d = 1;
-		float e = (niv - (P[i].p - 10 * n * log10f(d))) / SIG_DB;
-		P[i].w *= expf(-0.5f * e * e) + 1e-6f;                 /* plancher : une mesure aberrante ne tue pas tout */
-		s += P[i].w;
+	float ox = (float)((lon - lo0) * kx), oy = (float)((lat - la0) * 110540.0), k = 10 * g_cfg.nexp;
+	for (int i = 0; i < G; i++) for (int j = 0; j < G; j++) {
+		float x = (i - G / 2) * PAS, y = (j - G / 2) * PAS, d = hypotf(x - ox, y - oy);
+		if (d < 3) d = 3;
+		float r = niv + k * log10f(d);
+		S1[i][j] += r; S2[i][j] += r * r;
 	}
-	if (s <= 0) { demarrer(lat, lon, 0); return; }
-	float ess = 0;
-	for (int i = 0; i < NP; i++) { P[i].w /= s; ess += P[i].w * P[i].w; }
-	if (1 / ess < NP / 2) {                                    /* reechantillonnage systematique + agitation */
-		float pas = 1.0f / NP, u = u01() * pas, c = P[0].w; int j = 0;
-		for (int i = 0; i < NP; i++) {
-			while (u > c && j < NP - 1) c += P[++j].w;
-			Q[i] = P[j]; Q[i].x += 4 * gauss(); Q[i].y += 4 * gauss(); Q[i].p += 0.5f * gauss(); Q[i].w = pas;
-			u += pas;
-		}
-		memcpy(P, Q, sizeof P);
-	}
-	g_est.n++;
+	N++; g_est.n = N;
+}
+
+/* ecart quadratique de la case avec le meilleur P1m admissible */
+static float ecart_case(int i, int j)
+{
+	/* P1m libre entre -75 et -35 dBm ; s'il est etalonne, libre a +-6 dB pres (antenne tenue a la main, vegetation) */
+	float p = S1[i][j] / N, lo = p1m_tag ? p1m_tag - 6 : -75, hi = p1m_tag ? p1m_tag + 6 : -35;
+	if (p < lo) p = lo;
+	if (p > hi) p = hi;
+	float e = S2[i][j] - 2 * p * S1[i][j] + N * p * p;
+	return e < 0 ? 0 : e;
 }
 
 void est_mesure(double lat, double lon, float niveau, float p1m)
@@ -71,7 +55,8 @@ void est_mesure(double lat, double lon, float niveau, float p1m)
 	if (k_uptime_get() - dern_mes < 2000) return;
 	dern_mes = k_uptime_get();
 	float niv = acc / nacc; acc = 0; nacc = 0;
-	if (!init) demarrer(lat, lon, p1m);
+	if (!init) { la0 = lat; lo0 = lon; kx = 111320.0 * cos(lat * 0.017453292519943295); init = true; }
+	p1m_tag = p1m;
 	if (dern_ok) {
 		float d = distance_m(dern_lat, dern_lon, lat, lon);
 		if (d < 3) return;                                     /* sur place : une seule mesure par endroit */
@@ -84,15 +69,31 @@ void est_mesure(double lat, double lon, float niveau, float p1m)
 void est_tick(void)
 {
 	static int n;
-	if (!init || ++n % 5) return;
-	double mx = 0, my = 0, mp = 0;
-	for (int i = 0; i < NP; i++) { mx += (double)(P[i].w * P[i].x); my += (double)(P[i].w * P[i].y); mp += (double)(P[i].w * P[i].p); }
-	double v = 0;
-	for (int i = 0; i < NP; i++) { double w = P[i].w; mx += w * (double)P[i].x; my += w * (double)P[i].y; mp += w * (double)P[i].p; }
-	g_est.lat = la0 + my / 110540.0; g_est.lon = lo0 + mx / kx; g_est.err = (float)sqrt(v);
-	g_est.ok = g_est.n >= 15 && g_est.marche >= 50 && g_est.err < 150;
+	if (!init || N < 3 || ++n % 5) return;
+	float emin = 1e30f; int bi = 0, bj = 0;
+	for (int i = 0; i < G; i++) for (int j = 0; j < G; j++) { float e = ecart_case(i, j); if (e < emin) { emin = e; bi = i; bj = j; } }
+	/* bruit estime d'apres le meilleur ajustement (au moins 6 dB) : la zone retenue suit la qualite reelle des mesures */
+	float s2 = emin / (N > 4 ? N - 3 : 1); if (s2 < 36) s2 = 36;
+	/* position : meilleure case, affinee par la moyenne ponderee de ses voisines (5 x 5) ;
+	 * erreur : distance maximale des cases encore plausibles (ecart < 6 s^2, environ 95 %), comme nid3D de l'appli */
+	double sw = 0, mx = 0, my = 0;
+	for (int i = bi - 2; i <= bi + 2; i++) for (int j = bj - 2; j <= bj + 2; j++) {
+		if (i < 0 || j < 0 || i >= G || j >= G) continue;
+		double q = exp(-(ecart_case(i, j) - emin) / (2 * s2));
+		sw += q; mx += q * (double)((i - G / 2) * PAS); my += q * (double)((j - G / 2) * PAS);
+	}
+	mx /= sw; my /= sw;
+	float err = PAS;
+	for (int i = 0; i < G; i++) for (int j = 0; j < G; j++) if ((ecart_case(i, j) - emin) / s2 < 6) {
+		float d = hypotf((i - G / 2) * PAS - (float)mx, (j - G / 2) * PAS - (float)my);
+		if (d > err) err = d;
+	}
+	bool bord = bi == 0 || bj == 0 || bi == G - 1 || bj == G - 1;
+	g_est.lat = la0 + my / 110540.0; g_est.lon = lo0 + mx / kx; g_est.err = err;
+	g_est.ok = N >= 15 && g_est.marche >= 50 && err < 80 && !bord;
+	float p = S1[bi][bj] / N;
 	lien_printf("{\"type\":\"est\",\"tag\":%d,\"lat\":%.7f,\"lon\":%.7f,\"err\":%.0f,\"ok\":%d,\"n\":%d,\"marche\":%.0f,\"p1m\":%.0f}",
-		    tag_est, g_est.lat, g_est.lon, (double)g_est.err, g_est.ok, g_est.n, (double)g_est.marche, mp);
+		    tag_est, g_est.lat, g_est.lon, (double)g_est.err, g_est.ok, g_est.n, (double)g_est.marche, (double)p);
 	static bool diffuse;
 	if (g_est.ok && !diffuse) { diffuse = true; fp_diffuser((uint8_t)tag_est, g_est.lat, g_est.lon, g_est.err); }
 	if (!g_est.ok) diffuse = false;

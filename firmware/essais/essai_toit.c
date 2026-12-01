@@ -1,0 +1,96 @@
+/* Essais du chef du toit : direction d'un tag par les 4 voies (angle_relatif) et etalonnage (calib_fin) sur des
+ * mesures simulees a partir du modele des panneaux, avec bruit. */
+#include "essai.h"
+#include <math.h>
+#include <stdarg.h>
+#include "chef.h"
+
+int64_t essai_ms;
+cfg_t g_cfg = { .fwd = 0, .beam = 70, .vmin = 4 };
+gps_t g_gps;
+static char derniere[256];
+void lien_printf(const char *fmt, ...) { va_list a; va_start(a, fmt); vsnprintf(derniere, sizeof derniere, fmt, a); va_end(a); }
+bool lien_connecte(void) { return true; }
+void boite_ecrire(const char *l, int64_t u) { (void)l; (void)u; }
+int64_t gps_utc(void) { return 1764600000 + essai_ms / 1000; }
+void cfg_save(void) {}
+
+static double modele(double d, double beam) { double x = 2 * d / beam, p = -3 * x * x; return p < -25 ? -25 : p; }
+static double ecart(double a, double b) { return fmod(a - b + 540.0, 360.0) - 180.0; }
+static uint32_t graine = 12345;
+
+static void mesures(double phi, double niv, double fwd, double beam, const double g[4], double bruit, float r[4])
+{
+	for (int i = 0; i < 4; i++) {
+		double v = niv + modele(ecart(phi, fwd + 90 * i), beam) + g[i] + bruit * gauss(&graine);
+		r[i] = v < -100 ? -128 : (float)v;                    /* sous la sensibilite : voie absente */
+	}
+}
+static int cmpf(const void *a, const void *b) { float x = *(const float *)a, y = *(const float *)b; return (x > y) - (x < y); }
+
+static void essai_direction(void)
+{
+	const double g[4] = { 1.5, -2, 0.5, 0 };
+	g_cfg.fwd = 10; g_cfg.beam = 70; for (int i = 0; i < 4; i++) g_cfg.gain[i] = (float)g[i];
+	float err[400]; int n = 0, sans = 0;
+	for (double th = 0; th < 360; th += 1.9) {
+		float r[4], q; mesures(th, -72, 10, 70, g, 1.5, r);
+		float a = angle_relatif(r, &q);
+		if (a < 0) { sans++; continue; }
+		err[n++] = fabsf((float)ecart(a, th));
+	}
+	qsort(err, n, sizeof err[0], cmpf);
+	printf("  direction (bruit 1,5 dB) : erreur mediane %.1f deg, 90 %% sous %.1f deg, max %.1f deg\n", err[n / 2], err[n * 9 / 10], err[n - 1]);
+	VERIF(sans == 0, "%d directions sans reponse", sans);
+	VERIF(err[n / 2] < 6, "erreur mediane %.1f deg", err[n / 2]);
+	VERIF(err[n * 9 / 10] < 15, "erreur a 90 %% : %.1f deg", err[n * 9 / 10]);
+	/* signal faible : deux voies seulement */
+	float r[4] = { -90, -96, -128, -128 }, q;
+	float a = angle_relatif(r, &q);
+	VERIF(a >= 0 && q < 70, "2 voies faibles : angle %.0f qualite %.0f (qualite attendue faible)", a, q);
+}
+
+static void essai_etalonnage(void)
+{
+	/* vrais reglages, inconnus du chef */
+	const double fwd = 25, beam = 80, g[4] = { 2, -1.5, 0, -0.5 };
+	g_cfg.fwd = 0; g_cfg.beam = 70; for (int i = 0; i < 4; i++) g_cfg.gain[i] = 0;
+	const double tla = 45.05, tlo = 3.88, kx = 111320 * cos(tla * M_PI / 180), ky = 110540;
+	g_gps = (gps_t){ .fix = true, .lat = tla, .lon = tlo, .vu_ms = essai_ms };
+	calib_pos();
+	VERIF(!strcmp(derniere, "K,POS"), "calpos : %s", derniere);
+	calib_debut(7);
+	VERIF(!strcmp(derniere, "K,GO"), "cal : %s", derniere);
+	/* passages en ligne droite devant le tag, dans 8 directions, a 25-60 m de lui */
+	for (int k = 0; k < 8; k++) {
+		double cap = k * 45 + 10, c = cap * M_PI / 180, off = 25 + 5 * k;
+		for (double s = -250; s <= 250; s += 2.8) {           /* 20 km/h, une mesure toutes les 500 ms */
+			double x = s * sin(c) + off * cos(c), y = s * cos(c) - off * sin(c);
+			essai_ms += 500;
+			g_gps.lat = tla + y / ky; g_gps.lon = tlo + x / kx; g_gps.cap = (float)cap; g_gps.kmh = 20; g_gps.vu_ms = essai_ms;
+			double b = atan2(-x, -y) * 180 / M_PI, phi = fmod(b - cap + 720, 360);
+			double d = hypot(x, y), niv = -45 - 22 * log10(d / 10);
+			float r[4]; mesures(phi, niv, fwd, beam, g, 2.0, r);
+			calib_mesure(7, r);
+		}
+	}
+	int n = calib_n();
+	calib_fin();
+	printf("  etalonnage sur %d trames : %s\n", n, derniere);
+	VERIF(n >= 300, "trames retenues : %d", n);
+	VERIF(derniere[0] == 'K' && derniere[2] != 'E', "resultat : %s", derniere);
+	VERIF(fabs(ecart(g_cfg.fwd, fwd)) < 4, "orientation %.1f au lieu de %.0f", g_cfg.fwd, fwd);
+	VERIF(fabs(g_cfg.beam - beam) < 12, "ouverture %.1f au lieu de %.0f", g_cfg.beam, beam);
+	for (int i = 0; i < 4; i++) VERIF(fabs(g_cfg.gain[i] - g[i]) < 1.0, "gain voie %d : %.2f au lieu de %.1f", i, g_cfg.gain[i], g[i]);
+	/* trop peu de trames : refus */
+	calib_debut(7); for (int i = 0; i < 10; i++) { essai_ms += 500; float r[4] = { -60, -70, -80, -75 }; g_gps.vu_ms = essai_ms; g_gps.lat += 0.0005; calib_mesure(7, r); }
+	calib_fin();
+	VERIF(!strncmp(derniere, "K,ERR", 5), "10 trames acceptees : %s", derniere);
+}
+
+int main(void)
+{
+	essai_direction();
+	essai_etalonnage();
+	return BILAN("toit");
+}

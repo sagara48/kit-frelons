@@ -69,42 +69,12 @@ static void mesurer(void)
 }
 static bool usb(void) { return nrf_power_usbregstatus_vbusdet_get(NRF_POWER); }
 
-/* ---------- suivi des trames recues ---------- */
-#define FEN 1024
-static uint8_t recues[FEN / 8];
-static bool suivi; static uint8_t sess; static uint16_t cont, dernier;
-static bool vue(uint16_t s) { return recues[(s % FEN) / 8] & (1 << (s % 8)); }
-static void marquer(uint16_t s, bool v) { if (v) recues[(s % FEN) / 8] |= 1 << (s % 8); else recues[(s % FEN) / 8] &= ~(1 << (s % 8)); }
+/* ---------- suivi des trames recues (commun/src/air_suivi.c) ---------- */
+static air_suivi_t suivi;
 
-/* renvoie vrai si la trame est nouvelle */
-static bool noter(const air_trame_t *f)
-{
-	if (!suivi || f->sess != sess) {                          /* nacelle (re)demarree */
-		if (f->type == AIR_RATTRAP) return false;
-		suivi = true; sess = f->sess; memset(recues, 0, sizeof recues);
-		cont = (uint16_t)(f->plus_ancien - 1); dernier = cont;
-	}
-	uint16_t d = (uint16_t)(f->seq - cont);
-	if (d == 0 || d > 0x8000) return false;                   /* deja compte dans le continu */
-	if (d >= FEN) {                                           /* trop loin devant : on abandonne les plus anciennes */
-		for (uint16_t s = cont + 1; (uint16_t)(f->seq - s) >= FEN - 1; s++) marquer(s, false);
-		cont = (uint16_t)(f->seq - (FEN - 1));
-	}
-	if (vue(f->seq)) return false;
-	marquer(f->seq, true);
-	if (f->type == AIR_TRAME && (uint16_t)(f->seq - dernier) < 0x8000) {
-		/* les trames que la nacelle ne garde plus sont perdues pour de bon */
-		while ((uint16_t)(f->plus_ancien - (cont + 1)) < 0x8000 && cont + 1 != f->plus_ancien) { marquer(cont + 1, false); cont++; }
-		for (uint16_t s = dernier + 1; s != f->seq; s++) marquer(s, false);
-		dernier = f->seq;
-	}
-	while (cont != dernier && vue((uint16_t)(cont + 1))) { marquer(cont + 1, false); cont++; }
-	return true;
-}
 static void accuser(void)
 {
-	air_acq_t a = { .sess = sess, .cont = cont, .dernier = dernier };
-	for (int i = 0; i < 64; i++) { uint16_t s = cont + 2 + i; if ((uint16_t)(dernier - s) < 0x8000 && vue(s)) a.masque |= 1ULL << i; }
+	air_acq_t a; air_suivi_acq(&suivi, &a);
 	uint8_t b[16]; int n = air_ecrire_acq(&a, b);
 	struct lora_modem_config c = { .frequency = AIR_FREQ, .bandwidth = BW_500_KHZ, .datarate = SF_7, .coding_rate = CR_4_5,
 				       .preamble_len = 8, .tx_power = 14, .tx = true, .public_network = false };
@@ -130,7 +100,7 @@ static void tache_lora(void)
 		lora_config(lora, &rx);
 		int n = lora_recv(lora, b, sizeof b, K_SECONDS(2), &rssi, &snr);
 		if (n <= 0 || air_lire(b, n, &f)) continue;
-		bool nouvelle = noter(&f);
+		bool nouvelle = air_suivi_noter(&suivi, &f);
 		if (f.type == AIR_TRAME) accuser();                      /* tout de suite : la nacelle ecoute 90 ms */
 		if (nouvelle) { relayer(&f, rssi, snr); dern_trame = k_uptime_get(); }
 	}

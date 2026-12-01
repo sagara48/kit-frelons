@@ -1,0 +1,184 @@
+# Première mise sous tension des cartes
+
+Cette fiche sert à la première programmation de chaque carte. Pour chacune, elle donne quoi vérifier avant, la commande
+à lancer, ce qu'on doit voir, et quoi faire si ça ne marche pas.
+
+Les firmwares ont été écrits sans les cartes sous la main. Certains points sont donc des **hypothèses**, marquées ⚠ :
+c'est là qu'il faut regarder en premier si quelque chose cloche.
+
+## Matériel et fichiers
+
+- **Sondes :**
+  - J-Link (avec les nRF Command Line Tools : `nrfjprog`) pour le toit, le portatif, la nacelle, le dos de l'écran et les tags ;
+  - WCH-LinkE (avec `minichlink` ou WCH-LinkUtility) pour le chargeur.
+- **Alimentation de labo avec limite de courant**, réglée à 3,7 V et 150 mA pour les cartes à accu, à la place de l'accu.
+  Une alimentation USB fait l'affaire si on surveille la chauffe.
+- **Multimètre.**
+- **Fichiers** : dans GitHub → Actions → dernière exécution « Firmwares nRF » → Artifacts.
+  - `*_complet_jlink.hex` : bootloader + programme, pour la première programmation.
+  - `*_maj.zip` : mises à jour suivantes, par l'appli.
+- **Appli** : celle du téléphone. Ses lignes de mise au point (journal) montrent ce que chaque appareil envoie.
+
+## Avant de brancher quoi que ce soit (toutes les cartes)
+
+1. **Contrôle visuel** : ponts de soudure, composants tournés, sens du module E73 et des connecteurs.
+2. **Court-circuit** : au multimètre, résistance entre 3V3 et GND, et entre l'entrée accu et GND. Il faut plus de quelques kΩ.
+3. **Première mise sous tension** à l'alimentation limitée :
+   - au repos, le courant reste sous 20 mA (sous 1 mA pour un tag) ;
+   - plus de 100 mA, c'est un court-circuit : couper tout de suite.
+
+## Première programmation des cartes nRF52840 (toit, voies, portatif, nacelle, dos de l'écran)
+
+```
+nrfjprog --recover
+nrfjprog --program chef_1.5.0_complet_jlink.hex --verify --reset
+```
+
+`--recover` efface tout, y compris l'ancien bootloader signé avec la clé perdue : c'est indispensable une fois. Ensuite,
+les mises à jour se font par l'appli : la carte doit accepter un `*_maj.zip` signé avec la nouvelle clé.
+
+Si `nrfjprog` ne voit pas la puce :
+- vérifier l'alimentation de la carte (le J-Link ne l'alimente pas) ;
+- vérifier le câblage SWDIO / SWDCLK / GND / VTref ;
+- baisser la vitesse avec `--clockspeed 1000`.
+
+---
+
+## Toit : chef
+
+**À la mise sous tension**, la LED s'allume brièvement chaque seconde tant que rien n'est connecté. Elle reste allumée
+quand l'appli ou l'écran est connecté.
+
+**Dans l'appli**, se connecter au toit (« TOIT-Frelons ») :
+
+| Vérification | Attendu | Sinon |
+|---|---|---|
+| Ligne `V` (version) | `V,1.5.0,1,...` | la connexion se fait mais rien n'arrive : vérifier le code du kit (protection) |
+| Ligne `S` chaque seconde | batterie en %, tension 3,5 à 4,2 V | tension à 0 : pont diviseur AIN6 (P0.30) |
+| USB / charge dans `S` | `usb=1` voiture branchée, `charge=1` pendant la charge | `usb` toujours 0 : la détection VBUS n'arrive pas au nRF |
+| GPS (dehors, 1 à 2 min) | `sats` > 4, latitude / longitude non nulles | `sats` toujours 0 : liaison série GPS (TX P1.06 → RXD du GPS, RX P0.10) ; GPS ATGM336H à 9600 bauds |
+| Boîte noire | commande `bn 0` → `K,BN,FIN,0` | rien : mémoire W25Q32 (CS P0.06, bus SPI) |
+| Extinction | contact coupé (USB débranché) : extinction au bout du délai `auto` (10 min par défaut) ; bouton tenu 3 s : extinction | |
+
+## Toit : voies
+
+Programmer chacune des 4 voies avec `voie_2.0.0_complet_jlink.hex`. L'identité vient des ponts de soudure
+ID0 (P1.11), ID1 (P1.10) et ID2 (P0.28). Un pont soudé vaut 0. On lit l'identité dans `V` comme v0 à v3.
+
+| Voie | Ponts soudés (ID2 ID1 ID0) | Adresse I2C |
+|---|---|---|
+| AV | ID0, ID1 et ID2 soudés (000) | 0x30 |
+| DR | ID1 et ID2 soudés (001) | 0x31 |
+| AR | ID0 et ID2 soudés (010) | 0x32 |
+| GA | ID2 soudé (011) | 0x33 |
+
+**Une fois les 4 voies branchées au chef :**
+- la ligne `V` montre `fw=2` pour chaque voie ;
+- `voiesOk` vaut 15 dans `S`.
+
+**Si une voie manque :**
+- **Câble** : vérifier le câble, broche par broche : 1 VSYS, 2 RST, 3 GND, 4 SCL, 5 SDA, 6 SYNC.
+- **Identité** : vérifier les ponts (deux voies avec la même identité se gênent).
+- **Pull-ups** : vérifier les résistances de 2,2 kΩ sur SDA/SCL du chef.
+
+**Essai radio** : poser un tag allumé à 5 m. Des lignes `R` arrivent ; la voie tournée vers le tag a le niveau le plus fort.
+Ensuite, faire l'étalonnage depuis l'appli : `calpos` près du tag posé, `cal <tag>`, tours en voiture, puis `calfin`.
+
+## Portatif
+
+| Étape | Attendu | Sinon |
+|---|---|---|
+| Mise sous tension | bip, écran « RX-Frelons 1.5.0 », barre d'état en haut | voir « Écran » ci-dessous |
+| Boutons | SW1 change de page, SW4 coupe le son (bip), SW4 tenu 3 s éteint, SW4 rallume | |
+| Appli (« RX-Frelons ») | ligne `ver` avec `"fw":"1.5.0"` ; ligne `st` chaque seconde | |
+| Batterie | `bat` en %, cohérente | `-1` : jauge MAX17048 absente (I2C P0.04/P0.12, adresse 0x36) |
+| GPS | `fix=1` dehors | `gps ext` / `gps int` depuis l'appli : choix de l'antenne (P1.09) |
+
+**Écran** (⚠ contrôleur ST7789V 240 × 320 supposé, module 2" à 8 broches), dans `firmware/portatif/app.overlay` :
+- écran noir mais rétroéclairage allumé : vérifier CS P0.13, DC P0.22, RST P0.24 ;
+- écran tout noir sans lumière : rétroéclairage P1.00 ;
+- couleurs inversées (fond blanc) : ajouter `inversion-off;` dans le nœud `tft` ;
+- image décalée ou tronquée : régler `x-offset` / `y-offset` ;
+- image en miroir ou tournée : régler `mdac` (0x00 → 0x40, 0x80 ou 0xC0).
+
+**Boussole** (⚠ axes de l'IIS2MDC supposés alignés sur la carte, Y vers l'antenne SMA) :
+1. Lancer `cmpcal` depuis l'appli, puis tourner le portatif dans tous les sens pendant 20 s. Le message « Boussole étalonnée » s'affiche.
+2. Pointer l'antenne vers le nord, avec un téléphone en boussole. La page Piste doit afficher un cap proche de 0.
+   - Si l'écart est d'environ 90°, 180° ou 270°, corriger la formule dans `mag_tick()` (`firmware/portatif/src/capteurs.c`). Écart de 180° : `atan2f(sx, -sy)`.
+   - Si le cap tourne à l'envers, inverser le signe de X.
+
+**Voies RF** :
+- câbles selon la révision B : antenne sur J7, module sur J8 ;
+- tag posé à 2-3 m, puis `rfcal` depuis l'appli : le message affiche le gain du préampli (+10 à +18 dB attendu) et de l'atténuateur (-15 à -25 dB) ;
+- un préampli à 0 dB ou négatif indique que le préampli n'est pas alimenté (R19 depuis P0.09) ou que les câbles sont inversés.
+
+**Tour sur place** : tag à 30-50 m ; SW2 sur la page Piste lance le tour. Tourner lentement (20 à 30 s par tour), puis
+regarder la direction donnée. Après un 2e tour à 30-50 m de là, « ajouter le point » donne le nid.
+
+## Nacelle
+
+| Étape | Attendu | Sinon |
+|---|---|---|
+| Appui sur SW1 | la LED s'allume à chaque émission (toutes les 0,5 s) | **clignotement rapide continu : le module LoRa ne répond pas** (voir ⚠ ci-dessous) |
+| GPS | dans l'appli « Vols » (dos de l'écran connecté), `D,...` avec `fix=1` après 1 à 2 min dehors | GPS alimenté par P1.13 (bas = allumé) ; liaison série TX P0.00, RX P0.01 |
+| Mode balise | appui court : LED allumée 0,6 s (balise en marche) ou 0,1 s (arrêt) | |
+| Extinction | SW1 tenu 3 s | |
+| Mise à jour | SW1 tenu 5 s à l'allumage : « NACELLE-MAJ » visible 10 min | |
+
+⚠ **Module LoRa E22-900M22S** : l'oscillateur du module (TCXO) est supposé alimenté en 1,8 V par sa broche DIO3. Si la nacelle
+et le dos de l'écran ne s'entendent pas, ou si la LED clignote vite en continu :
+1. Vérifier le câblage SPI : NSS P0.22, SCK P0.24, MOSI P1.00, MISO P1.02, NRST P1.04, BUSY P1.06, DIO1 P0.10, RXEN P0.13.
+2. Changer `dio3-tcxo-voltage` dans `firmware/nacelle/app.overlay` et `firmware/sol/app.overlay` : `SX126X_DIO3_TCXO_3V3`, puis `2V2`.
+
+**Portée** : nacelle et dos de l'écran à 2 m, puis éloigner. Le niveau LoRa (champ `rssi_lora` des lignes `D`) doit rester
+au-dessus de -110 dBm. Les coupures sont rattrapées : des lignes `d` arrivent après une coupure.
+
+## Dos de l'écran (SOL)
+
+| Étape | Attendu | Sinon |
+|---|---|---|
+| Mise sous tension | l'écran de la voiture s'allume (5 V sur l'USB-C J2) ; LED : battement lent | pas de 5 V : survolteur SX1308, commande P0.09 |
+| Appli « Vols » ou écran | connexion à « SOL-Frelons » ; ligne `P` toutes les 5 s (accus %, USB, tension) | |
+| Nacelle allumée | LED du dos qui clignote à chaque trame ; lignes `D` dans l'appli | voir ⚠ LoRa de la nacelle |
+| Extinction | bouton tenu 3 s : écran et dos s'éteignent ; le bouton ou l'USB rallume | |
+
+## Tags
+
+Programmation avec la platine (pointes VDD, GND, SWDIO, SWDCLK) :
+
+```
+python3 programmer.py tag_2.0.0.hex 12        # numéro 12 ; le code du kit est demandé au clavier
+```
+
+⚠ **Broches supposées** : capteur de lumière sur P0.00, contact du chargeur sur P0.01 (billes D7 et C7).
+
+| Vérification | Attendu | Sinon |
+|---|---|---|
+| Annonce | le portatif ou le toit voit le tag 12 dans les 2 s | rien : vérifier que la programmation a abouti ; quartz 32 MHz |
+| Pile | 2,5 à 3,0 V (au-dessus de 2,8 V, la valeur affichée est 2,95 V) | 0 : le comparateur de tension (POFCON) ne répond pas comme prévu |
+| Nid | tag dans le noir (boîte fermée) : bit « nid » au bout de 30 s, retiré 6 s après le retour à la lumière | toujours « nid » ou jamais : capteur pas sur P0.00. Échanger P0.00 et P0.01 dans `firmware/boards/frelons/frelons_tag/frelons_tag_nrf52820.dts` |
+| Chargeur | tag posé : drapeau « chargeur » (ligne `chg` du portatif) | même chose : échanger les deux broches |
+| Ordres | `ordre 12 ping` depuis l'appli : réponse `ok` en moins de 10 s | `echec` : le code du kit diffère entre l'appli et le tag (reprogrammer le tag) |
+
+Mesurer une fois la consommation moyenne du tag : quelques µA, avec des pointes à chaque annonce. Plus de 50 µA en
+moyenne indique qu'un périphérique reste allumé.
+
+## Chargeur
+
+Carte rev2 : faire d'abord la réparation des places 5-6 (`materiel/BROCHAGE.md`).
+
+```
+minichlink -w chargeur_1.0.0.bin flash -b
+```
+
+| Étape | Attendu | Sinon |
+|---|---|---|
+| Mise sous tension | les 6 LED s'allument 0,5 s, puis l'écran affiche « Chargeur Frelons » et 6 lignes « vide » | ⚠ LED éteintes au démarrage et allumées ensuite : LED actives à l'état bas, inverser `GPIO_ACTIVE_HIGH` dans `frelons_chargeur.dts` |
+| Écran | 8 lignes de texte | ⚠ écran noir : adresse 0x3D au lieu de 0x3C, ou contrôleur SH1106 (décalage de 2 colonnes) |
+| Tag posé | « en charge » et sa tension, LED qui clignote lentement | « défaut » : tag à l'envers ou pile à plat |
+| Places 5 et 6 | indépendantes | « 5-6 reliees » : la réparation de la rev2 n'est pas faite ou pas bonne |
+
+## Platine de programmation
+
+Avant le premier usage (rev2), vérifier au multimètre la continuité entre les broches 3, 5 et 9 du connecteur Cortex et la
+masse. Si elle manque, mettre une goutte de soudure entre chaque pastille et sa via (`materiel/BROCHAGE.md`).
