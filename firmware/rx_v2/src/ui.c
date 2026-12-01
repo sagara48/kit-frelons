@@ -31,8 +31,14 @@ static lv_obj_t *n_nom, *n_fl, *n_dist, *n_aide;
 static lv_point_precise_t n_pts[5];
 /* CARTE */
 static lv_obj_t *c_zone, *c_ech;
-static int zoom = 1;                       /* 0 : 50 m, 1 : 200 m, 2 : 800 m (demi-largeur) */
-static const int ZOOMS[] = { 50, 200, 800 };
+static int demi_m = 50;                     /* demi-largeur de la mini-carte (m), choisie a chaque dessin */
+/* MENU (SW3 tenu 3 s) */
+static lv_obj_t *menu_l;
+bool g_menu; int g_menu_i;
+const char *const MENU[] = { "Tag suivi : mode recherche", "Tag suivi : fin de recherche", "Tag suivi : repond-il ?",
+			     "Retour a la voiture", "Voiture garee ici", "Mode poche", "Etalonner la boussole",
+			     "Etalonner la radio", "Effacer la mini-carte", "Fermer" };
+const int NMENU = sizeof MENU / sizeof MENU[0];
 
 void ui_message(const char *txt, int ms)
 {
@@ -41,7 +47,6 @@ void ui_message(const char *txt, int ms)
 	k_spin_unlock(&msg_lk, k);
 }
 void ui_page_suivante(void) { g_page = (g_page + 1) % NPAGES; }
-void ui_carte_zoom(void) { zoom = (zoom + 1) % 3; }
 
 static lv_obj_t *etiquette(lv_obj_t *p, const lv_font_t *f, lv_color_t c, lv_align_t al, int x, int y)
 {
@@ -66,21 +71,28 @@ static void texte(lv_obj_t *l, const char *fmt, ...)
 static void montrer(lv_obj_t *o, bool v) { if (v) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN); }
 static const char *cardinal(float d) { static const char *c[] = { "N", "NE", "E", "SE", "S", "SO", "O", "NO" }; return c[(int)((d + 22.5f) / 45) % 8]; }
 
-/* ---------- carte : dessin direct ---------- */
+/* ---------- mini-carte : dessin direct, echelle automatique (points, position, nid estime, cible) ---------- */
 static void dessiner_carte(lv_event_t *e)
 {
 	lv_layer_t *layer = lv_event_get_layer(e);
 	lv_area_t z; lv_obj_get_coords(c_zone, &z);
-	int cx = (z.x1 + z.x2) / 2, cy = (z.y1 + z.y2) / 2, demi = (z.x2 - z.x1) / 2;
+	int cx = (z.x1 + z.x2) / 2, cy = (z.y1 + z.y2) / 2, demi = (z.x2 - z.x1) / 2 - 6;
 	if (!gps_frais()) return;
 	double la0 = g_gps.lat, lo0 = g_gps.lon, kx = 111320.0 * cos(la0 * 0.017453292519943295);
-	float ech = demi / (float)ZOOMS[zoom];
+	/* echelle : tout ce qu'il faut montrer, au moins 25 m de chaque cote, arrondie a 25 / 50 / 100 / 200 / 500 / 1000 m */
+	double m = 25;
+#define VOIR(la, lo) do { double dx = fabs(((lo) - lo0) * kx), dy = fabs(((la) - la0) * 110540.0); if (dx > m) m = dx; if (dy > m) m = dy; } while (0)
+	for (int i = 0; i < mini_n(); i++) { const mini_t *p = mini_get(i); VOIR(p->lat * 1e-7, p->lon * 1e-7); }
+	if (g_est.n > 5) VOIR(g_est.lat, g_est.lon);
+	if (g_cible && distance_m(la0, lo0, g_cible_lat, g_cible_lon) < 2000) VOIR(g_cible_lat, g_cible_lon);
+	static const int PALIERS[] = { 25, 50, 100, 200, 500, 1000, 2000 };
+	demi_m = 2000; for (int i = 0; i < 7; i++) if (m <= PALIERS[i]) { demi_m = PALIERS[i]; break; }
+	float ech = demi / (float)demi_m;
 	lv_draw_rect_dsc_t r; lv_draw_rect_dsc_init(&r); r.radius = LV_RADIUS_CIRCLE;
 #define PX(lon) (cx + (int)(((lon) - lo0) * kx * (double)ech))
 #define PY(lat) (cy - (int)(((lat) - la0) * 110540.0 * (double)ech))
-	for (int i = 0; i < pas_n(); i++) {
-		const pas_t *p = pas_get(i);
-		if (p->tag != g_cfg.tag) continue;
+	for (int i = 0; i < mini_n(); i++) {
+		const mini_t *p = mini_get(i);
 		int x = PX(p->lon * 1e-7), y = PY(p->lat * 1e-7);
 		if (x < z.x1 || x > z.x2 || y < z.y1 || y > z.y2) continue;
 		float t = fminf(1, fmaxf(0, (p->rssi + 100) / 60.f));
@@ -95,7 +107,7 @@ static void dessiner_carte(lv_event_t *e)
 	}
 	if (g_cible) {
 		int x = PX(g_cible_lon), y = PY(g_cible_lat);
-		r.bg_color = ORANGE; lv_area_t a = { x - 5, y - 5, x + 5, y + 5 }; lv_draw_rect(layer, &r, &a);
+		if (x >= z.x1 && x <= z.x2 && y >= z.y1 && y <= z.y2) { r.bg_color = ORANGE; lv_area_t a = { x - 5, y - 5, x + 5, y + 5 }; lv_draw_rect(layer, &r, &a); }
 	}
 	/* position et direction de l'antenne */
 	r.bg_color = BLANC; lv_area_t a = { cx - 4, cy - 4, cx + 4, cy + 4 }; lv_draw_rect(layer, &r, &a);
@@ -152,6 +164,14 @@ void ui_init(void)
 	lv_obj_add_event_cb(c_zone, dessiner_carte, LV_EVENT_DRAW_MAIN_END, NULL);
 	c_ech = etiquette(p, &lv_font_montserrat_14, GRIS, LV_ALIGN_BOTTOM_MID, 0, -6);
 	lv_obj_set_style_text_align(c_ech, LV_TEXT_ALIGN_CENTER, 0);
+
+	menu_l = lv_label_create(s);
+	lv_obj_set_size(menu_l, 230, LV_SIZE_CONTENT); lv_obj_align(menu_l, LV_ALIGN_TOP_MID, 0, 30);
+	lv_obj_set_style_bg_color(menu_l, lv_color_hex(0x3D4250), 0); lv_obj_set_style_bg_opa(menu_l, LV_OPA_COVER, 0);
+	lv_obj_set_style_text_color(menu_l, BLANC, 0); lv_obj_set_style_text_font(menu_l, &lv_font_montserrat_14, 0);
+	lv_obj_set_style_pad_all(menu_l, 8, 0); lv_obj_set_style_radius(menu_l, 8, 0);
+	lv_label_set_recolor(menu_l, true);
+	montrer(menu_l, false);
 
 	msg = lv_label_create(s);
 	lv_obj_set_style_bg_color(msg, lv_color_hex(0x3D4250), 0); lv_obj_set_style_bg_opa(msg, LV_OPA_COVER, 0);
@@ -263,7 +283,7 @@ static void maj_nav(void)
 static void maj_carte(void)
 {
 	lv_obj_invalidate(c_zone);
-	texte(c_ech, "%d points  |  bord : %d m\nSW2 : changer l'echelle", pas_n(), ZOOMS[zoom]);
+	texte(c_ech, "%d points  |  bord : %d m\nSW2 : effacer la mini-carte", mini_n(), demi_m);
 }
 
 void ui_tick(void)
@@ -276,6 +296,13 @@ void ui_tick(void)
 	}
 	if (msg_fin && k_uptime_get() > msg_fin) { montrer(msg, false); msg_fin = 0; }
 	if (g_poche) { lv_timer_handler(); return; }
+	if (g_menu) {
+		char b[420]; int o = snprintf(b, sizeof b, "MENU  (SW1 suivant, SW2 choisir)\n\n");
+		for (int i = 0; i < NMENU && o < (int)sizeof b - 40; i++)
+			o += snprintf(b + o, sizeof b - o, i == g_menu_i ? "#A2C037 > %s#\n" : "   %s\n", MENU[i]);
+		if (strcmp(lv_label_get_text(menu_l), b)) lv_label_set_text(menu_l, b);
+		montrer(menu_l, true); lv_obj_move_foreground(menu_l);
+	} else montrer(menu_l, false);
 	for (int i = 0; i < NPAGES; i++) montrer(pages[i], i == g_page);
 	maj_barre();
 	switch (g_page) {

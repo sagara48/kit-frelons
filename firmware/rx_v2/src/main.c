@@ -30,6 +30,7 @@ void trame_suivie(const tagv_t *t, float niveau)
 	if (gps_frais()) {
 		est_mesure(g_gps.lat, g_gps.lon, niveau, g_cfg.p1m[t->id]);
 		pas_ajouter(t->id, g_gps.lat, g_gps.lon, t->lisse);
+		mini_ajouter(g_gps.lat, g_gps.lon, t->lisse);
 	}
 }
 

@@ -75,6 +75,13 @@ void voiture_ici(void)
 	ligne_voit();                                             /* l'appli la garde (services/voiture.ts) */
 }
 
+void voiture_auto(void)
+{
+	g_cfg.voit_lat = g_gps.lat; g_cfg.voit_lon = g_gps.lon; g_cfg.voit_utc = (uint32_t)gps_utc(); cfg_save();
+	ui_message("Voiture notee ici\n(toit entendu tout pres)", 1500);
+	ligne_voit();
+}
+
 void annoncer_connexion(void)
 {
 	k_mutex_lock(&g_verrou, K_FOREVER);
@@ -95,7 +102,7 @@ static void executer(char *l)
 	const char *c = a[0];
 	int x = n > 1 ? atoi(a[1]) : 0;
 
-	if (!strcmp(c, "tag") && n > 1) { g_cfg.tag = x >= 0 && x < 256 ? x : -1; cfg_save(); est_raz(); }
+	if (!strcmp(c, "tag") && n > 1) { int a2 = x >= 0 && x < 256 ? x : -1; if (a2 != g_cfg.tag) mini_effacer(); g_cfg.tag = a2; cfg_save(); est_raz(); }
 	else if (!strcmp(c, "son")) { g_cfg.son = x; cfg_save(); }
 	else if (!strcmp(c, "lna") && n > 1) {
 		static const char *M[] = { "auto", "on", "off", "att" };
@@ -119,7 +126,7 @@ static void executer(char *l)
 		if (g_cfg.voit_lat == 0) { ui_message("Voiture inconnue", 1500); return; }
 		cible_poser(g_cfg.voit_lat, g_cfg.voit_lon, "VOITURE"); g_page = PAGE_NAV;
 	}
-	else if (!strcmp(c, "carteclr")) { extern void pas_effacer(void); pas_effacer(); }
+	else if (!strcmp(c, "carteclr")) mini_effacer();     /* efface la mini-carte (les points a renvoyer restent) */
 	else if (!strcmp(c, "fix")) tour_fixer();
 	else if (!strcmp(c, "clr")) tour_effacer();
 	else if (!strcmp(c, "off")) eteindre();

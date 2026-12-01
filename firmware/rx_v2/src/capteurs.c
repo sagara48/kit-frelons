@@ -60,8 +60,8 @@ bool cmpcal_actif(void) { return cal_fin != 0; }
 static void cal_terminer(void)
 {
 	cal_fin = 0;
-	int ex = cmax[0] - cmin[0], ey = cmax[1] - cmin[1];
-	if (ex < 200 || ey < 200) { ui_message("Boussole : etalonnage rate\n(pas assez tourne)", 3000); lien_printf("{\"type\":\"cal\",\"quoi\":\"cmp\",\"ok\":0}"); return; }
+	int ex = cmax[0] - cmin[0], ey = cmax[1] - cmin[1], ez = cmax[2] - cmin[2];
+	if (ex < 200 || ey < 200 || ez < 100) {                   /* un axe a trop peu varie : pas tourne dans tous les sens */ ui_message("Boussole : etalonnage rate\n(pas assez tourne)", 3000); lien_printf("{\"type\":\"cal\",\"quoi\":\"cmp\",\"ok\":0}"); return; }
 	memcpy(g_cfg.mag_min, cmin, sizeof cmin); memcpy(g_cfg.mag_max, cmax, sizeof cmax); g_cfg.mag_ok = true; cfg_save();
 	rayon_ref = 0;
 	ui_message("Boussole etalonnee", 2000);
@@ -87,7 +87,14 @@ static void mag_tick(void)
 		x = (x - cx) * rm / rx; y = (y - cy) * rm / ry;
 		float n = sqrtf(x * x + y * y);
 		if (rayon_ref <= 0) rayon_ref = rm;
-		g_cmp = fabsf(n - rayon_ref) > 0.25f * rayon_ref ? 1 : 0;   /* champ anormal : metal ou aimant proche */
+		/* intensite du champ comparee a sa moyenne lente : ecart > 15 % = metal ou aimant proche */
+		rayon_ref = rayon_ref * 0.999f + n * 0.001f;
+		g_cmp = fabsf(n - rayon_ref) > 0.15f * rayon_ref ? 1 : 0;
+		static int64_t perturbe_depuis = -1; static bool dit;
+		if (g_cmp == 1) {
+			if (perturbe_depuis < 0) perturbe_depuis = k_uptime_get();
+			else if (!dit && k_uptime_get() - perturbe_depuis > 30000) { dit = true; ui_message("BOUSSOLE PERTURBEE\neloignez le metal\nou refaites le 8", 4000); }
+		} else { perturbe_depuis = -1; dit = false; }
 	}
 	sx = sx * 0.6f + x * 0.4f; sy = sy * 0.6f + y * 0.4f;
 	float h = atan2f(-sx, sy) * 57.29578f + DECLINAISON;
