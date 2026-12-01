@@ -1,0 +1,123 @@
+/* Radio du chef : mesure des tags sur l'antenne omni (indice 4), ordres aux tags, diffusion des nids au portatif,
+ * nids annonces par le portatif (relayes en ligne N). Formats : docs/protocoles/radio_et_bus.md. */
+#include "chef.h"
+#include <zephyr/bluetooth/bluetooth.h>
+#include <zephyr/bluetooth/gap.h>
+#include <string.h>
+
+static rapport_t cours[2];
+static struct k_spinlock verrou;
+static struct bt_le_ext_adv *diff;                 /* ordres et nids (non connectable) */
+
+/* ordre en cours */
+static struct { bool actif; uint8_t tag, num, ordre; int64_t t0; } od;
+static uint8_t num_ordre;
+static const char *NOM_ORDRE[] = { "", "ping", "rech", "fin", "off" };
+/* nid diffuse */
+static struct { bool actif; int64_t fin; uint8_t ad[31]; int len; } nd;
+
+static void noter(rapport_t *f, const tag_trame_t *t, int8_t rssi)
+{
+	mes_t *m = NULL;
+	for (int i = 0; i < f->n; i++) if (f->m[i].tag == t->id) { m = &f->m[i]; break; }
+	if (!m) {
+		if (f->n >= 12) return;
+		m = &f->m[f->n++]; *m = (mes_t){ .tag = t->id, .max = -128, .moy = -128 };
+	}
+	int s = m->n ? m->moy * m->n + rssi : rssi;
+	if (rssi > m->max) m->max = rssi;
+	if (m->n < 255) m->n++;
+	m->moy = s / m->n; m->seq = t->seq; m->etat = t->etat; m->pile = t->pile;
+}
+static const uint8_t *fab(const uint8_t *ad, int len, int *l)
+{
+	for (int i = 0; i + 1 < len;) {
+		int n = ad[i]; if (!n || i + 1 + n > len) return NULL;
+		if (ad[i + 1] == 0xFF) { *l = n - 1; return ad + i + 2; }
+		i += n + 1;
+	}
+	return NULL;
+}
+static void recu(const struct bt_le_scan_recv_info *info, struct net_buf_simple *buf)
+{
+	tag_trame_t t;
+	if (tag_lire(buf->data, buf->len, &t)) {
+		k_spinlock_key_t k = k_spin_lock(&verrou);
+		noter(&cours[info->primary_phy == BT_GAP_LE_PHY_CODED], &t, info->rssi);
+		k_spin_unlock(&verrou, k);
+		if (od.actif && t.id == od.tag && t.ack == od.num) {
+			od.actif = false;
+			lien_printf("K,TAG,%u,%s,ok,%lld", od.tag, NOM_ORDRE[od.ordre], k_uptime_get() - od.t0);
+		}
+		return;
+	}
+	/* nid annonce par le portatif : FFFF 'F' 'P' tag lat lon err */
+	int l; const uint8_t *m = fab(buf->data, buf->len, &l);
+	if (m && l >= 15 && m[0] == 0xFF && m[1] == 0xFF && m[2] == 'F' && m[3] == 'P') {
+		static uint8_t dernier[15];
+		if (!memcmp(dernier, m, 15)) return;
+		memcpy(dernier, m, 15);
+		int32_t la, lo; uint16_t e; memcpy(&la, m + 5, 4); memcpy(&lo, m + 9, 4); memcpy(&e, m + 13, 2);
+		lien_printf("N,P,%u,%.7f,%.7f,%u", m[4], la * 1e-7, lo * 1e-7, e);
+	}
+}
+static struct bt_le_scan_cb scb = { .recv = recu };
+
+void omni_init(void)
+{
+	bt_le_scan_cb_register(&scb);
+	struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_CODED, .interval = 0x0060, .window = 0x0050 };
+	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }
+	struct bt_le_adv_param p = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY, 0xA0, 0xA0, NULL);   /* 100 ms */
+	bt_le_ext_adv_create(&p, NULL, &diff);
+}
+void omni_fenetre(rapport_t *r, rapport_t *lp)
+{
+	k_spinlock_key_t k = k_spin_lock(&verrou);
+	*r = cours[0]; *lp = cours[1];
+	memset(cours, 0, sizeof cours);
+	k_spin_unlock(&verrou, k);
+}
+
+static void diffuser(const uint8_t *ad, int len)
+{
+	if (!diff) return;
+	struct bt_data d[2]; int n = 0, i = 0;
+	while (i < len && n < 2) { d[n].type = ad[i + 1]; d[n].data_len = ad[i] - 1; d[n].data = ad + i + 2; i += ad[i] + 1; n++; }
+	bt_le_ext_adv_stop(diff);
+	bt_le_ext_adv_set_data(diff, d, n, NULL, 0);
+	bt_le_ext_adv_start(diff, BT_LE_EXT_ADV_START_DEFAULT);
+}
+int ordre_lancer(uint8_t tag, uint8_t ordre)
+{
+	if (od.actif) return -1;
+	if (++num_ordre == 0) num_ordre = 1;
+	od = (__typeof__(od)){ true, tag, num_ordre, ordre, k_uptime_get() };
+	uint8_t ad[31]; int len = ordre_annonce(ad, tag, num_ordre, ordre, g_cfg.cle_ok ? g_cfg.cle : NULL);
+	diffuser(ad, len);
+	lien_printf("K,TAG,%u,%s,go", tag, NOM_ORDRE[ordre]);
+	return 0;
+}
+void nid_diffuser(double lat, double lon, float err, uint8_t tag)
+{
+	uint8_t *a = nd.ad; int i = 0;
+	a[i++] = 2; a[i++] = 0x01; a[i++] = 0x06;
+	a[i++] = 16; a[i++] = 0xFF; a[i++] = 0xFF; a[i++] = 0xFF; a[i++] = 'F'; a[i++] = 'N'; a[i++] = tag;
+	int32_t la = (int32_t)(lat * 1e7), lo = (int32_t)(lon * 1e7); uint16_t e = err > 65000 ? 65000 : (uint16_t)err;
+	memcpy(a + i, &la, 4); i += 4; memcpy(a + i, &lo, 4); i += 4; memcpy(a + i, &e, 2); i += 2;
+	nd.len = i; nd.actif = true; nd.fin = k_uptime_get() + 15 * 60000;
+	if (!od.actif) diffuser(nd.ad, nd.len);
+}
+/* appele a chaque fenetre : fin d'ordre (60 s), reprise de la diffusion du nid, arret au bout de 15 min */
+void ordre_tick(void)
+{
+	int64_t now = k_uptime_get();
+	if (od.actif && now - od.t0 > 60000) {
+		od.actif = false;
+		lien_printf("K,TAG,%u,%s,echec", od.tag, NOM_ORDRE[od.ordre]);
+		if (nd.actif) diffuser(nd.ad, nd.len); else bt_le_ext_adv_stop(diff);
+	} else if (!od.actif && nd.actif && now > nd.fin) { nd.actif = false; bt_le_ext_adv_stop(diff); }
+	static bool od_avant;
+	if (od_avant && !od.actif) { if (nd.actif) diffuser(nd.ad, nd.len); else bt_le_ext_adv_stop(diff); }
+	od_avant = od.actif;
+}

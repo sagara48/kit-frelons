@@ -1,0 +1,4 @@
+name: frelons_commun
+build:
+  cmake: .
+  kconfig: Kconfig

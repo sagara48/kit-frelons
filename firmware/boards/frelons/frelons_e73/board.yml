@@ -1,0 +1,6 @@
+board:
+  name: frelons_e73
+  full_name: Carte Frelons a module Ebyte E73-2G4M08S1CX (nRF52840)
+  vendor: frelons
+  socs:
+  - name: nrf52840

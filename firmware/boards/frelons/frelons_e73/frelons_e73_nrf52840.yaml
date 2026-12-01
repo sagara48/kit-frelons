@@ -1,0 +1,7 @@
+identifier: frelons_e73/nrf52840
+name: Frelons E73
+type: mcu
+arch: arm
+toolchain: [zephyr]
+ram: 256
+flash: 1024

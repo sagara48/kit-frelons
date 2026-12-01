@@ -1,0 +1,179 @@
+/* Voie du toit (x 4) : ecoute les tags sur son panneau directif et rend compte au chef par I2C.
+ * Fenetres de mesure synchronisees par l'impulsion SYNC du chef ; protocole : docs/protocoles/radio_et_bus.md (section 3). */
+#include <zephyr/kernel.h>
+#include <zephyr/drivers/gpio.h>
+#include <zephyr/drivers/i2c.h>
+#include <zephyr/drivers/hwinfo.h>
+#include <zephyr/drivers/watchdog.h>
+#include <zephyr/sys/reboot.h>
+#include <zephyr/bluetooth/bluetooth.h>
+#include <zephyr/bluetooth/gap.h>
+#include <zephyr/mgmt/mcumgr/transport/smp_bt.h>
+#include <app_version.h>
+#include <string.h>
+#include <stdio.h>
+#include "tag.h"
+
+#define PROTO 2
+#define MAX_TAGS 12
+#define MAJ_MS (10 * 60 * 1000)
+
+static const struct gpio_dt_spec sync = GPIO_DT_SPEC_GET(DT_NODELABEL(sync), gpios);
+static const struct gpio_dt_spec idp[3] = { GPIO_DT_SPEC_GET(DT_NODELABEL(id0), gpios), GPIO_DT_SPEC_GET(DT_NODELABEL(id1), gpios),
+					    GPIO_DT_SPEC_GET(DT_NODELABEL(id2), gpios) };
+static const struct gpio_dt_spec led = GPIO_DT_SPEC_GET(DT_NODELABEL(led), gpios);
+static const struct device *i2c = DEVICE_DT_GET(DT_NODELABEL(i2c0));
+static const struct device *wdt = DEVICE_DT_GET(DT_NODELABEL(wdt0));
+static int wdt_canal;
+static uint8_t id, cause;
+
+/* ---------- mesures : fenetre en cours et rapports prets (1M et PHY codee) ---------- */
+typedef struct { uint8_t tag; int8_t max; int16_t somme; uint8_t n, seq, etat, pile; } mesure_t;
+typedef struct { uint8_t n; mesure_t m[MAX_TAGS]; } fenetre_t;
+static fenetre_t cours[2], pret[2];
+static uint8_t num_fenetre;
+static struct k_spinlock verrou;
+
+static void noter(fenetre_t *f, const tag_trame_t *t, int8_t rssi)
+{
+	mesure_t *m = NULL;
+	for (int i = 0; i < f->n; i++) if (f->m[i].tag == t->id) { m = &f->m[i]; break; }
+	if (!m) {
+		if (f->n < MAX_TAGS) m = &f->m[f->n++];
+		else {                                             /* table pleine : remplace le plus faible */
+			m = &f->m[0];
+			for (int i = 1; i < f->n; i++) if (f->m[i].max < m->max) m = &f->m[i];
+			if (rssi <= m->max) return;
+		}
+		*m = (mesure_t){ .tag = t->id, .max = -128 };
+	}
+	if (rssi > m->max) m->max = rssi;
+	m->somme += rssi; if (m->n < 255) m->n++;
+	m->seq = t->seq; m->etat = t->etat; m->pile = t->pile;
+}
+static void scan_recu(const struct bt_le_scan_recv_info *info, struct net_buf_simple *buf)
+{
+	tag_trame_t t;
+	if (!tag_lire(buf->data, buf->len, &t)) return;
+	k_spinlock_key_t k = k_spin_lock(&verrou);
+	noter(&cours[info->primary_phy == BT_GAP_LE_PHY_CODED ? 1 : 0], &t, info->rssi);
+	k_spin_unlock(&verrou, k);
+}
+static struct bt_le_scan_cb scan_cb = { .recv = scan_recu };
+
+static struct gpio_callback sync_cb;
+static volatile uint32_t dernier_sync;
+static void sur_sync(const struct device *d, struct gpio_callback *cb, uint32_t pins)
+{
+	k_spinlock_key_t k = k_spin_lock(&verrou);
+	pret[0] = cours[0]; pret[1] = cours[1];
+	memset(cours, 0, sizeof cours);
+	num_fenetre++;
+	k_spin_unlock(&verrou, k);
+	dernier_sync = k_uptime_get_32();
+}
+
+/* ---------- I2C esclave ---------- */
+enum { CMD_INFO = 1, CMD_RAPPORT = 2, CMD_RAPPORT_LP = 3, CMD_MAJ = 0x10, CMD_RAZ = 0x11 };
+static uint8_t cmd, tx[2 + MAX_TAGS * 7];
+static volatile bool demande_maj, demande_raz;
+
+static int t_write_requested(struct i2c_target_config *c) { return 0; }
+static void t_buf_write_received(struct i2c_target_config *c, uint8_t *b, uint32_t len)
+{
+	if (!len) return;
+	cmd = b[0];
+	if (cmd == CMD_MAJ) demande_maj = true;
+	if (cmd == CMD_RAZ) demande_raz = true;
+}
+static int remplir(uint8_t **b, uint32_t *len)
+{
+	int n = 0;
+	if (cmd == CMD_INFO) {
+		uint32_t up = k_uptime_get_32() / 1000;
+		tx[0] = APP_VERSION_MAJOR; tx[1] = PROTO; tx[2] = id; tx[3] = cause;
+		memcpy(tx + 4, &up, 4); n = 8;
+	} else if (cmd == CMD_RAPPORT || cmd == CMD_RAPPORT_LP) {
+		k_spinlock_key_t k = k_spin_lock(&verrou);
+		fenetre_t *f = &pret[cmd == CMD_RAPPORT_LP];
+		tx[0] = f->n; tx[1] = num_fenetre; n = 2;
+		for (int i = 0; i < f->n; i++) {
+			mesure_t *m = &f->m[i];
+			tx[n++] = m->tag; tx[n++] = (uint8_t)m->max; tx[n++] = (uint8_t)(int8_t)(m->n ? m->somme / m->n : -128);
+			tx[n++] = m->n; tx[n++] = m->seq; tx[n++] = m->etat; tx[n++] = m->pile;
+		}
+		k_spin_unlock(&verrou, k);
+	} else { tx[0] = 0; n = 1; }
+	*b = tx; *len = n;
+	return 0;
+}
+static int t_buf_read_requested(struct i2c_target_config *c, uint8_t **b, uint32_t *len) { return remplir(b, len); }
+static int t_stop(struct i2c_target_config *c) { return 0; }
+static const struct i2c_target_callbacks tcb = {
+	.write_requested = t_write_requested, .buf_write_received = t_buf_write_received,
+	.buf_read_requested = t_buf_read_requested, .stop = t_stop,
+};
+static struct i2c_target_config tcfg = { .callbacks = &tcb };
+
+/* ---------- mode mise a jour : annonce connectable « VOIE-AV-MAJ » avec le service SMP ---------- */
+static const char *NOMS[] = { "VOIE-AV-MAJ", "VOIE-DR-MAJ", "VOIE-AR-MAJ", "VOIE-GA-MAJ" };
+static void mode_maj(void)
+{
+	bt_le_scan_stop();
+	char nom[16]; snprintf(nom, sizeof nom, "%s", id < 4 ? NOMS[id] : "VOIE-XX-MAJ");
+	bt_set_name(nom);
+	static const uint8_t smp_uuid[] = { 0x84, 0xaa, 0x60, 0x74, 0x52, 0x8a, 0x8b, 0x86, 0xd3, 0x4c, 0xb7, 0x1d, 0x1d, 0xdc, 0x53, 0x8d };
+	struct bt_data ad[] = { BT_DATA_BYTES(BT_DATA_FLAGS, BT_LE_AD_GENERAL | BT_LE_AD_NO_BREDR),
+				BT_DATA(BT_DATA_UUID128_ALL, smp_uuid, sizeof smp_uuid) };
+	struct bt_data sd[] = { BT_DATA(BT_DATA_NAME_COMPLETE, nom, strlen(nom)) };
+	bt_le_adv_start(BT_LE_ADV_CONN_FAST_1, ad, ARRAY_SIZE(ad), sd, ARRAY_SIZE(sd));
+	int64_t fin = k_uptime_get() + MAJ_MS;
+	while (k_uptime_get() < fin) {
+		gpio_pin_toggle_dt(&led); wdt_feed(wdt, wdt_canal); k_sleep(K_MSEC(250));
+	}
+	sys_reboot(SYS_REBOOT_COLD);
+}
+
+int main(void)
+{
+	uint32_t rc = 0;
+	if (!hwinfo_get_reset_cause(&rc)) { hwinfo_clear_reset_cause(); }
+	cause = rc & RESET_WATCHDOG ? 4 : rc & RESET_SOFTWARE ? 2 : rc & RESET_PIN ? 1 : rc & RESET_POR ? 8 : rc & RESET_BROWNOUT ? 16 : 0;
+
+	struct wdt_timeout_cfg wc = { .window = { 0, 4000 }, .flags = WDT_FLAG_RESET_SOC };
+	wdt_canal = wdt_install_timeout(wdt, &wc);
+	wdt_setup(wdt, WDT_OPT_PAUSE_HALTED_BY_DBG);
+
+	gpio_pin_configure_dt(&led, GPIO_OUTPUT_INACTIVE);
+	for (int i = 0; i < 3; i++) { gpio_pin_configure_dt(&idp[i], GPIO_INPUT); }
+	k_sleep(K_MSEC(2));
+	id = 0;                                              /* pont soude = 0 (entree a la masse), ouvert = 1 */
+	for (int i = 0; i < 3; i++) id |= (gpio_pin_get_dt(&idp[i]) ? 1 : 0) << i;
+
+	gpio_pin_configure_dt(&sync, GPIO_INPUT);
+	gpio_pin_interrupt_configure_dt(&sync, GPIO_INT_EDGE_RISING);
+	gpio_init_callback(&sync_cb, sur_sync, BIT(sync.pin));
+	gpio_add_callback(sync.port, &sync_cb);
+
+	tcfg.address = 0x30 + id;
+	i2c_target_register(i2c, &tcfg);
+
+	bt_enable(NULL);
+	bt_le_scan_cb_register(&scan_cb);
+	struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_CODED,
+				       .interval = 0x0060, .window = 0x0060 };
+	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }
+
+	for (;;) {
+		wdt_feed(wdt, wdt_canal);
+		if (demande_raz) { k_sleep(K_MSEC(5)); sys_reboot(SYS_REBOOT_COLD); }
+		if (demande_maj) mode_maj();
+		/* LED : clignote si des tags sont entendus ; flash lent si le chef n'envoie plus de SYNC */
+		bool tags = pret[0].n || pret[1].n;
+		bool chef = k_uptime_get_32() - dernier_sync < 2000;
+		gpio_pin_set_dt(&led, tags ? 1 : 0);
+		k_sleep(K_MSEC(chef ? 50 : 900));
+		gpio_pin_set_dt(&led, chef ? 0 : 1);
+		k_sleep(K_MSEC(chef ? 150 : 100));
+	}
+}

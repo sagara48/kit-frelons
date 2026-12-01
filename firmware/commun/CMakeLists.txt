@@ -1,0 +1,5 @@
+if(CONFIG_FRELONS_COMMUN)
+  zephyr_include_directories(include)
+  zephyr_library()
+  zephyr_library_sources(src/tag.c src/sha256.c)
+endif()
