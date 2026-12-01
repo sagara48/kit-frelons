@@ -104,7 +104,9 @@ static double une_marche(double p1m_connu, int *n)
 		if (i % 40 == 0) cap = atan2(tx - x, ty - y) * 180 / M_PI + 60 * gauss(&graine);
 		x += 0.5 * sin(cap * M_PI / 180); y += 0.5 * cos(cap * M_PI / 180);
 		placer(x, y);
-		double v = niveau(x, y, atan2(tx - x, ty - y) * 180 / M_PI + ANT * gauss(&graine), tx, ty, BRUIT);
+		double ant = atan2(tx - x, ty - y) * 180 / M_PI + ANT * gauss(&graine);   /* antenne a peu pres vers le signal */
+		g_cap = (float)fmod(ant + 720, 360);                   /* la boussole donne la direction de l'antenne */
+		double v = niveau(x, y, ant, tx, ty, BRUIT);
 		if (v > -100) est_mesure(g_gps.lat, g_gps.lon, (float)v, (float)p1m_connu);
 		if (i % 2 == 0) est_tick();
 	}
@@ -138,6 +140,7 @@ static void essai_marche(void)
 		double a = i * 0.25 * M_PI / 180, r = 150 + 30 * sin(i / 50.0);
 		double x = tx + r * sin(a), y = ty + r * cos(a);
 		placer(x, y);
+		g_cap = -1;                                           /* sans boussole : antenne supposee sans direction */
 		double v = niveau(x, y, 0, tx, ty, BRUIT);
 		if (v > -100) est_mesure(g_gps.lat, g_gps.lon, (float)v, 0);
 		if (i % 2 == 0) est_tick();

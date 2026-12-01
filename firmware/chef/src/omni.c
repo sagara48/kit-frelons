@@ -43,7 +43,8 @@ static void recu(const struct bt_le_scan_recv_info *info, struct net_buf_simple 
 	tag_trame_t t;
 	if (tag_lire(buf->data, buf->len, &t)) {
 		k_spinlock_key_t k = k_spin_lock(&verrou);
-		noter(&cours[info->primary_phy == BT_GAP_LE_PHY_CODED], &t, info->rssi);
+		int v = tag_niveau_norm(info->rssi, t.drap); if (v > 0) v = 0;   /* ramene a +8 dBm d'emission */
+		noter(&cours[info->primary_phy == BT_GAP_LE_PHY_CODED], &t, (int8_t)v);
 		k_spin_unlock(&verrou, k);
 		if (od.actif && t.id == od.tag && t.ack == od.num) {
 			od.actif = false;

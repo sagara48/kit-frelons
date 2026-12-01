@@ -1,5 +1,7 @@
 /* Nid estime en marchant : grille de positions candidates (61 x 61 cases de 20 m autour de la premiere mesure).
- * Modele du niveau : N = P1m - 10 n log10(d) ; n = exposant du terrain (nexp, appris par l'appli). Pour chaque case on
+ * Modele du niveau : N = P1m - 10 n log10(d) - 6 (1 - cos t) ; n = exposant du terrain (nexp, appris par l'appli),
+ * t = ecart entre le cap de l'antenne (boussole) et la direction de la case (12 dB de l'avant a l'arriere ; terme omis
+ * si la boussole manque, mesure ignoree si elle est perturbee). Pour chaque case on
  * garde les sommes des residus r = N + 10 n log10(d) ; P1m s'en deduit (moyenne, bornee a [-75, -35] dBm, ou a +-6 dB
  * de la valeur etalonnee du tag) et l'ecart quadratique dit si la case explique les mesures. Vraisemblance exp(-e / 2 s^2), s = bruit
  * estime (au moins 6 dB) ; position = moyenne ponderee, erreur = ecart-type de la zone. Comme nid3D de l'appli, en 2D.
@@ -15,22 +17,25 @@ static float S1[G][G], S2[G][G];                         /* sommes des residus e
 static int N;
 static bool init; static double la0, lo0, kx;
 static int tag_est = -1; static float p1m_tag;
-static float acc; static int nacc; static int64_t dern_mes;
+static float acc, acc_s, acc_c; static int nacc, ncap; static int64_t dern_mes;
 static double dern_lat, dern_lon; static bool dern_ok;
 
 void est_raz(void)
 {
-	init = false; g_est = (est_t){ 0 }; nacc = 0; acc = 0; dern_ok = false; N = 0;
+	init = false; g_est = (est_t){ 0 }; nacc = ncap = 0; acc = acc_s = acc_c = 0; dern_ok = false; N = 0;
 	memset(S1, 0, sizeof S1); memset(S2, 0, sizeof S2);
 }
 
-static void appliquer(double lat, double lon, float niv)
+/* cap < 0 : antenne sans direction connue */
+static void appliquer(double lat, double lon, float niv, float cap)
 {
 	float ox = (float)((lon - lo0) * kx), oy = (float)((lat - la0) * 110540.0), k = 10 * g_cfg.nexp;
+	float sh = cap >= 0 ? sinf(cap * 0.0174533f) : 0, ch = cap >= 0 ? cosf(cap * 0.0174533f) : 0;
 	for (int i = 0; i < G; i++) for (int j = 0; j < G; j++) {
-		float x = (i - G / 2) * PAS, y = (j - G / 2) * PAS, d = hypotf(x - ox, y - oy);
+		float x = (i - G / 2) * PAS, y = (j - G / 2) * PAS, dx = x - ox, dy = y - oy, d = hypotf(dx, dy);
 		if (d < 3) d = 3;
 		float r = niv + k * log10f(d);
+		if (cap >= 0) r += 6 * (1 - (dx * sh + dy * ch) / d);   /* perte de l'antenne hors de son axe */
 		S1[i][j] += r; S2[i][j] += r * r;
 	}
 	N++; g_est.n = N;
@@ -51,10 +56,16 @@ void est_mesure(double lat, double lon, float niveau, float p1m)
 {
 	if (g_cfg.tag != tag_est) { est_raz(); tag_est = g_cfg.tag; }
 	if (!gps_frais() || g_gps.hdop > 5) return;
+	if (g_cmp == 1) return;                                     /* boussole perturbee (metal proche) : mesure ecartee */
 	acc += niveau; nacc++;
+	if (g_cap >= 0 && g_cmp == 0) { acc_s += sinf(g_cap * 0.0174533f); acc_c += cosf(g_cap * 0.0174533f); ncap++; }
 	if (k_uptime_get() - dern_mes < 2000) return;
 	dern_mes = k_uptime_get();
-	float niv = acc / nacc; acc = 0; nacc = 0;
+	float niv = acc / nacc;
+	/* cap moyen de l'antenne pendant ces 2 s, s'il est connu tout du long et assez stable */
+	float cap = -1, rr = ncap ? hypotf(acc_s, acc_c) / ncap : 0;
+	if (ncap == nacc && rr > 0.8f) cap = fmodf(atan2f(acc_s, acc_c) * 57.29578f + 360, 360);
+	acc = acc_s = acc_c = 0; nacc = ncap = 0;
 	if (!init) { la0 = lat; lo0 = lon; kx = 111320.0 * cos(lat * 0.017453292519943295); init = true; }
 	p1m_tag = p1m;
 	if (dern_ok) {
@@ -63,7 +74,7 @@ void est_mesure(double lat, double lon, float niveau, float p1m)
 		if (d < 200) g_est.marche += d;
 	}
 	dern_lat = lat; dern_lon = lon; dern_ok = true;
-	appliquer(lat, lon, niv);
+	appliquer(lat, lon, niv, cap);
 }
 
 void est_tick(void)

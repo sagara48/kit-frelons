@@ -1,6 +1,7 @@
 /* Boutons, bips, vibreur, voyant, retroeclairage (capteur de lumiere), mode poche, extinction.
  * SW1 : page suivante (appui long : mode poche) ; SW2 : action de la page (appui long : voiture garee ici) ; SW3 : tag suivant ;
- * SW4 : son marche/arret (appui long 3 s : extinction). En mode poche, une touche le quitte. */
+ * SW4 : son marche/arret (appui long 3 s : extinction). SW3 tenu 3 s : menu (ordres au tag suivi, voiture, etalonnages).
+ * En mode poche, une touche le quitte. */
 #include "porta.h"
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/led.h>
@@ -65,7 +66,7 @@ static void tag_suivant(void)
 	}
 	int n = best >= 0 ? best : premier;
 	if (n < 0) { ui_message("Aucun tag entendu", 1500); return; }
-	g_cfg.tag = n; cfg_save(); est_raz();
+	g_cfg.tag = n; cfg_save(); est_raz(); mini_effacer();
 	bip(2000, 40);
 }
 
@@ -78,7 +79,35 @@ static void action(void)
 		if (g_cfg.voit_lat != 0) cible_poser(g_cfg.voit_lat, g_cfg.voit_lon, "VOITURE");
 		else ui_message("Voiture inconnue", 1500);
 		break;
-	case PAGE_CARTE: ui_carte_zoom(); break;
+	case PAGE_CARTE: {                                        /* effacer la mini-carte : 2 appuis en moins de 3 s */
+		static int64_t demande;
+		if (k_uptime_get() - demande < 3000) { mini_effacer(); ui_message("Mini-carte effacee", 1200); demande = 0; }
+		else { demande = k_uptime_get(); ui_message("Effacer la mini-carte ?\nSW2 encore une fois", 2500); }
+		break;
+	}
+	}
+}
+
+static void menu_choisir(int i)
+{
+	g_menu = false;
+	int tg = g_cfg.tag;
+	switch (i) {
+	case 0: case 1: case 2:
+		if (tg < 0) { ui_message("Choisir d'abord un tag (SW3)", 2000); break; }
+		if (ordre_lancer((uint8_t)tg, i == 0 ? ORDRE_RECH : i == 1 ? ORDRE_FIN : ORDRE_PING)) ui_message("Un ordre est deja en cours", 2000);
+		else ui_message(i == 2 ? "Question envoyee au tag\n(reponse en 60 s au plus)" : "Ordre envoye au tag", 2000);
+		break;
+	case 3:
+		if (g_cfg.voit_lat == 0) ui_message("Voiture inconnue", 1500);
+		else { cible_poser(g_cfg.voit_lat, g_cfg.voit_lon, "VOITURE"); g_page = PAGE_NAV; }
+		break;
+	case 4: voiture_ici(); break;
+	case 5: poche(true); break;
+	case 6: cmpcal_debut(); break;
+	case 7: rfcal_debut(); break;
+	case 8: mini_effacer(); ui_message("Mini-carte effacee", 1200); break;
+	default: break;
 	}
 }
 
@@ -86,10 +115,16 @@ static void touche(int k, bool longue)
 {
 	if (g_poche) { poche(false); return; }
 	bip(3000, 15);
+	if (g_menu) {
+		if (k == 0) g_menu_i = (g_menu_i + 1) % NMENU;
+		else if (k == 1) menu_choisir(g_menu_i);
+		else g_menu = false;
+		return;
+	}
 	switch (k) {
 	case 0: if (longue) poche(true); else ui_page_suivante(); break;
 	case 1: if (longue) voiture_ici(); else action(); break;
-	case 2: tag_suivant(); break;
+	case 2: if (longue) { g_menu = true; g_menu_i = 0; } else tag_suivant(); break;
 	case 3: if (longue) eteindre(); else { g_cfg.son = !g_cfg.son; cfg_save(); ui_message(g_cfg.son ? "Son active" : "Son coupe", 1000); } break;
 	}
 }

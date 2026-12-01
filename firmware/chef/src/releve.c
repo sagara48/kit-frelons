@@ -12,23 +12,33 @@ bool g_brut;
 uint32_t g_n_releves_session;
 #define D2R 0.017453292f
 
-typedef struct { uint8_t tag, seq, etat, pile; bool lp; int8_t r[NV + 1]; int64_t vu; uint8_t fen; } acc_t;
+typedef struct { uint8_t tag, seq, etat, pile; bool lp; int8_t r[NV + 1]; int64_t vu, t_mes; uint8_t fen; } acc_t;
+/* reflets : ecart habituel entre la meilleure voie directive et l'omni (appris en continu) */
+static float ecart_omni = -1000;
 static acc_t acc[MAX_TAGS];
 
-static float modele(float d, float beam)
+float modele_panneau(float d, float beam)
 {
 	float x = 2 * d / beam, p = -3 * x * x;
 	return p < -25 ? -25 : p;
+}
+/* diagramme mesure a l'etalonnage s'il est retenu (interpolation entre secteurs de 10 deg), sinon le modele */
+float diag(int voie, float e)
+{
+	if (!g_cfg.pat_ok) return modele_panneau(e, g_cfg.beam);
+	float u = (e + 180) / 10 - 0.5f; int i0 = (int)floorf(u); float f = u - i0;
+	int a = (i0 % 36 + 36) % 36, b = (a + 1) % 36;
+	return (g_cfg.pat[voie][a] * (1 - f) + g_cfg.pat[voie][b] * f) / 2;
 }
 static float ecart(float a, float b) { float d = fmodf(a - b + 540.f, 360.f) - 180.f; return d; }
 
 static float residu(const float *obs, const bool *ok, float th, float *A)
 {
 	float s = 0; int n = 0;
-	for (int i = 0; i < NV; i++) if (ok[i]) { s += obs[i] - modele(ecart(th, g_cfg.fwd + 90 * i), g_cfg.beam); n++; }
+	for (int i = 0; i < NV; i++) if (ok[i]) { s += obs[i] - diag(i, ecart(th, g_cfg.fwd + 90 * i)); n++; }
 	*A = s / n;
 	float e = 0;
-	for (int i = 0; i < NV; i++) if (ok[i]) { float d = obs[i] - *A - modele(ecart(th, g_cfg.fwd + 90 * i), g_cfg.beam); e += d * d; }
+	for (int i = 0; i < NV; i++) if (ok[i]) { float d = obs[i] - *A - diag(i, ecart(th, g_cfg.fwd + 90 * i)); e += d * d; }
 	return e;
 }
 /* r[i] en dBm (-128 = absent). Renvoie l'angle relatif a l'avant de la voiture (0-360) et la qualite 0-100 ; -1 si moins de 2 voies. */
@@ -75,21 +85,35 @@ static void emettre(acc_t *a)
 	float r[NV], q; for (int i = 0; i < NV; i++) r[i] = a->r[i];
 	float rel = a->lp ? -1 : angle_relatif(r, &q);
 	if (a->lp) q = 0;
+	/* reflets : si l'ecart meilleure voie - omni s'effondre de plus de 6 dB par rapport a l'habitude (signal qui arrive
+	 * de partout), la direction est peu fiable : qualite divisee par 2 */
+	int mx = -128; for (int i = 0; i < NV; i++) if (a->r[i] > mx) mx = a->r[i];
+	if (!a->lp && mx > -95 && a->r[NV] > -128) {
+		float e = mx - a->r[NV];
+		if (ecart_omni > -100 && e < ecart_omni - 6) q /= 2;
+		ecart_omni = ecart_omni < -100 ? e : ecart_omni * 0.98f + e * 0.02f;
+	}
+	/* position et cap de la voiture a l'instant de la mesure (interpolation des points GPS) ; cap du gyroscope s'il y en a un */
 	gps_t *g = &g_gps;
-	bool cap_ok = g->fix && g->cap >= 0 && g->kmh >= g_cfg.vmin;
-	float ab = rel >= 0 && cap_ok ? fmodf(rel + g->cap + 360, 360) : -1;
+	double lat = g->lat, lon = g->lon; float capg = g->cap, kmh = g->kmh;
+	bool pos = g->fix && gps_position_a(a->t_mes ? a->t_mes : k_uptime_get(), &lat, &lon, &capg, &kmh);
+	if (!pos && g->fix) { lat = g->lat; lon = g->lon; pos = true; }
+	int source; float cap = cap_voiture(&source);
+	if (source == 0) cap = capg >= 0 && kmh >= g_cfg.vmin ? capg : -1;   /* cap GPS de l'instant de la mesure */
+	bool cap_ok = cap >= 0;
+	float ab = rel >= 0 && cap_ok ? fmodf(rel + cap + 360, 360) : -1;
 	char l[200];
 	int64_t u = gps_utc();
 	snprintf(l, sizeof l, "R,%lld,%u,%u,%d,%d,%d,%d,%d,%.1f,%.1f,%.0f,%.7f,%.7f,%.1f,%.1f,%d,%u,%d",
 		 u, a->tag, a->seq, a->r[0], a->r[1], a->r[2], a->r[3], a->r[4], (double)rel, (double)ab, (double)q,
-		 g->fix ? g->lat : 0.0, g->fix ? g->lon : 0.0, (double)(g->cap >= 0 ? g->cap : -1), (double)g->kmh,
+		 pos ? lat : 0.0, pos ? lon : 0.0, (double)(cap_ok ? cap : capg >= 0 ? capg : -1), (double)kmh,
 		 tag_pile_pct(a->pile), a->etat, a->lp ? 1 : 0);
 	lien_printf("%s", l);
 	boite_ecrire(l, u);
 	g_n_releves_session++; g_cfg.n_releves++;
 	if (!a->lp) calib_mesure(a->tag, r);
 	for (int i = 0; i <= NV; i++) a->r[i] = -128;
-	a->fen = 0; a->lp = false;
+	a->fen = 0; a->lp = false; a->t_mes = 0;
 }
 static void ajouter(const rapport_t *r, int voie, bool lp)
 {
@@ -103,7 +127,11 @@ static void ajouter(const rapport_t *r, int voie, bool lp)
 			a->lp = true;
 		}
 		if (!lp && a->lp) { for (int k = 0; k <= NV; k++) a->r[k] = -128; a->lp = false; }
-		if (m->max > a->r[voie]) a->r[voie] = m->max;
+		if (m->max > a->r[voie]) {
+			a->r[voie] = m->max;
+			/* instant de la mesure : milieu de la fenetre qui vient de se fermer (meilleure voie directive) */
+			if (voie < NV) { int best = -128; for (int k = 0; k < NV; k++) if (k != voie && a->r[k] > best) best = a->r[k]; if (m->max >= best) a->t_mes = k_uptime_get() - FENETRE_MS / 2; }
+		}
 		a->seq = m->seq; a->etat = m->etat; a->pile = m->pile; a->vu = k_uptime_get();
 	}
 }

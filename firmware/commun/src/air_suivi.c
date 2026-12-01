@@ -32,6 +32,9 @@ bool air_suivi_noter(air_suivi_t *s, const air_trame_t *f)
 		for (uint16_t q = s->dernier + 1; q != f->seq; q++) if ((uint16_t)(q - s->cont) < 0x8000) marquer(s, q, false);
 		s->dernier = f->seq;
 	}
+	/* mode longue portee : les 3 numeros precedents n'ont jamais ete emis, rien a redemander */
+	if (f->drap & AIR_LENT)
+		for (int k = 1; k <= 3; k++) { uint16_t q = f->seq - k; uint16_t dq = (uint16_t)(q - s->cont); if (dq && dq < 0x8000) marquer(s, q, true); }
 	while (s->cont != s->dernier && vue(s, (uint16_t)(s->cont + 1))) { s->cont++; marquer(s, s->cont, false); }
 	return true;
 }

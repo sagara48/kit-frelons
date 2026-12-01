@@ -5,7 +5,7 @@
 #include <string.h>
 #include <stdio.h>
 
-#define NPAS 1200
+#define NPAS 2000
 static pas_t pas[NPAS]; static int deb, npas;
 static int64_t dern_ms; static double dern_lat, dern_lon;
 bool g_cible; double g_cible_lat, g_cible_lon; char g_cible_nom[20];
@@ -55,3 +55,18 @@ void cible_poser(double lat, double lon, const char *nom)
 }
 void cible_off(void) { g_cible = false; if (g_page == PAGE_NAV) g_page = PAGE_PISTE; }
 void pas_effacer(void) { deb = 0; npas = 0; }
+
+/* ---------- mini-carte du portatif : 160 derniers points du tag suivi, un tous les 4 m ---------- */
+#define NMINI 160
+static mini_t mini[NMINI]; static int mdeb, mn;
+void mini_ajouter(double lat, double lon, float rssi)
+{
+	if (mn) { const mini_t *d = mini_get(mn - 1); if (distance_m(d->lat * 1e-7, d->lon * 1e-7, lat, lon) < 4) return; }
+	mini_t *p;
+	if (mn < NMINI) p = &mini[(mdeb + mn++) % NMINI];
+	else { p = &mini[mdeb]; mdeb = (mdeb + 1) % NMINI; }
+	*p = (mini_t){ (int32_t)lrint(lat * 1e7), (int32_t)lrint(lon * 1e7), (int8_t)lrintf(rssi) };
+}
+int mini_n(void) { return mn; }
+const mini_t *mini_get(int i) { return &mini[(mdeb + i) % NMINI]; }
+void mini_effacer(void) { mdeb = mn = 0; }

@@ -13,6 +13,9 @@
 #define AIR_MAXTAGS 8
 #define AIR_FIX 1
 #define AIR_BALISE 2
+#define AIR_LENT 4          /* trame en mode longue portee (SF9, une trame toutes les 2 s) : les 3 numeros d'avant n'existent pas */
+#define AIR_SF_RAPIDE 7
+#define AIR_SF_LENT 9
 
 typedef struct { uint8_t id; int8_t rssi; uint8_t cnt; } air_tag_t;
 typedef struct {
@@ -23,8 +26,9 @@ typedef struct {
 	uint8_t drap, sats, batt, n;
 	air_tag_t t[AIR_MAXTAGS];
 } air_trame_t;
-/* accuse : tout est recu jusqu'a « cont » ; bit i de « masque » = trame cont+2+i deja recue ; cont+1 manque toujours */
-typedef struct { uint8_t sess; uint16_t cont, dernier; uint64_t masque; } air_acq_t;
+/* accuse : tout est recu jusqu'a « cont » ; bit i de « masque » = trame cont+2+i deja recue ; cont+1 manque toujours ;
+ * snr = rapport signal/bruit de la derniere trame (dB) : la nacelle choisit SF7 ou SF9 */
+typedef struct { uint8_t sess; uint16_t cont, dernier; uint64_t masque; int8_t snr; } air_acq_t;
 
 static inline int air_ecrire(const air_trame_t *f, uint8_t *b)
 {
@@ -51,13 +55,14 @@ static inline int air_lire(const uint8_t *b, int len, air_trame_t *f)
 static inline int air_ecrire_acq(const air_acq_t *a, uint8_t *b)
 {
 	b[0] = AIR_MAGIC; b[1] = AIR_ACQ; b[2] = a->sess;
-	memcpy(b + 3, &a->cont, 2); memcpy(b + 5, &a->dernier, 2); memcpy(b + 7, &a->masque, 8);
-	return 15;
+	memcpy(b + 3, &a->cont, 2); memcpy(b + 5, &a->dernier, 2); memcpy(b + 7, &a->masque, 8); b[15] = (uint8_t)a->snr;
+	return 16;
 }
 static inline int air_lire_acq(const uint8_t *b, int len, air_acq_t *a)
 {
-	if (len != 15 || b[0] != AIR_MAGIC || b[1] != AIR_ACQ) return -1;
+	if ((len != 15 && len != 16) || b[0] != AIR_MAGIC || b[1] != AIR_ACQ) return -1;
 	a->sess = b[2]; memcpy(&a->cont, b + 3, 2); memcpy(&a->dernier, b + 5, 2); memcpy(&a->masque, b + 7, 8);
+	a->snr = len == 16 ? (int8_t)b[15] : 0;
 	return 0;
 }
 

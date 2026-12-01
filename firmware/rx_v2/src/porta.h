@@ -58,11 +58,16 @@ typedef struct {
 	int64_t vu;                   /* ms */
 	uint8_t voie;                 /* voie RF de la derniere trame */
 	bool chg_annonce;
+	/* trame en cours de regroupement : une trame part sur 3 canaux, on garde la meilleure reception (120 ms) */
+	bool p_actif; uint8_t p_seq, p_voie; int8_t p_brut; float p_niv; int64_t p_ms; bool p_lp;
+	/* filtre de Kalman du niveau : covariance (niveau, tendance) */
+	float k00, k01, k11;
 } tagv_t;
 extern tagv_t g_tags[NT];
 extern uint8_t g_voie;            /* voie RF actuelle : 0 preampli, 1 direct, 2 attenuateur */
 extern bool g_brut;
 void radio_init(void);
+extern int8_t g_toit_rssi;        /* niveau du toit (annonce TOIT-Frelons) entendu, -128 si pas entendu depuis 3 s */
 void radio_tick(void);            /* 10 Hz */
 tagv_t *tag_trouver(int id);
 float tag_age(const tagv_t *t);   /* s */
@@ -100,6 +105,11 @@ void pas_ajouter(uint8_t tag, double lat, double lon, float rssi);
 int pas_n(void);
 const pas_t *pas_get(int i);
 void pas_renvoyer(void);
+typedef struct { int32_t lat, lon; int8_t rssi; } mini_t;
+void mini_ajouter(double lat, double lon, float rssi);
+int mini_n(void);
+const mini_t *mini_get(int i);
+void mini_effacer(void);
 extern bool g_cible; extern double g_cible_lat, g_cible_lon; extern char g_cible_nom[20];
 void cible_poser(double lat, double lon, const char *nom);
 void cible_off(void);
@@ -120,7 +130,7 @@ void ui_init(void);
 void ui_tick(void);               /* 10 Hz */
 void ui_page_suivante(void);
 void ui_message(const char *txt, int ms);
-void ui_carte_zoom(void);
+extern bool g_menu; extern int g_menu_i; extern const int NMENU;
 void led_eclair(void);
 enum { PAGE_PISTE, PAGE_TOUR, PAGE_NAV, PAGE_CARTE, NPAGES };
 extern int g_page;
@@ -131,6 +141,7 @@ void ligne_st(void);
 void ligne_ver(void);
 void annoncer_connexion(void);
 void voiture_ici(void);           /* note la voiture a la position actuelle (SW2 tenu 3 s) */
+void voiture_auto(void);          /* idem, quand le toit est entendu tout pres (radio.c) */
 
 /* ---------- divers ---------- */
 extern uint16_t g_cause_rst;

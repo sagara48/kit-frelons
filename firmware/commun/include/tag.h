@@ -13,6 +13,12 @@ typedef struct {
 #define TAG_ETAT_NUIT     0x80     /* etat : bit 7 = au nid, bits 0-6 = temperature + 40 (0 = inconnue) */
 #define TAG_DRAP_CHARGEUR 0x01
 #define TAG_DRAP_RECH     0x02
+#define TAG_DRAP_PUIS     0x0C     /* bits 2-3 : puissance d'emission du tag, 0 = +8 dBm, 1 = +4 dBm, 2 = 0 dBm */
+#define TAG_DRAP_PUIS_POS 2
+/* puissance d'emission annoncee par le tag (dBm) */
+static inline int tag_puissance(uint8_t drap) { static const int8_t p[4] = { 8, 4, 0, 0 }; return p[(drap & TAG_DRAP_PUIS) >> TAG_DRAP_PUIS_POS]; }
+/* niveau recu ramene a +8 dBm d'emission : distances et estimations independantes de la pile du tag */
+static inline int tag_niveau_norm(int rssi, uint8_t drap) { return rssi + 8 - tag_puissance(drap); }
 /* pile du tag en % (pile ML414H : 2,5 V vide, 3,0 V pleine) */
 static inline int tag_pile_pct(uint8_t p) { int mv = (p + 200) * 10, v = (mv - 2500) / 5; return v < 0 ? 0 : v > 100 ? 100 : v; }
 

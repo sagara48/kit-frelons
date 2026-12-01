@@ -9,6 +9,9 @@
 #include <string.h>
 
 tagv_t g_tags[NT];
+int8_t g_toit_rssi = -128;
+static volatile int64_t toit_ms;
+static void toit_proche(void);
 uint8_t g_voie = 1;
 bool g_brut;
 double g_nid_fn_lat, g_nid_fn_lon; int g_nid_fn_tag = -1;
@@ -104,6 +107,16 @@ static void recu(const struct bt_le_scan_recv_info *info, struct net_buf_simple 
 		if (od.actif && r.t.id == od.tag && r.t.ack == od.num) { od.actif = false; ack_recu = true; ack_ms = r.ms - od.t0; }
 		return;
 	}
+	/* annonce du toit (« TOIT-Frelons ») : la voiture est la ; niveau garde pour noter la voiture toute seule */
+	for (int i = 0; i + 1 < buf->len;) {
+		int n = buf->data[i]; if (!n || i + 1 + n > buf->len) break;
+		if (buf->data[i + 1] == 0x09 && n - 1 == 12 && !memcmp(buf->data + i + 2, "TOIT-Frelons", 12)) {
+			if (info->rssi > g_toit_rssi || k_uptime_get() - toit_ms > 1000) g_toit_rssi = info->rssi;
+			toit_ms = k_uptime_get();
+			return;
+		}
+		i += n + 1;
+	}
 	/* nid envoye par le toit : FFFF 'F' 'N' tag lat lon err */
 	int l; const uint8_t *m = fab(buf->data, buf->len, &l);
 	if (m && l >= 15 && m[0] == 0xFF && m[1] == 0xFF && m[2] == 'F' && m[3] == 'N') {
@@ -130,39 +143,88 @@ static tagv_t *tag_place(uint8_t id)
 	return t;
 }
 
+/* Filtre de Kalman du niveau (niveau, tendance en dB/s) ; mesure ecretee a +-15 dB du niveau filtre (reflets, trames
+ * aberrantes). Bruit de mesure 4 dB, le niveau peut changer de 1 dB/s et la tendance de 0,7 dB/s par seconde. */
+static void kalman(tagv_t *t, float z, float dt)
+{
+	if (t->lisse < -120 || dt > 5 || dt <= 0) {
+		t->lisse = z; t->tendance = 0; t->k00 = 16; t->k01 = 0; t->k11 = 4; return;
+	}
+	/* prediction */
+	t->lisse += t->tendance * dt;
+	float p00 = t->k00 + dt * (2 * t->k01 + dt * t->k11) + 1.0f * dt, p01 = t->k01 + dt * t->k11, p11 = t->k11 + 0.5f * dt;
+	/* mesure */
+	if (z > t->lisse + 15) z = t->lisse + 15;
+	if (z < t->lisse - 15) z = t->lisse - 15;
+	float s = p00 + 16, g0 = p00 / s, g1 = p01 / s, e = z - t->lisse;
+	t->lisse += g0 * e; t->tendance += g1 * e;
+	t->k00 = (1 - g0) * p00; t->k01 = (1 - g0) * p01; t->k11 = p11 - g1 * p01;
+}
+
+/* une trame regroupee (meilleure des receptions sur les 3 canaux) */
+static void trame(tagv_t *t)
+{
+	t->p_actif = false;
+	float niv = t->p_niv, dt = t->vu ? (t->p_ms - t->vu) / 1000.f : 99;
+	kalman(t, niv, dt);
+	t->brut = t->p_brut; t->voie = t->p_voie; t->vu = t->p_ms;
+	if (rc.actif && t->id == g_cfg.tag) { rc.s[t->p_voie] += t->p_brut; rc.n[t->p_voie]++; }
+	etal_trame(t->id, niv);
+	if (t->id == g_cfg.tag) {
+		voie_auto(t->p_brut);
+		trame_suivie(t, niv);
+		if (g_brut) lien_printf("{\"type\":\"f\",\"tag\":%u,\"rssi\":%d,\"lna\":%u,\"lp\":%d,\"seq\":%u,\"hdg\":%.0f}", t->id, t->p_brut, t->p_voie, t->p_lp, t->p_seq, (double)g_cap);
+	}
+}
+
 static void traiter(const rx_t *r)
 {
 	tagv_t *t = tag_place(r->t.id);
-	float niv = r->rssi - g_cfg.rf_gain[r->voie];             /* niveau ramene a la voie directe */
-	float dt = t->vu ? (r->ms - t->vu) / 1000.f : 0;
-	float avant = t->lisse;
-	if (t->lisse < -120 || dt > 5) t->lisse = niv;
-	else t->lisse = t->lisse * 0.7f + niv * 0.3f;
-	if (dt > 0 && dt < 5 && avant > -120) t->tendance = t->tendance * 0.8f + (t->lisse - avant) / dt * 0.2f;
-	t->brut = r->rssi; t->voie = r->voie; t->vu = r->ms;
+	/* niveau ramene a la voie directe et a +8 dBm d'emission du tag */
+	float niv = tag_niveau_norm(r->rssi, r->t.drap) - g_cfg.rf_gain[r->voie];
+	if (t->p_actif && r->t.seq == t->p_seq && r->ms - t->p_ms < 120) {   /* meme trame sur un autre canal */
+		if (niv > t->p_niv) { t->p_niv = niv; t->p_brut = r->rssi; t->p_voie = r->voie; }
+		return;
+	}
+	if (t->p_actif) trame(t);
+	t->p_actif = true; t->p_seq = r->t.seq; t->p_niv = niv; t->p_brut = r->rssi; t->p_voie = r->voie; t->p_ms = r->ms; t->p_lp = r->lp;
 	t->seq = r->t.seq; t->etat = r->t.etat; t->pile = r->t.pile;
 	bool chg = r->t.drap & TAG_DRAP_CHARGEUR;
 	if (chg && !(t->drap & TAG_DRAP_CHARGEUR)) t->chg_annonce = true;
 	t->drap = r->t.drap;
-
-	if (rc.actif && t->id == g_cfg.tag) { rc.s[r->voie] += r->rssi; rc.n[r->voie]++; }
-	etal_trame(t->id, niv);
-	if (t->id == g_cfg.tag) {
-		voie_auto(r->rssi);
-		trame_suivie(t, niv);
-		if (g_brut) lien_printf("{\"type\":\"f\",\"tag\":%u,\"rssi\":%d,\"lna\":%u,\"lp\":%d,\"seq\":%u,\"hdg\":%.0f}", t->id, r->rssi, r->voie, r->lp, t->seq, (double)g_cap);
-	}
 }
 
 void radio_tick(void)
 {
 	rx_t r;
 	while (!k_msgq_get(&rxq, &r, K_NO_WAIT)) traiter(&r);
+	for (int i = 0; i < NT; i++) if (g_tags[i].p_actif && k_uptime_get() - g_tags[i].p_ms >= 120) trame(&g_tags[i]);
+	if (k_uptime_get() - toit_ms > 3000) g_toit_rssi = -128;
+	toit_proche();
 	rfcal_tick();
-	if (ack_recu) { ack_recu = false; lien_printf("{\"type\":\"ordre\",\"tag\":%u,\"ordre\":\"%s\",\"res\":\"ok\",\"ms\":%lld}", od.tag, NOM_ORDRE[od.ordre], ack_ms); bip(2400, 80); }
+	if (ack_recu) {
+		ack_recu = false;
+		lien_printf("{\"type\":\"ordre\",\"tag\":%u,\"ordre\":\"%s\",\"res\":\"ok\",\"ms\":%lld}", od.tag, NOM_ORDRE[od.ordre], ack_ms);
+		char m[48]; snprintf(m, sizeof m, "Tag %u : ordre %s recu (%d s)", od.tag, NOM_ORDRE[od.ordre], (int)(ack_ms / 1000)); ui_message(m, 2500);
+		bip(2400, 80);
+	}
 	/* tag suivi perdu depuis longtemps : retour en voie preamplifiee pour le retrouver */
 	tagv_t *s = g_cfg.tag >= 0 ? tag_trouver(g_cfg.tag) : NULL;
 	if (!g_cfg.lna_mode && !rc.actif && (!s || tag_age(s) > 4)) voie(0);
+}
+
+/* voiture notee toute seule : toit entendu tout pres (au-dessus de -55 dBm) pendant 5 s, portatif a l'arret,
+ * position differente de la voiture deja notee (30 m) ou notee il y a plus de 10 min */
+static void toit_proche(void)
+{
+	static int64_t depuis = -1;
+	if (g_toit_rssi < -55 || !gps_frais() || g_gps.kmh > 4) { depuis = -1; return; }
+	if (depuis < 0) { depuis = k_uptime_get(); return; }
+	if (k_uptime_get() - depuis < 5000) return;
+	depuis = -1;
+	bool loin = g_cfg.voit_lat == 0 || distance_m(g_cfg.voit_lat, g_cfg.voit_lon, g_gps.lat, g_gps.lon) > 30;
+	bool vieux = (uint32_t)gps_utc() - g_cfg.voit_utc > 600;
+	if (loin || vieux) voiture_auto();
 }
 
 /* ---------- emission : ordres, nid du portatif ---------- */
