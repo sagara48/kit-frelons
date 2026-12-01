@@ -8,7 +8,8 @@ référence et ne changent pas. Ce document décrit ce que l'appli ne voit pas :
 
 ## 1. Annonce des tags (BLE 1M, non connectable)
 
-Toutes les 500 ms par défaut, sur les 3 canaux d'annonce, puissance +4 dBm. Un seul champ « données du fabricant » :
+Toutes les 500 ms par défaut, sur les 3 canaux d'annonce. La puissance dépend de la pile (+8 dBm à partir de 50 %, +4 dBm à
+partir de 16 %, 0 dBm en dessous). Un seul champ « données du fabricant » :
 
 | Octet | Contenu |
 |---|---|
@@ -20,11 +21,21 @@ Toutes les 500 ms par défaut, sur les 3 canaux d'annonce, puissance +4 dBm. Un 
 | 7 | pile : tension en dizaines de mV − 200 (ex. 100 = 3,00 V) |
 | 8 | état, au format de l'appli (`calc/activite.ts`) : bit 7 = obscurité (au nid), bits 0-6 = température + 40 °C (0 = inconnue) |
 | 9 | accusé d'ordre : numéro du dernier ordre exécuté (0 = aucun) |
-| 10 | drapeaux : bit 0 = posé sur le chargeur, bit 1 = mode recherche, bits 4-7 = version du firmware du tag |
+| 10 | drapeaux : bit 0 = posé sur le chargeur, bit 1 = mode recherche, bits 2-3 = puissance d'émission (0 : +8 dBm, 1 : +4 dBm, 2 : 0 dBm), bits 4-7 = version du firmware du tag |
 
 Les récepteurs recopient l'octet d'état tel quel dans le champ `etat` des lignes R. Le nom BLE est absent : on ne perd pas de place dans l'annonce, et le tag reste discret.
 
 En **mode recherche** (ordre « rech », 10 min), le tag annonce toutes les 100 ms à +8 dBm.
+
+Le firmware 3 du tag ajoute :
+
+- **Niveaux ramenés à +8 dBm** : les voies, le chef (omni), le portatif et la nacelle ajoutent `8 − puissance` au niveau reçu.
+  Les distances ne dérivent donc pas quand la pile baisse.
+- **Trame longue portée** : la même annonce part aussi en PHY codée S8 (annonce étendue), 10 fois moins souvent que
+  l'annonce 1M. La portée est environ 4 fois plus grande. Les récepteurs la reconnaissent au PHY.
+- **Pause la nuit** : après 1 h sans interruption dans le noir, une annonce toutes les 15 s, avec retour au rythme normal dès
+  qu'il y a de la lumière.
+- **Fin de vie** : sous 2,4 V (mesurés par paliers de 0,1 V), l'intervalle est multiplié par 3 ; sous 2,1 V, par 10.
 
 ## 2. Ordres aux tags (ping, rech, fin, off)
 
@@ -110,7 +121,7 @@ sont dans `firmware/commun/include/air.h` :
 | 2 | plus ancienne trame encore rejouable |
 | 4 + 4 | latitude, longitude (int32, 1e-7°) |
 | 4 | altitude GPS (int32, cm) |
-| 1 | drapeaux : bit 0 GPS valide, bit 1 balise (nacelle posée à l'appât) |
+| 1 | drapeaux : bit 0 GPS valide, bit 1 balise (nacelle posée à l'appât), bit 2 mode longue portée (les 3 numéros d'avant n'existent pas) |
 | 1 | satellites |
 | 1 | LiPo (%) |
 | 1 | n, nombre de tags (8 au plus, les plus forts) |
@@ -126,6 +137,14 @@ sont dans `firmware/commun/include/air.h` :
 | 2 | `cont` : tout est reçu jusqu'à ce numéro |
 | 2 | dernier numéro reçu |
 | 8 | masque : le bit i indique que la trame `cont+2+i` est déjà reçue |
+| 1 | SNR de la dernière trame reçue (dB, signé) |
+
+**LoRa adaptatif.** Sous −3 dB de SNR (accusé du SOL), ou sans accusé depuis 6 s, la nacelle passe en SF9. La portée double,
+avec une trame toutes les 2 s et une fenêtre d'écoute de 250 ms. Elle repasse en SF7 au-dessus de +5 dB.
+
+- **Numérotation en SF9** : le numéro avance de 4 par trame, ce qui fait toujours 500 ms par numéro pour l'appli (`heureDeSeq`).
+  Le drapeau « longue portée » dit au SOL que les 3 numéros sautés n'ont jamais été émis.
+- **Écoute du SOL** : sans trame depuis 3 s, il écoute SF7 et SF9 à tour de rôle, et il répond dans le facteur de la trame reçue.
 
 **Rattrapage.** La nacelle garde ses 1024 dernières trames, soit 8,5 minutes. Après chaque accusé, elle rejoue au plus
 2 trames manquantes, de la plus ancienne à la plus récente. Une même trame n'est pas rejouée deux fois en moins de 3 s.

@@ -61,9 +61,9 @@ static void essai_trames_lora(void)
 	VERIF(!air_lire(b, n, &g) && !memcmp(&f.t, &g.t, sizeof f.t[0] * 3) && g.seq == f.seq && g.lat == f.lat && g.lon == f.lon && g.alt_cm == f.alt_cm
 	      && g.drap == f.drap && g.plus_ancien == f.plus_ancien && g.sess == 9 && g.batt == 87, "aller-retour de la trame");
 	VERIF(air_lire(b, n - 1, &g), "trame tronquee acceptee");
-	air_acq_t a = { 3, 100, 140, 0x8000000000000001ULL }, c;
+	air_acq_t a = { 3, 100, 140, 0x8000000000000001ULL, -7 }, c;
 	n = air_ecrire_acq(&a, b);
-	VERIF(!air_lire_acq(b, n, &c) && c.cont == 100 && c.dernier == 140 && c.masque == a.masque && c.sess == 3, "aller-retour de l'accuse");
+	VERIF(n == 16 && !air_lire_acq(b, n, &c) && c.cont == 100 && c.dernier == 140 && c.masque == a.masque && c.sess == 3 && c.snr == -7, "aller-retour de l'accuse");
 	VERIF(air_lire(b, n, &g), "un accuse est pris pour une trame");
 }
 
@@ -121,11 +121,47 @@ static void essai_liaison(void)
 	printf("  liaison LoRa simulee : rattrapage verifie (pertes, coupures de 1 et 10 min, numero qui fait le tour)\n");
 }
 
+/* mode longue portee (SF9) au milieu : une trame tous les 4 numeros, drapeau AIR_LENT ; pertes 20 % ;
+ * toutes les trames emises doivent arriver une fois, et le suivi ne doit pas rester bloque sur les numeros jamais emis */
+static void essai_lent(void)
+{
+	static air_trame_t R[NR]; static int64_t rejoue[NR]; static uint8_t vu[65536]; static bool emise[65536];
+	memset(vu, 0, sizeof vu); memset(emise, 0, sizeof emise);
+	air_suivi_t sol = { 0 }; air_acq_t acq = { 0 }; bool acq_ok = false;
+	uint32_t s = 9; uint16_t seq = 0; int64_t t = 0; int emises = 0, recues = 0, doublons = 0;
+	for (int c = 0; c < 2500; c++) {
+		bool lent = c >= 500 && c < 1300, fin = c >= 2300;  /* fin : liaison parfaite pour tout rattraper */
+		double perte = fin ? 0 : 0.2;
+		air_trame_t f = { .type = AIR_TRAME, .sess = 3, .seq = seq, .drap = lent ? AIR_LENT : 0, .plus_ancien = emises >= NR - 1 ? (uint16_t)(seq - (NR - 1)) : 0 };
+		R[seq % NR] = f; rejoue[seq % NR] = -100000; emise[seq] = true; emises++;
+		if (alea01(&s) > perte) {
+			if (air_suivi_noter(&sol, &f)) { if (vu[f.seq]++) doublons++; else recues++; }
+			air_acq_t a; air_suivi_acq(&sol, &a);
+			if (alea01(&s) > perte) { acq = a; acq_ok = true; }
+		}
+		if (acq_ok) {
+			uint16_t m[65]; int nm = air_manquantes(&acq, seq, m, 65), fait = 0;
+			for (int i = 0; i < nm && fait < (lent ? 1 : 2); i++) {
+				uint16_t q = m[i];
+				if ((uint16_t)(seq - q) > NR - 1 || R[q % NR].seq != q || !emise[q] || t - rejoue[q % NR] < 3000) continue;
+				air_trame_t r = R[q % NR]; r.type = AIR_RATTRAP; rejoue[q % NR] = t; fait++;
+				if (alea01(&s) > perte && air_suivi_noter(&sol, &r)) { if (vu[r.seq]++) doublons++; else recues++; }
+			}
+		}
+		bool suivant_lent = c + 1 >= 500 && c + 1 < 1300;      /* comme la nacelle : l'ecart suit le mode de la trame suivante */
+		seq += suivant_lent ? 4 : 1; t += lent ? 2000 : 500;
+	}
+	printf("  mode longue portee : %d / %d trames emises recues, %d doublons, suivi %s\n", recues, emises, doublons, sol.cont == sol.dernier ? "a jour" : "bloque");
+	VERIF(doublons == 0 && recues == emises, "SF9 : %d / %d recues, %d doublons", recues, emises, doublons);
+	VERIF(sol.cont == sol.dernier, "suivi bloque (cont %u, dernier %u)", sol.cont, sol.dernier);
+}
+
 int main(void)
 {
 	essai_sha();
 	essai_tags();
 	essai_trames_lora();
 	essai_liaison();
+	essai_lent();
 	return BILAN("commun");
 }

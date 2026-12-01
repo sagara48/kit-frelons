@@ -29,7 +29,7 @@ static const struct gpio_dt_spec bouton = GPIO_DT_SPEC_GET(DT_NODELABEL(bouton),
 static const struct gpio_dt_spec led = GPIO_DT_SPEC_GET(DT_NODELABEL(led), gpios);
 static const struct adc_dt_spec ain = ADC_DT_SPEC_GET_BY_IDX(DT_PATH(zephyr_user), 0);
 static int canal_wdt = -1;
-static int64_t dern_trame;
+static int64_t dern_trame, dern_relais;
 
 /* ---------- code du kit (garde en memoire) ---------- */
 static uint8_t cle_kit[32]; static bool cle_ok;
@@ -72,11 +72,12 @@ static bool usb(void) { return nrf_power_usbregstatus_vbusdet_get(NRF_POWER); }
 /* ---------- suivi des trames recues (commun/src/air_suivi.c) ---------- */
 static air_suivi_t suivi;
 
-static void accuser(void)
+/* accuse dans le meme facteur d'etalement que la trame, avec son SNR (la nacelle passe en SF9 sous -3 dB) */
+static void accuser(enum lora_datarate sf, int8_t snr)
 {
-	air_acq_t a; air_suivi_acq(&suivi, &a);
+	air_acq_t a; air_suivi_acq(&suivi, &a); a.snr = snr;
 	uint8_t b[16]; int n = air_ecrire_acq(&a, b);
-	struct lora_modem_config c = { .frequency = AIR_FREQ, .bandwidth = BW_500_KHZ, .datarate = SF_7, .coding_rate = CR_4_5,
+	struct lora_modem_config c = { .frequency = AIR_FREQ, .bandwidth = BW_500_KHZ, .datarate = sf, .coding_rate = CR_4_5,
 				       .preamble_len = 8, .tx_power = 14, .tx = true, .public_network = false };
 	lora_config(lora, &c);
 	lora_send(lora, b, n);
@@ -85,7 +86,7 @@ static void accuser(void)
 static void relayer(const air_trame_t *f, int16_t rssi, int8_t snr)
 {
 	char l[256]; int o = snprintf(l, sizeof l, "%c,%u,%.7f,%.7f,%.1f,%u,%u,%u,%d,%d,%u,", f->type, f->seq, f->lat * 1e-7, f->lon * 1e-7,
-				      f->alt_cm / 100.0, f->drap, f->sats, f->batt, rssi, snr, f->n);
+				      f->alt_cm / 100.0, f->drap & (AIR_FIX | AIR_BALISE), f->sats, f->batt, rssi, snr, f->n);
 	for (int i = 0; i < f->n && o < (int)sizeof l - 16; i++) o += snprintf(l + o, sizeof l - o, "%s%u:%d:%u", i ? ";" : "", f->t[i].id, f->t[i].rssi, f->t[i].cnt);
 	lien_printf("%s", l);
 }
@@ -95,14 +96,19 @@ static void tache_lora(void)
 	struct lora_modem_config rx = { .frequency = AIR_FREQ, .bandwidth = BW_500_KHZ, .datarate = SF_7, .coding_rate = CR_4_5,
 					.preamble_len = 8, .tx_power = 14, .tx = false, .public_network = false };
 	if (!device_is_ready(lora)) return;
+	enum lora_datarate sf = SF_7;
 	for (;;) {
 		uint8_t b[64]; int16_t rssi; int8_t snr; air_trame_t f;
+		/* sans trame depuis 3 s : ecoute SF7 et SF9 a tour de role (la nacelle a pu changer de mode) */
+		if (k_uptime_get() - dern_trame > 3000) sf = sf == SF_7 ? SF_9 : SF_7;
+		rx.datarate = sf;
 		lora_config(lora, &rx);
-		int n = lora_recv(lora, b, sizeof b, K_SECONDS(2), &rssi, &snr);
+		int n = lora_recv(lora, b, sizeof b, K_MSEC(sf == SF_9 ? 2300 : 1100), &rssi, &snr);
 		if (n <= 0 || air_lire(b, n, &f)) continue;
 		bool nouvelle = air_suivi_noter(&suivi, &f);
-		if (f.type == AIR_TRAME) accuser();                      /* tout de suite : la nacelle ecoute 90 ms */
-		if (nouvelle) { relayer(&f, rssi, snr); dern_trame = k_uptime_get(); }
+		dern_trame = k_uptime_get();
+		if (f.type == AIR_TRAME) accuser(sf, snr);               /* tout de suite : la nacelle ecoute 90 ms (250 en SF9) */
+		if (nouvelle) { relayer(&f, rssi, snr); dern_relais = k_uptime_get(); }
 	}
 }
 K_THREAD_DEFINE(lora_t, 3072, tache_lora, NULL, NULL, NULL, 5, 0, 500);
@@ -145,7 +151,7 @@ int main(void)
 		if (b && k_uptime_get() - appui > 3000) eteindre();
 		if (!b) appui = -1;
 		/* voyant : eclair a chaque trame, sinon battement lent (2 s) ; fixe pendant la mise a jour */
-		bool trame = k_uptime_get() - dern_trame < 60;
+		bool trame = k_uptime_get() - dern_relais < 60;
 		gpio_pin_set_dt(&led, maj_en_cours() ? 1 : trame || (t % 40) == 0);
 		if (t % 20 == 0) mesurer();
 		if (t % 100 == 0) lien_printf("P,%d,%d,%d,0", pct(), usb(), (int)(vbat * 1000));

@@ -102,15 +102,19 @@ static int batt_pct(void)
 }
 
 /* ---------- LoRa ---------- */
+/* LoRa adaptatif : SF9 (portee doublee, une trame toutes les 2 s) quand le SOL signale un SNR sous -3 dB ou ne repond
+ * plus depuis 6 s ; retour en SF7 au-dessus de +5 dB */
+static bool lent; static int64_t dern_acq;
 static struct lora_modem_config lc = { .frequency = AIR_FREQ, .bandwidth = BW_500_KHZ, .datarate = SF_7, .coding_rate = CR_4_5,
 				       .preamble_len = 8, .tx_power = 22, .public_network = false };
-static void mode(bool tx) { lc.tx = tx; lora_config(lora, &lc); }
+static void mode(bool tx) { lc.tx = tx; lc.datarate = lent ? SF_9 : SF_7; lora_config(lora, &lc); }
 
 #define NR 1024                                           /* 8,5 min de trames gardees pour les rattrapages */
 static air_trame_t R[NR];
 static uint16_t seq; static uint8_t sess;
 static bool balise;
 static air_acq_t acq; static bool acq_ok;
+
 static int64_t rejoue_ms[NR];
 
 static void envoyer(const air_trame_t *f)
@@ -142,7 +146,7 @@ static void cycle(int64_t debut)
 	emises++;
 	bool frais = G.fix && k_uptime_get() - G.vu < 3000;
 	if (frais) { f.lat = (int32_t)(G.lat * 1e7); f.lon = (int32_t)(G.lon * 1e7); f.alt_cm = (int32_t)(G.alt * 100); }
-	f.drap = (frais ? AIR_FIX : 0) | (balise ? AIR_BALISE : 0);
+	f.drap = (frais ? AIR_FIX : 0) | (balise ? AIR_BALISE : 0) | (lent ? AIR_LENT : 0);
 	f.sats = (uint8_t)G.sats; f.batt = (uint8_t)batt_pct();
 	k_spinlock_key_t k = k_spin_lock(&vl);
 	qsort(V.t, V.n, sizeof V.t[0], par_niveau);
@@ -156,12 +160,18 @@ static void cycle(int64_t debut)
 	/* fenetre d'ecoute de l'accuse */
 	uint8_t b[32]; int16_t rssi; int8_t snr;
 	mode(false);
-	int n = lora_recv(lora, b, sizeof b, K_MSEC(90), &rssi, &snr);
+	int n = lora_recv(lora, b, sizeof b, K_MSEC(lent ? 250 : 90), &rssi, &snr);
 	air_acq_t a;
-	if (n > 0 && !air_lire_acq(b, n, &a)) { acq = a; acq_ok = true; }
+	if (n > 0 && !air_lire_acq(b, n, &a)) {
+		acq = a; acq_ok = true; dern_acq = k_uptime_get();
+		if (!lent && a.snr < -3) lent = true;
+		else if (lent && a.snr > 5) lent = false;
+	}
 	gpio_pin_set_dt(&led, 0);
-	rattraper(2, debut + 420);                                 /* au plus 2 : rester sous 10 % du temps d emission */
-	seq++;
+	/* rejeux : au plus 2 par trame en SF7, 1 en SF9 (rester sous 10 % du temps d'emission) */
+	if (lent) rattraper(1, debut + 1800); else rattraper(2, debut + 420);
+	if (k_uptime_get() - dern_acq > 6000 && !lent) lent = true;         /* plus de nouvelles du sol : portee doublee */
+	seq += lent ? 4 : 1;                                       /* le numero suit toujours le temps (500 ms par numero) */
 }
 
 static void eteindre(void)
@@ -209,8 +219,9 @@ int main(void)
 
 	int64_t t = k_uptime_get(), appui = -1;
 	for (;;) {
-		t += 500;
-		cycle(t - 500);
+		int periode = lent ? 2000 : 500;
+		t += periode;
+		cycle(t - periode);
 		while (k_uptime_get() < t) {
 			char l[100];
 			while (!k_msgq_get(&nmea, l, K_NO_WAIT)) gps_traiter(l);

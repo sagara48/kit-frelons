@@ -2,6 +2,8 @@
  * la tension de chaque pile, allume la LED de la place et affiche l'etat sur l'OLED (SSD1306 128 x 64, 0x3C).
  *   LED eteinte : place vide (ou pile pleine retiree / remise : la mesure ne les distingue pas)
  *   LED clignotant lentement : en charge ; LED allumee : pleine (30 min, puis eteinte) ; clignotement rapide : defaut
+ *   ou pile usee (« U » : pleine en moins de 10 min depuis moins de 2,5 V, ou pas pleine apres 4 h) ;
+ *   double eclat : toujours en charge apres 8 h (« ! », RETIRER PILE n)
  * Au demarrage : verification que les places 5 (PA1) et 6 (PA2) ne sont pas reliees (defaut des cartes rev2). */
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/gpio.h>
@@ -19,8 +21,11 @@ static const struct gpio_dt_spec led[NP] = { GPIO_DT_SPEC_GET(DT_NODELABEL(led1)
 	GPIO_DT_SPEC_GET(DT_NODELABEL(led5), gpios), GPIO_DT_SPEC_GET(DT_NODELABEL(led6), gpios) };
 static const struct device *bus = DEVICE_DT_GET(DT_NODELABEL(i2c1));
 
-enum { VIDE, CHARGE, PLEIN, DEFAUT, EXCLUE };
+enum { VIDE, CHARGE, PLEIN, DEFAUT, EXCLUE, USEE, RETIRER };
 static uint8_t etat[NP]; static uint16_t mv[NP]; static int32_t plein_depuis[NP];
+/* debut de la charge en cours (s) et tension de depart (mV) : pile usee si pleine en moins de 10 min en partant de
+ * moins de 2,5 V, ou pas pleine apres 4 h ; toujours en charge apres 8 h : a retirer (pas d'interrupteur par place) */
+static int32_t charge_depuis[NP]; static uint16_t v_depart[NP];
 static uint16_t vdd = 3000;
 static bool oled_ok, court_56;
 
@@ -82,20 +87,23 @@ static char *nombre(char *o, int v, int chiffres) { char t[6]; int n = 0; do { t
 
 static void afficher(void)
 {
-	static const char *NOM[] = { "vide", "en charge", "pleine", "defaut", "5-6 reliees" };
+	static const char *NOM[] = { "vide", "en charge", "pleine", "defaut", "5-6 reliees", "U usee ?", "! retirer" };
 	oled_ligne(0, "Chargeur Frelons");
 	for (int i = 0; i < NP; i++) {
 		char l[22], *o = l;
 		*o++ = '1' + i; *o++ = ' ';
-		if (etat[i] == CHARGE || etat[i] == PLEIN || etat[i] == DEFAUT) {
+		if (etat[i] == CHARGE || etat[i] == PLEIN || etat[i] == DEFAUT || etat[i] == USEE || etat[i] == RETIRER) {
 			o = nombre(o, mv[i] / 1000, 1); *o++ = '.'; o = nombre(o, (mv[i] % 1000) / 10, 2); *o++ = 'V'; *o++ = ' ';
 		}
 		const char *n = NOM[etat[i]]; while (*n && o < l + 21) *o++ = *n++;
 		*o = 0;
 		oled_ligne(1 + i, l);
 	}
+	/* derniere ligne : alerte (pile a retirer, pile usee) ou tension d'alimentation */
 	char l[22] = "alim ", *o = l + 5;
 	o = nombre(o, vdd / 1000, 1); *o++ = '.'; o = nombre(o, (vdd % 1000) / 10, 2); *o++ = 'V'; *o = 0;
+	for (int i = 0; i < NP; i++) if (etat[i] == USEE) { memcpy(l, "PILE x USEE ?", 14); l[5] = '1' + i; }
+	for (int i = 0; i < NP; i++) if (etat[i] == RETIRER) { memcpy(l, "RETIRER PILE x", 15); l[13] = '1' + i; }
 	oled_ligne(7, l);
 }
 
@@ -122,11 +130,19 @@ static void mesurer(void)
 		mv[i] = (uint16_t)((uint32_t)moyenne(VOIE[i]) * vdd / 1023);
 		int haut = vdd - 30;                                      /* pile pleine ou place vide : tension du rail */
 		uint8_t e = etat[i];
+		bool en_charge = e == CHARGE || e == USEE || e == RETIRER;
 		if (mv[i] < 1500) e = DEFAUT;                             /* pile a plat, a l'envers ou court-circuit */
-		else if (mv[i] < haut) e = CHARGE;
-		else if (e == CHARGE) { e = PLEIN; plein_depuis[i] = now; }
-		else if (e == PLEIN && now - plein_depuis[i] > 1800) e = VIDE;
-		else if (e == DEFAUT) e = VIDE;
+		else if (mv[i] < haut) {
+			if (!en_charge) { e = CHARGE; charge_depuis[i] = now; v_depart[i] = mv[i]; }
+			else if (now - charge_depuis[i] > 8 * 3600) e = RETIRER;
+			else if (now - charge_depuis[i] > 4 * 3600) e = USEE;
+		}
+		else if (en_charge) {
+			bool trop_vite = now - charge_depuis[i] < 600 && v_depart[i] < 2500;   /* pleine en moins de 10 min */
+			e = trop_vite || e == USEE ? USEE : PLEIN; plein_depuis[i] = now;
+		}
+		else if ((e == PLEIN || e == USEE) && now - plein_depuis[i] > 1800) e = VIDE;
+		else if (e == DEFAUT || e == RETIRER) e = VIDE;
 		etat[i] = e;
 	}
 }
@@ -144,7 +160,9 @@ int main(void)
 		if (t % 4 == 0) mesurer();
 		if (t % 8 == 0) { if (!oled_ok && t % 80 == 0) oled_init(); afficher(); }
 		for (int i = 0; i < NP; i++) {
-			bool on = etat[i] == PLEIN || (etat[i] == CHARGE && (t / 4) % 2 == 0) || ((etat[i] == DEFAUT || etat[i] == EXCLUE) && t % 2 == 0);
+			bool on = etat[i] == PLEIN || (etat[i] == CHARGE && (t / 4) % 2 == 0)
+				  || ((etat[i] == DEFAUT || etat[i] == EXCLUE || etat[i] == USEE) && t % 2 == 0)   /* clignotement rapide */
+				  || (etat[i] == RETIRER && (t % 8 == 0 || t % 8 == 2));                            /* double eclat */
 			gpio_pin_set_dt(&led[i], on);
 		}
 		IWDG->CTLR = 0xAAAA;

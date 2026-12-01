@@ -112,6 +112,8 @@ Ensuite, faire l'étalonnage depuis l'appli : `calpos` près du tag posé, `cal 
 - tag posé à 2-3 m, puis `rfcal` depuis l'appli : le message affiche le gain du préampli (+10 à +18 dB attendu) et de l'atténuateur (-15 à -25 dB) ;
 - un préampli à 0 dB ou négatif indique que le préampli n'est pas alimenté (R19 depuis P0.09) ou que les câbles sont inversés.
 
+**Gyroscope du toit (facultatif)** : s'il est branché sur le bus des voies, voiture à l'arrêt après un trajet, la ligne `S` doit avoir 1 en 15ᵉ champ. En tournant sur place, le cap doit suivre. Si le cap tourne à l'envers, la centrale est montée tête en bas : inverser le signe dans `imu.c`.
+
 **Tour sur place** : tag à 30-50 m ; SW2 sur la page Piste lance le tour. Tourner lentement (20 à 30 s par tour), puis
 regarder la direction donnée. Après un 2e tour à 30-50 m de là, « ajouter le point » donne le nid.
 
@@ -147,7 +149,7 @@ au-dessus de -110 dBm. Les coupures sont rattrapées : des lignes `d` arrivent a
 Programmation avec la platine (pointes VDD, GND, SWDIO, SWDCLK) :
 
 ```
-python3 programmer.py tag_2.0.0.hex 12        # numéro 12 ; le code du kit est demandé au clavier
+python3 programmer.py tag_3.0.0.hex 12        # numéro 12 ; le code du kit est demandé au clavier
 ```
 
 ⚠ **Broches supposées** : capteur de lumière sur P0.00, contact du chargeur sur P0.01 (billes D7 et C7).

@@ -92,7 +92,7 @@ jobs:
           mkdir -p $GITHUB_WORKSPACE/sortie
           cd ncs
           west build -b frelons_tag/nrf52820 -d build_tag $GITHUB_WORKSPACE/kit/firmware/tag --no-sysbuild -- -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware
-          cp build_tag/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/tag_2.0.0.hex
+          cp build_tag/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/tag_3.0.0.hex
           cp $GITHUB_WORKSPACE/kit/firmware/tag/programmer.py $GITHUB_WORKSPACE/sortie/
           ZEPHYR_SDK_INSTALL_DIR=$RUNNER_TEMP/zephyr-sdk-0.17.1 west build -b frelons_chargeur -d build_chg $GITHUB_WORKSPACE/kit/firmware/chargeur --no-sysbuild -- \
             -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware -DZEPHYR_EXTRA_MODULES=$PWD/modules/hal/wch
