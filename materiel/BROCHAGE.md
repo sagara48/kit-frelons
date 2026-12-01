@@ -238,6 +238,13 @@ de la place 5, ce qui mettait PA1 et PA2 en court-circuit. En rev2.1 :
 
 Le contrôle des liaisons ne montre aucune autre différence. La BOM et le CPL ne changent pas.
 
+**Les cartes livrées sont en rev2 : il faut les réparer** (`rev2_reparation.png`, vue de dessous) :
+1. Couper la piste juste sous la via de PA2, la plus à gauche des 5 vias vue de dessous.
+2. Couper la piste verticale qui descend vers la via de la place 6.
+3. Relier ces deux vias par un fil émaillé.
+
+Après réparation : place 5 = PA1, place 6 = PA2. Le firmware vérifie au démarrage que les deux mesures sont bien séparées.
+
 ## Platine de programmation (`programmation`)
 
 Elle ne porte pas de microcontrôleur, donc pas de firmware :
@@ -248,6 +255,9 @@ Elle ne porte pas de microcontrôleur, donc pas de firmware :
 **Défaut de la rev2, corrigé en rev2.1** (`gerber_rev2.1/`) : les broches de masse 3, 5 et 9 du connecteur Cortex ne
 touchaient leurs vias de masse que par un point (bord de la pastille tangent au cercle de la via). La liaison risquait de ne
 pas exister sur la carte fabriquée. En rev2.1, un pont de cuivre de 0,5 mm les relie.
+
+**Carte livrée en rev2** (`rev2_verification.png`) : vérifier au multimètre la continuité entre les broches 3, 5 et 9 de J2 et la
+masse. Si elle manque, faire une goutte de soudure entre chaque pastille et sa via.
 
 ## Contrôle des autres cartes (1er décembre 2026)
 
