@@ -4,6 +4,7 @@
 name: Firmwares nRF
 on:
   push:
+    branches: ['**']   # sans cette ligne, la seule presence de « tags » limite le declenchement aux etiquettes
     paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/portatif/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
     tags: ['toit-v*', 'portatif-v*', 'drone-v*']
   pull_request:
@@ -73,6 +74,7 @@ jobs:
           path: kit
       - name: nRF Connect SDK v3.1.0, hal_wch et compilateur RISC-V
         run: |
+          apt-get update -qq && apt-get install -y -qq curl xz-utils > /dev/null
           west init -m https://github.com/nrfconnect/sdk-nrf --mr v3.1.0 ncs
           cd ncs && west update --narrow -o=--depth=1
           rev=$(awk '/name: hal_wch/{f=1} f&&/revision:/{print $2; exit}' zephyr/west.yml)
