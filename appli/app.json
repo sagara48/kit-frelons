@@ -1,0 +1,138 @@
+{
+  "expo": {
+    "name": "Frelons",
+    "slug": "appli-frelons",
+    "version": "0.1.0",
+    "scheme": "frelons",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "fr.frelons.appli"
+    },
+    "android": {
+      "package": "fr.frelons.appli",
+      "adaptiveIcon": {
+        "backgroundColor": "#14202E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.BLUETOOTH_SCAN",
+        "android.permission.CAMERA",
+        "android.permission.VIBRATE",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "allowBackup": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-notifications",
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": true,
+          "modes": [
+            "central"
+          ],
+          "bluetoothAlwaysPermission": "Frelons se connecte au récepteur de toit et au portatif en Bluetooth."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false
+        }
+      ],
+      "expo-sharing",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Frelons utilise la position pour placer les appâts, les nids et vous prévenir près d'un nid.",
+          "locationAlwaysAndWhenInUsePermission": "Frelons garde le suivi des tags et les alertes pendant une sortie, écran verrouillé.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Frelons ajoute des photos aux fiches des nids.",
+          "cameraPermission": "Frelons prend des photos des nids pour le carnet."
+        }
+      ],
+      "./plugins/raccourcis.js",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Frelons",
+              "label": "Frelons",
+              "description": "Tags posés, nids à traiter et à contrôler, pièges à relever",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widget-apercu.png",
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "FrelonsSortie",
+              "label": "Frelons – Sortie",
+              "description": "Sortie en cours : tag suivi, au nid / en chasse, nid estimé, chrono de l'appât, boutons Parti / Revenu / Micro",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widget-sortie-apercu.png",
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Frelons écoute les commandes vocales (Parti, Revenu, Nid trouvé…) quand vous allumez le micro.",
+          "speechRecognitionPermission": "Frelons reconnaît les commandes vocales que vous dites.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.as"
+          ]
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Frelons utilise l'appareil photo pour lire les étiquettes QR des tags et viser les nids.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Frelons mesure l'inclinaison du téléphone pour estimer la hauteur des nids."
+        }
+      ],
+      "./plugins/securite.js"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

@@ -1,0 +1,18 @@
+# Secrets : ne JAMAIS les versionner (cle APK, cle de signature des firmwares)
+*.pem
+*.jks
+*.keystore
+*.p12
+*.key
+cle_frelons*
+cle_firmware/
+secrets/
+
+# Dependances et compilations
+node_modules/
+build/
+build_*/
+.expo/
+dist/
+*.pyc
+__pycache__/
