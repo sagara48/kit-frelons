@@ -88,3 +88,49 @@ Ces annonces non connectables durent 15 min et se répètent toutes les 100 ms. 
 | 13-14 | erreur (m, uint16 LE) |
 
 Le chef relaie les annonces « FP » vers l'appli en ligne `N,P,tag,lat,lon,err`.
+
+## 5. Liaison LoRa nacelle → dos de l'écran (SOL)
+
+Les deux cartes portent un E22-900M22S (SX1262, TCXO commandé par DIO3 à 1,8 V, émission par DIO2). Les réglages
+sont dans `firmware/commun/include/air.h` :
+
+- fréquence 869,525 MHz (bande g3 : 500 mW et 10 % du temps d'émission permis) ;
+- LoRa SF7, largeur de bande 500 kHz, CR 4/5, préambule de 8, CRC ;
+- mot de synchronisation privé ;
+- puissance : 22 dBm pour la nacelle, 14 dBm pour les accusés du SOL.
+
+**Trame de la nacelle** (toutes les 500 ms, 14 à 22 ms d'émission), en petit-boutiste :
+
+| Octets | Champ |
+|---|---|
+| 1 | 0xF7 |
+| 1 | type : `D` trame courante, `d` trame rejouée |
+| 1 | session (tirée au démarrage de la nacelle) |
+| 2 | numéro de trame |
+| 2 | plus ancienne trame encore rejouable |
+| 4 + 4 | latitude, longitude (int32, 1e-7°) |
+| 4 | altitude GPS (int32, cm) |
+| 1 | drapeaux : bit 0 GPS valide, bit 1 balise (nacelle posée à l'appât) |
+| 1 | satellites |
+| 1 | LiPo (%) |
+| 1 | n, nombre de tags (8 au plus, les plus forts) |
+| 3 × n | id, niveau max (int8, dBm), nombre de trames entendues dans la période |
+
+**Accusé du SOL**, envoyé dès la réception d'une trame `D` (la nacelle écoute 90 ms) :
+
+| Octets | Champ |
+|---|---|
+| 1 | 0xF7 |
+| 1 | `A` |
+| 1 | session |
+| 2 | `cont` : tout est reçu jusqu'à ce numéro |
+| 2 | dernier numéro reçu |
+| 8 | masque : le bit i indique que la trame `cont+2+i` est déjà reçue |
+
+**Rattrapage.** La nacelle garde ses 1024 dernières trames, soit 8,5 minutes. Après chaque accusé, elle rejoue au plus
+2 trames manquantes, de la plus ancienne à la plus récente. Une même trame n'est pas rejouée deux fois en moins de 3 s.
+Pour le SOL, ce qui est plus ancien que la plus ancienne trame rejouable est perdu.
+
+**Relais.** Le SOL relaie en Bluetooth (« SOL-Frelons ») chaque trame qu'il n'avait pas déjà reçue, sous la forme de
+la ligne `D` ou `d` de `appli/src/calc/vol.ts`. Il y ajoute le niveau et le rapport signal/bruit LoRa mesurés à la
+réception. Toutes les 5 s, il envoie aussi la ligne `P,pile_pct,usb,mV,0`.

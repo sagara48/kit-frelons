@@ -1,13 +1,16 @@
-/* Liaison Bluetooth « TOIT-Frelons » : service UART Nordic (NUS), lignes terminees par \n, jusqu'a 2 connexions
- * (appli du telephone et ecran de la voiture). Securite identique a appli/src/sources/ble.ts et calc/hmac.ts :
+/* Liaison Bluetooth (TOIT-Frelons, RX-Frelons) : service UART Nordic (NUS), lignes terminees par \n, jusqu'a 2 connexions
+ * (appli du telephone et ecran de la voiture). Avec CONFIG_FRELONS_LIEN_JSON (portatif), les lignes de securite sont en
+ * JSON : {"type":"defi","n":"<hex>","cle":0|1,"ok":0|1} et {"type":"secu","AUTH":"OK"} (appli/src/calc/hmac.ts). Securite identique a appli/src/sources/ble.ts et calc/hmac.ts :
  *   hello      -> A,<defi 32 hex>,<cle 0/1>,<ok 0/1>
  *   auth <hex> -> K,AUTH,OK|ERR   (16 premiers octets de HMAC-SHA256(cle du kit, defi))
  *   cle <hex>  -> K,CLE,OK|ERR    (appareil ouvert : seulement 10 min apres la mise sous tension ; sinon connexion authentifiee)
  *   cle raz    -> K,CLE,RAZ|ERR
  *   majok      -> K,MAJOK,OK|ERR  (service de mise a jour SMP ouvert 10 min)
  * Appareil protege : une connexion non authentifiee ne recoit que les lignes de securite et ses commandes sont ignorees. */
-#include "chef.h"
+#include "lien.h"
 #include "sha256.h"
+#include <zephyr/kernel.h>
+#include <zephyr/sys/util.h>
 #include <zephyr/bluetooth/bluetooth.h>
 #include <zephyr/bluetooth/conn.h>
 #include <zephyr/bluetooth/gatt.h>
@@ -30,10 +33,16 @@ typedef struct { uint8_t i; char l[LMAX]; } cmd_t;
 K_MSGQ_DEFINE(cmdq, sizeof(cmd_t), 6, 4);
 static k_tid_t tid_cmd;
 static bool smp_on;
+static const lien_ops_t *ops;
+static uint8_t cle[32];
+static bool cle_ok(void) { return ops->cle(cle); }
 static struct k_work_delayable smp_fin, adv_work;
 
-static bool permis(cx_t *c) { return c->c && (!g_cfg.cle_ok || c->auth); }
-bool lien_connecte(void) { for (int i = 0; i < NC; i++) if (permis(&C[i])) return true; return false; }
+static bool permis(cx_t *c) { return c->c && (c->auth || !cle_ok()); }
+bool lien_maj_permise(void) { return smp_on; }
+static bool recoit(cx_t *c) { return c->c && (ops->lecture_libre || permis(c)); }
+bool lien_connecte(void) { for (int i = 0; i < NC; i++) if (recoit(&C[i])) return true; return false; }
+
 
 /* ---------- envoi ---------- */
 static void ecrire(const char *b, int n)
@@ -73,14 +82,14 @@ static void tache_tx(void)
 		k_sem_take(&tx_sem, K_MSEC(100));
 		for (;;) {
 			uint32_t mtu = 244;
-			for (int i = 0; i < NC; i++) if (permis(&C[i])) mtu = MIN(mtu, bt_nus_get_mtu(C[i].c));
+			for (int i = 0; i < NC; i++) if (recoit(&C[i])) mtu = MIN(mtu, bt_nus_get_mtu(C[i].c));
 			if (mtu < 20) mtu = 20;
 			k_mutex_lock(&mx, K_FOREVER);
 			uint32_t n = ring_buf_peek(&tx, b, mtu);
 			k_mutex_unlock(&mx);
 			if (!n) break;
 			int err = 0;
-			for (int i = 0; i < NC; i++) if (permis(&C[i])) {
+			for (int i = 0; i < NC; i++) if (recoit(&C[i])) {
 				int e = bt_nus_send(C[i].c, b, n);
 				if (e == -ENOMEM || e == -EAGAIN) err = e;        /* tampons pleins : on reessaie tout le paquet */
 			}
@@ -105,50 +114,64 @@ static int dehex(const char *s, uint8_t *o, int max)
 static void smp_ouvrir(void)
 {
 	if (!smp_on && !smp_bt_register()) smp_on = true;
-	g_maj_permise = smp_on;
-	if (g_cfg.cle_ok) k_work_reschedule(&smp_fin, K_MINUTES(10));
+	if (cle_ok()) k_work_reschedule(&smp_fin, K_MINUTES(10));
 }
-static void smp_fermer(struct k_work *w) { if (smp_on && g_cfg.cle_ok && !smp_bt_unregister()) smp_on = false; g_maj_permise = smp_on; }
+static void smp_fermer(struct k_work *w) { if (smp_on && cle_ok() && !smp_bt_unregister()) smp_on = false; }
+
+/* resultat d'une commande de securite : « K,AUTH,OK » ou {"type":"secu","AUTH":"OK"} */
+static void resultat(cx_t *c, const char *quoi, const char *val)
+{
+	char r[64];
+	if (IS_ENABLED(CONFIG_FRELONS_LIEN_JSON)) snprintf(r, sizeof r, "{\"type\":\"secu\",\"%s\":\"%s\"}", quoi, val);
+	else snprintf(r, sizeof r, "K,%s,%s", quoi, val);
+	repondre(c, r);
+}
+static void autorisee(cx_t *c) { if (permis(c) && ops->autorisee) ops->autorisee(); }
 
 static bool securite(cx_t *c, const char *l)
 {
-	char r[80];
+	char r[96];
 	if (!strcmp(l, "hello")) {
 		bt_rand(c->defi, 16); c->defi_ok = true;
 		char h[33]; for (int i = 0; i < 16; i++) sprintf(h + 2 * i, "%02x", c->defi[i]);
-		snprintf(r, sizeof r, "A,%s,%d,%d", h, g_cfg.cle_ok, g_cfg.cle_ok && c->auth);
-		repondre(c, r); return true;
+		bool k = cle_ok();
+		if (IS_ENABLED(CONFIG_FRELONS_LIEN_JSON)) snprintf(r, sizeof r, "{\"type\":\"defi\",\"n\":\"%s\",\"cle\":%d,\"ok\":%d}", h, k, k && c->auth);
+		else snprintf(r, sizeof r, "A,%s,%d,%d", h, k, k && c->auth);
+		repondre(c, r);
+		autorisee(c);                                           /* appareil ouvert ou deja authentifie */
+		return true;
 	}
 	if (!strncmp(l, "auth ", 5)) {
 		uint8_t m[32], v[16];
-		bool ok = g_cfg.cle_ok && c->defi_ok && dehex(l + 5, v, 16) == 16;
-		if (ok) { fr_hmac_sha256(g_cfg.cle, 32, c->defi, 16, m); ok = !memcmp(m, v, 16); }
+		bool ok = cle_ok() && c->defi_ok && dehex(l + 5, v, 16) == 16;
+		if (ok) { fr_hmac_sha256(cle, 32, c->defi, 16, m); ok = !memcmp(m, v, 16); }
 		c->defi_ok = false;                                     /* un defi ne sert qu'une fois */
 		c->auth = ok;
-		repondre(c, ok ? "K,AUTH,OK" : "K,AUTH,ERR");
+		resultat(c, "AUTH", ok ? "OK" : "ERR");
 		if (!ok) k_msleep(500);                                 /* freine les essais en serie */
+		else autorisee(c);
 		return true;
 	}
 	if (!strcmp(l, "cle raz")) {
-		bool ok = !g_cfg.cle_ok || c->auth;
-		if (ok) { memset(g_cfg.cle, 0, 32); g_cfg.cle_ok = false; cfg_save(); smp_ouvrir(); }
-		repondre(c, ok ? "K,CLE,RAZ" : "K,CLE,ERR"); return true;
+		bool ok = !cle_ok() || c->auth;
+		if (ok) { ops->cle_poser(NULL); smp_ouvrir(); }
+		resultat(c, "CLE", ok ? "RAZ" : "ERR"); return true;
 	}
 	if (!strncmp(l, "cle ", 4)) {
 		uint8_t k[32];
-		bool ok = (g_cfg.cle_ok ? c->auth : k_uptime_get() < 10 * 60000LL) && dehex(l + 4, k, 32) == 32;
+		bool ok = (cle_ok() ? c->auth : k_uptime_get() < 10 * 60000LL) && dehex(l + 4, k, 32) == 32;
 		if (ok) {
-			memcpy(g_cfg.cle, k, 32); g_cfg.cle_ok = true; cfg_save(); c->auth = true;
+			ops->cle_poser(k); c->auth = true;
 			/* les autres connexions devront s'authentifier avec la nouvelle cle : on les coupe pour qu'elles reprennent */
 			for (int i = 0; i < NC; i++) if (&C[i] != c && C[i].c) { C[i].auth = false; bt_conn_disconnect(C[i].c, BT_HCI_ERR_REMOTE_USER_TERM_CONN); }
 			if (smp_on) k_work_reschedule(&smp_fin, K_MINUTES(10));
 		}
-		repondre(c, ok ? "K,CLE,OK" : "K,CLE,ERR"); return true;
+		resultat(c, "CLE", ok ? "OK" : "ERR"); return true;
 	}
 	if (!strcmp(l, "majok")) {
 		bool ok = permis(c);
 		if (ok) smp_ouvrir();
-		repondre(c, ok ? "K,MAJOK,OK" : "K,MAJOK,ERR"); return true;
+		resultat(c, "MAJOK", ok ? "OK" : "ERR"); return true;
 	}
 	return false;
 }
@@ -162,7 +185,7 @@ static void tache_cmd(void)
 		if (!c->c) continue;
 		if (securite(c, m.l)) continue;
 		if (!permis(c)) continue;
-		lien_commande(m.l);
+		ops->commande(m.l);
 	}
 }
 K_THREAD_DEFINE(lien_cmd, 3072, tache_cmd, NULL, NULL, NULL, 7, 0, 0);
@@ -212,12 +235,13 @@ static void deconnecte(struct bt_conn *conn, uint8_t r)
 static void recycle(void) { k_work_reschedule(&adv_work, K_MSEC(100)); }
 BT_CONN_CB_DEFINE(cb) = { .connected = connecte, .disconnected = deconnecte, .recycled = recycle };
 
-void lien_init(void)
+void lien_init(const lien_ops_t *o)
 {
+	ops = o;
 	tid_cmd = lien_cmd;
 	k_work_init_delayable(&smp_fin, smp_fermer);
 	k_work_init_delayable(&adv_work, annoncer);
 	bt_nus_init(&nus_cb);
-	if (!g_cfg.cle_ok) smp_ouvrir();                        /* appareil ouvert : mise a jour toujours possible */
+	if (!cle_ok()) smp_ouvrir();                        /* appareil ouvert : mise a jour toujours possible */
 	k_work_reschedule(&adv_work, K_NO_WAIT);
 }

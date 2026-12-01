@@ -1,3 +1,15 @@
 config FRELONS_COMMUN
 	bool "Code commun du kit Frelons"
 	default y
+
+config FRELONS_LIEN
+	bool "Liaison Bluetooth commune (NUS + securite)"
+	depends on BT_NUS
+
+config FRELONS_LIEN_JSON
+	bool "Lignes de securite en JSON (portatif)"
+	depends on FRELONS_LIEN
+
+config FRELONS_MAJ
+	bool "Annonce du mode mise a jour sous un autre nom (SOL-MAJ, NACELLE-MAJ)"
+	depends on BT_EXT_ADV && MCUMGR_TRANSPORT_BT_DYNAMIC_SVC_REGISTRATION

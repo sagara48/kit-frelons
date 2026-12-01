@@ -1,13 +1,13 @@
-# Firmwares nRF52840 (carte E73 commune) : toit (chef et voies), puis les suivants. nRF Connect SDK v3.1.0.
+# Firmwares nRF52840 (carte E73 commune) : toit (chef et voies), portatif, nacelle et dos de l'ecran (SOL). nRF Connect SDK v3.1.0.
 # La cle MCUboot n'est jamais dans le depot : secret MCUBOOT_KEY_PEM (cle ECDSA-P256 au format PEM).
 # Une etiquette « toit-vX.Y.Z » publie aussi une version GitHub avec les paquets de mise a jour.
 name: Firmwares nRF
 on:
   push:
-    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
-    tags: ['toit-v*']
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/portatif/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
+    tags: ['toit-v*', 'portatif-v*', 'drone-v*']
   pull_request:
-    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/commun/**', 'firmware/boards/**']
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/portatif/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/commun/**', 'firmware/boards/**']
   workflow_dispatch:
 permissions:
   contents: write
@@ -17,7 +17,7 @@ jobs:
     container: ghcr.io/nrfconnect/sdk-nrf-toolchain:v3.1.0
     strategy:
       matrix:
-        appli: [chef, voie]
+        appli: [chef, voie, portatif, nacelle, sol]
     defaults:
       run:
         shell: bash
@@ -51,11 +51,11 @@ jobs:
           name: ${{ matrix.appli }}
           path: sortie/
       - name: Version GitHub
-        if: startsWith(github.ref, 'refs/tags/toit-v')
+        if: startsWith(github.ref, 'refs/tags/toit-v') || startsWith(github.ref, 'refs/tags/portatif-v') || startsWith(github.ref, 'refs/tags/drone-v')
         uses: softprops/action-gh-release@v2
         with:
           files: sortie/*
           body: |
-            Firmwares du toit ${{ github.ref_name }}.
+            Firmwares ${{ github.ref_name }}.
             - `*_maj.zip` : mise à jour par Bluetooth depuis l'appli (Paramètres → Mises à jour).
             - `*_complet_jlink.hex` : première programmation au J-Link (MCUboot + programme).

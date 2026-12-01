@@ -1,0 +1,138 @@
+/* Portatif (RX-Frelons) : declarations communes. Protocole : appli/src/proto/portatif.ts (reference), lignes JSON. */
+#pragma once
+#include <zephyr/kernel.h>
+#include <stdint.h>
+#include <stdbool.h>
+#include "tag.h"
+#include "lien.h"
+
+#define PROTO_PORTATIF 1
+#define NT 24                        /* tags suivis en memoire */
+
+/* ---------- reglages (gardes en memoire) ---------- */
+typedef struct {
+	int8_t p1m[256];                 /* niveau a 1 m de chaque tag (dBm), 0 = inconnu */
+	float nexp;                      /* exposant du terrain (affaiblissement) */
+	float rf_gain[3];                /* correction de chaque voie RF (dB) : preampli, direct, attenuateur */
+	int16_t mag_min[3], mag_max[3];  /* etalonnage de la boussole */
+	bool mag_ok;
+	uint8_t lna_mode;                /* 0 auto, 1 marche, 2 arret, 3 attenue */
+	bool gps_ext, son;
+	int16_t tag;                     /* tag suivi, -1 aucun */
+	uint8_t cle[32]; bool cle_ok;
+	double voit_lat, voit_lon;       /* voiture garee (0 : inconnue) */
+} cfg_t;
+extern cfg_t g_cfg;
+void cfg_init(void);
+void cfg_save(void);              /* differe de quelques secondes (usure de la memoire) */
+
+/* ---------- GPS (gps.c) ---------- */
+typedef struct { bool fix; int sats; double lat, lon; float cap, kmh, hdop; int64_t utc, utc_ms, vu_ms; } gps_t;
+extern gps_t g_gps;
+void gps_init(void);
+void gps_antenne(bool ext);
+int64_t gps_utc(void);            /* secondes UTC (GPS, sinon horloge) ; 0 si inconnues */
+bool gps_frais(void);
+
+/* ---------- capteurs I2C (capteurs.c) : boussole, horloge, jauge ---------- */
+extern float g_cap;               /* cap de l'antenne (deg, nord magnetique corrige), -1 inconnu */
+extern uint8_t g_cmp;             /* 0 bonne, 1 perturbee, 2 pas etalonnee */
+extern int g_bat;                 /* % */
+extern float g_vbat;
+extern bool g_charge;
+void capteurs_init(void);
+void capteurs_tick(void);         /* 20 Hz */
+void cmpcal_debut(void);
+bool cmpcal_actif(void);
+int64_t rtc_utc(void);
+void rtc_regler(int64_t utc);
+
+/* ---------- radio (radio.c) : reception des tags, voie RF ---------- */
+typedef struct {
+	uint8_t id, seq, etat, pile, drap;
+	int8_t brut;                  /* dernier niveau recu (dBm) */
+	float lisse;                  /* niveau corrige de la voie RF, lisse */
+	float tendance;               /* dB/s */
+	int64_t vu;                   /* ms */
+	uint8_t voie;                 /* voie RF de la derniere trame */
+	bool chg_annonce;
+} tagv_t;
+extern tagv_t g_tags[NT];
+extern uint8_t g_voie;            /* voie RF actuelle : 0 preampli, 1 direct, 2 attenuateur */
+extern bool g_brut;
+void radio_init(void);
+void radio_tick(void);            /* 10 Hz */
+tagv_t *tag_trouver(int id);
+float tag_age(const tagv_t *t);   /* s */
+void rf_mode(uint8_t m);
+void rfcal_debut(void);
+int ordre_lancer(uint8_t tag, uint8_t ordre);
+void ordre_tick(void);
+extern double g_nid_fn_lat, g_nid_fn_lon; extern int g_nid_fn_tag;   /* dernier nid recu du toit (FN) */
+void fp_diffuser(uint8_t tag, double lat, double lon, float err);
+/* appele par radio.c a chaque trame du tag suivi */
+void trame_suivie(const tagv_t *t, float niveau);
+
+/* ---------- tour sur soi-meme et points (tour.c) ---------- */
+typedef struct { bool actif, ok; int pct; float brg, ctr; int n; } tour_t;
+extern tour_t g_tour;
+void tour_debut(void);
+void tour_tick(void);             /* 10 Hz */
+void tour_trame(float niveau);
+int tour_fixer(void);             /* garde le releve (position + direction) ; -1 si impossible */
+void tour_effacer(void);
+void tour_renvoyer(void);
+int tour_nfix(void);
+bool tour_nid(double *lat, double *lon, float *err);
+
+/* ---------- estimation en marchant (est.c) ---------- */
+typedef struct { bool ok; double lat, lon; float err; int n; float marche; } est_t;
+extern est_t g_est;
+void est_raz(void);
+void est_mesure(double lat, double lon, float niveau, float p1m);
+void est_tick(void);              /* 1 Hz */
+
+/* ---------- carte et navigation (carte.c) ---------- */
+typedef struct { int32_t lat, lon; uint32_t utc; int8_t rssi; uint8_t tag; bool env; } pas_t;
+void pas_ajouter(uint8_t tag, double lat, double lon, float rssi);
+int pas_n(void);
+const pas_t *pas_get(int i);
+void pas_renvoyer(void);
+extern bool g_cible; extern double g_cible_lat, g_cible_lon; extern char g_cible_nom[20];
+void cible_poser(double lat, double lon, const char *nom);
+void cible_off(void);
+float distance_m(double la1, double lo1, double la2, double lo2);
+float cap_vers(double la1, double lo1, double la2, double lo2);
+
+/* ---------- etalonnage d'un tag a 1 m (commandes.c) ---------- */
+void etal_trame(uint8_t id, float niveau);
+
+/* ---------- sorties : son, vibreur, voyant, ecran (io.c, ui.c) ---------- */
+void io_init(void);
+void io_tick(void);               /* 20 Hz : boutons, bips, vibreur, retroeclairage */
+void bip(int hz, int ms);
+void vibrer(int ms);
+extern bool g_poche;
+void poche(bool on);
+void ui_init(void);
+void ui_tick(void);               /* 10 Hz */
+void ui_page_suivante(void);
+void ui_message(const char *txt, int ms);
+void ui_carte_zoom(void);
+void led_eclair(void);
+enum { PAGE_PISTE, PAGE_TOUR, PAGE_NAV, PAGE_CARTE, NPAGES };
+extern int g_page;
+
+/* ---------- commandes, lignes vers l'appli (commandes.c) ---------- */
+void commande(const char *ligne);
+void ligne_st(void);
+void ligne_ver(void);
+void annoncer_connexion(void);
+
+/* ---------- divers ---------- */
+extern uint8_t g_cause_rst;
+const char *version_fw(void);
+void eteindre(void);
+float niveau_dist(float niveau, float p1m);    /* distance estimee (m) ; -1 si p1m inconnu */
+static inline float ecart_deg(float a, float b) { float d = a - b; while (d > 180) d -= 360; while (d < -180) d += 360; return d; }
+extern struct k_mutex g_verrou;
