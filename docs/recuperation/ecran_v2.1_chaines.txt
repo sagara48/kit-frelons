@@ -1,0 +1,8153 @@
+ecran_frelons
+20:29:32
+Nov 14 2026
+v5.1.4
+pthread
+[0;31mE (%lu) %s: Failed to allocate task args!
+[0;31mE (%lu) %s: Failed to allocate pthread data!
+[0;31mE (%lu) %s: Failed to create task!
+false && "Failed to lock threads list!"
+//IDF/components/pthread/pthread.c
+false && "Failed to release mutex!"
+false && "Failed to unlock mutex!"
+pthread_mutex_unlock
+pthread_mutex_destroy
+tls != NULL
+//IDF/components/pthread/pthread_local_storage.c
+pthread_cleanup_thread_specific_data_callback
+cpu_start
+[0;32mI (%lu) %s: App cpu up.
+[0;32mI (%lu) %s: Multicore app
+[0;31mE (%lu) %s: Failed to init external RAM, needed for external .bss segment
+[0;32mI (%lu) %s: Pro cpu up.
+[0;31mE (%lu) %s: Running on single core variant of a chip, but app is built with multi-core support.
+[0;31mE (%lu) %s: Check that CONFIG_FREERTOS_UNICORE is enabled in menuconfig
+[0;32mI (%lu) %s: Starting app cpu, entry point is %p
+[0;31mE (%lu) %s: Memprot feature locked after the system reset! Potential safety corruption, rebooting.
+[0;31mE (%lu) %s: Failed to set Memprot feature (0x%08X: %s), rebooting.
+[0;33mW (%lu) %s: 32 kHz XTAL not found, switching to internal 150 kHz oscillator
+rtc_clk_xtal_freq_get() == RTC_XTAL_FREQ_40M
+//IDF/components/esp_system/port/soc/esp32s3/clk.c
+'esp_clk_init
+`Guru Meditation Error: Core 
+ panic'ed (
+Setting breakpoint at 0x
+ and returning...
+ELF file SHA256: 
+Rebooting...
+[0;31mE (%lu) %s: init function %p has failed (0x%x), aborting
+(constraint ignored)
+[0;32mI (%lu) %s: Pro cpu start user code
+[0;32mI (%lu) %s: cpu freq: %d Hz
+[0;32mI (%lu) %s: Application information:
+[0;32mI (%lu) %s: Project name:     %s
+[0;32mI (%lu) %s: App version:      %s
+[0;32mI (%lu) %s: Compile time:     %s %s
+[0;32mI (%lu) %s: ELF file SHA256:  %s...
+[0;32mI (%lu) %s: ESP-IDF:          %s
+[0;32mI (%lu) %s: Min chip rev:     v%d.%d
+[0;32mI (%lu) %s: Max chip rev:     v%d.%d %s
+[0;32mI (%lu) %s: Chip rev:         v%d.%d
+[0;31mE (%lu) %s: External RAM could not be added to heap!
+vfs_err == ESP_OK && "Failed to register vfs console"
+//IDF/components/esp_system/startup.c
+/dev/console/
+err == ESP_OK && "Failed to init pthread module!"
+flash_ret == ESP_OK
+do_core_init
+7@Unknown
+`Debug exception reason: 
+SingleStep 
+HwBreakpoint 
+Watchpoint 1 triggered 
+Watchpoint 0 triggered 
+BREAK instr 
+BREAKN instr 
+DebugIntr 
+Memory dump at 0x
+Icache sync parameter configuration error, the error address and size is 0x
+Icache preload parameter configuration error, the error address and size is 0x
+Dcache sync parameter configuration error, the error address and size is 0x
+Dcache preload parameter configuration error, the error address and size is 0x
+Write back error occurred while dcache tries to write back to flash
+MMU entry fault error occurred while accessing the address 0x
+ (invalid mmu entry)
+ register dump:
+ was running in ISR context:
+EPC1    : 0x
+  EPC2    : 0x
+  EPC3    : 0x
+  EPC4    : 0x
+PC      
+PS      
+A0      
+A1      
+A2      
+A3      
+A4      
+A5      
+A6      
+A7      
+A8      
+A9      
+A10     
+A11     
+A12     
+A13     
+A14     
+A15     
+SAR     
+EXCCAUSE
+EXCVADDR
+LBEG    
+LEND    
+LCOUNT  
+<Exception was unhandled.
+Unknown reason
+Unhandled debug exception
+Double exception
+Unhandled kernel exception
+Coprocessor exception
+Interrupt wdt timeout on CPU0
+Interrupt wdt timeout on CPU1
+Cache disabled but cached memory region accessed
+IllegalInstruction
+Syscall
+InstructionFetchError
+LoadStoreError
+Level1Interrupt
+Alloca
+IntegerDivideByZero
+PCValue
+Privileged
+LoadStoreAlignment
+InstrPDAddrError
+LoadStorePIFDataError
+InstrPIFAddrError
+LoadStorePIFAddrError
+InstTLBMiss
+InstTLBMultiHit
+InstFetchPrivilege
+InstrFetchProhibited
+LoadStoreTLBMiss
+LoadStoreTLBMultihit
+LoadStorePrivilege
+LoadProhibited
+StoreProhibited
+Cp0Dis
+Cp1Dis
+Cp2Dis
+Cp3Dis
+Cp4Dis
+Cp5Dis
+Cp6Dis
+Cp7Dis
+Backtrace:
+ 0x%08X:0x%08X
+ |<-CORRUPTED
+ |<-CONTINUES
+i == 0 || s_log_cache[(i - 1) / 2].generation < s_log_cache[i].generation
+//IDF/components/log/log.c
+get_cached_log_level
+esp_log_level_set
+esp_ptr_in_diram_dram((void *)dstart)
+//IDF/components/heap/heap_caps.c
+esp_ptr_in_diram_dram((void *)dend)
+(dstart & 3) == 0
+(dend & 3) == 0
+heap != NULL && "free() target pointer is outside heap areas"
+heap != NULL && "realloc() pointer is outside heap areas"
+old_size > 0
+heap_caps_aligned_alloc
+heap_caps_calloc
+heap_caps_realloc
+heap_caps_free
+heap_caps_calloc_prefer
+heap_caps_realloc_prefer
+heap_caps_malloc_prefer
+heap_caps_realloc_base
+heap_caps_realloc_default
+heap_caps_malloc_default
+dram_alloc_to_iram_addr
+heap_caps_malloc
+heap_size <= HEAP_SIZE_MAX
+//IDF/components/heap/heap_caps_init.c
+heap_init
+[0;32mI (%lu) %s: Initializing. RAM available for dynamic allocation:
+heap_idx <= num_heaps
+[0;32mI (%lu) %s: At %08X len %08X (%d KiB): %s
+heap_idx == num_heaps
+SLIST_EMPTY(&registered_heaps)
+heaps_array != NULL
+heap_caps_init
+register_heap
+CORRUPT HEAP: multi_heap.c:%d detected at 0x%08x
+start_ptr
+//IDF/components/heap/multi_heap.c
+heap != NULL
+multi_heap_realloc_impl
+multi_heap_register_impl
+	%p %s size: %x (%p)
+!block_is_last(block)
+//IDF/components/heap/tlsf/tlsf_block_functions.h
+tlsf_add_pool: Memory must be aligned by %u bytes.
+tlsf_add_pool: Memory size must be between %u and %u bytes.
+current && "free list cannot have a null entry"
+//IDF/components/heap/tlsf/tlsf.c
+block_to_ptr(block) == align_ptr(block_to_ptr(block), ALIGN_SIZE) && "block not aligned properly"
+block_is_free(block) && "block should be free"
+!block_is_free(block_next(block)) && "next block should not be free"
+block_size(block_next(block)) == 0 && "next block size should be zero"
+prev && "prev_free field can not be null"
+next && "next_free field can not be null"
+tlsf_create: Memory must be aligned to %u bytes.
+ALIGN_SIZE == control->small_block_size / control->sl_index_count
+sl_map && "internal error - second level bitmap is null"
+block_size(block) >= size
+block_is_free(block) && "block must be free"
+block_to_ptr(remaining) == align_ptr(block_to_ptr(remaining), ALIGN_SIZE) && "remaining block not aligned properly"
+block_size(block) == remain_size + size + block_header_overhead
+block_size(remaining) >= block_size_min && "block split with invalid size"
+0 == (align & (align - 1)) && "must align to a power of two"
+gap >= gap_minimum && "gap size too small"
+size && "size must be non-zero"
+!block_is_free(block) && "block already marked as free"
+prev && "prev physical block can't be null"
+block_is_free(prev) && "prev block is not free though marked as such"
+!block_is_last(prev) && "previous block can't be last"
+next && "next physical block can't be null"
+tlsf_realloc
+block_merge_next
+block_absorb
+block_merge_prev
+tlsf_free
+tlsf_memalign_offs
+block_split
+block_trim_free
+block_prepare_used
+search_suitable_block
+block_locate_free
+align_up
+control_construct
+remove_free_block
+align_ptr
+insert_free_block
+block_next
+reserved[i].start <= reserved[i].end
+//IDF/components/heap/port/memory_layout_utils.c
+reserved[i + 1].start > reserved[i].start
+memory_layout
+[0;31mE (%lu) %s: SOC_RESERVE_MEMORY_REGION region range 0x%08x - 0x%08x overlaps with 0x%08x - 0x%08x
+s_prepare_reserved_regions
+STACK/DRAM
+D/IRAM
+STACK/DIRAM
+SPIRAM
+NON_DMA_DRAM
+RTCRAM
+core_id >= 0 && core_id < SOC_CPU_CORES_NUM
+//IDF/components/esp_hw_support/cpu.c
+esp_cpu_intr_get_desc
+esp_cpu_unstall
+esp_cpu_stall
+!((vd->flags & VECDESC_FL_SHARED) && (vd->flags & VECDESC_FL_NONSHARED))
+//IDF/components/esp_hw_support/intr_alloc.c
+svd != NULL
+intr_num >= 0 && intr_num < SOC_CPU_INTR_NUM
+//IDF/components/esp_hw_support/include/esp_cpu.h
+esp_intr_disable
+intr_free_for_current_cpu
+esp_cpu_intr_edge_ack
+esp_cpu_intr_set_handler
+is_vect_desc_usable
+find_desc_for_source
+periph < PERIPH_MODULE_MAX
+//IDF/components/esp_hw_support/periph_ctrl.c
+periph_module_reset
+periph_module_disable
+periph_module_enable
+[0;32mI (%lu) %s: Configure to isolate all GPIO pins in sleep state
+Enable
+Disable
+[0;32mI (%lu) %s: %s automatic switching of GPIO sleep configuration
+[0;31mE (%lu) %s: REGI2C_SARADC is already disabled
+REGI2C
+rtcinit
+[0;33mW (%lu) %s: o_code calibration fail
+slowclk_cycles
+//IDF/components/esp_hw_support/port/esp32s3/rtc_time.c
+period
+rtc_time_us_to_slowclk
+rtc_clk_cal
+sar_periph_ctrl
+[0;31mE (%lu) %s: %s called, but s_sar_power_on_cnt == 0
+s_sar_power_release
+Fatal error: Main I/D split line configuration corrupted (expected 0x%08X, stored 0x%08X)
+Fatal error: IRAM0 I_0 split line configuration corrupted (expected 0x%08X, stored 0x%08X)
+Fatal error: IRAM0 I_1 split line configuration corrupted (expected 0x%08X, stored 0x%08X)
+Fatal error: DRAM0 D_0 split line configuration corrupted (expected 0x%08X, stored 0x%08X)
+Fatal error: DRAM0 D_1 split line configuration corrupted (expected 0x%08X, stored 0x%08X)
+Fatal error: IRAM0 PMS AREA_0 configuration corrupted (expected 0x%08X, stored 0x%08X)
+Fatal error: IRAM0 PMS AREA_1 configuration corrupted (expected 0x%08X, stored 0x%08X)
+Fatal error: IRAM0 PMS AREA_2 configuration corrupted (expected 0x%08X, stored 0x%08X)
+Fatal error: IRAM0 PMS AREA_3 configuration corrupted (expected 0x%08X, stored 0x%08X)
+Fatal error: DRAM0 PMS AREA_0 configuration corrupted (expected 0x%08X, stored 0x%08X)
+Fatal error: DRAM0 PMS AREA_1 configuration corrupted (expected 0x%08X, stored 0x%08X)
+Fatal error: DRAM0 PMS AREA_2 configuration corrupted (expected 0x%08X, stored 0x%08X)
+Fatal error: DRAM0 PMS AREA_3 configuration corrupted (expected 0x%08X, stored 0x%08X)
+Fatal error: IRAM0 PMS configuration corrupted (memory protection not enabled on core %d)
+Fatal error: DRAM0 PMS configuration corrupted (memory protection not enabled on core %d)
+Fatal error: IRAM0 PMS configuration corrupted (memory protection not locked - split address lock)
+Fatal error: IRAM0 PMS configuration corrupted (memory protection not locked - global PMS lock)
+Fatal error: IRAM0 PMS configuration corrupted (memory protection not locked - monitor lock on core %d)
+Fatal error: DRAM0 PMS configuration corrupted (memory protection not locked - split address lock)
+Fatal error: DRAM0 PMS configuration corrupted (memory protection not locked - global PMS lock)
+Fatal error: DRAM0 PMS configuration corrupted (memory protection not locked - monitor lock on core %d)
+=@pxQueueSetContainer
+//IDF/components/freertos/FreeRTOS-Kernel/queue.c
+pxQueueSetContainer->uxMessagesWaiting < pxQueueSetContainer->uxLength
+pxQueue
+uxQueueLength > ( UBaseType_t ) 0
+pxStaticQueue != ((void *)0)
+!( ( pucQueueStorage != ((void *)0) ) && ( uxItemSize == 0 ) )
+!( ( pucQueueStorage == ((void *)0) ) && ( uxItemSize != 0 ) )
+xSize == sizeof( Queue_t )
+ppxStaticQueue
+( uxItemSize == 0 ) || ( uxQueueLength == ( xQueueSizeInBytes / uxItemSize ) )
+( sizeof( Queue_t ) + xQueueSizeInBytes ) > xQueueSizeInBytes
+uxMaxCount != 0
+uxInitialCount <= uxMaxCount
+!( ( pvItemToQueue == ((void *)0) ) && ( pxQueue->uxItemSize != ( UBaseType_t ) 0U ) )
+!( ( xCopyPosition == ( ( BaseType_t ) 2 ) ) && ( pxQueue->uxLength != 1 ) )
+!( ( xTaskGetSchedulerState() == ( ( BaseType_t ) 0 ) ) && ( xTicksToWait != 0 ) )
+pxQueue->pcHead != ((void *)0) || pxQueue->u.xSemaphore.xMutexHolder == ((void *)0) || pxQueue->u.xSemaphore.xMutexHolder == xTaskGetCurrentTaskHandle()
+pxMutex
+pxQueue->uxItemSize == 0
+!( ( pxQueue->pcHead == ((void *)0) ) && ( pxQueue->u.xSemaphore.xMutexHolder != ((void *)0) ) )
+( pxQueue )
+!( ( ( pvBuffer ) == ((void *)0) ) && ( ( pxQueue )->uxItemSize != ( UBaseType_t ) 0U ) )
+!( ( pvBuffer == ((void *)0) ) && ( pxQueue->uxItemSize != ( UBaseType_t ) 0U ) )
+xQueue
+xQueueIsQueueEmptyFromISR
+vQueueDelete
+uxQueueMessagesWaitingFromISR
+uxQueueMessagesWaiting
+xQueueReceiveFromISR
+xQueueSemaphoreTake
+xQueueReceive
+xQueueGiveFromISR
+xQueueGenericSendFromISR
+prvNotifyQueueSetContainer
+xQueueGenericSend
+xQueueCreateCountingSemaphore
+xQueueCreateCountingSemaphoreStatic
+xQueueTakeMutexRecursive
+xQueueGiveMutexRecursive
+xQueueGenericCreate
+xQueueGenericGetStaticBuffers
+xQueueGenericCreateStatic
+xQueueGenericReset
+pxTCB->ucStaticallyAllocated == ( ( uint8_t ) 2 )
+//IDF/components/freertos/FreeRTOS-Kernel/tasks.c
+xPortcheckValidStackMem(puxStackBuffer)
+xPortCheckValidTCBMem(pxTaskBuffer)
+( ( xCoreID >= 0 ) && ( xCoreID < 2 ) ) || ( xCoreID == ( 0x7FFFFFFF ) )
+xSize == sizeof( TCB_t )
+uxSchedulerSuspended[ xPortGetCoreID() ] == ( UBaseType_t ) 0U
+pxPreviousWakeTime
+( xTimeIncrement > 0U )
+!( xTaskGetSchedulerState() == ( ( BaseType_t ) 0 ) )
+( uxNewPriority < ( 25 ) )
+cpuid < 2
+( xIdleTaskHandle[ cpuid ] != ((void *)0) )
+xPortGetCoreID() == 0
+( ( ( ( pxDelayedTaskList )->uxNumberOfItems == ( UBaseType_t ) 0 ) ? ( ( BaseType_t ) 1 ) : ( ( BaseType_t ) 0 ) ) )
+( xTaskGetSchedulerState() == ( ( BaseType_t ) 0 ) )
+xCoreID != 0
+xTaskScheduled == pdTRUE
+pxEventList
+pxUnblockedTCB
+uxSchedulerSuspended[ xPendingListCore ] != ( UBaseType_t ) 0U
+pxTimeOut
+pxTicksToWait
+pxTCB == pxCurrentTCB[ xPortGetCoreID() ]
+pxTCB->uxMutexesHeld
+pxTCB != pxCurrentTCB[ xPortGetCoreID() ]
+uxIndexToWait < 1
+uxIndexToNotify < 1
+xTaskToNotify
+pxTCB->ulNotifiedValue[ uxIndexToNotify ] == ~0UL
+( ( &( pxTCB->xEventListItem ) )->pxContainer ) == ((void *)0)
+//IDF/components/freertos/esp_additions/freertos_tasks_c_additions.h
+xReturn != ( -1 )
+prvTaskPriorityRaise
+vTaskGenericNotifyGiveFromISR
+xTaskGenericNotify
+xTaskGenericNotifyWait
+ulTaskGenericNotifyTake
+vTaskPriorityDisinheritAfterTimeout
+xTaskPriorityDisinherit
+xTaskCheckForTimeOut
+vTaskInternalSetTimeOutState
+vTaskRemoveFromUnorderedEventList
+xTaskRemoveFromEventList
+vTaskPlaceOnUnorderedEventList
+vTaskPlaceOnEventList
+taskSelectHighestPriorityTaskSMP
+xTaskIncrementTickOtherCores
+xTaskIncrementTick
+xTaskGetIdleTaskHandleForCPU
+pcTaskGetName
+xTaskResumeAll
+vTaskStartScheduler
+vTaskSuspend
+vTaskPrioritySet
+vTaskDelay
+prvDeleteTCB
+vTaskDelete
+xTaskCreateStaticPinnedToCore
+(uxStackPointer & ( 0x000f )) == 0
+//IDF/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c
+//IDF/components/esp_hw_support/include/spinlock.h
+lock->count > 0 && lock->count < 0xFF
+lock->owner == core_id
+lock->count == 0
+lock->owner == SPINLOCK_FREE || lock->owner == other_core_id
+lock->count < 0xFF
+core_id == lock->owner
+lock->count < 0x100
+***ERROR*** A stack overflow in task 
+ has been detected.
+spinlock_release
+spinlock_acquire
+pxPortInitialiseStack
+main_task
+[0;32mI (%lu) %s: Started on CPU%d
+[0;31mE (%lu) %s: Could not reserve internal/DMA pool (error 0x%x)
+esp_task_wdt_init(&twdt_config)
+/IDF/components/freertos/app_startup.c
+[0;32mI (%lu) %s: Calling app_main()
+[0;32mI (%lu) %s: Returned from app_main()
+res == pdTRUE
+//IDF/components/freertos/app_startup.c
+app_start
+[0;32mI (%lu) %s: Starting scheduler on CPU0
+[0;32mI (%lu) %s: Starting scheduler on CPU%d
+main_task
+esp_startup_start_app
+pxTCBBufferTemp != NULL
+//IDF/components/freertos/port_common.c
+pxStackBufferTemp != NULL
+vApplicationGetIdleTaskMemory
+esp_intr_alloc(ETS_SYSTIMER_TARGET0_EDGE_INTR_SOURCE + cpuid, ESP_INTR_FLAG_IRAM | level, SysTickIsrHandler, &systimer_hal, NULL)
+/IDF/components/freertos/FreeRTOS-Kernel/portable/port_systick.c
+8@vPortSetupTimer
+h != ((void *)0)
+//IDF/components/newlib/locks.c
+xQueueGetMutexHolder( ( h ) ) == ((void *)0)
+lock != NULL && "Uninitialized lock used"
+handle == (SemaphoreHandle_t) &s_common_mutex
+handle == (SemaphoreHandle_t) &s_common_recursive_mutex
+esp_newlib_locks_init
+check_lock_nonzero
+lock_release_generic
+lock_acquire_generic
+_lock_close
+ESP_FAIL
+ESP_OK
+ESP_ERR_NO_MEM
+ESP_ERR_INVALID_ARG
+ESP_ERR_INVALID_STATE
+ESP_ERR_INVALID_SIZE
+ESP_ERR_NOT_FOUND
+ESP_ERR_NOT_SUPPORTED
+ESP_ERR_TIMEOUT
+ESP_ERR_INVALID_RESPONSE
+ESP_ERR_INVALID_CRC
+ESP_ERR_INVALID_VERSION
+ESP_ERR_INVALID_MAC
+ESP_ERR_NOT_FINISHED
+ESP_ERR_ROC_IN_PROGRESS
+ESP_ERR_NVS_BASE
+ESP_ERR_NVS_NOT_INITIALIZED
+ESP_ERR_NVS_NOT_FOUND
+ESP_ERR_NVS_TYPE_MISMATCH
+ESP_ERR_NVS_READ_ONLY
+ESP_ERR_NVS_NOT_ENOUGH_SPACE
+ESP_ERR_NVS_INVALID_NAME
+ESP_ERR_NVS_INVALID_HANDLE
+ESP_ERR_NVS_REMOVE_FAILED
+ESP_ERR_NVS_KEY_TOO_LONG
+ESP_ERR_NVS_PAGE_FULL
+ESP_ERR_NVS_INVALID_STATE
+ESP_ERR_NVS_INVALID_LENGTH
+ESP_ERR_NVS_NO_FREE_PAGES
+ESP_ERR_NVS_VALUE_TOO_LONG
+ESP_ERR_NVS_PART_NOT_FOUND
+ESP_ERR_NVS_NEW_VERSION_FOUND
+ESP_ERR_NVS_XTS_ENCR_FAILED
+ESP_ERR_NVS_XTS_DECR_FAILED
+ESP_ERR_NVS_XTS_CFG_FAILED
+ESP_ERR_NVS_XTS_CFG_NOT_FOUND
+ESP_ERR_NVS_ENCR_NOT_SUPPORTED
+ESP_ERR_NVS_KEYS_NOT_INITIALIZED
+ESP_ERR_NVS_CORRUPT_KEY_PART
+ESP_ERR_NVS_CONTENT_DIFFERS
+ESP_ERR_NVS_WRONG_ENCRYPTION
+ESP_ERR_OTA_BASE
+ESP_ERR_OTA_PARTITION_CONFLICT
+ESP_ERR_OTA_SELECT_INFO_INVALID
+ESP_ERR_OTA_VALIDATE_FAILED
+ESP_ERR_OTA_SMALL_SEC_VER
+ESP_ERR_OTA_ROLLBACK_FAILED
+ESP_ERR_OTA_ROLLBACK_INVALID_STATE
+ESP_ERR_EFUSE
+ESP_OK_EFUSE_CNT
+ESP_ERR_EFUSE_CNT_IS_FULL
+ESP_ERR_EFUSE_REPEATED_PROG
+ESP_ERR_CODING
+ESP_ERR_NOT_ENOUGH_UNUSED_KEY_BLOCKS
+ESP_ERR_DAMAGED_READING
+ESP_ERR_IMAGE_BASE
+ESP_ERR_IMAGE_FLASH_FAIL
+ESP_ERR_IMAGE_INVALID
+ESP_ERR_WIFI_BASE
+ESP_ERR_WIFI_NOT_INIT
+ESP_ERR_WIFI_NOT_STARTED
+ESP_ERR_WIFI_NOT_STOPPED
+ESP_ERR_WIFI_IF
+ESP_ERR_WIFI_MODE
+ESP_ERR_WIFI_STATE
+ESP_ERR_WIFI_CONN
+ESP_ERR_WIFI_NVS
+ESP_ERR_WIFI_MAC
+ESP_ERR_WIFI_SSID
+ESP_ERR_WIFI_PASSWORD
+ESP_ERR_WIFI_TIMEOUT
+ESP_ERR_WIFI_WAKE_FAIL
+ESP_ERR_WIFI_WOULD_BLOCK
+ESP_ERR_WIFI_NOT_CONNECT
+ESP_ERR_WIFI_POST
+ESP_ERR_WIFI_INIT_STATE
+ESP_ERR_WIFI_STOP_STATE
+ESP_ERR_WIFI_NOT_ASSOC
+ESP_ERR_WIFI_TX_DISALLOW
+ESP_ERR_WIFI_TWT_FULL
+ESP_ERR_WIFI_TWT_SETUP_TIMEOUT
+ESP_ERR_WIFI_TWT_SETUP_TXFAIL
+ESP_ERR_WIFI_TWT_SETUP_REJECT
+ESP_ERR_WIFI_DISCARD
+ESP_ERR_WIFI_REGISTRAR
+ESP_ERR_WIFI_WPS_TYPE
+ESP_ERR_WIFI_WPS_SM
+ESP_ERR_ESPNOW_BASE
+ESP_ERR_ESPNOW_NOT_INIT
+ESP_ERR_ESPNOW_ARG
+ESP_ERR_ESPNOW_NO_MEM
+ESP_ERR_ESPNOW_FULL
+ESP_ERR_ESPNOW_NOT_FOUND
+ESP_ERR_ESPNOW_INTERNAL
+ESP_ERR_ESPNOW_EXIST
+ESP_ERR_ESPNOW_IF
+ESP_ERR_DPP_FAILURE
+ESP_ERR_DPP_TX_FAILURE
+ESP_ERR_DPP_INVALID_ATTR
+ESP_ERR_DPP_AUTH_TIMEOUT
+ESP_ERR_MESH_BASE
+ESP_ERR_MESH_WIFI_NOT_START
+ESP_ERR_MESH_NOT_INIT
+ESP_ERR_MESH_NOT_CONFIG
+ESP_ERR_MESH_NOT_START
+ESP_ERR_MESH_NOT_SUPPORT
+ESP_ERR_MESH_NOT_ALLOWED
+ESP_ERR_MESH_NO_MEMORY
+ESP_ERR_MESH_ARGUMENT
+ESP_ERR_MESH_EXCEED_MTU
+ESP_ERR_MESH_TIMEOUT
+ESP_ERR_MESH_DISCONNECTED
+ESP_ERR_MESH_QUEUE_FAIL
+ESP_ERR_MESH_QUEUE_FULL
+ESP_ERR_MESH_NO_PARENT_FOUND
+ESP_ERR_MESH_NO_ROUTE_FOUND
+ESP_ERR_MESH_OPTION_NULL
+ESP_ERR_MESH_OPTION_UNKNOWN
+ESP_ERR_MESH_XON_NO_WINDOW
+ESP_ERR_MESH_INTERFACE
+ESP_ERR_MESH_DISCARD_DUPLICATE
+ESP_ERR_MESH_DISCARD
+ESP_ERR_MESH_VOTING
+ESP_ERR_MESH_XMIT
+ESP_ERR_MESH_QUEUE_READ
+ESP_ERR_MESH_PS
+ESP_ERR_MESH_RECV_RELEASE
+ESP_ERR_ESP_NETIF_BASE
+ESP_ERR_ESP_NETIF_INVALID_PARAMS
+ESP_ERR_ESP_NETIF_IF_NOT_READY
+ESP_ERR_ESP_NETIF_DHCPC_START_FAILED
+ESP_ERR_ESP_NETIF_DHCP_ALREADY_STARTED
+ESP_ERR_ESP_NETIF_DHCP_ALREADY_STOPPED
+ESP_ERR_ESP_NETIF_NO_MEM
+ESP_ERR_ESP_NETIF_DHCP_NOT_STOPPED
+ESP_ERR_ESP_NETIF_DRIVER_ATTACH_FAILED
+ESP_ERR_ESP_NETIF_INIT_FAILED
+ESP_ERR_ESP_NETIF_DNS_NOT_CONFIGURED
+ESP_ERR_ESP_NETIF_MLD6_FAILED
+ESP_ERR_ESP_NETIF_IP6_ADDR_FAILED
+ESP_ERR_ESP_NETIF_DHCPS_START_FAILED
+ESP_ERR_FLASH_BASE
+ESP_ERR_FLASH_OP_FAIL
+ESP_ERR_FLASH_OP_TIMEOUT
+ESP_ERR_FLASH_NOT_INITIALISED
+ESP_ERR_FLASH_UNSUPPORTED_HOST
+ESP_ERR_FLASH_UNSUPPORTED_CHIP
+ESP_ERR_FLASH_PROTECTED
+ESP_ERR_HTTP_BASE
+ESP_ERR_HTTP_MAX_REDIRECT
+ESP_ERR_HTTP_CONNECT
+ESP_ERR_HTTP_WRITE_DATA
+ESP_ERR_HTTP_FETCH_HEADER
+ESP_ERR_HTTP_INVALID_TRANSPORT
+ESP_ERR_HTTP_CONNECTING
+ESP_ERR_HTTP_EAGAIN
+ESP_ERR_HTTP_CONNECTION_CLOSED
+ESP_ERR_ESP_TLS_BASE
+ESP_ERR_ESP_TLS_CANNOT_RESOLVE_HOSTNAME
+ESP_ERR_ESP_TLS_CANNOT_CREATE_SOCKET
+ESP_ERR_ESP_TLS_UNSUPPORTED_PROTOCOL_FAMILY
+ESP_ERR_ESP_TLS_FAILED_CONNECT_TO_HOST
+ESP_ERR_ESP_TLS_SOCKET_SETOPT_FAILED
+ESP_ERR_ESP_TLS_CONNECTION_TIMEOUT
+ESP_ERR_ESP_TLS_SE_FAILED
+ESP_ERR_ESP_TLS_TCP_CLOSED_FIN
+ESP_ERR_MBEDTLS_CERT_PARTLY_OK
+ESP_ERR_MBEDTLS_CTR_DRBG_SEED_FAILED
+ESP_ERR_MBEDTLS_SSL_SET_HOSTNAME_FAILED
+ESP_ERR_MBEDTLS_SSL_CONFIG_DEFAULTS_FAILED
+ESP_ERR_MBEDTLS_SSL_CONF_ALPN_PROTOCOLS_FAILED
+ESP_ERR_MBEDTLS_X509_CRT_PARSE_FAILED
+ESP_ERR_MBEDTLS_SSL_CONF_OWN_CERT_FAILED
+ESP_ERR_MBEDTLS_SSL_SETUP_FAILED
+ESP_ERR_MBEDTLS_SSL_WRITE_FAILED
+ESP_ERR_MBEDTLS_PK_PARSE_KEY_FAILED
+ESP_ERR_MBEDTLS_SSL_HANDSHAKE_FAILED
+ESP_ERR_MBEDTLS_SSL_CONF_PSK_FAILED
+ESP_ERR_MBEDTLS_SSL_TICKET_SETUP_FAILED
+ESP_ERR_WOLFSSL_SSL_SET_HOSTNAME_FAILED
+ESP_ERR_WOLFSSL_SSL_CONF_ALPN_PROTOCOLS_FAILED
+ESP_ERR_WOLFSSL_CERT_VERIFY_SETUP_FAILED
+ESP_ERR_WOLFSSL_KEY_VERIFY_SETUP_FAILED
+ESP_ERR_WOLFSSL_SSL_HANDSHAKE_FAILED
+ESP_ERR_WOLFSSL_CTX_SETUP_FAILED
+ESP_ERR_WOLFSSL_SSL_SETUP_FAILED
+ESP_ERR_WOLFSSL_SSL_WRITE_FAILED
+ESP_ERR_HTTPS_OTA_BASE
+ESP_ERR_HTTPS_OTA_IN_PROGRESS
+ESP_ERR_PING_BASE
+ESP_ERR_PING_INVALID_PARAMS
+ESP_ERR_PING_NO_MEM
+ESP_ERR_HTTPD_BASE
+ESP_ERR_HTTPD_HANDLERS_FULL
+ESP_ERR_HTTPD_HANDLER_EXISTS
+ESP_ERR_HTTPD_INVALID_REQ
+ESP_ERR_HTTPD_RESULT_TRUNC
+ESP_ERR_HTTPD_RESP_HDR
+ESP_ERR_HTTPD_RESP_SEND
+ESP_ERR_HTTPD_ALLOC_MEM
+ESP_ERR_HTTPD_TASK
+ESP_ERR_HW_CRYPTO_BASE
+ESP_ERR_HW_CRYPTO_DS_HMAC_FAIL
+ESP_ERR_HW_CRYPTO_DS_INVALID_KEY
+ESP_ERR_HW_CRYPTO_DS_INVALID_DIGEST
+ESP_ERR_HW_CRYPTO_DS_INVALID_PADDING
+ESP_ERR_MEMPROT_BASE
+ESP_ERR_MEMPROT_MEMORY_TYPE_INVALID
+ESP_ERR_MEMPROT_SPLIT_ADDR_INVALID
+ESP_ERR_MEMPROT_SPLIT_ADDR_OUT_OF_RANGE
+ESP_ERR_MEMPROT_SPLIT_ADDR_UNALIGNED
+ESP_ERR_MEMPROT_UNIMGMT_BLOCK_INVALID
+ESP_ERR_MEMPROT_WORLD_INVALID
+ESP_ERR_MEMPROT_AREA_INVALID
+ESP_ERR_MEMPROT_CPUID_INVALID
+<esp_timer
+[0;31mE (%lu) %s: Task is already initialized
+[0;31mE (%lu) %s: Not enough memory to create timer task
+[0;31mE (%lu) %s: ISR init failed
+system_time
+[0;33mW (%lu) %s: Register shutdown handler failed, err = 0x%x
+alarm_id < sizeof(timestamp_id) / sizeof(timestamp_id[0])
+//IDF/components/esp_timer/src/esp_timer_impl_systimer.c
+8@esp_timer_systimer
+[0;31mE (%lu) %s: timer ISR is already initialized
+[0;31mE (%lu) %s: esp_intr_alloc failed (0x%x)
+[0;31mE (%lu) %s: Can not enable ISR (0x%0x)
+esp_timer_impl_set_alarm_id
+strncmp(src_path, vfs->path_prefix, vfs->path_prefix_len) == 0
+//IDF/components/vfs/vfs.c
+translate_path
+/dev/uart
+/dev/secondary
+/dev/console
+Bs_ctx.peek_char == NONE
+//IDF/components/vfs/vfs_usb_serial_jtag.c
+usb_serial_jtag_return_char
+fd >=0 && fd < 3
+//IDF/components/vfs/vfs_uart.c
+fd >= 0 && fd < 3
+s_ctx[fd]->peek_char == NONE
+uart_write
+uart_return_char
+uart_read
+uart_close
+uart_fstat
+uart_fcntl
+uart_fsync
+?esp_psram
+[0;31mE (%lu) %s: SPI SRAM memory test fail. %d/%d writes failed, first @ %X
+[0;32mI (%lu) %s: SPI SRAM memory test OK
+ret == ESP_OK
+//IDF/components/esp_psram/esp_psram.c
+[0;32mI (%lu) %s: Found %dMB PSRAM device
+[0;32mI (%lu) %s: Speed: %dMHz
+[0;31mE (%lu) %s: No enough psram memory for instructon!
+[0;31mE (%lu) %s: No enough psram memory for rodata!
+/IDF/components/hal/esp32s3/include/hal/cache_ll.h
+[0;33mW (%lu) %s: Virtual address not enough for PSRAM, map as much as we can. %dMB is mapped
+s_psram_ctx.regions_to_heap[PSRAM_MEM_32BIT_ALIGNED].vaddr_start
+[0;32mI (%lu) %s: Adding pool of %dK of PSRAM memory to heap allocator
+[0;32mI (%lu) %s: Reserving pool of %dK of internal memory for DMA/internal allocations
+esp_psram_extram_add_to_heap_allocator
+cache_ll_l1_get_bus
+esp_psram_init
+i2c_param_config(I2C_PORT, &ic)
+./main/carte_waveshare.c
+i2c_driver_install(I2C_PORT, ic.mode, 0, 0, 0)
+gpio_config(&g)
+[0;31mE (%lu) %s: CH422G muet
+esp_lcd_new_rgb_panel(&pc, &panel)
+esp_lcd_rgb_panel_register_event_callbacks(panel, &cbs, &dd)
+esp_lcd_panel_reset(panel)
+esp_lcd_panel_init(panel)
+esp_lcd_new_panel_io_i2c((esp_lcd_i2c_bus_handle_t)I2C_PORT, &tcfg, &tio)
+[0;31mE (%lu) %s: tactile GT911 absent
+esp_lcd_rgb_panel_get_frame_buffer(panel, 2, &b1, &b2)
+lv_tick
+esp_timer_create(&ta, &th)
+esp_timer_start_periodic(th, 2000)
+app_main
+mise sous tension
+marrage normal
+plantage du programme
+chien de garde (blocage)
+baisse de tension
+bouton RESET
+Diagnostic : allum
+ depuis %d h %02d 
+moire interne %u Ko (min %u) 
+ PSRAM %u Ko 
+ pile interface %u o libres 
+marrage : %s
+s : %s. Relev
+s et nids restaur
+E,redemarrage,%d
+toit_ui
+voiture
+nacelle
+veille
+Mise a jour : ouvrir nRF Connect Device Manager (10 min)
+Pas de position : attendre le GPS du toit
+ %04.1f
+ VALID
+ %02d:%02d
+NID %d 
+ TAG %02u%s 
+NID ESTIM
+ (FUSION) 
+ TAG %02u 
+NID ESTIM
+ TAG %02u 
+vmin 6
+vmin 2
+Plan + photo
+Plan seul
+Rayon : %d km
+Auto : %s
+Zone : ~%d tuiles au plus, ~%d Mo de donnees mobiles (les tuiles deja la sont sautees)
+Carte hors ligne et code du kit
+Allumer le partage de connexion du t
+phone, entrer son nom et son mot de passe une fois. 
+charger ici 
+ range les tuiles IGN autour de la voiture sur la carte SD (zooms 12 
+ 17). Auto : l'
+cran compl
+te seul la zone (2 km) quand il arrive dans un nouveau secteur et que le partage est allum
+Nom du partage
+Mot de passe
+Enregistrer
+charger ici
+Code du kit (s
+  Code
+  Retour
+Maintenez pour effacer les relev
+s et le trajet
+tez-vous pour effacer
+s et trajet effac
+Verrouill
+ en roulant : arr
+tez-vous pour modifier
+gain %d %.1f
+tez-vous pour valider le nid
+Pas encore de nid : il faut des relev
+s sous plusieurs angles
+  Nid N%d valid
+Maintenez le bouton environ 1 s pour valider
+Choisir d'abord le tag
+ordre %u rech
+Tag %02u : mode recherche demand
+Choisir d'abord le tag d'
+talonnage (onglet Radar)
+calpos
+cal %u
+Maintenez pour effacer les mesures du drone
+Mesures du drone effac
+Nid N%d enregistr
+ (drone)
+Aucun nid 
+ envoyer
+nid %.7f %.7f %.0f %u
+Nid envoy
+ au portatif (diffus
+ 15 min)
+Toit non connect
+ (cap du toit inconnu)
+part not
+Retour not
+Choisir d'abord le tag (onglet Radar)
+Pas de GPS au toit
+t %d : tag %02u l
+, chrono automatique%s
+Dernier cap annul
+Pas de position GPS
+Cap %03d
+ ajout
+ (tag %02u : %d caps)
+T SUIVANT 
+ TAG %02u
+tez-vous pour modifier les r
+glages
+auto 0
+auto 10
+Quadrillage
+Quadrillage : pas de position
+Grille %d m / %d m
+Rester allum
+teindre
+Aucun nid estim
+ ou valid
+https://www.google.com/maps?q=%.6f,%.6f
+Partager la position
+Scannez avec l'appareil photo du t
+phone : la position s'ouvre dans Google Maps, pr
+ envoyer par SMS ou WhatsApp (mairie, d
+sinsectiseur
+%.6f, %.6f
+%.6f, %.6f
+cimaux (GPS, G
+oportail) puis degr
+s-minutes-secondes.
+ Partager la position 
+ affiche un QR code 
+ scanner.
+TAG SUIVI
+Aucun tag
+DIRECTION
+Maintenir pour valider le nid
+ (fusion)
+Photo IGN
+Plan IGN
+ pas de tuiles ici
+ pas de carte SD
+Pas encore de position GPS
+croiser ici
+Tag %02u
+%.1f km
+ %d m%s
+%d relev
+ pas encore de nid
+ z%d%s
+ %d rejet
+Pour croiser : relev
+ ~%d m au %s du nid
+ %d m)
+%.120s
+Tuiles agrandies ici : R
+glages > Carte hors ligne
+recherche du toit
+aucun tag entendu
+devant
+ glissez pour changer de tag
+ fusion des sources
+Nid estim
+Pas encore de nid
+position du toit inconnue
+il faut des relev
+sous plusieurs angles
+Pas encore de nid 
+ valider
+ l'arr
+t pour valider
+en attente d'un tag
+il y a %d s
+%s du v
+hicule
+pas de direction r
+pile du tag %u %%
+%d relev
+Nid estim
+ %d m 
+ %d direction%s crois
+cap %03d
+Signal moyen
+%d dBm
+Signal fort
+Signal faible
+ Photo
+Carte de chaleur
+Mode drone
+Nid ici
+Quitter drone
+DEVANT
+Nid suivant
+Coordonn
+Envoyer au portatif
+  Partager la position
+Tag en mode recherche (10 min)
+CAP DE VOL VU 
+Ajouter le cap
+Annuler le dernier
+cher ici
+Revenu
+Suivant 
+Annonces, veille, th
+me : accessibles
+ FACE AVANT TOURN
+E VERS
+GAIN DES VOIES
+EXTINCTION DU TOIT (CONTACT COUP
+Tuiles IGN par le Wi-Fi du t
+Code du kit
+talonner les voies 
+ MAJ Bluetooth 
+talonnage, mise 
+ jour, export
+ANNONCES
+VEILLE DE L'
+1. Poser le tag choisi au sol, garer la voiture 
+ et appuyer sur 
+ Tag ici + d
+2. Faire 1 ou 2 tours complets autour du tag 
+ 30-60 m (parking, champ), au-dessus de 5 km/h.
+3. Appuyer sur 
+ Terminer 
+ : orientation, ouverture et gains sont calcul
+s et enregistr
+Tag ici + d
+calfin
+Terminer
+OUVERTURE DES PANNEAUX
+VITESSE MINI DU CAP GPS
+Remise 
+Exporter GPX / KML
+MAJ Bluetooth
+cran en veille 
+ se rallume au prochain relev
+ ou au toucher
+Recherche du toit
+ non prot
+ code requis
+ connect
+ (auto)
+!! LIPO CRITIQUE : POSER LE DRONE !!
+LiPo nacelle faible : rentrer
+Nacelle : attente du GPS
+Dos de l'
+cran non connect
+ (aucun code saisi)
+Toit prot
+ connexion autoris
+Code enregistr
+Aucun code saisi
+Contact coup
+Extinction dans %d s (pile %d %%)
+%02d:%02d
+%s %d %s
+heure GPS inconnue
+   Tag %02u vu 
+ l'instant
+   Tag %02u vu il y a %d min
+   Tag %02u vu il y a %d h
+%s%s   
+   %d nid%s valid
+autoris
+sans code
+Toit prot
+ GPS %d
+ GPS ?
+ Voies %d/%d
+Toit %d %%%s
+pas de GPS
+Tag %02u 
+ depuis la %s
+aucun tag choisi
+%d cap%s 
+fusion : nid 
+ CHRONO AUTOMATIQUE DES ALLERS-RETOURS
+ AUCUN POS
+ POUR CE TAG
+%d dBm
+dos non connect
+nacelle muette
+LoRa %d dBm 
+ %d %% perdu 
+ %u rattr.
+LoRa %d dBm 
+ %d %% perdu
+ %d m : 
+ %d m, cap %03d
+nid HORS zone : aller cap %03d
+aucun tag
+quadrillage termin
+ (%d %%)
+grille %d %% : ligne %d/%d vers le %s
+TAG %02d%s
+max %d dBm
+%s%s%s%s 
+hauteur %d m 
+ GPS %d sat
+meilleur point : %s%d m
+%s%s%s
+piles : nacelle %d %% 
+ dos %d %%
+Fond %s%s
+AUCUN NID
+Validez un nid sur le radar, ou attendez une estimation.
+En attente du GPS du toit.
+Tout proche : garez-vous et finissez au portatif.
+Cap %03d
+ nid %s du v
+hicule.
+Cap %03d
+ roulez pour orienter la fl
+ du toit : %s%s
+  Verrouill
+ en roulant (%d km/h) 
+tez-vous pour modifier
+%+.1f dB
+talonnage : %d trames collect
+es (40 minimum)
+glages actuels : avant %.0f
+, ouverture %.0f
+, vitesse mini %.0f km/h
+estimation : survoler la zone
+fusion : pas encore
+max ---
+janvier
+juillet
+septembre
+octobre
+novembre
+cembre
+Dimanche
+Mercredi
+Vendredi
+Samedi
+Aller au nid
+glages
+beam 60
+beam 70
+beam 80
+beam 90
+2 km/h
+6 km/h
+fwd 90
+fwd 180
+fwd 270
+Auto (soleil)
+15 min
+Jamais
+Bips + clics
+s 10 min
+Jamais (station fixe)
+Voie avant
+Voie droite
+Voie arri
+Voie gauche
+Droite
+Gauche
+avant-droite
+ droite
+re-droite
+re-gauche
+ gauche
+avant-gauche
+https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=%s&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX=%d&TILEROW=%ld&TILECOL=%ld&FORMAT=%s
+frelons-ecran-voiture (carte hors ligne)
+wifi_carte
+[0;33mW (%lu) %s: z%d %ld %ld : HTTP %d (%d o)
+[0;33mW (%lu) %s: z%d %ld %ld : image illisible
+/sd/tuiles
+/sd/tuiles/%s
+/sd/tuiles/%s/%d
+/sd/tuiles/%s/%d/%ld
+%s/%ld.tmp
+%s/%ld.565
+Carte : %d / %d tuiles (%d deja la, %d erreurs)
+Trop d'erreurs : reseau ou serveur IGN indisponible
+Entrer d'abord le nom du partage de connexion
+Wi-Fi : erreur d'initialisation
+Connexion a "%s"...
+Pas de Wi-Fi "%s" : partage de connexion du telephone allume ?
+Arrete
+Carte prete
+, erreurs : 
+voir le reseau
+%s : %d tuiles ajoutees, %d deja la%s%s
+CARTE,%d,%d,%d
+Partage de connexion "%s" enregistre
+Pas de carte SD dans l'ecran
+Preparation...
+carte_wifi
+image/png
+image/jpeg
+GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2
+ORTHOIMAGERY.ORTHOPHOTOS
+<alerts
+ : NID TOUT PROCHE
+Tag %u revenu : %d min %02d s -> nid a ~%d m (+-%d)%s
+LACHER,%u,%.7f,%.7f
+Balise : tag %u a l'appat, chrono automatique
+MAN,%u,%d
+Appat suivant : il faut d'abord un appat
+Appat suivant : attendre un aller-retour et un cap (depart ou a l'oeil)
+Nid a moins de ~100 m de l'appat : finir au portatif ou au drone
+Appat suivant : %d m cap %03d depuis l'appat %d (reste ~%d m)
+a l'appat (%d dBm max)
+en attente du tag
+balise
+Pas d'appat : voiture garee a l'appat + "Lacher ici", ou nacelle en mode balise posee a l'appat.
+PARTI depuis %d min %02d s
+%d A/R, plus rapide %d min %02d s -> nid a %d m +-%d
+, cap %03d (%d dep. %d ret.)
+Appat %d (%s) : %s
+vitesse %.1f m/s, %d s au nid
+aucun aller-retour
+Vitesse frelon re-etalonnee : %.1f m/s (mesure %.1f)
+[0;33mW (%lu) %s: pile BLE reinitialisee (%d)
+TOIT-Frelons
+[0;32mI (%lu) %s: %s : abonne (%d)
+SOL-Frelons
+[0;33mW (%lu) %s: scan %d
+Toit prot
+ : connexion autoris
+Toit sans code du kit (non prot
+A,%32[0-9a-f],%d,%d
+Toit prot
+ : entrer le code du kit
+frelons-kit:%s
+K,AUTH,OK
+K,AUTH,ERR
+Code du kit refus
+ par le toit : v
+rifier le code
+Code du kit enregistr
+Code du kit effac
+[0;33mW (%lu) %s: toit muet : reconnexion
+Ecran-Toit
+absente
+[0;33mW (%lu) %s: CH422G (CS de la carte SD)
+[0;33mW (%lu) %s: bus SPI
+[0;32mI (%lu) %s: carte SD %s
+/sd/tuiles/%s/%d/%ld/%ld.565
+<Dos de l'ecran : SOL-MAJ visible 10 min
+Toit : TOIT-Frelons + %s voie(s) VOIE-xx-MAJ, 10 min
+fin de recherche
+recherche 10 min
+desactivation
+Etalonne : avant %s, ouverture %s, erreur %s deg (%s trames)
+Diagramme mesure garde : %s deg (modele %s), %s trames
+Position du tag memorisee
+Nid diffuse au portatif (15 min)
+Tag %s : %s, envoi...
+Tag %s : %s OK (%d s)
+OCCUPE
+Ordre precedent en cours, patientez
+Tag %s : pas de reponse (trop loin ou ancien firmware)
+Etalonnage en cours : tournez autour du tag
+Erreur : %s
+portatif
+Nid du portatif enregistre (tag %s, +/- %s m)
+%d:%d:%d
+P,%d,%d,%d,%d
+GPS (attendre)
+liaison LoRa faible
+LiPo faible
+PRET AU DECOLLAGE (GPS %d sat, LoRa %d dBm)
+PAS PRET : %s
+nacelle muette depuis %d s
+LIAISON PERDUE %d s ! dernier point : %d m cap %03d, %d m de haut
+LIAISON PERDUE %d s ! dernier point %.5f %.5f
+333333Ox
+7wwwwwu
+4DDDDO
+331_`	
+3333333.
+&fffff
+5fffffP
+op""""
+DDDDDA
+DDDDDDDDA
+DDDDDDD
+wwwwwww0
+"""""""
+ffffff@
+Vffff0
+tDDDDDC
+DDDDDDDD
+4DDDDK
+DDDDD0
+DDDDDDDDo
+DDDDDDDDA
+wwwwwwwwwwwww
+Vfffff
+wwwwwu
+F'0&%.
+V2p)(/
+4DDDDDDDD>
+""""" 
+fffffffffffc
+wwwwwww}
+wwwwwwwwwwwwwwwwwwp
+wwwwwwwwwwwwwwwww
+UUUUUUUUUUUUUUUUUUU
+UUUUUUQ
+wwwwwwwwwwwwwww
+wwwwwww
+wwwwwwwwwwwwwwwwww
+VIS,%u,%.7f,%.7f,%.0f
+VISX,%u
+/sd/nids.csv
+%d,%lld,%u,%.6f,%.6f,%.0f,%s
+/sd/RELEV/R%04d.CSV
+/sd/etat.tmp
+/sd/etat.bak
+/sd/etat.bin
+/sd/SAUV
+/sd/RELEV
+/sd/SAUV/COMPTEUR.TXT
+/sd/SAUV/E%04d.BIN
+/sd/SAUV/N%04d.CSV
+@%lld,%s
+NID,%u,%.7f,%.7f,%.0f,%s
+fusion
+Pas de carte SD
+/sd/export
+/sd/export/%Y%m%d_%H%M
+/sd/export/sortie_%lld
+%s.gpx
+Ecriture impossible
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Ecran toit frelons" xmlns="http://www.topografix.com/GPX/1/1">
+%Y-%m-%dT%H:%M:%SZ
+<wpt lat="%.6f" lon="%.6f"><time>%s</time><name>Nid %d (tag %u)</name><desc>+-%.0f m</desc><sym>Flag, Red</sym></wpt>
+<wpt lat="%.6f" lon="%.6f"><name>Estimation tag %u</name><desc>+-%.0f m, %d releves</desc></wpt>
+<trk><name>Trajet</name><trkseg>
+</trkseg></trk>
+</gpx>
+%s.kml
+<trkpt lat="%.6f" lon="%.6f"/>
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Sortie frelons</name>
+<Style id="trk"><LineStyle><color>ffff8000</color><width>4</width></LineStyle></Style>
+<Style id="brg"><LineStyle><color>9900a5ff</color><width>2</width></LineStyle></Style>
+<Style id="nid"><IconStyle><color>ff0000ff</color><scale>1.3</scale></IconStyle></Style>
+<Placemark><name>Trajet</name><styleUrl>#trk</styleUrl><LineString><coordinates>
+</coordinates></LineString></Placemark>
+%.6f,%.6f,0
+<Folder><name>Tag %u</name>
+<Placemark><name>%.0f deg q%u</name><styleUrl>#brg</styleUrl><LineString><coordinates>%.6f,%.6f,0 %.6f,%.6f,0</coordinates></LineString></Placemark>
+<Placemark><name>Estimation nid tag %u (+-%.0f m)</name><styleUrl>#nid</styleUrl><Point><coordinates>%.6f,%.6f,0</coordinates></Point></Placemark>
+</Folder>
+</Document></kml>
+Exporte : %s.gpx / .kml
+<Placemark><name>Nid %d (tag %u)</name><description>+-%.0f m</description><styleUrl>#nid</styleUrl><Point><coordinates>%.6f,%.6f,0</coordinates></Point></Placemark>
+NimBLE
+[0;32mI (%lu) %s: Failed to restore IRKs from store; status=%d
+//IDF/components/bt/host/nimble/nimble/nimble/host/src/ble_hs.c
+rc == 0
+ble_hs_hci_ev_pool
+ble_hs_event_start_stage2
+ble_hs_init
+ble_hs_timer_exp
+ble_hs_start
+//IDF/components/bt/host/nimble/nimble/nimble/host/src/ble_gattc.c
+i == proc->read_mult.num_handles
+(read multiple; 
+[0;32mI (%lu) %s: GATT procedure initiated: %s
+[0;32mI (%lu) %s: att_handles=
+[0;32mI (%lu) %s: %s%d
+[0;32mI (%lu) %s: 
+exchange mtu
+discover service by uuid; uuid=
+[0;32mI (%lu) %s: %s
+find included services; 
+[0;32mI (%lu) %s: start_handle=%d end_handle=%d
+discover all characteristics; 
+read; 
+[0;32mI (%lu) %s: att_handle=%d
+write no rsp; 
+[0;32mI (%lu) %s: att_handle=%d len=%d
+write; 
+notify; 
+indicate; 
+ble_gattc_proc_pool
+ble_gattc_read_mult_cb_var
+[0;31mE (%lu) %s: Required controller version is 4.0 (6)
+[0;31mE (%lu) %s: Controller doesn't support LE
+ble_l2cap_sig_proc_pool
+[0;32mI (%lu) %s: GAP procedure initiated: terminate connection; conn_handle=%d hci_reason=%d
+[0;32mI (%lu) %s: GAP procedure initiated: cancel connection
+[0;32mI (%lu) %s: controller reported invalid error code in conncomplete event: %u
+//IDF/components/bt/host/nimble/nimble/nimble/host/src/ble_gap.c
+[0;32mI (%lu) %s: GAP procedure initiated: set whitelist; 
+[0;32mI (%lu) %s: count=%d 
+[0;32mI (%lu) %s: entry-%d={addr_type=%d addr=
+[0;32mI (%lu) %s: %02x:%02x:%02x:%02x:%02x:%02x
+[0;32mI (%lu) %s: } 
+[0;32mI (%lu) %s: GAP procedure initiated: discovery; 
+[0;32mI (%lu) %s: own_addr_type=%d filter_policy=%d passive=%d limited=%d filter_duplicates=%d 
+[0;32mI (%lu) %s: duration=forever
+[0;32mI (%lu) %s: duration=%dms
+[0;32mI (%lu) %s: GAP procedure initiated: connect; 
+[0;32mI (%lu) %s: peer_addr_type=%d peer_addr=
+[0;32mI (%lu) %s:  scan_itvl=%d scan_window=%d itvl_min=%d itvl_max=%d latency=%d supervision_timeout=%d min_ce_len=%d max_ce_len=%d own_addr_type=%d
+[0;32mI (%lu) %s: GAP procedure initiated: 
+[0;32mI (%lu) %s: connection parameter update; conn_handle=%d itvl_min=%d itvl_max=%d latency=%d supervision_timeout=%d min_ce_len=%d max_ce_len=%d
+[0;31mE (%lu) %s: mutex init failed with reason %d 
+ble_gap_update
+ble_gap_rx_conn_complete
+0x%04hx
+0x%08lx
+%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x
+[0;31mE (%lu) %s: Failed to generate local IRK
+[0;31mE (%lu) %s: All channels should have same conn handle
+[0;31mE (%lu) %s: error: sdu_len > chan->my_coc_mps (%d>%d)
+//IDF/components/bt/host/nimble/nimble/nimble/host/src/ble_l2cap.c
+ble_l2cap_chan_pool
+ble_l2cap_append_rx
+[0;31mE (%lu) %s: failed to configure restored IRK
+ble_gatts_clt_cfg_pool
+[0;32mI (%lu) %s: HCI wait for ack returned %d 
+[0;32mI (%lu) %s: HCI process ack returned %d 
+[0;32mI (%lu) %s: Received status %d 
+ble_hs_hci_frag
+BLE_INIT
+[0;31mE (%lu) %s: hci inits failed
+[0;31mE (%lu) %s: controller init failed
+[0;31mE (%lu) %s: controller enable failed
+[0;31mE (%lu) %s: nimble host init failed
+nimble_host
+new_buf->om_len == 0
+//IDF/components/bt/host/nimble/nimble/porting/nimble/src/os_mbuf.c
+_os_mbuf_copypkthdr
+//IDF/components/bt/host/nimble/nimble/porting/nimble/src/os_msys_init.c
+msys_1
+msys_2
+os_msys_init_once
+callout
+assertion:%s
+line:%d,function:%s
+//IDF/components/bt/host/nimble/nimble/porting/npl/freertos/src/npl_os_freertos.c
+callout->handle
+tmo == 0
+ret == pdPASS || ret == errQUEUE_EMPTY
+ret == pdPASS
+mutex->handle
+semaphor->handle
+timeout == 0
+nimble_timer
+[0;33mW (%lu) %s: Timer not deleted
+ev->event
+eventq
+eventq->q
+npl funcs init failed
+ble_freertos_ev_pool
+ble_freertos_evq_pool
+ble_freertos_co_pool
+ble_freertos_sem_pool
+ble_freertos_mutex_pool
+npl_freertos_mempool_init
+npl_freertos_funcs_init
+npl_freertos_callout_deinit
+ble_npl_event_fn_wrapper
+npl_freertos_callout_init
+npl_freertos_sem_release
+npl_freertos_sem_pend
+npl_freertos_sem_deinit
+npl_freertos_sem_init
+npl_freertos_mutex_release
+npl_freertos_mutex_pend
+npl_freertos_mutex_deinit
+npl_freertos_mutex_init
+npl_freertos_eventq_remove
+npl_freertos_eventq_put
+npl_freertos_eventq_get
+npl_freertos_callout_mem_reset
+npl_freertos_eventq_deinit
+npl_freertos_eventq_init
+npl_freertos_event_reset
+npl_freertos_event_deinit
+npl_freertos_event_init
+[0;31mE (%lu) %s: Host not enabled. Dropping the packet!
+[0;31mE (%lu) %s: Received HCI data length at host (%d) exceeds maximum configured HCI event buffer size (%d).
+//IDF/components/bt/host/nimble/esp-hci/src/esp_nimble_hci.c
+evbuf != NULL
+[0;31mE (%lu) %s: %s failed to os_mbuf_append; rc = %d
+cmd != NULL
+ble_hci_rx_acl
+host_rcv_pkt
+ble_hci_trans_hs_cmd_tx
+[0;32mI (%lu) %s: Bluetooth MAC: %02x:%02x:%02x:%02x:%02x:%02x
+s_lp_cntl.enable == 1
+//IDF/components/bt/controller/esp32c3/bt.c
+us_to_sleep > BTDM_MIN_TIMER_UNCERTAINTY_US
+s_lp_stat.wakeup_timer_started == 0
+[0;31mE (%lu) %s: timer start failed
+[0;31mE (%lu) %s: Malloc failed
+queue->handle
+semphr
+semphr->handle
+[0;31mE (%lu) %s: Invalid controller task prioriy or stack size
+[0;31mE (%lu) %s: %s controller only support BLE only mode
+[0;31mE (%lu) %s: Invalid value of ble_max_act
+[0;31mE (%lu) %s: SLEEP_MODE_1 enabled but sleep clock not configured
+[0;32mI (%lu) %s: BT controller compile version [%s]
+select_src_ret && set_div_ret
+[0;31mE (%lu) %s: invalid mode %d, controller support mode is %d
+semphr_create_wrapper
+esp_cpu_intr_set_handler
+queue_create_wrapper
+btdm_sleep_enter_phase1_wrapper
+btdm_sleep_enter_phase2_wrapper
+btdm_sleep_exit_phase0
+esp_bt_controller_init
+B//IDF/components/bt/host/nimble/nimble/nimble/transport/src/transport.c
+transport_pool_cmd
+transport_pool_evt
+transport_pool_evt_lo
+transport_pool_acl
+ble_transport_init
+ble_transport_free
+//IDF/components/bt/host/nimble/nimble/nimble/host/src/ble_hs_conn.c
+ble_hs_conn_pool
+ble_hs_conn_addrs
+[0;31mE (%lu) %s: ble_sm_pair_fail_tx failed, rc = %d
+ble_sm_proc_pool
+Bble_att_svr_entry_pool
+ble_att_svr_prep_entry_pool
+[0;31mE (%lu) %s: ble_hs_stop: failed to terminate connection; rc=%d
+[0;31mE (%lu) %s: ble_hs_stop_terminate_timeout_cb,%d connection(s) still up 
+30b57c4
+arch_main.c
+EM_ET_OFFSET: 0x%08x, EM_ET_END: 0x%08x
+EM_FT_OFFSET: 0x%08x, EM_FT_END: 0x%08x
+EM_RF_SW_SPI_OFFSET: 0x%08x, EM_RF_SW_SPI_END: 0x%08x
+EM_RF_HW_SPI_OFFSET: 0x%08x, EM_RF_HW_SPI_END: 0x%08x
+EM_ENC_OFFSET: 0x%08x, EM_ENC_END: 0x%08x
+EM_BLE_OFFSET: 0x%08x, EM_BLE_END: 0x%08x
+EM_BLE_CS_OFFSET: 0x%08x, EM_BLE_CS_END: 0x%08x
+EM_BLE_WL_OFFSET: 0x%08x, EM_BLE_WL_END: 0x%08x
+EM_BLE_RAL_OFFSET: 0x%08x, EM_BLE_RAL_END: 0x%08x
+EM_BLE_RX_DESC_OFFSET: 0x%08x, EM_BLE_RX_DESC_END: 0x%08x
+EM_BLE_TX_DESC_OFFSET: 0x%08x, EM_BLE_TX_DESC_END: 0x%08x
+EM_BLE_LLCPTXBUF_OFFSET: 0x%08x, EM_BLE_LLCPTXBUF_END: 0x%08x
+EM_BLE_ADVEXTHDRTXBUF_OFFSET: 0x%08x, EM_BLE_ADVEXTHDRTXBUF_END: 0x%08x
+EM_BLE_ADVDATATXBUF_OFFSET: 0x%08x, EM_BLE_ADVDATATXBUF_END: 0x%08x
+EM_BLE_AUXCONNECTREQTXBUF_OFFSET: 0x%08x, EM_BLE_AUXCONNECTREQTXBUF_END: 0x%08x
+EM_BLE_DATARXBUF_OFFSET: 0x%08x, EM_BLE_DATARXBUF_END: 0x%08x
+EM_BLE_ACLTXBUF_OFFSET: 0x%08x, EM_BLE_ACLTXBUF_END: 0x%08x
+BD_ADDR: %02X:%02X:%02X:%02X:%02X:%02X
+H4TL EIF not registered
+Funcs table create fails
+Config struct mismatch: magic=%08x, ver=%08x
+Hardware Target Code Invalid: 0x%x
+Invalid scan backoff upperlimitmax: 0x%x
+Default Tx Power Invalid: 0x%x
+RWIP Heap alloc: ENV [%p %d], MSG [%p %d], NORET [%p %d], DB [%p %d]
+Uart ENV [%p], VHCI ENV [%p]
+btController
+7@clear <reg_force_usecswinsz> for phasematchp reg
+set rfrxtmda2 %d, set rfrxtmda3 %d
+set <reg_force_usecswinsz> for phasematchp reg
+MAGIC %08x VERSION %08x
+HLI Magic mismatch: %08x, %08x
+HLI Version mismatch: %08x, %08x
+intc.c
+llc_con_upd.c
+Bllc_llcp.c
+llc_phy_upd.c
+Blld_adv.c
+lld_con.c
+RX MAX LENGTH %d
+lld_per_adv.c
+lld_scan.c
+lld_test.c
+llm_adv.c
+llm_hci.c
+Bllm_init.c
+llm_scan.c
+Bnvds.c
+NVDS MAGIC FAILED
+NVDSOSI Magic mismatch: %08x
+OSI Version mismatch: %08x
+7@%s initialise RF LC Todd
+r_rw_rf_init
+rf_txpwr.c
+rwble.c
+rwip_driver.c
+sch_plan.c
+sch_prog.c
+7@Send Queue Failed
+vhci.c
+VHCI: Packet length not supported
+VHCI: Controller is not run
+EM ET %04x, %p, len %d
+EM CS %04x, %p, len %d
+EM WL/RAL %04x, %p, len %d
+EM RXDESC %04x, %p, len %d
+EM TXDESC %04x, %p, len %d
+EM LLCP TX BUFFER %04x, %p, len %d
+EM ADV EXT HDR TX BUFFER %04x, %p, len %d
+EM ADV DATA TX BUFFER[%d] %04x, NULL, len %d
+EM AUX CONNECT REQ TX BUFFER %04x, %p, len %d
+EM DATA RX BUFFER[%d] %04x, %p, len %d
+EM ACL TX STATIC BUFFER[%d] %04x, %p, len %d
+EM ACL TX DYNAMIC BUFFER[%d] %04x, NULL, len %d
+FINAL EM IDX %d,
+ ke_task.c
+CHK: ACT %d, CONN mst %d, intv %d, ce %d, latency %d
+CHK: st %d sleep %d
+UNSLP2
+vfs_fat_sdmmc
+[0;33mW (%lu) %s: failed to mount card (%d)
+[0;33mW (%lu) %s: partitioning card
+[0;33mW (%lu) %s: formatting card, allocation unit size=%d
+[0;33mW (%lu) %s: mounting again
+[0;31mE (%lu) %s: mount_prepare failed
+[0;31mE (%lu) %s: host init failed (0x%x).
+[0;31mE (%lu) %s: slot init failed (0x%x).
+[0;31mE (%lu) %s: sdmmc_card_init failed (0x%x).
+[0;31mE (%lu) %s: mount_to_vfs failed (0x%x).
+[0;31mE (%lu) %s: no mem (0x%x).
+ctx_id != FF_VOLUMES
+//IDF/components/fatfs/vfs/vfs_fat_sdmmc.c
+[0;31mE (%lu) %s: Failed to attach sdspi device onto an SPI bus (rc=0x%x), please initialize the bus first and check the device parameters.
+esp_vfs_fat_sdspi_mount
+pdrv < FF_VOLUMES
+//IDF/components/fatfs/diskio/diskio.c
+impl != NULL
+ff_diskio_register
+//IDF/components/fatfs/diskio/diskio_sdmmc.c
+diskio_sdmmc
+[0;31mE (%lu) %s: sdmmc_read_blocks failed (%d)
+[0;31mE (%lu) %s: sdmmc_write_blocks failed (%d)
+[0;31mE (%lu) %s: Check status failed (0x%x)
+[0;31mE (%lu) %s: sdmmc_erase_sectors failed (%d)
+Bff_sdmmc_ioctl
+ff_sdmmc_trim
+ff_sdmmc_write
+ff_sdmmc_read
+ff_sdmmc_card_available
+*:<>|"?
++,;=[]
+FAT32   
+MSDOS5.0
+NO NAME    FAT32   
+NO NAME    FAT     
+EEEIII
+%$%a%b%V%U%c%Q%W%]%\%[%
+%<%^%_%Z%T%i%f%`%P%l%g%h%d%e%Y%X%R%S%k%j%
+e"d" #!#
+0 && "unhandled FRESULT"
+//IDF/components/fatfs/vfs/vfs_fat.c
+vfs_fat
+[0;31mE (%lu) %s: open: no free file descriptors
+[0;31mE (%lu) %s: closing file opened for truncate failed
+vfs_fat_readdir_r
+vfs_fat_telldir
+vfs_fat_seekdir
+vfs_fat_closedir
+fresult_to_errno
+sdmmc_cmd
+[0;33mW (%lu) %s: card doesn't support APP_CMD
+[0;31mE (%lu) %s: %s: set_cclk_always_on (1) err=0x%x
+[0;31mE (%lu) %s: %s: set_cclk_always_on (2) err=0x%x
+//IDF/components/sdmmc/sdmmc_cmd.c
+out_raw_cid
+out_cid
+host_is_spi(card) && "SEND_CID should only be used in SPI mode"
+!card->is_mmc && "MMC cards are not supported in SPI mode"
+out_rca
+host_is_spi(card) && "CRC_ON_OFF can only be used in SPI mode"
+[0;31mE (%lu) %s: %s: sdmmc_send_cmd returned 0x%x
+[0;31mE (%lu) %s: write sectors dma - timeout
+[0;31mE (%lu) %s: %s: sdmmc_send_cmd_send_status returned 0x%x
+[0;31mE (%lu) %s: %s: write failed, card is locked: r2=0x%04x
+[0;31mE (%lu) %s: %s: card status indicates an error after write operation: r2=0x%04x
+[0;31mE (%lu) %s: read sectors dma - timeout
+[0;31mE (%lu) %s: %s: sdmmc_send_cmd (ERASE_GROUP_START) returned 0x%x
+[0;31mE (%lu) %s: %s: sdmmc_send_cmd (ERASE_GROUP_END) returned 0x%x
+[0;31mE (%lu) %s: %s: sdmmc_send_cmd (ERASE) returned 0x%x
+[0;31mE (%lu) %s: %s: card status indicates an error after erase operation: r2=0x%04x
+sdmmc_erase_sectors
+sdmmc_read_sectors_dma
+sdmmc_write_sectors_dma
+sdmmc_send_cmd_crc_on_off
+sdmmc_send_cmd_set_relative_addr
+sdmmc_send_cmd_send_cid
+sdmmc_send_cmd_all_send_cid
+sdmmc_send_cmd_read_ocr
+sdmmc_send_cmd_send_op_cond
+sdmmc_common
+[0;31mE (%lu) %s: %s: send_op_cond (1) returned 0x%x
+[0;31mE (%lu) %s: %s: read_ocr returned 0x%x
+[0;31mE (%lu) %s: %s: all_send_cid returned 0x%x
+[0;31mE (%lu) %s: %s: decoding CID failed (0x%x)
+[0;31mE (%lu) %s: %s: send_cid returned 0x%x
+[0;31mE (%lu) %s: %s: set_relative_addr returned 0x%x
+card->is_mem == 1
+//IDF/components/sdmmc/sdmmc_common.c
+[0;31mE (%lu) %s: %s: send_csd returned 0x%x
+[0;33mW (%lu) %s: %s: SDSC card reports capacity=%u. Limiting to %u.
+!host_is_spi(card)
+[0;31mE (%lu) %s: %s: select_card returned 0x%x
+[0;31mE (%lu) %s: host.set_bus_width failed (0x%x)
+card->max_freq_khz <= card->host.max_freq_khz
+[0;31mE (%lu) %s: failed to switch bus frequency (0x%x)
+[0;31mE (%lu) %s: failed to get real working frequency (0x%x)
+[0;31mE (%lu) %s: host doesn't support DDR mode or voltage switching
+[0;31mE (%lu) %s: failed to switch bus to DDR mode (0x%x)
+size % (2 * sizeof(uint32_t)) == 0
+[0;33mW (%lu) %s: slot width set to 4, but host flags don't have 4 line mode enabled; using 1 line mode
+sdmmc_flip_byte_order
+sdmmc_init_host_frequency
+sdmmc_init_select_card
+sdmmc_init_csd
+sdmmc_init_mmc_decode_cid
+sdmmc_init_rca
+sdmmc_init_cid
+sdmmc_init_ocr
+sdmmc_io
+[0;31mE (%lu) %s: %s: unexpected return: 0x%x
+[0;31mE (%lu) %s: %s: sdmmc_io_rw_direct (read SD_IO_CCCR_CARD_CAP) returned 0x%0x
+[0;31mE (%lu) %s: %s: sdmmc_io_rw_direct (write SD_IO_CCCR_BUS_WIDTH) returned 0x%0x
+[0;31mE (%lu) %s: %s: sdmmc_io_send_op_cond (1) returned 0x%x
+sdmmc_init_io_bus_width
+sdmmc_init_io
+sdmmc_io_reset
+sdmmc_mmc
+[0;31mE (%lu) %s: %s: can't change power class (%d bit), 0x%x
+[0;31mE (%lu) %s: %s: can't change bus width (%d bit), 0x%x
+[0;31mE (%lu) %s: %s: mmc_switch EXT_CSD_HS_TIMING_HS error 0x%x
+[0;31mE (%lu) %s: unknown MMC CSD structure version 0x%x
+esp_ptr_dma_capable(out_data)
+//IDF/components/sdmmc/sdmmc_mmc.c
+[0;31mE (%lu) %s: %s: could not allocate ext_csd
+[0;31mE (%lu) %s: %s: send_ext_csd_data error 0x%x
+[0;33mW (%lu) %s: %s: unknown CARD_TYPE 0x%x
+card->is_mem == 1 && card->rca != 0
+[0;31mE (%lu) %s: %s: send_status returned 0x%x
+[0;31mE (%lu) %s: %s: card not in transfer state
+[0;31mE (%lu) %s: %s: Data integrity test fail in HS mode
+sdmmc_init_mmc_check_ext_csd
+sdmmc_mmc_send_ext_csd_data
+sdmmc_mmc_enable_hs_mode
+sdmmc_init_mmc_bus_width
+sdmmc_init_mmc_read_ext_csd
+sdmmc_sd
+[0;31mE (%lu) %s: %s: send_if_cond (1) returned 0x%x
+[0;31mE (%lu) %s: %s: set_blocklen returned 0x%x
+[0;31mE (%lu) %s: %s: send_scr (1) returned 0x%x
+[0;31mE (%lu) %s: set_bus_width failed (0x%x)
+[0;31mE (%lu) %s: init wait data ready - timeout
+[0;31mE (%lu) %s: %s: select_card (1) returned 0x%x
+[0;31mE (%lu) %s: %s: select_card (2) returned 0x%x
+[0;33mW (%lu) %s: unexpected: after enabling HS mode, tr_speed=%d
+[0;31mE (%lu) %s: %s: send_scr returned 0x%x
+[0;31mE (%lu) %s: got corrupted data after increasing clock frequency
+host_is_spi(card)
+//IDF/components/sdmmc/sdmmc_sd.c
+[0;31mE (%lu) %s: %s: sdmmc_send_cmd_crc_on_off returned 0x%x
+[0;31mE (%lu) %s: unknown SD CSD structure version 0x%x
+[0;31mE (%lu) %s: %s: could not allocate sd_ssr
+[0;31mE (%lu) %s: %s: error sdmmc_decode_scr returned 0x%x
+false && "unexpected SD erase argument"
+sdmmc_sd_get_erase_timeout_ms
+sdmmc_init_spi_crc
+sdmmc_check_scr
+sdmmc_enable_hs_mode_and_check
+sdmmc_send_cmd_switch_func
+sdmmc_init_sd_ssr
+sdmmc_init_sd_scr
+sdmmc_init_sd_blocklen
+sdmmc_init_sd_if_cond
+"3DUfw
+"3DUfw
+Qkkbal
+!#%&(+-/1
+""#&(+-0358;>AD
+ #%(*-0369<?BFJMQ
+January
+February
+August
+September
+October
+November
+December
+'&()&&**'*'*+,-../.0
+%%&'()*+
+-./0123-4450--..67893::;:<)
+&fffff
+5fffffP
+lETC3F
+!!H#l%
+ ,.;:-_
+Check box
+Option 1
+Option 2
+Option 3
+Option 1
+Option 2
+Option 3
+Option 4
+Option 5
+ !"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~
+"3DUfw
+[0;31mE (%lu) %s: %s(%d): High GPIO config failed
+[0;31mE (%lu) %s: %s(%d): Float GPIO config failed
+[0;31mE (%lu) %s: %s(%d): Touch controller handle can't be NULL
+[0;31mE (%lu) %s: %s(%d): Pointer to the state array can't be NULL
+[0;31mE (%lu) %s: %s(%d): Pointer to the track ID array can't be NULL
+[0;31mE (%lu) %s: %s(%d): Array size must be equal or larger than 1
+[0;31mE (%lu) %s: %s(%d): Pointer to the x coordinates array can't be NULL
+[0;31mE (%lu) %s: %s(%d): Pointer to the y coordinates array can't be NULL
+[0;31mE (%lu) %s: %s(%d): Pointer to number of touch points can't be NULL
+[0;31mE (%lu) %s: %s(%d): I2C read error!
+[0;31mE (%lu) %s: %s(%d): Enter Sleep failed!
+[0;31mE (%lu) %s: %s(%d): Touch controller io handle can't be NULL
+[0;31mE (%lu) %s: %s(%d): Pointer to the touch controller configuration can't be NULL
+[0;31mE (%lu) %s: %s(%d): Pointer to the touch controller handle can't be NULL
+[0;31mE (%lu) %s: %s(%d): no mem for GT911 controller
+[0;31mE (%lu) %s: Error (0x%x)! Touch controller GT911 initialization failed!
+[0;31mE (%lu) %s: %s(%d): GPIO config failed
+[0;31mE (%lu) %s: %s(%d): GPIO set level error!
+[0;31mE (%lu) %s: Addr (0x%X) is invalid
+[0;32mI (%lu) %s: I2C address initialization procedure skipped - using default GT9xx setup
+[0;31mE (%lu) %s: %s(%d): GT911 reset failed
+[0;31mE (%lu) %s: %s(%d): GT911 read error!
+[0;32mI (%lu) %s: TouchPad_ID:0x%02x,0x%02x,0x%02x
+[0;32mI (%lu) %s: TouchPad_Config_Version:%d
+[0;31mE (%lu) %s: %s(%d): GT911 init failed
+esp_lcd_touch_gt911_del
+touch_gt911_read_cfg
+touch_gt911_reset
+touch_gt911_i2c_read
+esp_lcd_touch_gt911_read_data
+esp_lcd_touch_gt911_get_xy
+esp_lcd_touch_gt911_get_track_id
+esp_lcd_touch_gt911_get_button_state
+touch_gt911_i2c_write
+esp_lcd_touch_gt911_enter_sleep
+esp_lcd_touch_gt911_exit_sleep
+esp_lcd_touch_new_i2c_gt911
+[0;31mE (%lu) %s: Sleep mode not supported!
+[0;31mE (%lu) %s: %s(%d): Touch controller must be initialized
+[0;31mE (%lu) %s: GPIO ISR install failed
+[0;31mE (%lu) %s: %s(%d): GPIO ISR install failed
+[0;31mE (%lu) %s: %s(%d): GPIO ISR remove handler failed
+[0;31mE (%lu) %s: %s(%d): GPIO ISR disable failed
+esp_lcd_touch_register_interrupt_callback
+esp_lcd_touch_get_coordinates
+esp_lcd_touch_read_data
+lcd_panel.io
+[0;31mE (%lu) %s: %s(%d): invalid panel io handle
+[0;31mE (%lu) %s: %s(%d): rx_param is not supported yet
+esp_lcd_panel_io_tx_param
+esp_lcd_panel_io_rx_param
+lcd_panel.io.i2c
+[0;33mW (%lu) %s: Callback on_color_trans_done was already set and now it was owerwritten!
+[0;31mE (%lu) %s: %s(%d): no mem for i2c cmd link
+[0;31mE (%lu) %s: %s(%d): issue start failed
+[0;31mE (%lu) %s: %s(%d): write address failed
+[0;31mE (%lu) %s: %s(%d): write control phase failed
+[0;31mE (%lu) %s: %s(%d): write LCD cmd failed
+[0;31mE (%lu) %s: %s(%d): write data failed
+[0;31mE (%lu) %s: %s(%d): issue stop failed
+[0;31mE (%lu) %s: %s(%d): i2c transaction failed
+[0;31mE (%lu) %s: %s(%d): read data failed
+[0;31mE (%lu) %s: %s(%d): invalid argument
+[0;31mE (%lu) %s: %s(%d): D/C bit exceeds control bytes
+[0;31mE (%lu) %s: %s(%d): no mem for i2c panel io
+panel_io_i2c_rx_buffer
+panel_io_i2c_tx_buffer
+esp_lcd_new_panel_io_i2c
+lcd_panel
+[0;31mE (%lu) %s: %s(%d): invalid panel handle
+esp_lcd_panel_draw_bitmap
+esp_lcd_panel_init
+esp_lcd_panel_reset
+lcd_panel.rgb
+[0;31mE (%lu) %s: %s(%d): no frame buffer installed
+(x_start < x_end) && (y_start < y_end) && "start position must be smaller than end position"
+//IDF/components/esp_lcd/src/esp_lcd_panel_rgb.c
+[0;31mE (%lu) %s: %s(%d): flush cache buffer failed
+width == 8 || width == 16
+/IDF/components/hal/esp32s3/include/hal/lcd_ll.h
+[0;31mE (%lu) %s: %s(%d): destroy rgb panel(%d) failed
+[0;31mE (%lu) %s: %s(%d): invalid parameter
+[0;31mE (%lu) %s: %s(%d): unsupported data width %d
+[0;31mE (%lu) %s: %s(%d): double_fb conflicts with no_fb
+[0;31mE (%lu) %s: %s(%d): num_fbs conflicts with double_fb
+[0;31mE (%lu) %s: %s(%d): num_fbs conflicts with no_fb
+[0;31mE (%lu) %s: %s(%d): must set bounce buffer if there's no frame buffer
+[0;31mE (%lu) %s: %s(%d): refresh on demand is not supported under bounce buffer mode
+[0;31mE (%lu) %s: %s(%d): too many frame buffers
+[0;31mE (%lu) %s: %s(%d): fb size must be even multiple of bounce buffer size
+[0;31mE (%lu) %s: %s(%d): no mem for rgb panel
+[0;31mE (%lu) %s: %s(%d): no free rgb panel slot
+[0;31mE (%lu) %s: %s(%d): no mem for frame buffer
+[0;31mE (%lu) %s: %s(%d): cache write back failed
+[0;31mE (%lu) %s: %s(%d): no mem for bounce buffer
+[0;31mE (%lu) %s: %s(%d): alloc frame buffers failed
+[0;31mE (%lu) %s: %s(%d): get clock source frequency failed
+[0;31mE (%lu) %s: %s(%d): set source clock failed
+[0;31mE (%lu) %s: %s(%d): install interrupt failed
+[0;31mE (%lu) %s: %s(%d): alloc DMA channel failed
+[0;31mE (%lu) %s: %s(%d): install DMA failed
+[0;31mE (%lu) %s: %s(%d): invalid frame buffer number
+esp_lcd_rgb_panel_get_frame_buffer
+esp_lcd_rgb_panel_register_event_callbacks
+lcd_rgb_panel_create_trans_link
+lcd_ll_select_clk_src
+lcd_rgb_panel_select_clock_src
+lcd_rgb_panel_alloc_frame_buffers
+rgb_panel_del
+lcd_ll_set_data_width
+rgb_panel_draw_bitmap
+rgb_panel_draw_bitmap
+esp_lcd_new_rgb_panel
+Unhandled interrupt %d on cpu %d!
+blk >= 0 && blk < EFUSE_BLK_MAX
+//IDF/components/efuse/src/esp_efuse_utility.c
+num_reg <= (range_read_addr_blocks[blk].end - range_read_addr_blocks[blk].start) / sizeof(uint32_t)
+[0;31mE (%lu) %s: Range of data does not match the coding scheme
+bits_counter <= req_size
+esp_efuse_utility_read_reg
+esp_efuse_utility_process
+[0;31mE (%lu) %s: %s(%d): %s
+GPIO number error
+GPIO output gpio_num error
+GPIO interrupt type error
+GPIO pull mode error
+[0;31mE (%lu) %s: GPIO_PIN mask error 
+io_reg != (intptr_t)NULL
+//IDF/components/driver/gpio/gpio.c
+[0;32mI (%lu) %s: GPIO[%lu]| InputEn: %d| OutputEn: %d| OpenDrain: %d| Pullup: %d| Pulldown: %d| Intr:%d 
+GPIO_IS_VALID_GPIO(gpio_num)
+GPIO isr service is not installed, call gpio_install_isr_service() first
+GPIO ISR null
+[0;31mE (%lu) %s: esp_ipc_call_blocking failed (0x%x)
+GPIO isr service already installed
+gpio_sleep_sel_dis
+gpio_sleep_sel_en
+gpio_sleep_pullup_dis
+gpio_sleep_pulldown_dis
+gpio_sleep_pullup_en
+gpio_sleep_pulldown_en
+gpio_sleep_set_pull_mode
+gpio_sleep_output_disable
+gpio_sleep_output_enable
+gpio_sleep_input_disable
+gpio_sleep_input_enable
+gpio_sleep_set_direction
+gpio_isr_register
+gpio_isr_handler_remove
+gpio_isr_handler_add
+gpio_install_isr_service
+gpio_reset_pin
+gpio_config
+gpio_od_disable
+gpio_od_enable
+gpio_output_disable
+gpio_output_enable
+gpio_input_disable
+gpio_input_enable
+gpio_set_direction
+gpio_set_pull_mode
+gpio_set_level
+gpio_intr_disable
+gpio_intr_enable
+gpio_set_intr_type
+gpio_pulldown_dis
+gpio_pulldown_en
+gpio_pullup_dis
+gpio_pullup_en
+[0;31mE (%lu) %s: %s(%d): RTCIO number error
+rtc_gpio_deinit
+HPTaskAwoken != NULL
+//IDF/components/driver/i2c/i2c.c
+[0;31mE (%lu) %s: %s(%d): clock source %d is not supported
+cmd_desc != NULL
+[0;31mE (%lu) %s: i2c command link allocation error: the buffer provided is too small.
+[0;31mE (%lu) %s: i2c command link malloc error
+cmd_desc->cur != NULL
+[0;31mE (%lu) %s: %s(%d): i2c number error
+[0;31mE (%lu) %s: %s(%d): i2c buffer size too small for slave mode
+[0;31mE (%lu) %s: i2c driver malloc error
+[0;31mE (%lu) %s: i2c ringbuffer error
+[0;31mE (%lu) %s: i2c semaphore error
+[0;31mE (%lu) %s: i2c driver install error
+[0;31mE (%lu) %s: %s(%d): i2c interrupt allocation error
+[0;31mE (%lu) %s: %s(%d): sda gpio number error
+[0;31mE (%lu) %s: %s(%d): scl gpio number error
+[0;31mE (%lu) %s: %s(%d): scl and sda gpio numbers are the same
+[0;31mE (%lu) %s: %s(%d): i2c null address error
+[0;31mE (%lu) %s: %s(%d): i2c mode error
+[0;31mE (%lu) %s: %s(%d): i2c clock choice is invalid, please check flag and frequency
+[0;31mE (%lu) %s: %s(%d): i2c command link error
+[0;31mE (%lu) %s: %s(%d): i2c ack type error
+[0;31mE (%lu) %s: %s(%d): i2c data read length error
+[0;31mE (%lu) %s: %s(%d): i2c driver not installed
+[0;31mE (%lu) %s: %s(%d): Only allowed in master mode
+[0;31mE (%lu) %s: Using buffer allocated from psram
+i2c_master_cmd_begin
+i2c_master_read
+i2c_master_read_byte
+i2c_master_write_byte
+i2c_master_write
+i2c_master_stop
+i2c_cmd_link_append
+i2c_master_start
+i2c_set_pin
+s_get_src_clk_freq
+i2c_param_config
+i2c_reset_rx_fifo
+i2c_reset_tx_fifo
+i2c_master_cmd_begin_static
+i2c_driver_install
+[0;31mE (%lu) %s: Calibrate RC_FAST_CLK failed
+state != LEDC_FSM_ISR_CAL && state != LEDC_FSM_KILLED_PENDING
+//IDF/components/driver/ledc/ledc.c
+state != LEDC_FSM_IDLE && state != LEDC_FSM_HW_FADE
+[0;31mE (%lu) %s: %s(%d): speed_mode argument is invalid
+[0;31mE (%lu) %s: %s(%d): timer_select argument is invalid
+LEDC is not initialized
+[0;31mE (%lu) %s: %s(%d): RC_FAST clock can only be used in low speed mode
+glb_clk != LEDC_SLOW_CLK_UNINIT
+[0;31mE (%lu) %s: requested frequency and duty resolution can not be achieved, try reducing freq_hz or duty_resolution. div_param=%lu
+[0;31mE (%lu) %s: %s(%d): timer_conf argument is invalid
+[0;31mE (%lu) %s: freq_hz=%lu duty_resolution=%lu
+[0;31mE (%lu) %s: invalid timer #%lu
+[0;31mE (%lu) %s: %s(%d): ledc_channel argument is invalid
+[0;31mE (%lu) %s: %s(%d): gpio_num argument is invalid
+[0;31mE (%lu) %s: %s(%d): channel argument is invalid
+[0;31mE (%lu) %s: %s(%d): hpoint argument is invalid
+[0;31mE (%lu) %s: %s(%d): ledc_conf argument is invalid
+[0;31mE (%lu) %s: %s(%d): intr_type argument is invalid
+[0;31mE (%lu) %s: %s(%d): timer_num argument is invalid
+ledc_set_freq
+ledc_set_duty
+ledc_set_duty_with_hpoint
+ledc_update_duty
+ledc_channel_config
+ledc_set_timer_div
+ledc_set_timer_div
+ledc_timer_config
+ledc_timer_rst
+ledc_bind_channel_timer
+ledc_timer_set
+is_valid_host(host_id)
+//IDF/components/driver/spi/gpspi/spi_common.c
+dma_chan == SPI_DMA_CH_AUTO
+[0;31mE (%lu) %s: SPI%d already claimed by %s.
+[0;31mE (%lu) %s: %s(%d): Octal SPI mode / OPI mode only works when SPI is used as Master
+[0;31mE (%lu) %s: %s(%d): Only SPI2 supports Octal SPI mode / OPI mode
+[0;31mE (%lu) %s: %s(%d): sclk not valid
+[0;31mE (%lu) %s: %s(%d): wp not valid
+[0;31mE (%lu) %s: %s(%d): hd not valid
+[0;31mE (%lu) %s: %s(%d): spi data4 not valid
+[0;31mE (%lu) %s: %s(%d): spi data5 not valid
+[0;31mE (%lu) %s: %s(%d): spi data6 not valid
+[0;31mE (%lu) %s: %s(%d): spi data7 not valid
+[0;31mE (%lu) %s: %s(%d): mosi not valid
+[0;31mE (%lu) %s: %s(%d): miso not valid
+[0;31mE (%lu) %s: sclk pin required.
+[0;31mE (%lu) %s: mosi pin required.
+[0;31mE (%lu) %s: miso pin required.
+[0;31mE (%lu) %s: not both mosi and miso output capable
+[0;31mE (%lu) %s: both wp and hd required.
+[0;31mE (%lu) %s: not using iomux pins
+[0;31mE (%lu) %s: spi data4 ~ spi data7 are required.
+[0;31mE (%lu) %s: %s(%d): not all required capabilities satisfied.
+GPIO_IS_VALID_GPIO(cs_gpio_num)
+[0;31mE (%lu) %s: %s(%d): invalid host_id
+[0;31mE (%lu) %s: %s(%d): SPI bus already initialized.
+[0;31mE (%lu) %s: %s(%d): invalid dma channel, chip only support spi dma channel auto-alloc
+[0;31mE (%lu) %s: %s(%d): intr flag not allowed
+spi master
+[0;31mE (%lu) %s: %s(%d): host_id already in use
+spi_bus_initialize
+spicommon_cs_free_io
+spicommon_bus_initialize_io
+dma_chan_free
+alloc_dma_chan
+sdspi_host
+[0;31mE (%lu) %s: gpio_config (interrupt) failed with rc=0x%x
+[0;31mE (%lu) %s: gpio_isr_handle_add failed with rc=0x%x
+[0;33mW (%lu) %s: %s: card write protected
+[0;31mE (%lu) %s: data CRC failed, got=0x%04x expected=0x%04x
+start_command_write_blocks
+sdspi_transaction
+[0;32mI (%lu) %s: cmd=%d, R1 response not found
+[0;32mI (%lu) %s: cmd=%d, R1 response: command CRC error
+[0;32mI (%lu) %s: cmd=%d, R1 response: command not supported
+[0;32mI (%lu) %s: cmd=%d, R1 response: size error
+[0;32mI (%lu) %s: cmd=%d, R1 response: function number error
+[0;32mI (%lu) %s: cmd=%d, R1 response: unexpected value 0x%02x
+[0;31mE (%lu) %s: %s(%d): uart_num error
+[0;31mE (%lu) %s: %s(%d): data bit error
+[0;31mE (%lu) %s: %s(%d): stop bit error
+[0;31mE (%lu) %s: %s(%d): Invalid src_clk
+[0;31mE (%lu) %s: %s(%d): uart driver error
+!(is_rs485_mode && disabled && uart_hal_get_intraw_mask(&(uart_context[uart_num].hal)) & UART_INTR_TX_DONE)
+//IDF/components/driver/uart/uart.c
+[0;31mE (%lu) %s: rx_buffered_len error
+uart_flush_input
+uart_get_buffered_data_len
+uart_reenable_intr_mask
+uart_wait_tx_done
+uart_wait_tx_done
+uart_get_baudrate
+uart_set_baudrate
+uart_get_parity
+uart_set_parity
+uart_get_stop_bits
+uart_set_stop_bits
+uart_get_word_length
+uart_set_word_length
+atomic_load(&lock->dev[i]) == (intptr_t)NULL
+//IDF/components/driver/spi/spi_bus_lock.c
+[0;31mE (%lu) %s: %s(%d): timeout other than portMAX_DELAY not supported
+[0;31mE (%lu) %s: %s(%d): Cannot release a lock that hasn't been acquired.
+[0;31mE (%lu) %s: %s(%d): Cannot wait for a device that is not acquired
+spi_bus_lock_wait_bg_done
+spi_bus_lock_acquire_end
+spi_bus_lock_acquire_start
+spi_bus_deinit_lock
+spi_master
+[0;31mE (%lu) %s: %s(%d): invalid dev handle
+[0;31mE (%lu) %s: %s(%d): SPI_TRANS_USE_RXDATA only available for rxdata transfer <= 32 bits
+[0;31mE (%lu) %s: %s(%d): SPI_TRANS_USE_TXDATA only available for txdata transfer <= 32 bits
+[0;31mE (%lu) %s: %s(%d): txdata transfer > host maximum
+[0;31mE (%lu) %s: %s(%d): rxdata transfer > host maximum
+[0;31mE (%lu) %s: %s(%d): rx length > tx length in full duplex mode
+[0;31mE (%lu) %s: %s(%d): SPI3 does not support octal mode
+[0;31mE (%lu) %s: %s(%d): Incompatible when setting to both Octal mode and 3-wire-mode
+[0;31mE (%lu) %s: %s(%d): Incompatible when setting to both Octal mode and half duplex mode
+[0;31mE (%lu) %s: %s(%d): Incompatible when setting to both multi-line mode and 3-wire-mode
+[0;31mE (%lu) %s: %s(%d): Incompatible when setting to both multi-line mode and half duplex mode
+[0;31mE (%lu) %s: %s(%d): SPI half duplex mode is not supported when both MOSI and MISO phases are enabled.
+[0;31mE (%lu) %s: %s(%d): trans tx_buffer should be NULL and SPI_TRANS_USE_TXDATA should be cleared to skip MOSI phase.
+[0;31mE (%lu) %s: %s(%d): trans rx_buffer should be NULL and SPI_TRANS_USE_RXDATA should be cleared to skip MISO phase.
+[0;31mE (%lu) %s: %s(%d): Dummy phase is not available when both data out and in are enabled
+[0;31mE (%lu) %s: %s(%d): txdata transfer > hardware max supported len
+[0;31mE (%lu) %s: %s(%d): rxdata transfer > hardware max supported len
+spi_hal_usr_is_done(&host->hal)
+//IDF/components/driver/spi/gpspi/spi_master.c
+host->cur_cs != DEV_NUM_MAX
+host->cur_cs == DEV_NUM_MAX
+desired_dev
+[0;31mE (%lu) %s: %s(%d): acquire finite time not supported now.
+[0;31mE (%lu) %s: %s(%d): Cannot acquire bus when a polling transaction is in progress.
+[0;31mE (%lu) %s: Cannot release bus when a polling transaction is in progress.
+[0;31mE (%lu) %s: %s(%d): currently timeout is not available for polling transactions
+[0;31mE (%lu) %s: %s(%d): Cannot send polling transaction while the previous polling transaction is not terminated.
+[0;31mE (%lu) %s: polling can't get buslock
+host->cur_cs == handle->id
+handle == get_acquiring_dev(host)
+host->device_acquiring_lock == NULL
+[0;31mE (%lu) %s: %s(%d): host_id not in use
+[0;31mE (%lu) %s: %s(%d): not all CSses freed
+[0;31mE (%lu) %s: %s(%d): invalid host
+[0;31mE (%lu) %s: %s(%d): host_id not initialized
+[0;31mE (%lu) %s: %s(%d): SPI Master cannot attach to bus. (Check CONFIG_SPI_FLASH_SHARE_SPI1_BUS)
+[0;31mE (%lu) %s: %s(%d): invalid core id
+[0;31mE (%lu) %s: %s(%d): spics pin invalid
+[0;31mE (%lu) %s: %s(%d): invalid sclk speed
+[0;31mE (%lu) %s: %s(%d): use feature flag 'SPI_DEVICE_NO_RETURN_RESULT' but no post callback function sets
+[0;31mE (%lu) %s: %s(%d): no free cs pins for the host
+[0;31mE (%lu) %s: %s(%d): assigned clock speed not supported
+[0;31mE (%lu) %s: %s(%d): invalid handle
+[0;31mE (%lu) %s: %s(%d): Have unfinished transactions
+handle->host->device[handle->id] == handle
+[0;31mE (%lu) %s: %s(%d): Cannot queue new transaction while previous polling transaction is not terminated.
+[0;31mE (%lu) %s: %s(%d): API not Supported!
+ret_trans == trans_desc
+spi_device_polling_end
+spi_device_polling_end
+spi_device_polling_start
+spi_device_release_bus
+spi_device_acquire_bus
+spi_device_transmit
+spi_device_get_trans_result
+check_trans_valid
+spi_device_queue_trans
+spi_bus_remove_device
+spi_bus_remove_device
+spi_intr
+spi_master_deinit_driver
+spi_master_init_driver
+spi_bus_add_device
+$-6?HAZSle~w
+=4/&QXCJu|gn2; )
+zsha^WLE+"90
+cjqxGNU\dmv
+@IR[,%>7
+}tofYPKB5<'.
+V_DMr{`i
+:3(!OF]Tkbyp
+#*18AHSZelw~	
+-$?6XQJC|ung
+4=&/szahW^EL;2) 
+jcxqNG\U"+09
+vI@[R<5.'
+t}foPYBK
+3:!(_VMD{ri`
+*#81FOT]bkpyesp-x509-crt-bundle
+[0;31mE (%lu) %s: PK parse failed with error %X
+[0;31mE (%lu) %s: Simple compare failed
+[0;31mE (%lu) %s: Internal mbedTLS error %X
+[0;31mE (%lu) %s: PK verify failed with error %X
+[0;31mE (%lu) %s: No certificates in bundle
+[0;31mE (%lu) %s: Failed to verify certificate
+[0;32mI (%lu) %s: Certificate validated
+[0;31mE (%lu) %s: Invalid certificate bundle
+[0;31mE (%lu) %s: No. of certs in the certificate bundle = %d exceeds
+Max allowed certificates in the certificate bundle = %d
+Please update the menuconfig option with appropriate value
+[0;31mE (%lu) %s: Unable to allocate memory for bundle
+[0;31mE (%lu) %s: Failed to attach bundle
+	Dhimyotis1
+Certigna0
+o*(%n*>
+TeliaSonera1
+TeliaSonera Root CA v10
+W8Ui46=
+IZENPE S.A.1
+Izenpe.com0
+Amazon1
+Amazon Root CA 10
+0-}-tp5
+Amazon1
+Amazon Root CA 20
+j6QF'a[
+!dz _ld
+Amazon1
+Amazon Root CA 30Y0
+hbEW}DX
+Amazon1
+Amazon Root CA 40v0
+FNMT-RCM1
+AC RAIZ FNMT-RCM0
+o03Xq\
+certSIGN1
+certSIGN ROOT CA0
+a@j`WhT
+Atos TrustedRoot 20111
++atqlC
+UniTrust1
+UCA Global G2 Root0
+	Certainly1
+Certainly Root E10v0
+	Certainly1
+Certainly Root R10
+Rv;-0@
+&0?1$0"
+Digital Signature Trust Co.1
+DST Root CA X30
+CERTSIGN SA1
+certSIGN ROOT CA G20
+m76+xf
+AffirmTrust1
+AffirmTrust Premium0
+W)fwa!1
+	ACCVRAIZ11
+PKIACCV1
+-)*Zqzdj
+iTrusChina Co.,Ltd.1
+vTrus Root CA0
+gjY+%b
+Telia Finland Oyj1
+Telia Root CA v20
+AffirmTrust1
+AffirmTrust Commercial0
+AffirmTrust1
+AffirmTrust Networking0
+$fU$K@D
+QuoVadis Limited1
+QuoVadis Root CA 20
+QuoVadis Limited1
+QuoVadis Root CA 30
+SwissSign AG1
+SwissSign Gold CA - G20
+AffirmTrust1 0
+AffirmTrust Premium ECC0v0
+GlobalSign nv-sa1
+GlobalSign Root E460v0
+GlobalSign nv-sa1
+GlobalSign Root R460
+_)c1Yq
+SwissSign AG1!0
+SwissSign Silver CA - G20
+JB{e.0j
+UniTrust1%0#
+UCA Extended Validation Root0
+[aXo6P
+iTrusChina Co.,Ltd.1
+vTrus ECC Root CA0v0
+Hongkong Post1 0
+Hongkong Post Root CA 10
+US1"0 
+Google Trust Services LLC1
+GTS Root R10
+US1"0 
+Google Trust Services LLC1
+GTS Root R20
+%iSU'\
+US1"0 
+Google Trust Services LLC1
+GTS Root R30v0
+US1"0 
+Google Trust Services LLC1
+GTS Root R40v0
+QuoVadis Limited1
+QuoVadis Root CA 1 G30
+QuoVadis Limited1
+QuoVadis Root CA 2 G30
+QuoVadis Limited1
+QuoVadis Root CA 3 G30
+raE)HYhow
+@b-;Hi
+w#4Iu|
+D-Trust GmbH1"0 
+D-TRUST BR Root CA 1 20200v0
+D-Trust GmbH1"0 
+D-TRUST EV Root CA 1 20200v0
+ueI*0g
+SecureTrust Corporation1
+SecureTrust CA0
+o1BlR>h
+	IdenTrust1'0%
+IdenTrust Commercial Root CA 10
+SecureTrust Corporation1
+Secure Global CA0
+&0L1 0
+GlobalSign Root CA - R31
+GlobalSign1
+GlobalSign0
+&0L1 0
+GlobalSign Root CA - R61
+GlobalSign1
+GlobalSign0
+PmBf/M
+'YLv9[
+AT1#0!
+e-commerce monitoring GmbH1
+GLOBALTRUST 20200
+7AyURc
+D-Trust GmbH1'0%
+D-TRUST Root Class 3 CA 2 20090
+	IdenTrust1*0(
+!IdenTrust Public Sector Root CA 10
+;zJ,1*
+DigiCert, Inc.1%0#
+DigiCert TLS RSA4096 Root G50
+Buypass AS-9831633271 0
+Buypass Class 2 Root CA0
+Buypass AS-9831633271 0
+Buypass Class 3 Root CA0
+DigiCert, Inc.1&0$
+DigiCert TLS ECC P384 Root G50v0
+TW1#0!
+Chunghwa Telecom Co., Ltd.1
+HiPKI Root CA - G10
+_}Bd9z&6
+US1)0'
+ Internet Security Research Group1
+ISRG Root X10
+qiJffl
+	dwnG7
+US1)0'
+ Internet Security Research Group1
+ISRG Root X20v0
+D-Trust GmbH1*0(
+!D-TRUST Root Class 3 CA 2 EV 20090
+SECOM Trust.net1'0%
+Security Communication RootCA10
+o,:&iQ
+IYrL#0
+[0P1$0"
+GlobalSign ECC Root CA - R41
+GlobalSign1
+GlobalSign0Y0
+x0P1$0"
+GlobalSign ECC Root CA - R51
+GlobalSign1
+GlobalSign0v0
+ES1B0@
+9Autoridad de Certificacion Firmaprofesional CIF A626340680
+ES1B0@
+9Autoridad de Certificacion Firmaprofesional CIF A626340680
+PL1(0&
+Krajowa Izba Rozliczeniowa S.A.1
+SZAFIR ROOT CA20
+	TAIWAN-CA1
+Root CA1
+TWCA Global Root CA0
+G`/+295R:(
+tS*=S'i
+Bratislava1
+Disig a.s.1
+CA Disig Root R20
+Oe@x\GP
+CN100.
+'China Financial Certification Authority1
+CFCA EV ROOT0
+"`jc`Nv
+TS.x2g=
+emSign PKI1
+eMudhra Inc1
+emSign Root CA - C10
+VB*9%p
+GlobalSign nv-sa1
+Root CA1
+GlobalSign Root CA0
+JP1+0)
+"Japan Certification Services, Inc.1
+SecureSign RootCA110
+	Dhimyotis1
+0002 481463081000361
+Certigna Root CA0
+UvP|%z
+60A{v3"
+	Baltimore1
+CyberTrust1"0 
+Baltimore CyberTrust Root0
+emSign PKI1
+eMudhra Inc1 0
+emSign ECC Root CA - C30v0
+JP1%0#
+SECOM Trust Systems CO.,LTD.1'0%
+Security Communication RootCA30
+/&=~\#
+F|Z;X;
+A~W	uDPU
+[R GkEM"w
+JP1%0#
+SECOM Trust Systems CO.,LTD.1'0%
+Security Communication RootCA20
+TW1#0!
+Chunghwa Telecom Co., Ltd.1*0(
+!ePKI Root Certification Authority0
+K&[	Cl!
+	TAIWAN-CA1
+Root CA1*0(
+!TWCA Root Certification Authority0
+JP1%0#
+SECOM Trust Systems CO.,LTD.1+0)
+"Security Communication ECC RootCA10v0
+TN1705
+.Agence Nationale de Certification Electronique1
+TunTrust Root CA0
+DigiCert Inc1
+www.digicert.com1 0
+DigiCert Global Root CA0
+hn\#2K
+DigiCert Inc1
+www.digicert.com1 0
+DigiCert Global Root G20
+DigiCert Inc1
+www.digicert.com1 0
+DigiCert Global Root G30v0
+CN1200
+)GUANG DONG CERTIFICATE AUTHORITY CO.,LTD.1
+GDCA TrustAUTH R5 ROOT0
+S0F^KT
+\e}<mYW
+DigiCert Inc1
+www.digicert.com1!0
+DigiCert Trusted Root G40
+]J<0"0i3
+v=Y]Bv
+The Go Daddy Group, Inc.110/
+(Go Daddy Class 2 Certification Authority0
+DigiCert Inc1
+www.digicert.com1$0"
+DigiCert Assured ID Root CA0
+DigiCert Inc1
+www.digicert.com1$0"
+DigiCert Assured ID Root G20
+(/R?6rI
+rZVq;?
+DigiCert Inc1
+www.digicert.com1$0"
+DigiCert Assured ID Root G30v0
+Microsoft Corporation1604
+-Microsoft ECC Root Certificate Authority 20170v0
+Microsoft Corporation1604
+-Microsoft RSA Root Certificate Authority 20170
+RaQp(?
+emSign PKI1%0#
+eMudhra Technologies Limited1
+emSign Root CA - G10
+US1%0#
+Starfield Technologies, Inc.1200
+)Starfield Class 2 Certification Authority0
+qQ<0._
+KR1&0$
+NAVER BUSINESS PLATFORM Corp.1200
+)NAVER Global Root Certification Authority0
+emSign PKI1%0#
+eMudhra Technologies Limited1 0
+emSign ECC Root CA - G30v0
+Milan1#0!
+Actalis S.p.A./033585209671'0%
+Actalis Authentication Root CA0
+GR1705
+.Hellenic Academic and Research Institutions CA1$0"
+HARICA TLS ECC Root CA 20210v0
+GR1705
+.Hellenic Academic and Research Institutions CA1$0"
+HARICA TLS RSA Root CA 20210
+DigiCert Inc1
+www.digicert.com1+0)
+"DigiCert High Assurance EV Root CA0
+:8P[w1
+AA"Nea
+WISeKey1"0 
+OISTE Foundation Endorsed1(0&
+OISTE WISeKey Global Root GB CA0
+fC7~#Cy
+WISeKey1"0 
+OISTE Foundation Endorsed1(0&
+OISTE WISeKey Global Root GC CA0v0
+	Hong Kong1
+	Hong Kong1
+Hongkong Post1 0
+Hongkong Post Root CA 30
+Budapest1
+Microsec Ltd.1
+VATHU-235844971
+e-Szigno Root CA 20170Y0
+Asseco Data Systems S.A.1'0%
+Certum Certification Authority1
+Certum EC-384 CA0v0
+FNMT-RCM1
+Ceres1
+VATES-Q2826004J1,0*
+#AC RAIZ FNMT-RCM SERVIDORES SEGUROS0v0
+Asseco Data Systems S.A.1'0%
+Certum Certification Authority1
+Certum Trusted Root CA0
+Greater Manchester1
+Salford1
+Comodo CA Limited1!0
+AAA Certificate Services0
+Texas1
+Houston1
+SSL Corporation110/
+(SSL.com Root Certification Authority ECC0v0
+k1RcA;
+Texas1
+Houston1
+SSL Corporation110/
+(SSL.com Root Certification Authority RSA0
+PL1"0 
+Unizeto Technologies S.A.1'0%
+Certum Certification Authority1"0 
+Certum Trusted Network CA0
+Texas1
+Houston1
+SSL Corporation1402
++SSL.com EV Root Certification Authority ECC0v0
+PL1"0 
+Unizeto Technologies S.A.1'0%
+Certum Certification Authority1$0"
+Certum Trusted Network CA 20
+cyD~Kc$
+.4?)LR
+Ankara1
+E-Tugra EBG A.S.1
+E-Tugra Trust Center1&0$
+E-Tugra Global Root CA ECC v30v0
+Ankara1
+E-Tugra EBG A.S.1
+E-Tugra Trust Center1&0$
+E-Tugra Global Root CA RSA v30
+^VaPzZ
+Greater Manchester1
+Salford1
+COMODO CA Limited1'0%
+COMODO Certification Authority0
+DE1+0)
+"T-Systems Enterprise Services GmbH1
+T-Systems Trust Center1%0#
+T-TeleSec GlobalRoot Class 20
+On7H(8
+DE1+0)
+"T-Systems Enterprise Services GmbH1
+T-Systems Trust Center1%0#
+T-TeleSec GlobalRoot Class 30
+Budapest1
+Microsec Ltd.1'0%
+Microsec e-Szigno Root CA 20091
+info@e-szigno.hu0
+Texas1
+Houston1
+SSL Corporation1705
+.SSL.com EV Root Certification Authority RSA R20
+www.xrampsecurity.com1$0"
+XRamp Security Services Inc1-0+
+$XRamp Global Certification Authority0
+Arizona1
+Scottsdale1
+GoDaddy.com, Inc.110/
+(Go Daddy Root Certificate Authority - G20
+	G632875101
+ES1'0%
+ANF Autoridad de Certificacion1
+ANF CA Raiz1"0 
+ANF Secure Server Root CA0
+Greater Manchester1
+Salford1
+COMODO CA Limited1+0)
+"COMODO ECC Certification Authority0v0
+n?l//	Y[
+Greater Manchester1
+Salford1
+COMODO CA Limited1+0)
+"COMODO RSA Certification Authority0
+HCgNr*
+Illinois1
+Chicago1!0
+Trustwave Holdings, Inc.110/
+(Trustwave Global Certification Authority0
+]Q(K<7
+OHA}5J
+New Jersey1
+Jersey City1
+The USERTRUST Network1.0,
+%USERTrust ECC Certification Authority0v0
+New Jersey1
+Jersey City1
+The USERTRUST Network1.0,
+%USERTrust RSA Certification Authority0
+ M	-d	
+Arizona1
+Scottsdale1%0#
+Starfield Technologies, Inc.1200
+)Starfield Root Certificate Authority - G20
+Illinois1
+Chicago1!0
+Trustwave Holdings, Inc.1:08
+1Trustwave Global ECC P256 Certification Authority0Y0
+Illinois1
+Chicago1!0
+Trustwave Holdings, Inc.1:08
+1Trustwave Global ECC P384 Certification Authority0v0
+Arizona1
+Scottsdale1%0#
+Starfield Technologies, Inc.1;09
+2Starfield Services Root Certificate Authority - G20
+Athens1D0B
+;Hellenic Academic and Research Institutions Cert. Authority1@0>
+7Hellenic Academic and Research Institutions RootCA 20150
+:Ye9Xz
+Budapest1
+NetLock Kft.1705
+nykiad
+k (Certification Services)1503
+,NetLock Arany (Class Gold) F
+Athens1D0B
+;Hellenic Academic and Research Institutions Cert. Authority1D0B
+;Hellenic Academic and Research Institutions ECC RootCA 20150v0
+,HoL%)
+Entrust, Inc.1907
+0www.entrust.net/CPS is incorporated by reference1
+(c) 2006 Entrust, Inc.1-0+
+$Entrust Root Certification Authority0
+Ankara1@0>
+ra EBG Bili
+im Teknolojileri ve Hizmetleri A.
+E-Tugra Sertifikasyon Merkezi1(0&
+E-Tugra Certification Authority0
+Entrust.net1@0>
+7www.entrust.net/CPS_2048 incorp. by ref. (limits liab.)1%0#
+(c) 1999 Entrust.net Limited1301
+*Entrust.net Certification Authority (2048)0
+Entrust, Inc.1(0&
+See www.entrust.net/legal-terms1907
+0(c) 2009 Entrust, Inc. - for authorized use only1200
+)Entrust Root Certification Authority - G20
+Entrust, Inc.1(0&
+See www.entrust.net/legal-terms1907
+0(c) 2015 Entrust, Inc. - for authorized use only1200
+)Entrust Root Certification Authority - G40
+#ur|!<
+Entrust, Inc.1(0&
+See www.entrust.net/legal-terms1907
+0(c) 2012 Entrust, Inc. - for authorized use only1301
+*Entrust Root Certification Authority - EC10v0
+Gebze - Kocaeli1B0@
+9Turkiye Bilimsel ve Teknolojik Arastirma Kurumu - TUBITAK1-0+
+$Kamu Sertifikasyon Merkezi - Kamu SM1604
+-TUBITAK Kamu SM SSL Kok Sertifikasi - Surum 10
+mosi_len <= 32
+//IDF/components/bootloader_support/bootloader_flash/src/bootloader_flash.c
+miso_len <= 32
+miso_byte_num <= 4
+bootloader_flash_execute_command_common
+hw_mem_regions[i].region_size % CONFIG_MMU_PAGE_SIZE == 0
+//IDF/components/esp_mm/esp_mmu_map.c
+(mmu_ll_vaddr_to_laddr((uint32_t)&_instruction_reserved_end) - mmu_ll_vaddr_to_laddr((uint32_t)&_instruction_reserved_start)) == irom_len_to_reserve
+(mmu_ll_vaddr_to_laddr((uint32_t)&_rodata_reserved_end) - mmu_ll_vaddr_to_laddr((uint32_t)&_rodata_reserved_start)) == drom_len_to_reserve
+[0;31mE (%lu) %s: %s(%d): null pointer
+[0;31mE (%lu) %s: %s(%d): invalid caps
+[0;31mE (%lu) %s: no such vaddr range
+[0;31mE (%lu) %s: %s(%d): paddr must be rounded up to the nearest multiple of CONFIG_MMU_PAGE_SIZE
+[0;31mE (%lu) %s: %s(%d): no mem
+[0;31mE (%lu) %s: paddr block is overlapped with an already mapped paddr block
+[0;33mW (%lu) %s: paddr block is mapped already, vaddr_start: %p, size: 0x%x
+[0;31mE (%lu) %s: %s(%d): munmap target pointer is outside external memory regions
+[0;31mE (%lu) %s: %s(%d): munmap target pointer isn't mapped yet
+[0;31mE (%lu) %s: %s(%d): not a valid external virtual address
+[0;31mE (%lu) %s: %s(%d): vaddr isn't mapped
+esp_mmu_vaddr_to_paddr
+esp_mmu_unmap
+esp_mmu_map
+esp_mmu_map
+esp_mmu_map_reserve_block_with_caps
+esp_mmu_map_get_max_consecutive_free_block_size
+s_reserve_drom_region
+cache_ll_l1_get_bus
+s_reserve_irom_region
+esp_mmu_map_init
+s_flash_op_mutex != NULL
+//IDF/components/spi_flash/cache_utils.c
+esp_task_stack_is_sane_cache_disabled()
+s_flash_op_cpu == -1
+other_cpuid == 1
+esp_ipc_call(other_cpuid, &spi_flash_op_block_func, (void *) other_cpuid)
+/IDF/components/spi_flash/cache_utils.c
+xPortGetCoreID() == cpuid
+cpuid == s_flash_op_cpu
+!(xTaskGetSchedulerState() == taskSCHEDULER_NOT_STARTED && cpuid != 0)
+[0;32mI (%lu) %s: Instruction cache: size %dKB, %dWays, cache line size %dByte
+spi_flash_enable_interrupts_caches_and_other_cpu
+spi_flash_disable_interrupts_caches_and_other_cpu
+spi_flash_init_lock
+new_array_id < block_nums
+//IDF/components/spi_flash/flash_mmap.c
+0 && "invalid handle, or handle already unmapped"
+spi_flash_munmap
+io <= ESP_MSPI_IO_D7
+//IDF/components/spi_flash/flash_ops.c
+esp_mspi_get_io
+[0;32mI (%lu) %s: detected chip: %s
+[0;31mE (%lu) %s: failed to get chip size
+[0;33mW (%lu) %s: Detected flash size > 16 MB, but access beyond 16 MB is not supported for this flash model yet.
+[0;32mI (%lu) %s: flash io: %s
+len_remain < len
+//IDF/components/spi_flash/esp_flash_api.c
+[0;31mE (%lu) %s: esp_flash_get_size failed, flash error code: %d
+len_remain < length
+[0;33mW (%lu) %s: get_chip_caps function pointer hasn't been initialized
+[0;31mE (%lu) %s: chip %s doesn't support reading unique id
+esp_flash_write
+esp_flash_erase_region
+slowrd
+fastrd
+not used
+not used
+not used
+not used
+not used
+not used
+not used
+not used
+not used
+not used
+opi_str
+opi_dtr
+[0;33mW (%lu) %s: Octal flash chip is using but %s mode is selected, will automatically swich to Octal mode
+[0;31mE (%lu) %s: Detected size(%dk) smaller than the size in the binary image header(%dk). Probe failed.
+[0;33mW (%lu) %s: Detected size(%dk) larger than the size in the binary image header(%dk). Using the size in the binary image header.
+spi_flash
+chip_status == 0
+//IDF/components/spi_flash/spi_flash_os_func_app.c
+spi_flash_os_check_yield
+core_id<portNUM_PROCESSORS
+//IDF/components/esp_system/crosscore_int.c
+/IDF/components/esp_system/crosscore_int.c
+esp_crosscore_int_send
+esp_crosscore_int_init
+cpuid == xPortGetCoreID()
+//IDF/components/esp_system/esp_ipc.c
+ipc_task
+esp_ipc_init
+task_wdt
+[0;31mE (%lu) %s: %s(%d): task watchdog was never initialized
+[0;31mE (%lu) %s: %s(%d): task not found
+[0;31mE (%lu) %s: %s(%d): user not found
+[0;31mE (%lu) %s: %s(%d): task is already subscribed
+[0;31mE (%lu) %s: %s(%d): user is already subscribed
+[0;31mE (%lu) %s: Aborting.
+ret == pdTRUE
+//IDF/components/esp_system/task_wdt/task_wdt.c
+[0;31mE (%lu) %s: Print CPU %d (current core) backtrace
+[0;31mE (%lu) %s: Print CPU %d backtrace
+[0;31mE (%lu) %s: %s(%d): TWDT was never initialized
+idle_task_handle
+esp_task_wdt_add(idle_task_handle)
+/IDF/components/esp_system/task_wdt/task_wdt.c
+esp_register_freertos_idle_hook_for_cpu(idle_hook_cb, core_num)
+[0;31mE (%lu) %s: %s(%d): Invalid arguments
+[0;31mE (%lu) %s: %s(%d): TWDT already initialized
+[0;31mE (%lu) %s: %s(%d): insufficient memory
+esp_task_wdt_delete(idle_task_handle)
+[0;31mE (%lu) %s: %s(%d): TWDT not initialized yet
+ (CPU 1)
+ (CPU 0)
+ (CPU 0/1)
+Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+[0;31mE (%lu) %s: %s
+[0;31mE (%lu) %s:  - %s%s
+[0;31mE (%lu) %s: CPU %d: %s
+cpus_fail != 0
+delete_entry
+esp_task_wdt_delete
+esp_task_wdt_reset
+add_entry
+esp_task_wdt_add
+unsubscribe_idle
+esp_task_wdt_reconfigure
+subscribe_idle
+task_wdt_isr
+esp_task_wdt_init
+task_wdt_timeout_abort_xtensa
+(hint & (~RST_REASON_MASK)) == 0
+//IDF/components/esp_system/port/soc/esp32s3/reset_reason.c
+esp_reset_reason_set_hint
+flash_hal
+[0;31mE (%lu) %s: Target frequency %dMHz higher than supported.
+[0;33mW (%lu) %s: Flash clock frequency round down to %d
+clk_cal->scl_wait_high < clk_cal->sda_sample && clk_cal->sda_sample < clk_cal->scl_high
+/IDF/components/hal/esp32s3/include/hal/i2c_ll.h
+i2c_ll_cal_bus_clk
+div_num >= 2 && div_num <= LCD_LL_CLK_FRAC_DIV_N_MAX
+prescale <= LCD_LL_PCLK_DIV_MAX
+lcd_ll_set_pixel_clock_prescale
+lcd_ll_set_group_clock_coeff
+[0;33mW (%lu) %s: %s
+D (%lu) %s: %s
+V (%lu) %s: %s
+eegfihjklmgfihjklmnopqrsn
+`BBDCFE
+buf != NULL
+//IDF/components/esp_hw_support/hw_random.c
+esp_fill_random
+system_api
+[0;31mE (%lu) %s: %d mac type is incorrect (not found)
+(size_bits % 8) == 0
+//IDF/components/esp_hw_support/mac_addr.c
+[0;31mE (%lu) %s: eFuse MAC_CUSTOM is empty
+[0;31mE (%lu) %s: MAC address (type %d) is not set in mac table
+[0;31mE (%lu) %s: mac address param is NULL
+[0;31mE (%lu) %s: EFUSE MAC can not be set using this API
+[0;31mE (%lu) %s: Base MAC must be a unicast MAC
+[0;31mE (%lu) %s: Error reading BASE MAC address
+[0;31mE (%lu) %s: unsupported mac type
+[0;31mE (%lu) %s: MAC address generation error
+get_efuse_factory_mac
+get_efuse_mac_custom
+[0;31mE (%lu) %s: Registered deepsleep callbacks exceeds MAX_DSLP_HOOKS
+temperature_sensor
+[0;31mE (%lu) %s: %s called, but s_temperature_sensor_power_cnt == 0
+temperature_sensor_power_release
+esp_clk_tree
+[0;31mE (%lu) %s: %s(%d): unknown clk src
+[0;31mE (%lu) %s: %s(%d): unknown precision
+[0;31mE (%lu) %s: %s(%d): freq shouldn't be 0, calibration failed
+esp_clk_tree_src_get_freq_hz
+adc_share_hw_ctrl
+[0;31mE (%lu) %s: %s(%d): adc2 lock release without acquiring
+[0;31mE (%lu) %s: %s(%d): adc1 lock release without acquiring
+[0;31mE (%lu) %s: %s called, but `s_adc_digi_ctrlr_cnt == 0`
+adc_apb_periph_free
+s_platform.groups[group_id]
+//IDF/components/esp_hw_support/dma/gdma.c
+group->pairs[pair_id]
+[0;31mE (%lu) %s: %s(%d): no mem for gdma tx channel
+[0;31mE (%lu) %s: %s(%d): no mem for gdma rx channel
+[0;31mE (%lu) %s: %s(%d): invalid sibling channel
+[0;31mE (%lu) %s: %s(%d): sibling channel should have a different direction
+[0;31mE (%lu) %s: %s(%d): no mem for group(%d)
+pair && group
+[0;31mE (%lu) %s: %s(%d): no mem for pair(%d,%d)
+[0;31mE (%lu) %s: %s(%d): no free gdma channel, search code=%d
+[0;31mE (%lu) %s: %s(%d): channel is using by peripheral: %d
+[0;31mE (%lu) %s: %s(%d): peripheral %d is already used by another channel
+[0;31mE (%lu) %s: %s(%d): no peripheral is connected to the channel
+[0;31mE (%lu) %s: %s(%d): invalid sram alignment: %zu
+[0;31mE (%lu) %s: %s(%d): invalid psram alignment: %zu
+[0;31mE (%lu) %s: %s(%d): psram alignment (%d)B should be multiple of the data cache line size (%d)B
+[0;31mE (%lu) %s: %s(%d): alloc interrupt failed
+[0;31mE (%lu) %s: %s(%d): install interrupt service failed
+[0;31mE (%lu) %s: %s(%d): enable interrupt failed
+[0;31mE (%lu) %s: %s(%d): channel is controlled by ETM
+gdma_reset
+gdma_start
+gdma_install_tx_interrupt
+gdma_register_tx_event_callbacks
+gdma_set_transfer_ability
+gdma_disconnect
+gdma_connect
+gdma_get_channel_id
+gdma_del_channel
+gdma_release_group_handle
+gdma_release_pair_handle
+gdma_new_channel
+gdma_new_channel
+pxEventGroupBuffer
+//IDF/components/freertos/FreeRTOS-Kernel/event_groups.c
+xSize == sizeof( EventGroup_t )
+xEventGroup
+( uxBitsToWaitFor & 0xff000000UL ) == 0
+uxBitsToWaitFor != 0
+( uxBitsToClear & 0xff000000UL ) == 0
+( uxBitsToSet & 0xff000000UL ) == 0
+pxTasksWaitingForBits->xListEnd.pxNext != ( const ListItem_t * ) &( pxTasksWaitingForBits->xListEnd )
+vEventGroupDelete
+xEventGroupSetBits
+xEventGroupClearBits
+xEventGroupWaitBits
+ETSTimer
+esp_timer_create(&create_args, (esp_timer_handle_t*)&(ptimer->timer_arg))
+/IDF/components/esp_timer/src/ets_timer_legacy.c
+timer_initialized(ptimer)
+//IDF/components/esp_timer/src/ets_timer_legacy.c
+esp_timer_start_once(ESP_TIMER(ptimer), time_us)
+esp_timer_start_periodic(ESP_TIMER(ptimer), time_us)
+ets_timer_arm
+ets_timer_arm_us
+ets_timer_setfn
+sys_evt
+[0;33mW (%lu) %s: handler already registered, overwriting
+[0;31mE (%lu) %s: alloc for new id node failed
+[0;31mE (%lu) %s: alloc mem for new base node failed
+[0;31mE (%lu) %s: event_loop_args was NULL
+[0;31mE (%lu) %s: event_loop was NULL
+[0;31mE (%lu) %s: alloc for event loop failed
+[0;31mE (%lu) %s: create event loop queue failed
+[0;31mE (%lu) %s: create event loop mutex failed
+[0;31mE (%lu) %s: create task for loop failed
+event_loop
+//IDF/components/esp_event/esp_event.c
+[0;31mE (%lu) %s: suspended task for loop %p
+event_handler
+[0;31mE (%lu) %s: registering to any event base with specific id unsupported
+[0;31mE (%lu) %s: alloc for new loop node failed
+handler_ctx
+[0;31mE (%lu) %s: unregistering to any event base with specific id unsupported
+esp_event_post_to
+esp_event_handler_unregister_with_internal
+esp_event_handler_register_with_internal
+esp_event_loop_run
+Bcal_data
+phy_init
+[0;31mE (%lu) %s: %s: store calibration data failed(0x%x)
+esp_efuse_mac_get_default(sta_mac)
+/IDF/components/esp_phy/src/phy_init.c
+cal_mac
+[0;31mE (%lu) %s: %s: store calibration mac failed(0x%x)
+cal_version
+[0;31mE (%lu) %s: %s: store calibration version failed(0x%x)
+[0;31mE (%lu) %s: %s: store calibration nvs commit failed(0x%x)
+[0;31mE (%lu) %s: %s: NVS has not been initialized. Call nvs_flash_init before starting WiFi/BT.
+[0;31mE (%lu) %s: %s: calibration data MAC check failed: expected %02x:%02x:%02x:%02x:%02x:%02x, found %02x:%02x:%02x:%02x:%02x:%02x
+[0;31mE (%lu) %s: %s: failed to get cal_data(0x%x)
+[0;32mI (%lu) %s: phy_version %s
+[0;31mE (%lu) %s: failed to allocate memory for RF calibration data
+[0;33mW (%lu) %s: failed to load RF calibration data (0x%x), falling back to full calibration
+[0;33mW (%lu) %s: saving new calibration data because of checksum failure, mode(%d)
+esp_deep_sleep_register_phy_hook(&phy_close_rf)
+esp_deep_sleep_register_phy_hook(&phy_xpd_tsens)
+esp_phy_load_cal_and_init
+store_cal_data_to_nvs_handle
+load_cal_data_from_nvs_handle
+esp_phy_load_cal_data_from_nvs
+PPPLLHLHHDJFFB
+phy-track-pll-timer
+esp_timer_create(&phy_track_pll_timer_args, &phy_track_pll_timer)
+/IDF/components/esp_phy/src/phy_common.c
+esp_timer_start_periodic(phy_track_pll_timer, PHY_TRACK_PLL_PERIOD_IN_US)
+esp_timer_stop(phy_track_pll_timer)
+esp_timer_delete(phy_track_pll_timer)
+phy_track_pll_deinit
+phy_track_pll_init
+s_esp_netif_counter > 0
+//IDF/components/esp_netif/esp_netif_objects.c
+esp_netif_remove_from_list_unsafe
+IP_EVENT
+<esp_netif_lwip
+[0;32mI (%lu) %s: DHCP server assigned IP to a client, IP is: %d.%d.%d.%d
+[0;31mE (%lu) %s: dhcps cb: failed to post IP_EVENT_AP_STAIPASSIGNED (%x)
+[0;31mE (%lu) %s: DHCP server cannot be started
+[0;31mE (%lu) %s: ip lost timer: failed to post lost ip event (%x)
+[0;31mE (%lu) %s: dhcpc cb: failed to post got ip event (%x)
+[0;31mE (%lu) %s: nd6 cb: failed to post IP_EVENT_GOT_IP6 (%x)
+[0;31mE (%lu) %s: dhcp client start failed
+[0;31mE (%lu) %s: Cannot start esp_netif: esp_netif must not be null
+[0;31mE (%lu) %s: Cannot start esp_netif: Missing mandatory configuration:
+esp_netif->driver_transmit: %p, esp_netif->driver_handle:%p, esp_netif->lwip_input_fn: %p, esp_netif->lwip_init_fn:%p
+esp_netif_config_sanity_check(esp_netif)
+/IDF/components/esp_netif/lwip/esp_netif_lwip.c
+[0;31mE (%lu) %s: %s not supported, please enable it in lwIP component configuration
+esp_netif_lwip_add(esp_netif)
+[0;32mI (%lu) %s: DHCP server started on interface %s with IP: %d.%d.%d.%d
+[0;31mE (%lu) %s: %s: Failed to configure netif with config=%p (config or if_key is NULL or duplicate key)
+[0;31mE (%lu) %s: %s: Failed to configure netif with config=%p (DHCP server and client cannot be configured together)
+[0;31mE (%lu) %s: Failed to allocate %d bytes (free heap size %d)
+[0;31mE (%lu) %s: Failed to create dhcp server handle
+[0;31mE (%lu) %s: Initial configuration of esp_netif failed with %d
+[0;31mE (%lu) %s: esp netif cannot create tcpip_init semaphore
+[0;31mE (%lu) %s: esp netif api sync sem init fail
+[0;31mE (%lu) %s: esp netif api lock sem init fail
+[0;31mE (%lu) %s: Post-attach callback of driver(%p) failed with %d
+esp_netif_start_api
+esp_netif_new_api
+Biterations
+//IDF/components/wpa_supplicant/esp_supplicant/src/crypto/fastpbkdf2.c
+out && nout
+pbkdf2_sha1
+wifi_init
+[0;31mE (%lu) %s: Wi-Fi not stop
+[0;33mW (%lu) %s: Failed to unregister Rx callbacks
+[0;31mE (%lu) %s: Failed to deinit Wi-Fi driver (0x%x)
+smartconfig
+ESPNOW
+[0;31mE (%lu) %s: Failed to init supplicant (0x%x)
+[0;32mI (%lu) %s: rx ba win: %d
+[0;32mI (%lu) %s: tcpip mbox: %d
+[0;32mI (%lu) %s: udp mbox: %d
+[0;32mI (%lu) %s: tcp mbox: %d
+[0;32mI (%lu) %s: tcp tx win: %d
+[0;32mI (%lu) %s: tcp rx win: %d
+[0;32mI (%lu) %s: tcp mss: %d
+[0;32mI (%lu) %s: WiFi/LWIP prefer SPIRAM
+[0;31mE (%lu) %s: Failed to deinit Wi-Fi (0x%x)
+WIFI_EVENT
+<wifi_init_default
+[0;31mE (%lu) %s: esp_wifi_get_mac failed with %d
+[0;31mE (%lu) %s: esp_wifi_register_if_rxcb for if=%p failed with %d
+[0;31mE (%lu) %s: netstack cb reg failed with %d
+[0;32mI (%lu) %s: esp_wifi_internal_set_sta_ip failed with %d
+[0;31mE (%lu) %s: Failed to create wifi interface handle
+//IDF/components/esp_wifi/src/wifi_default.c
+esp_netif_attach_wifi_ap(netif)
+/IDF/components/esp_wifi/src/wifi_default.c
+esp_wifi_set_default_wifi_ap_handlers()
+esp_netif_attach_wifi_station(netif)
+esp_wifi_set_default_wifi_sta_handlers()
+esp_netif_create_default_wifi_sta
+wifi_netif
+[0;31mE (%lu) %s: No memory to create a wifi interface handle
+[0;31mE (%lu) %s: Invalid argument: supplied netif=%p does not equal to interface netif=%p
+[0;31mE (%lu) %s: Unknown wifi interface id if=%d
+[0;31mE (%lu) %s: esp_wifi_internal_reg_rxcb for if=%d failed with %d
+Authorization
+ESP_HTTP_CLIENT_EVENT
+HTTP_CLIENT
+[0;31mE (%lu) %s: Failed to post https_ota event: %ld, error: %s
+res_buffer->orig_raw_data == res_buffer->raw_data
+//IDF/components/esp_http_client/esp_http_client.c
+[0;31mE (%lu) %s: Failed to allocate memory for storing decoded data
+Location
+Transfer-Encoding
+chunked
+WWW-Authenticate
+[0;31mE (%lu) %s: %s(%d): Memory exhausted
+D (%lu) %s: esp_transport_read returned:%d and errno:%d 
+[0;33mW (%lu) %s: esp_transport_read returned:%d and errno:%d 
+[0;31mE (%lu) %s: transport_read: error - %d | %s
+[0;33mW (%lu) %s: Connection timed out before data was ready!
+[0;31mE (%lu) %s: Client has not been initialized
+[0;31mE (%lu) %s: Failed to initialize request data
+[0;31mE (%lu) %s: No transport found
+[0;31mE (%lu) %s: Connection failed, sock < 0
+[0;31mE (%lu) %s: Connection failed
+[0;31mE (%lu) %s: Asynchronous mode doesn't work for HTTP based connection
+[0;31mE (%lu) %s: client or url must not NULL
+[0;31mE (%lu) %s: Error parse url %s
+ESP32 HTTP Client/1.0
+[0;31mE (%lu) %s: Error allocate memory
+[0;31mE (%lu) %s: Error initialize transport
+[0;31mE (%lu) %s: %s(%d): Failed to set TCP config
+[0;31mE (%lu) %s: Error initialize SSL Transport
+[0;31mE (%lu) %s: %s(%d): Failed to set SSL config
+[0;31mE (%lu) %s: Error set configurations
+[0;31mE (%lu) %s: Allocation failed
+[0;31mE (%lu) %s: invalid host
+[0;31mE (%lu) %s: Failed to allocate memory for host header
+User-Agent
+[0;31mE (%lu) %s: Error while setting default configurations
+[0;31mE (%lu) %s: Failed to set URL
+[0;31mE (%lu) %s: config should have either URL or host & path
+Content-Length
+[0;31mE (%lu) %s: Out of buffer
+HTTP/1.1
+[0;31mE (%lu) %s: Error write request
+esp_http_client_set_url
+_set_config
+init_common_tcp_transport
+http_on_body
+esp_http_client_init
+DELETE
+NOTIFY
+SUBSCRIBE
+UNSUBSCRIBE
+OPTIONS
+UNLOCK
+PROPFIND
+PROPPATCH
+<HTTP_AUTH
+%s:%s:%s
+md5-sess
+%s:%s:%016llx
+auth-int
+entity
+%s:%s:%08x:%016llx:%s:%s
+[0;33mW (%lu) %s: "qop" directive not found. This may lead to attacks like chosen-plaintext attack
+Digest username="%s", realm="%s", nonce="%s", uri="%s", algorithm="MD5", response="%s"
+[0;31mE (%lu) %s: asprintf() returned: %d
+, qop=%s, nc=%08x, cnonce="%016llx"
+%s, opaque="%s"
+Basic 
+http_auth_basic
+HTTP_HEADER
+[0;31mE (%lu) %s: Buffer length is small to fit all the headers
+%s: %s
+http_header_set_format
+http_header_new_item
+http_header_init
+//IDF/components/esp_http_client/lib/http_utils.c
+old_str
+http_utils_append_string
+http_utils_assign_string
+client finished
+server finished
+master secret
+extended master secret
+key expansion
+TLS-ECDHE-ECDSA-WITH-AES-128-CBC-SHA
+TLS-ECDHE-ECDSA-WITH-AES-256-CBC-SHA
+TLS-ECDHE-ECDSA-WITH-AES-128-CBC-SHA256
+TLS-ECDHE-ECDSA-WITH-AES-128-GCM-SHA256
+TLS-ECDHE-ECDSA-WITH-AES-256-CBC-SHA384
+TLS-ECDHE-ECDSA-WITH-AES-256-GCM-SHA384
+TLS-ECDHE-ECDSA-WITH-AES-256-CCM
+TLS-ECDHE-ECDSA-WITH-AES-256-CCM-8
+TLS-ECDHE-ECDSA-WITH-AES-128-CCM
+TLS-ECDHE-ECDSA-WITH-AES-128-CCM-8
+TLS-ECDHE-RSA-WITH-AES-128-CBC-SHA
+TLS-ECDHE-RSA-WITH-AES-256-CBC-SHA
+TLS-ECDHE-RSA-WITH-AES-128-CBC-SHA256
+TLS-ECDHE-RSA-WITH-AES-128-GCM-SHA256
+TLS-ECDHE-RSA-WITH-AES-256-CBC-SHA384
+TLS-ECDHE-RSA-WITH-AES-256-GCM-SHA384
+TLS-RSA-WITH-AES-256-GCM-SHA384
+TLS-RSA-WITH-AES-128-GCM-SHA256
+TLS-RSA-WITH-AES-128-CBC-SHA256
+TLS-RSA-WITH-AES-256-CBC-SHA256
+TLS-RSA-WITH-AES-128-CBC-SHA
+TLS-RSA-WITH-AES-256-CBC-SHA
+TLS-RSA-WITH-AES-256-CCM
+TLS-RSA-WITH-AES-256-CCM-8
+TLS-RSA-WITH-AES-128-CCM
+TLS-RSA-WITH-AES-128-CCM-8
+TLS-ECDH-RSA-WITH-AES-128-CBC-SHA
+TLS-ECDH-RSA-WITH-AES-256-CBC-SHA
+TLS-ECDH-RSA-WITH-AES-128-CBC-SHA256
+TLS-ECDH-RSA-WITH-AES-128-GCM-SHA256
+TLS-ECDH-RSA-WITH-AES-256-CBC-SHA384
+TLS-ECDH-RSA-WITH-AES-256-GCM-SHA384
+TLS-ECDH-ECDSA-WITH-AES-128-CBC-SHA
+TLS-ECDH-ECDSA-WITH-AES-256-CBC-SHA
+TLS-ECDH-ECDSA-WITH-AES-128-CBC-SHA256
+TLS-ECDH-ECDSA-WITH-AES-128-GCM-SHA256
+TLS-ECDH-ECDSA-WITH-AES-256-CBC-SHA384
+TLS-ECDH-ECDSA-WITH-AES-256-GCM-SHA384
+TLS-RSA-WITH-ARIA-256-GCM-SHA384
+TLS-RSA-WITH-ARIA-256-CBC-SHA384
+TLS-RSA-WITH-ARIA-128-GCM-SHA256
+TLS-RSA-WITH-ARIA-128-CBC-SHA256
+TLS-ECDH-RSA-WITH-ARIA-256-GCM-SHA384
+TLS-ECDH-RSA-WITH-ARIA-256-CBC-SHA384
+TLS-ECDH-RSA-WITH-ARIA-128-GCM-SHA256
+TLS-ECDH-RSA-WITH-ARIA-128-CBC-SHA256
+TLS-ECDHE-RSA-WITH-ARIA-256-GCM-SHA384
+TLS-ECDHE-RSA-WITH-ARIA-256-CBC-SHA384
+TLS-ECDHE-RSA-WITH-ARIA-128-GCM-SHA256
+TLS-ECDHE-RSA-WITH-ARIA-128-CBC-SHA256
+TLS-ECDHE-ECDSA-WITH-ARIA-256-GCM-SHA384
+TLS-ECDHE-ECDSA-WITH-ARIA-256-CBC-SHA384
+TLS-ECDHE-ECDSA-WITH-ARIA-128-GCM-SHA256
+TLS-ECDHE-ECDSA-WITH-ARIA-128-CBC-SHA256
+TLS-ECDH-ECDSA-WITH-ARIA-256-GCM-SHA384
+TLS-ECDH-ECDSA-WITH-ARIA-256-CBC-SHA384
+TLS-ECDH-ECDSA-WITH-ARIA-128-GCM-SHA256
+TLS-ECDH-ECDSA-WITH-ARIA-128-CBC-SHA256
+ARIA-256-CCM*-NO-TAG
+ARIA-192-CCM*-NO-TAG
+ARIA-128-CCM*-NO-TAG
+ARIA-256-CCM
+ARIA-192-CCM
+ARIA-128-CCM
+ARIA-256-GCM
+ARIA-192-GCM
+ARIA-128-GCM
+ARIA-256-CTR
+ARIA-192-CTR
+ARIA-128-CTR
+ARIA-256-CFB128
+ARIA-192-CFB128
+ARIA-128-CFB128
+ARIA-256-CBC
+ARIA-192-CBC
+ARIA-128-CBC
+ARIA-256-ECB
+ARIA-192-ECB
+ARIA-128-ECB
+AES-256-CCM*-NO-TAG
+AES-192-CCM*-NO-TAG
+AES-128-CCM*-NO-TAG
+AES-256-CCM
+AES-192-CCM
+AES-128-CCM
+AES-256-GCM
+AES-192-GCM
+AES-128-GCM
+AES-256-XTS
+AES-128-XTS
+AES-256-CTR
+AES-192-CTR
+AES-128-CTR
+AES-256-OFB
+AES-192-OFB
+AES-128-OFB
+AES-256-CFB128
+AES-192-CFB128
+AES-128-CFB128
+AES-256-CBC
+AES-192-CBC
+AES-128-CBC
+AES-256-ECB
+AES-192-ECB
+AES-128-ECB
+`R	B`R	BHR	B4R	B$
+S	BxS	BXS	B
+xR	BxR	BHR	B4R	Bh
+Q	BpT	B
+XT	B<T	B
+secp521r1
+brainpoolP512r1
+secp384r1
+brainpoolP384r1
+secp256r1
+secp256k1
+brainpoolP256r1
+secp224r1
+secp224k1
+secp192r1
+secp192k1
+x25519
+@/9<zz;
+*9/"8[
+HT]_oH
+Dcm1Cq
+JH-y^X
+$X5Z!2
+[^H_JI
+h^j@GPm|_}
+LA\>Up
+[^H_JI
+h^j@GPm|_}
+|zAEujU/
+!<i}8WPRL
+)	.u90-B
+AchxL/S
+w:f\9)7dD/
+u	Z}wSn
+"<36] $LiEx
+Z2;%~y
+NPRnH&
+p.I=>K
+]><xJ>@
+r_nT({
+k/y	sg
+s,q/i!
+(x.u42iW
+ADNe>m
+*Rh\}L
+0UtxH'4
+!hq?B*R
+B!APDMd1
+QOV0K=$
+41{zZ]}-
+vr8^T:l)U
+vr8^T:l)U
+rXC'ei[f
+RL5'1D
+3<XU4#
+@$4yEW
+8$.:(%
+=*\\E)
+onU, S/F
+eckey.Q
+RSA-alt
+-----END RSA PRIVATE KEY-----
+-----BEGIN RSA PRIVATE KEY-----
+-----END EC PRIVATE KEY-----
+-----BEGIN EC PRIVATE KEY-----
+-----END PRIVATE KEY-----
+-----BEGIN PRIVATE KEY-----
+-----END ENCRYPTED PRIVATE KEY-----
+-----BEGIN ENCRYPTED PRIVATE KEY-----
+-----END RSA PUBLIC KEY-----
+-----BEGIN RSA PUBLIC KEY-----
+-----END PUBLIC KEY-----
+-----BEGIN PUBLIC KEY-----
+%)+/5;=CGIOSYaegkmq
+esp-aes
+[0;31mE (%lu) %s: No AES context supplied
+[0;31mE (%lu) %s: No input supplied
+[0;31mE (%lu) %s: No output supplied
+len > 0
+//IDF/components/mbedtls/port/aes/dma/esp_aes.c
+stream_bytes == 0 || stream_out != NULL
+[0;31mE (%lu) %s: Failed to allocate memory
+[0;31mE (%lu) %s: esp_aes_dma_start failed, no DMA channel available
+[0;31mE (%lu) %s: Timed out waiting for completion of AES Interrupt
+[0;31mE (%lu) %s: esp_aes_dma_wait_complete failed
+[0;31mE (%lu) %s: Failed to allocate AES interrupt %d
+op_complete_sem != NULL
+[0;31mE (%lu) %s: No IV supplied
+[0;31mE (%lu) %s: No IV offset supplied
+[0;31mE (%lu) %s: No stream supplied
+[0;31mE (%lu) %s: No nonce supplied
+[0;31mE (%lu) %s: No nonce offset supplied
+esp_aes_process_dma
+esp_aes_intr_alloc
+bignum
+[0;31mE (%lu) %s: Failed to create intr semaphore
+[0;31mE (%lu) %s: Failed to allocate RSA interrupt %d
+[0;31mE (%lu) %s: Timed out waiting for completion of MPI Interrupt
+(z_words >= mpi_words(Z)) && (z_words - mpi_words(Z) <= (size_t)1)
+//IDF/components/mbedtls/port/esp_bignum.c
+mpi_mult_mpi_failover_mod_mult
+esp-aes-gcm
+[0;31mE (%lu) %s: No aad supplied
+[0;31mE (%lu) %s: AES context in invalid state!
+[0;31mE (%lu) %s: No GCM context supplied
+[0;31mE (%lu) %s: No output length supplied
+r	b<>~^
+pbeWithSHAAnd3-KeyTripleDES-CBC
+PBE with SHA1 and 3-Key 3DES
+pbeWithSHAAnd2-KeyTripleDES-CBC
+PBE with SHA1 and 2-Key 3DES
+hmacSHA1
+HMAC-SHA-1
+hmacSHA224
+HMAC-SHA-224
+hmacSHA256
+HMAC-SHA-256
+hmacSHA384
+HMAC-SHA-384
+hmacSHA512
+HMAC-SHA-512
+hmacSHA3-224
+HMAC-SHA3-224
+hmacSHA3-256
+HMAC-SHA3-256
+hmacSHA3-384
+HMAC-SHA3-384
+hmacSHA3-512
+HMAC-SHA3-512
+id-md5
+id-sha1
+id-sha224
+SHA-224
+id-sha256
+SHA-256
+id-sha384
+SHA-384
+id-sha512
+SHA-512
+id-sha3-224
+SHA-3-224
+id-sha3-256
+SHA-3-256
+id-sha3-384
+SHA-3-384
+id-sha3-512
+SHA-3-512
+desCBC
+des-ede3-cbc
+DES-EDE3-CBC
+brainpool256r1
+brainpool384r1
+brainpool512r1
+rsaEncryption
+id-ecPublicKey
+Generic EC key
+id-ecDH
+EC key for ECDH
+md5WithRSAEncryption
+RSA with MD5
+sha-1WithRSAEncryption
+RSA with SHA1
+sha224WithRSAEncryption
+RSA with SHA-224
+sha256WithRSAEncryption
+RSA with SHA-256
+sha384WithRSAEncryption
+RSA with SHA-384
+sha512WithRSAEncryption
+RSA with SHA-512
+ecdsa-with-SHA1
+ECDSA with SHA1
+ecdsa-with-SHA224
+ECDSA with SHA224
+ecdsa-with-SHA256
+ECDSA with SHA256
+ecdsa-with-SHA384
+ECDSA with SHA384
+ecdsa-with-SHA512
+ECDSA with SHA512
+RSASSA-PSS
+id-kp-serverAuth
+TLS Web Server Authentication
+id-kp-clientAuth
+TLS Web Client Authentication
+id-kp-codeSigning
+Code Signing
+id-kp-emailProtection
+E-mail Protection
+id-kp-timeStamping
+Time Stamping
+id-kp-OCSPSigning
+OCSP Signing
+id-kp-wisun-fan-device
+Wi-SUN Alliance Field Area Network (FAN)
+id-ce-basicConstraints
+Basic Constraints
+id-ce-keyUsage
+Key Usage
+id-ce-extKeyUsage
+Extended Key Usage
+id-ce-subjectAltName
+Subject Alt Name
+id-netscape-certtype
+Netscape Certificate Type
+id-ce-certificatePolicies
+Certificate Policies
+id-ce-subjectKeyIdentifier
+Subject Key Identifier
+id-ce-authorityKeyIdentifier
+Authority Key Identifier
+id-at-commonName
+Common Name
+id-at-countryName
+Country
+id-at-locality
+Locality
+id-at-state
+id-at-organizationName
+Organization
+id-at-organizationalUnitName
+Org Unit
+emailAddress
+E-mail address
+id-at-serialNumber
+Serial number
+serialNumber
+id-at-postalAddress
+Postal address
+postalAddress
+id-at-postalCode
+Postal code
+postalCode
+id-at-surName
+Surname
+id-at-givenName
+Given name
+id-at-initials
+Initials
+initials
+id-at-generationQualifier
+Generation qualifier
+generationQualifier
+id-at-title
+id-at-dnQualifier
+Distinguished Name qualifier
+dnQualifier
+id-at-pseudonym
+Pseudonym
+pseudonym
+id-uid
+User Id
+id-domainComponent
+Domain component
+id-at-uniqueIdentifier
+Unique Identifier
+uniqueIdentifier
+Proc-Type: 4,ENCRYPTED
+DEK-Info: AES-
+DEK-Info: AES-128-CBC,
+DEK-Info: AES-192-CBC,
+DEK-Info: AES-256-CBC,
+crypto_shared_gdma
+[0;31mE (%lu) %s: Failed to acquire DMA channel, Err=%d
+esp-sha
+[0;31mE (%lu) %s: Invalid t for SHA512/t, t = %u,cannot be 384
+[0;31mE (%lu) %s: Invalid t for SHA512/t, t = %u, must equal or less than 512
+[0;31mE (%lu) %s: SHA DMA buf_len cannot exceed max size for a single block
+[0;31mE (%lu) %s: Failed to allocate buf memory
+[0;31mE (%lu) %s: esp_sha_dma_start failed, no DMA channel available
+-----BEGIN CERTIFICATE-----
+-----END CERTIFICATE-----
+Invalid coexist adapter function md5, internal: %s, idf: %s
+Invalid coexist i154 event type function md5, internal: %s, idf: %s
+coexist adapter function is NULL
+coexist adapter function version error! Version %x is expected, but it is %x
+coexist adapter function magic error! Magic %x is expected, but it is %x
+coex firmware version: %s
+06ee527
+db92ba3
+d96c1e51f
+coexist rom version %s
+OS adapter function is NULL
+OS adapter function version error! Version %d is expected, but it is %x
+OS adapter function magic error! Magic %d is expected, but it is %x
+Invalid OSI esp_wifi_os_adapter.h md5, internal: %s, idf: %s
+Invalid WiFi esp_wifi_crypto_types.h md5, internal: %s, idf: %s
+Invalid WiFi esp_wifi_types.h md5, internal: %s, idf: %s
+Invalid WiFi esp_wifi.h md5, internal: %s, idf: %s
+Invalid WiFi esp_wifi_he.h md5, internal: %s, idf: %s
+Invalid WiFi esp_wifi_he_types.h md5, internal: %s, idf: %s
+net80211 rom version: %s
+config is NULL
+WIFI_MESH_EVENT
+ca515c6
+a33db25
+6e87c4b
+df39f74
+90a27fb
+6b8aa5a
+3ce09e5-remote
+3ce09e5
+ieee80211_crypto.c
+%c (%d) %s:
+bcn/probe
+action
+deauth
+sta_tx
+reorder
+ps_uc1
+psq_uc
+psq_mc
+psq_tx
+ieee80211_hostap.c
+ieee80211_ht.c
+ieee80211_input.c
+version
+group cipher suite
+pairwise cipher suite count
+pairwise cipher suite
+AKM suite count
+AKM suite
+PMKID count
+PMKID list
+Group Mgmt cipher suite
+ieee80211_ioctl.c
+enabled
+disabled
+wpa_crypto_funcs_init
+opmode
+sta.ssid
+sta.authmode
+sta.pswd
+sta.pmk
+sta.chan
+auto.conn
+bssid.set
+sta.bssid
+sta.lis_intval
+sta.phym
+sta.phybw
+sta.apsw
+sta.apinfo
+sta.scan_method
+sta.sort_method
+sta.minrssi
+sta.minauth
+sta.pmf_e
+sta.pmf_r
+sta.btm_e
+sta.rrm_e
+sta.mbo_e
+ap.ssid
+ap.passwd
+ap.pmk
+ap.chan
+ap.authmode
+ap.hidden
+ap.max.conn
+bcn.interval
+ap.phym
+ap.phybw
+ap.sndchan
+ap.pmf_e
+ap.pmf_r
+ap.p_cipher
+lorate
+country
+ap.ftm_r
+sta.ft
+sta.owe
+sta.trans_d
+sta.sae_h2e
+sta.sae_pk_mode
+sta.bss_retry
+sta.owe_data
+sta.he_dcm
+sta.he_dcm_c_tx
+sta.he_dcm_c_rx
+sta.he_mcs9_d
+sta.he_su_b_d
+sta.he_su_b_f_d
+sta.he_mu_b_f_d
+sta.he_cqi_f_d
+ap.sae_h2e
+sta.sae_h2e_id
+ap.pmk_info
+nan.phym
+ESP_%02X%02X%02X
+nvs.net80211
+Bieee80211_output.c
+ieee80211_phy.c
+ieee80211_scan.c
+unknown
+from beacon
+from user
+ieee80211_sta.c
+<ieee80211_supplicant.c
+Invalid supplicant md5, internal: %s, idf: %s
+2c21169
+ieee80211_send_beacon
+ieee80211_hostap_handle
+ieee80211_timer_connect
+ieee80211_scan_inter_chan
+ieee80211_scan_enter_op_chan
+ieee80211_csa
+ieee80211_probe_send
+ieee80211_beacon
+ieee80211_handshake
+ieee80211_chm_dwell
+ieee80211_auth
+ieee80211_assoc
+ieee80211_sta_try_sa_query
+ieee80211_sta_sa_query_timeout
+ieee80211_sta_retry_assoc
+ieee80211_ap_sa_query_timeout
+ieee80211_ap_try_sa_query
+wl_chm.c
+wl_cnx.c
+active
+passive
+WEP-40
+WEP-104
+Unknown
+Open Auth
+WPA-PSK
+WPA2-ENT
+WPA2-PSK
+WPA2-CCKM
+WPA3-SAE
+WAPI-PSK
+WAPI-CERT
+WPA3-ENT-192
+WPA2-PSK-FT
+WPA3-OWE
+<ieee80211_action.c
+6\6\6\6\
+Blmac.c
+BlmacTxFrame
+lmacProcessTxError
+lmacProcessTxRtsError
+lmacProcessAckTimeout
+lmacProcessCtsTimeout
+lmacProcessLongRetryFail
+lmacProcessShortRetryFail
+lmacProcessTxComplete
+lmacProcessCollision
+lmacEndFrameExchangeSequence
+lmacDiscardFrameExchangeSequence
+lmacProcessTxSuccess
+lmacProcessTxopQComplete
+Btrc.c
+rcReachRetryLimit
+rcGetRate
+wdev.c
+pp rom version: %s
+wDev_ProcessRxSucData
+(pxRingbuffer->xItemsWaiting > 0) && ((pxRingbuffer->pucRead != pxRingbuffer->pucWrite) || (pxRingbuffer->uxRingbufferFlags & ( ( UBaseType_t ) 4 )))
+//IDF/components/esp_ringbuf/ringbuf.c
+pxRingbuffer->pucRead >= pxRingbuffer->pucHead && pxRingbuffer->pucRead < pxRingbuffer->pucTail
+pxRingbuffer->pucRead == pxRingbuffer->pucFree
+pxRingbuffer->pucAcquire >= pxRingbuffer->pucHead && pxRingbuffer->pucAcquire < pxRingbuffer->pucTail
+( ( ( UBaseType_t ) ( pucItem ) & (0x03) ) == 0 )
+pucItem >= pxRingbuffer->pucHead
+pucItem <= pxRingbuffer->pucTail
+pxCurHeader->xItemLen <= pxRingbuffer->xMaxItemSize
+(pxCurHeader->uxItemFlags & ( ( UBaseType_t ) 2 )) == 0
+(pxCurHeader->uxItemFlags & ( ( UBaseType_t ) 1 )) == 0
+pxRingbuffer->pucFree <= pxRingbuffer->pucHead + pxRingbuffer->xSize
+pxIsSplit != ((void *)0)
+( ( ( UBaseType_t ) ( pxRingbuffer->pucRead ) & (0x03) ) == 0 )
+(pxHeader->xItemLen <= pxRingbuffer->xMaxItemSize) || (pxHeader->uxItemFlags & ( ( UBaseType_t ) 2 ))
+pxHeader->xItemLen <= pxRingbuffer->xMaxItemSize
+pcReturn >= pxRingbuffer->pucHead && pcReturn <= pxRingbuffer->pucTail
+pcReturn >= pxRingbuffer->pucHead && pcReturn < pxRingbuffer->pucTail
+( ( ( UBaseType_t ) ( pxRingbuffer->pucAcquire ) & (0x03) ) == 0 )
+xRemLen >= sizeof(ItemHeader_t)
+(pxCurHeader->uxItemFlags & ( ( UBaseType_t ) 8 )) == 0
+pxRingbuffer->pucWrite <= pxRingbuffer->pucHead + pxRingbuffer->xSize
+(uint8_t *)pucItem >= pxRingbuffer->pucHead
+(uint8_t *)pucItem < pxRingbuffer->pucTail
+*pvItem2 < *pvItem1
+xIsSplit == ( ( BaseType_t ) 0 )
+xBufferSize > 0
+xBufferType < RINGBUF_TYPE_MAX
+pxRingbuffer
+ppvItem != ((void *)0)
+(pxRingbuffer->uxRingbufferFlags & (( ( UBaseType_t ) 2 ) | ( ( UBaseType_t ) 1 ))) == 0
+pvItem != ((void *)0)
+pvItem != ((void *)0) || xItemSize == 0
+pxRingbuffer && pxItemSize
+pxRingbuffer->uxRingbufferFlags & ( ( UBaseType_t ) 2 )
+vRingbufferDelete
+vRingbufferReturnItemFromISR
+vRingbufferReturnItem
+xRingbufferReceiveUpToFromISR
+prvReceiveGenericFromISR
+prvReceiveGeneric
+xRingbufferReceive
+xRingbufferSendFromISR
+xRingbufferSend
+prvCheckItemFitsDefault
+prvSendItemDoneNoSplit
+prvAcquireItemNoSplit
+prvGetItemDefault
+prvReturnItemDefault
+prvCopyItemAllowSplit
+prvCheckItemFitsByteBuffer
+prvCopyItemByteBuf
+prvGetItemByteBuf
+prvReturnItemByteBuf
+xRingbufferCreate
+partition
+[0;31mE (%lu) %s: No MD5 found in partition table
+[0;31mE (%lu) %s: Partition table MD5 mismatch
+[0;31mE (%lu) %s: load_partitions returned 0x%x
+SLIST_EMPTY(&s_partition_list)
+//IDF/components/esp_partition/partition.c
+iterator != NULL
+esp_partition_get
+esp_partition_next
+partition != NULL
+//IDF/components/esp_partition/partition_target.c
+esp_partition_mmap
+esp_partition_erase_range
+esp_partition_write_raw
+esp_partition_read_raw
+esp_partition_write
+esp_partition_read
+phys_offs != SPI_FLASH_CACHE2PHYS_FAIL
+//IDF/components/app_update/esp_ota_ops.c
+it != NULL
+esp_ota_get_running_partition
+/IDF/components/hal/esp32s3/include/hal/clk_tree_ll.h
+clk_hal
+[0;33mW (%lu) %s: invalid RTC_XTAL_FREQ_REG value, assume 40MHz
+/IDF/components/hal/esp32s3/clk_tree_hal.c
+[0;31mE (%lu) %s: Invalid cpu config
+clk_ll_rtc_slow_get_src
+clk_hal_soc_root_get_freq_mhz
+xResult == ( ( BaseType_t ) 1 )
+//IDF/components/freertos/esp_additions/idf_additions.c
+vQueueDeleteWithCaps
+net80211
+coexist
+sockets[i].select_waiting == 0
+/IDF/components/lwip/lwip/src/api/sockets.c
+select_cb->prev == NULL
+select_cb->prev != NULL
+no socket given
+this should be checked internally
+invalid copylen, len would underflow
+invalid copylen
+from != NULL
+fromlen != NULL
+sock != NULL
+sock->fd_used > 0
+sock->fd_used != 0
+nready >= 0
+sock->select_waiting > 0
+arg != NULL
+unknown event
+Unknown socket option
+Unhandled netconn type in SO_BINDTODEVICE
+Invalid netif index
+lwip_setsockopt_impl
+lwip_setsockopt_callback
+lwip_sockopt_to_ipopt
+lwip_getsockopt_callback
+lwip_unlink_select_cb
+sock_inc_used_locked
+lwip_select
+event_callback
+lwip_recvfrom_udp_raw
+lwip_sock_make_addr
+lwip_recv_tcp
+done_socket
+free_socket_locked
+alloc_socket
+sock_inc_used
+tcpip_thread: invalid message
+/IDF/components/lwip/lwip/src/api/tcpip.c
+Invalid mbox
+semaphore not initialized
+failed to create tcpip_thread mbox
+tcpip_thread_handle_msg
+tcpip_thread
+tcpip_init
+tcpip_api_call
+tcpip_send_msg_wait_sem
+tcpip_try_callback
+tcpip_callback
+tcpip_inpkt
+invalid response
+/IDF/components/lwip/lwip/src/core/dns.c
+dns server out of array
+unknown dns_table entry state:
+localhost
+.local
+dns_send
+dns_call_found
+dns_check_entry
+malloc() must return aligned memory
+/IDF/components/lwip/lwip/src/core/mem.c
+rmem != NULL
+rmem == MEM_ALIGN(rmem)
+mem_free
+mem_malloc
+memp_free: mem properly aligned
+/IDF/components/lwip/lwip/src/core/memp.c
+memp_malloc: memp properly aligned
+do_memp_free_pool
+do_memp_malloc_pool
+netif_issue_reports: invalid netif
+/IDF/components/lwip/lwip/src/core/netif.c
+netif_poll: invalid netif
+bogus pbuf: len != tot_len but next == NULL!
+netif->loop_cnt_current underflow
+should not be null since first != last!
+netif_loopif_init: invalid netif
+netif already added
+too many netifs, max. supported number is 255
+netif_loop_output: invalid netif
+netif_loop_output: invalid pbuf
+if first != NULL, last must also be != NULL
+netif != NULL
+invalid index
+netif_ip6_addr_set: invalid netif
+netif_ip6_addr_set: invalid addr6
+netif_get_ip6_addr_match: invalid netif
+netif_get_ip6_addr_match: invalid ip6addr
+callback must be != NULL
+fn must be != NULL
+netif_remove_ext_callback
+netif_add_ext_callback
+netif_get_ip6_addr_match
+netif_ip6_addr_set_state
+netif_ip6_addr_set_parts
+netif_ip6_addr_set
+netif_poll
+netif_loop_output
+netif_issue_reports
+netif_add
+netif_loopif_init
+pbuf ref overflow
+/IDF/components/lwip/lwip/src/core/pbuf.c
+pbuf_copy failed
+invalid pbuf_type
+pbuf_free: p->ref > 0
+pc->custom_free_function != NULL
+invalid pbuf type
+PBUF_POOL_BUFSIZE must be bigger than MEM_ALIGNMENT
+pbuf_alloc: erroneous type
+pbuf_realloc: p != NULL
+pbuf_realloc: q != NULL
+mem_trim returned q == NULL
+p->tot_len == p->len (of last pbuf in chain)
+offset_to <= p_to->len
+offset_from <= p_from->len
+pbuf_take: invalid pbuf
+did not copy all data
+pbuf_clone
+pbuf_take
+pbuf_copy_partial_pbuf
+pbuf_cat
+pbuf_ref
+pbuf_free
+pbuf_remove_header
+pbuf_add_header_impl
+pbuf_realloc
+pbuf_alloc_reference
+pbuf_alloc
+raw pcb recv callback altered pbuf payload pointer without eating packet
+/IDF/components/lwip/lwip/src/core/raw.c
+Can't restore header we just removed!
+Checksum must fit into first pbuf
+raw_sendto_if_src
+raw_input
+tcp_free: LISTEN
+/IDF/components/lwip/lwip/src/core/tcp.c
+pcb != NULL
+accepts_pending != 0
+tcp_update_rcv_ann_wnd: invalid pcb
+new_rcv_ann_wnd <= 0xffff
+don't call tcp_recved for listen-pcbs
+tcp_seg_copy: invalid seg
+invalid socket state for recv callback
+invalid socket state for sent callback
+invalid socket state for err callback
+invalid socket state for poll
+tcp_slowtmr: active pcb->state != CLOSED
+tcp_slowtmr: active pcb->state != LISTEN
+tcp_slowtmr: active pcb->state != TIME-WAIT
+tcp_slowtimr: persist ticking with in-flight data
+tcp_slowtimr: persist ticking with empty send buffer
+tcp_slowtmr: middle tcp != tcp_active_pcbs
+tcp_slowtmr: first pcb == tcp_active_pcbs
+tcp_slowtmr: TIME-WAIT pcb->state == TIME-WAIT
+tcp_slowtmr: middle tcp != tcp_tw_pcbs
+tcp_slowtmr: first pcb == tcp_tw_pcbs
+tcp_pcb_remove: invalid pcb
+tcp_pcb_remove: invalid pcblist
+unsent segments leaking
+unacked segments leaking
+ooseq segments leaking
+don't call tcp_abort/tcp_abandon for listen-pcbs
+tcp_netif_ip_addr_changed_pcblist: invalid old_addr
+tcp_close_shutdown: invalid pcb
+pcb->flags & TF_RXCLOSED
+tcp_free_listen: !LISTEN
+tcp_next_iss: invalid pcb
+tcp_eff_send_mss_netif: invalid dst_ip
+tcp_netif_ip_addr_changed_pcblist
+tcp_eff_send_mss_netif
+tcp_next_iss
+tcp_pcb_remove
+tcp_poll
+tcp_err
+tcp_sent
+tcp_recv
+tcp_seg_copy
+tcp_slowtmr
+tcp_recved
+tcp_update_rcv_ann_wnd
+tcp_abandon
+tcp_close_shutdown_fin
+tcp_free_listen
+tcp_close_shutdown
+tcp_backlog_accepted
+tcp_free
+tcp_oos_insert_segment: invalid cseg
+/IDF/components/lwip/lwip/src/core/tcp_in.c
+pcb->snd_queuelen >= pbuf_clen(next->p)
+tcp_receive: valid queue length
+tcp_receive: wrong state
+inseg.p != NULL
+insane offset!
+pbuf too short!
+tcp_receive: segment not trimmed correctly to rcv_wnd
+tcp_receive: segment not trimmed correctly to ooseq queue
+tcp_receive: tcplen > rcv_wnd
+tcp_receive: ooseq tcplen > rcv_wnd
+tcp_parseopt: invalid pcb
+tcp_input: invalid pbuf
+p->next != NULL
+p->len == 0
+p->tot_len == p->next->tot_len
+tcp_input: active pcb->state != CLOSED
+tcp_input: active pcb->state != TIME-WAIT
+tcp_input: active pcb->state != LISTEN
+tcp_input: pcb->next != pcb (before cache)
+tcp_input: pcb->next != pcb (after cache)
+tcp_input: TIME-WAIT pcb->state == TIME-WAIT
+tcp_input: pcb->state != CLOSED
+pcb->snd_queuelen > 0
+no segment to free
+pcb->listener->accept != NULL
+pcb->refused_data == NULL
+tcp_oos_insert_segment
+tcp_free_acked_segments
+tcp_receive
+tcp_process
+tcp_parseopt
+tcp_input
+tcp_create_segment: invalid pcb
+/IDF/components/lwip/lwip/src/core/tcp_out.c
+tcp_create_segment: invalid pbuf
+p->tot_len >= optlen
+check that first pbuf can hold struct tcp_hdr
+tcp_output_control_segment: invalid pbuf
+tcp_rexmit_rto_commit: invalid pcb
+tcp_output_alloc_header: invalid pcb
+tcp_write: pbufs on queue => at least one queue non-empty
+tcp_write: no pbufs on queue => both queues empty
+mss_local is too small
+inconsistent oversize vs. space
+inconsistent oversize vs. len
+unsent_oversize mismatch (pcb->unsent is NULL)
+need unchained pbuf
+prev_seg != NULL
+tcp_write: valid queue length
+tcp_split_unsent_seg: invalid pcb
+Can't split segment into length 0
+split <= mss
+tcp_enqueue_flags: need either TCP_SYN or TCP_FIN in flags (programmer violates API)
+tcp_enqueue_flags: invalid pcb
+tcp_enqueue_flags: check that first pbuf can hold optlen
+seg->tcphdr not aligned
+tcp_enqueue_flags: invalid segment length
+tcp_enqueue_flags: invalid queue length
+tcp_send_fin: invalid pcb
+tcp_rexmit_rto_prepare: invalid pcb
+tcp_rexmit: invalid pcb
+tcp_rexmit_fast: invalid pcb
+tcp_rst: invalid local_ip
+tcp_rst: invalid remote_ip
+tcp_send_empty_ack: invalid pcb
+tcp_output: invalid pcb
+don't call tcp_output for listen-pcbs
+RST not expected here!
+options not filled
+tcp_rexmit_rto: invalid pcb
+tcp_keepalive: invalid pcb
+tcp_zero_window_probe: invalid pcb
+tcp_zero_window_probe
+tcp_keepalive
+tcp_output_alloc_header
+tcp_send_empty_ack
+tcp_output_control_segment
+tcp_output_alloc_header_common
+tcp_rst
+tcp_rexmit_fast
+tcp_rexmit
+tcp_rexmit_rto
+tcp_rexmit_rto_commit
+tcp_rexmit_rto_prepare
+tcp_output_segment
+tcp_output
+tcp_enqueue_flags
+tcp_send_fin
+tcp_split_unsent_seg
+tcp_create_segment
+tcp_pbuf_prealloc
+tcp_write_checks
+tcp_write
+sys_timeout: timeout != NULL, pool MEMP_SYS_TIMEOUT is empty
+/IDF/components/lwip/lwip/src/core/timeouts.c
+Timeout time too long, max is LWIP_UINT32_MAX/4 msecs
+sys_timeout
+sys_timeout_abs
+Budp_input_local_match: invalid pcb
+/IDF/components/lwip/lwip/src/core/udp.c
+udp_input_local_match: invalid netif
+udp_input: invalid pbuf
+udp_input: invalid netif
+pbuf_remove_header failed
+check that first pbuf can hold struct udp_hdr
+udp_sendto_if_src
+udp_input_local_match
+udp_input
+dhcp_create_msg: check that first pbuf can hold struct dhcp_msg
+/IDF/components/lwip/lwip/src/core/ipv4/dhcp.c
+dhcp_inc_pcb_refcount(): memory leak
+dhcp_option: options_out_len + 2 + option_len <= DHCP_OPTIONS_LEN
+dhcp_option_byte: options_out_len < DHCP_OPTIONS_LEN
+dhcp_option_long: options_out_len + 4 <= DHCP_OPTIONS_LEN
+dhcp_pcb_refcount(): refcount error
+DHCP: hostname is too long!
+invalid server address type
+dhcp != NULL
+netif already has a struct dhcp set
+invalid dhcp->state
+dhcp_network_changed
+dhcp_recv
+dhcp_inc_pcb_refcount
+dhcp_dec_pcb_refcount
+dhcp_cleanup
+dhcp_set_struct
+dhcp_option_long
+dhcp_option_hostname
+dhcp_option_byte
+dhcp_option
+dhcp_create_msg
+r->p != NULL
+/IDF/components/lwip/lwip/src/core/ipv4/etharp.c
+arp_table[i].q == NULL
+arp_table[i].state == ETHARP_STATE_EMPTY
+check that first pbuf can hold struct etharp_hdr
+netif->hwaddr_len must be the same as ETH_HWADDR_LEN for etharp!
+arp_table[arp_idx].state >= ETHARP_STATE_STABLE
+ipaddr != NULL
+eth_ret != NULL
+netif->hwaddr_len == ETH_HWADDR_LEN
+type overflow
+no packet queues allowed!
+q != NULL
+etharp_query
+etharp_output_to_arp_index
+etharp_output
+etharp_raw
+etharp_update_arp_entry
+etharp_find_entry
+free_etharp_q
+icmp_input: moving r->payload to icmp header failed
+/IDF/components/lwip/lwip/src/core/ipv4/icmp.c
+icmp_input: restoring original p->payload failed
+check that first pbuf can hold icmp message
+icmp_send_response
+icmp_input
+igmp_lookup_group: first group must be allsystems
+/IDF/components/lwip/lwip/src/core/ipv4/igmp.c
+igmp_lookup_group: all except first group must not be allsystems
+igmp_send: check that first pbuf can hold struct igmp_msg
+igmp_send
+igmp_lookup_group
+p->ref == 1
+/IDF/components/lwip/lwip/src/core/ipv4/ip4.c
+check that first pbuf can hold struct ip_hdr
+ip4_output_if_opt_src
+unhandled
+/IDF/components/lwip/lwip/src/core/ipv4/ip4_addr.c
+ip4addr_aton
+this needs a pbuf in one piece!
+/IDF/components/lwip/lwip/src/core/ipv4/ip4_frag.c
+ip4_frag
+check that first pbuf can hold icmp6 header
+/IDF/components/lwip/lwip/src/core/ipv6/icmp6.c
+icmpv6 packet not a direct response
+icmp6_send_response_with_addrs_and_netif
+icmp6_send_response
+/IDF/components/lwip/lwip/src/core/ipv6/ip6.c
+check that first pbuf can hold struct ip6_hdr
+ip6_output_if_src
+p->tot_len >= IP6_HLEN
+/IDF/components/lwip/lwip/src/core/ipv6/ip6_frag.c
+ip6_frag
+/IDF/components/lwip/lwip/src/core/ipv6/nd6.c
+q->p != NULL
+selected router must have a neighbor entry
+nd6_get_next_hop_entry
+nd6_find_route
+nd6_free_q
+netif->hwaddr_len must be 6 for ethernet_output!
+/IDF/components/lwip/lwip/src/netif/ethernet.c
+ethernet_output
+!esp_ptr_external_ram(esp_cpu_get_sp())
+//IDF/components/lwip/port/hooks/tcp_isn_default.c
+lwip_hook_tcp_isn
+IPV6_MULTICAST_HOPS
+failed to take the mutex
+/IDF/components/lwip/port/freertos/sys_arch.c
+failed to give the mutex
+initial_count invalid (neither 0 nor 1)
+sys_sem_new: initial give failed
+sys_sem_signal: sane return value
+taking semaphore failed
+mbox post failed
+mbox fetch failed
+mbox quence not empty
+lwip_arch
+[0;31mE (%lu) %s: sys_init: failed to init lwip protect mutex
+[0;31mE (%lu) %s: thread_sem_init: out of memory
+LWIP_CORE_MARK_TCPIP_TASK: lwip_task == NULL
+sys_thread_tcpip
+sys_mbox_free
+sys_arch_mbox_tryfetch
+sys_arch_mbox_fetch
+sys_mbox_post
+sys_arch_sem_wait
+sys_sem_signal
+sys_sem_new
+sys_mutex_unlock
+sys_mutex_lock
+esp_vfs_register_fd_range(&vfs, NULL, LWIP_SOCKET_OFFSET, MAX_FDS)
+/IDF/components/lwip/port/esp32xx/vfs_lwip.c
+esp_vfs_lwip_sockets_register
+pre != NULL && pre->pnext != NULL
+//IDF/components/lwip/apps/dhcpserver/dhcpserver.c
+dhcps_start(): could not obtain pcb
+dhcps: Illegal subnet mask.
+dhcps: ip address and subnet mask do not match.
+kill_oldest_dhcps_pool
+/IDF/components/lwip/lwip/src/api/api_lib.c
+freeing conn without freeing pcb
+conn has no recvmbox
+conn->acceptmbox shouldn't exist
+do_write failed to write all bytes
+netconn_write_vectors_partly
+netconn_recv_data
+netconn_new_with_proto_and_callback
+recv_udp must have a pcb argument
+/IDF/components/lwip/lwip/src/api/api_msg.c
+recv_udp must have an argument
+recv_udp: recv for wrong pcb!
+conn->state == NETCONN_CONNECT
+(conn->current_msg != NULL) || conn->in_non_blocking_connect
+blocking connect state error
+recv_tcp must have a pcb argument
+recv_tcp must have an argument
+err != ERR_OK unhandled
+recv_tcp: recv for wrong pcb!
+conn != NULL
+unhandled error
+conn->current_msg != NULL
+inavlid op_completed_sem
+conn->current_msg == NULL
+conn->state == NETCONN_WRITE
+conn->pcb.tcp != NULL
+conn->current_msg->msg.w.offset < conn->current_msg->msg.w.len
+conn->current_msg->msg.w.vector_cnt > 0
+lwip_netconn_do_writemore: invalid length!
+invalid conn
+this is for tcp netconns only
+conn must be in state NETCONN_CLOSE
+pcb already closed
+Closing a listen pcb may not fail!
+err != NULL
+netconn_alloc: undefined netconn_type
+PCB must be deallocated outside this function
+recvmbox must be deallocated before calling this function
+acceptmbox must be deallocated before calling this function
+netconn marked closed
+netconn state error
+msg->conn->current_msg != NULL
+already writing or closing
+msg->msg.w.len != 0
+invalid netconn_type
+msg->msg.sd.shut == NETCONN_SHUT_RD
+lwip_netconn_do_close
+lwip_netconn_do_getaddr
+lwip_netconn_do_write
+lwip_netconn_do_connected
+lwip_netconn_do_delconn
+netconn_drain
+netconn_free
+netconn_alloc
+recv_tcp
+sent_tcp
+lwip_netconn_do_close_internal
+lwip_netconn_do_writemore
+poll_tcp
+lwip_netconn_err_to_msg
+err_tcp
+recv_udp
+lwip_netconn_is_err_msg
+check that first pbuf can hold size
+/IDF/components/lwip/lwip/src/api/netbuf.c
+netbuf_alloc
+esp_netif_handlers
+[0;31mE (%lu) %s: %s %d %s ret=0x%X
+connected action: dhcpc failed
+esp_event_post in esp_netif_action_connected
+[0;31mE (%lu) %s: invalid static ip
+[0;32mI (%lu) %s: %s ip: %d.%d.%d.%d, mask: %d.%d.%d.%d, gw: %d.%d.%d.%d
+esp_netif_action_connected
+ETH_DEF
+WIFI_AP_DEF
+WIFI_STA_DEF
+B/IDF/components/esp_netif/lwip/netif/wlanif.c
+espressif
+esp_wpa3_hostap_task
+Init Counter
+Group key expansion
+IGTK key expansion
+Pairwise key expansion
+SAE Hash to Element
+SAE Hash to Element u1 P1
+SAE Hash to Element u2 P2
+SAE Hunting and Pecking
+SAE-PK keys
+SAE KCK and PMK
+PMK Name
+1/?cz&!t
+OWE Key Generation
+(size_t) (pos - rsn_ie) <= rsn_ie_len
+//IDF/components/wpa_supplicant/src/rsn_supp/wpa_ie.c
+wpa_gen_wpa_ie_rsn
+abcdefghijklmnopqrstuvwxyz234567
+HTTP_PARSER_ERRNO(parser) == HPE_OK
+//IDF/components/http_parser/http_parser.c
+0 && "Unknown header_state"
+0 && "Shouldn't get here."
+parser->content_length != 0 && parser->content_length != ULLONG_MAX
+parser->nread == 1
+parser->flags & F_CHUNKED
+parser->content_length == 0
+0 && "unhandled state"
+((header_field_mark ? 1 : 0) + (header_value_mark ? 1 : 0) + (url_mark ? 1 : 0) + (body_mark ? 1 : 0) + (status_mark ? 1 : 0)) <= 1
+connection
+proxy-connection
+content-length
+transfer-encoding
+upgrade
+keep-alive
+!"Unexpected state"
+http_parser_parse_url
+http_parser_execute
+HPE_OK
+success
+HPE_CB_message_begin
+the on_message_begin callback failed
+HPE_CB_url
+the on_url callback failed
+HPE_CB_header_field
+the on_header_field callback failed
+HPE_CB_header_value
+the on_header_value callback failed
+HPE_CB_headers_complete
+the on_headers_complete callback failed
+HPE_CB_body
+the on_body callback failed
+HPE_CB_message_complete
+the on_message_complete callback failed
+HPE_CB_status
+the on_status callback failed
+HPE_CB_chunk_header
+the on_chunk_header callback failed
+HPE_CB_chunk_complete
+the on_chunk_complete callback failed
+HPE_INVALID_EOF_STATE
+stream ended at an unexpected time
+HPE_HEADER_OVERFLOW
+too many header bytes seen; overflow detected
+HPE_CLOSED_CONNECTION
+data received after completed connection: close message
+HPE_INVALID_VERSION
+invalid HTTP version
+HPE_INVALID_STATUS
+invalid HTTP status code
+HPE_INVALID_METHOD
+invalid HTTP method
+HPE_INVALID_URL
+invalid URL
+HPE_INVALID_HOST
+invalid host
+HPE_INVALID_PORT
+invalid port
+HPE_INVALID_PATH
+invalid path
+HPE_INVALID_QUERY_STRING
+invalid query string
+HPE_INVALID_FRAGMENT
+invalid fragment
+HPE_LF_EXPECTED
+LF character expected
+HPE_INVALID_HEADER_TOKEN
+invalid character in header
+HPE_INVALID_CONTENT_LENGTH
+invalid character in content-length header
+HPE_UNEXPECTED_CONTENT_LENGTH
+unexpected content-length header
+HPE_INVALID_CHUNK_SIZE
+invalid character in chunk size header
+HPE_INVALID_CONSTANT
+invalid constant string
+HPE_INVALID_INTERNAL_STATE
+encountered unexpected internal state
+HPE_STRICT
+strict mode assertion failed
+HPE_PAUSED
+parser is paused
+HPE_UNKNOWN
+an unknown error occurred
+CONNECT
+SEARCH
+REBIND
+UNBIND
+REPORT
+MKACTIVITY
+CHECKOUT
+M-SEARCH
+MKCALENDAR
+UNLINK
+0123456789
+abcdefghijklmnopqrstuvwxyz
+^_`abcdefghijklmnopqrstuvwxyz
+<transport
+Memory exhausted
+esp_transport_init
+esp_transport_list_add
+esp_transport_list_init
+transport_base
+[0;31mE (%lu) %s: Error in obtaining socket fd for the session
+[0;31mE (%lu) %s: poll_write select error %d, errno = %s, fd = %d
+[0;31mE (%lu) %s: poll_read select error %d, errno = %s, fd = %d
+[0;33mW (%lu) %s: Poll timeout or error, errno=%s, fd=%d, timeout_ms=%d
+[0;31mE (%lu) %s: esp_tls_conn_write error, errno=%s
+[0;31mE (%lu) %s: Error in obtaining the error handle
+[0;31mE (%lu) %s: esp_tls_conn_read error, errno=%s
+[0;31mE (%lu) %s: Failed to initialize new connection object
+[0;31mE (%lu) %s: Failed to open a new connection
+[0;31mE (%lu) %s: tcp_write error, errno=%s
+[0;31mE (%lu) %s: tcp_read error, errno=%s
+[0;31mE (%lu) %s: Failed to open a new connection: %d
+esp_transport_base_init
+esp_transport_init_foundation_transport
+esp-tls
+[0;31mE (%lu) %s: [sock=%d] get file flags error: %s
+[0;31mE (%lu) %s: [sock=%d] set blocking/nonblocking error: %s
+[0;31mE (%lu) %s: couldn't get hostname for :%s: getaddrinfo() returns %d, addrinfo=%p
+[0;31mE (%lu) %s: Failed to create socket (family %d socktype %d protocol %d)
+[0;31mE (%lu) %s: Unsupported protocol family %d
+[0;31mE (%lu) %s: Fail to setsockopt SO_RCVTIMEO
+[0;31mE (%lu) %s: Fail to setsockopt SO_SNDTIMEO
+[0;31mE (%lu) %s: Fail to setsockopt SO_KEEPALIVE
+[0;31mE (%lu) %s: Fail to setsockopt TCP_KEEPIDLE
+[0;31mE (%lu) %s: Fail to setsockopt TCP_KEEPINTVL
+[0;31mE (%lu) %s: Fail to setsockopt TCP_KEEPCNT
+[0;31mE (%lu) %s: Bind [sock=%d] to interface %s fail
+[0;31mE (%lu) %s: [sock=%d] select() error: %s
+[0;31mE (%lu) %s: [sock=%d] select() timeout
+[0;31mE (%lu) %s: [sock=%d] getsockopt() error: %s
+[0;31mE (%lu) %s: [sock=%d] delayed connect error: %s
+[0;31mE (%lu) %s: [sock=%d] connect() error: %s
+[0;31mE (%lu) %s: empty esp_tls parameter
+[0;31mE (%lu) %s: create_ssl_handle failed
+[0;31mE (%lu) %s: failed to open a new connection
+[0;31mE (%lu) %s: invalid esp-tls state
+[0;31mE (%lu) %s: Failed to open new connection
+[0;33mW (%lu) %s: Failed to open new connection in specified timeout
+[0;31mE (%lu) %s: Invalid arguments passed
+//IDF/components/esp-tls/esp_tls_mbedtls.c
+esp-tls-mbedtls
+[0;31mE (%lu) %s: mbedtls_x509_crt_parse of public cert returned -0x%04X
+[0;31mE (%lu) %s: Error in mbedtls_pk_setup_rsa_alt, returned -0x%04X
+[0;31mE (%lu) %s: Failed to initialize DS parameters from nvs
+[0;31mE (%lu) %s: Failed to initialize pk context for esp_ds
+[0;31mE (%lu) %s: mbedtls_pk_parse_keyfile returned -0x%04X
+[0;31mE (%lu) %s: mbedtls_ssl_conf_own_cert returned -0x%04X
+[0;31mE (%lu) %s: read error :-0x%04zX:
+[0;31mE (%lu) %s: write error :-0x%04zX:
+[0;32mI (%lu) %s: Failed to verify peer certificate!
+[0;32mI (%lu) %s: Certificate verified.
+[0;31mE (%lu) %s: mbedtls_ssl_handshake returned -0x%04X
+[0;31mE (%lu) %s: empty arg passed to esp_tls_get_bytes_avail()
+cfg != NULL
+[0;31mE (%lu) %s: mbedtls_ssl_set_hostname returned -0x%04X
+[0;31mE (%lu) %s: mbedtls_ssl_config_defaults returned -0x%04X
+[0;31mE (%lu) %s: mbedtls_ssl_conf_alpn_protocols returned -0x%04X
+[0;31mE (%lu) %s: global_cacert is NULL
+[0;31mE (%lu) %s: mbedtls_x509_crt_parse of CA cert returned -0x%04X
+[0;33mW (%lu) %s: mbedtls_x509_crt_parse was partly successful. No. of failed certificates: %d
+[0;31mE (%lu) %s: psk_hint_key configured but not enabled in menuconfig: Please enable ESP_TLS_PSK_VERIFICATION option
+[0;31mE (%lu) %s: No server verification option set in esp_tls_cfg_t structure. Check esp_tls API reference
+[0;31mE (%lu) %s: Please enable secure element support for ESP-TLS in menuconfig
+[0;31mE (%lu) %s: Client certificate is also required with the DS parameters
+[0;31mE (%lu) %s: Failed to set client pki context for the DS peripheral, returned [0x%04X] (%s)
+[0;31mE (%lu) %s: Please enable the support for signing using ECDSA peripheral in menuconfig.
+[0;31mE (%lu) %s: Failed to set client pki context
+[0;31mE (%lu) %s: You have to provide both clientcert_buf and clientkey_buf for mutual authentication
+[0;31mE (%lu) %s: Failed to set client configurations, returned [0x%04X] (%s)
+[0;31mE (%lu) %s: ESP_TLS_SERVER Not enabled in Kconfig
+[0;31mE (%lu) %s: mbedtls_ctr_drbg_seed returned -0x%04X
+[0;31mE (%lu) %s: mbedtls_ssl_setup returned -0x%04X
+set_pki_context
+set_client_config
+esp_create_mbedtls_handle
+ESP_RSA_SIGN_ALT
+[0;31mE (%lu) %s: mutex for the DS session lock could not be created
+[0;31mE (%lu) %s: ds_lock could not be obtained in specified time
+[0;31mE (%lu) %s: RSA length mismatch %u, %u
+[0;31mE (%lu) %s: Could not allocate memory for internal DS operations
+[0;31mE (%lu) %s: Error in pkcs1_v15 encoding, returned %d
+[0;31mE (%lu) %s: Error in esp_ds_start_sign, returned %d 
+[0;31mE (%lu) %s: Invalid digest in DS data reported by esp_ds_finish_sign
+[0;31mE (%lu) %s: Error in esp_ds_finish_sign, returned %d 
+St9exception
+<St9bad_alloc
+Bstd::bad_alloc
+B__gnu_cxx::__concurrence_lock_error
+__gnu_cxx::__concurrence_unlock_error
+N9__gnu_cxx24__concurrence_lock_errorE
+<N9__gnu_cxx26__concurrence_unlock_errorE
+B10:54:30
+Apr 30 2024
+ec6add8
+libbtbb version: %s, %s, %s
+COEX_CONF:0x%x
+COEX_WAIT0:0x%x
+COEX_WAIT1:0x%x
+BT0x130:0x%x
+LE0x150:0x%x
+0x60031048:0x%x
+!)@:F,@zj/@\G1@|
+:@:F<@Z
+=@zj?@L~@@\GA@l
+         (((((                  
+AAAAAA
+BBBBBB
+Success
+Not owner
+No such file or directory
+No such process
+Interrupted system call
+I/O error
+No such device or address
+Arg list too long
+Exec format error
+Socket already connected
+Bad file number
+No children
+Destination address required
+No more processes
+Not enough space
+Permission denied
+Bad address
+Device or resource busy
+File exists
+Cross-device link
+No such device
+Not a directory
+Host is down
+Connection already in progress
+Is a directory
+Invalid argument
+Network interface is not configured
+Connection aborted by network
+Too many open files in system
+File descriptor value too large
+Not a character device
+Text file busy
+File too large
+Host is unreachable
+No space left on device
+Not supported
+Illegal seek
+Read-only file system
+Too many links
+Broken pipe
+Mathematics argument out of domain of function
+Result too large
+No message of desired type
+Identifier removed
+Illegal byte sequence
+Deadlock
+Network is unreachable
+No lock
+Not a stream
+Stream ioctl timeout
+No stream resources
+Virtual circuit is gone
+Protocol error
+Unknown protocol
+Multihop attempted
+Bad message
+Function not implemented
+Directory not empty
+File or path name too long
+Too many symbolic links
+No buffer space available
+No data
+Address family not supported by protocol family
+Protocol wrong type for socket
+Socket operation on non-socket
+Protocol not available
+Connection refused
+Connection reset by peer
+Address already in use
+Address not available
+Software caused connection abort
+Socket is not connected
+Socket is already connected
+Operation canceled
+State not recoverable
+Previous owner died
+Operation not supported on socket
+Value too large for defined data type
+Message too long
+Connection timed out
+B%s%.*d
+%s%0.*d
+%.2d/%.2d/%.2d
+Y-%m-%d
+%.2d:%.2d:%.2d
+%+03ld%.2ld
+REENT malloc succeeded
+/builds/idf/crosstool-NG/.build/xtensa-esp32s3-elf/src/newlib/newlib/libc/string/strtok.c
+B0000000000000000                INF
+0123456789abcdef
+0123456789ABCDEF
+January
+February
+August
+September
+October
+November
+December
+Sunday
+Monday
+Tuesday
+Wednesday
+Thursday
+Friday
+Saturday
+%H:%M:%S
+%m/%d/%y
+%a %b %e %H:%M:%S %Y
+%a %b %e %H:%M:%S %Z %Y
+%I:%M:%S %p
+%10[-+0-9A-Za-z]%n
+%10[A-Za-z]%n
+M%hu%n.%hu%n.%hu%n
+/%hu%n:%hu%n:%hu%n
+B0000000000000000                (
+Infinity
+/builds/idf/crosstool-NG/.build/xtensa-esp32s3-elf/src/newlib/newlib/libc/stdlib/dtoa.c
+Balloc succeeded
+/builds/idf/crosstool-NG/.build/xtensa-esp32s3-elf/src/newlib/newlib/libc/stdlib/gdtoa-gethex.c
+/builds/idf/crosstool-NG/.build/xtensa-esp32s3-elf/src/newlib/newlib/libc/stdlib/mprec.c
+B0000000000000000                
+B0000000000000000                wifi ipc: failed to post wifi task
+failed to post event=%d ret=%d
+failed to post WiFi event=%d ret=%d
+wifi stop stage3: out of memory!
+wifi stop stage2: out of memory!
+wifi stop: out of memory!
+wifi deinit internal: wifi not stop
+alloc net80211 funcs fail
+Mem alloc fail for SA Query
+MIC mismatch for the Bcast Mgmt frame(res=%d)
+MIC computation for BIP Failed(res=%d)
+BIP replay detected
+Invalid MMIE
+MIC mismatch for the Bcast Mgmt frame(res=%d)
+MIC computation for BIP Failed(res=%d)
+BIP replay detected
+Invalid MMIE
+MIC computation for BIP Failed(res=%d)
+max connection, deauth!
+null wpa3_hostap_handle_auth
+null wpa3_hostap_handle_auth
+age_reorder: null rap
+rxa_eb mem fail tid=%d
+rap mem fail tid=%d
+addba response cb: status %d not success, no need to configure hardware
+addba response cb: ap bss deleted
+addba response cb: ap conn deleted
+addba response cb: bssid change from %02x:%02x:%02x:%02x:%02x:%02x to %02x:%02x:%02x:%02x:%02x:%02x
+addba response cb: sta bss deleted
+addba response cb: sta conn deleted
+addba response invalid param
+alloc challenge: out of memory!
+ioctl_process: invalid arg
+failed to find bss
+station with bssid %02x:%02x:%02x:%02x:%02x:%02x not found
+invalid ipc cfg
+wifi stop stage error, stage=%d
+In function %s, fail to register function!
+invalid core id %d
+rx ba window %d error
+management short buf number %d is out of range
+tx buf type %d error
+dynamic tx buf number %d is out of range
+static tx buf number %d is out of range
+dynamic rx buf number %d is out of range
+static rx buf number %d is out of range
+wpa crypto funcs expected size=%d version=%d, actual size=%d version=%d
+invalid magic number %x, call WIFI_INIT_CONFIG_DEFAULT to init config
+parameter config should not be NULL
+Channel number %d is out of range from %d to %d in country code cc=%c%c%c.
+Invalid authmode %d configured for softAP
+Invalid authmode ENABLE WPA3 in config for WPA3_PSK authmode
+sta is connecting, return error
+init nvs: failed, ret=%x
+wifi nvs cfg alloc out of memory
+nvs invalid min %d max %d
+invalid wifi nvs key index %d
+Error in constructing dh ie or OWE is not enabled in menuconfig
+setup rate: out of memory!
+null wpa_parse_wpa_ie
+null wpa_parse_wpa_ie
+null wpa_parse_wpa_ie
+Station SAE H2E disabled, which is required by AP
+wpa_config_parse_string is null
+Processing association response failed
+Set status to INIT
+Association refused temporarily, comeback time %lu (TUs) too long, max allowed 5000 (TUs)
+invalid ac=%d
+wpa michael mic failure cb empty
+Wrong interface provided to get SAE PWE value
+fail to alloc timer, type=%d
+fail to post timer, type=%d
+timeout when WiFi un-init, type=%d
+timeout but fail to get lock, type=%d
+invalid channel info
+invalid channel
+cnx_bss_init: null bss
+null wpa_sta_ap_set_rsnxe
+ht2040 coex frame alloc fail
+CCMP replay detected: A1=%02x:%02x:%02x:%02x:%02x:%02x A2=%02x:%02x:%02x:%02x:%02x:%02x PN=%llu, RSC=%llu seq=%u
+CCMP mgmt frame from %02x:%02x:%02x:%02x:%02x:%02x used non-zero reserved bit
+Expected CCMP frame from %02x:%02x:%02x:%02x:%02x:%02x did not have ExtIV bit set to 1
+ebuf_free: invalid type=%d
+esf_buf_alloc: invalid type=%d
+esf_buf_alloc_dynamic: invalid type=%d
+set vif: invalid index=%d
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+%s %s %u
+create wifi task: failed to create task
+create wifi task: failed to create sem
+create wifi task: failed to create queue
+create wifi task: failed to create queue
+invalid micahel mic failure cb
+wifi assert: %d
+update default trc: invalid ifx
+trc init fail, no mem
+rc_enable_trc fail, no mem
+%s %s %u
+sched is null, if=%d tid=%d flags=%x
+%s %s %u
+desc is null
+%s %s %u
+rcGet11BHighestRateIdx: invalid max rate=%d
+rcGet11GHighestRateIdx: invalid max rate=%d
+rcGet11NHighestRateIdx: invalid max rate=%d
+alloc pp wdev funcs fail
+Expected to init %d rx buffer, actual is %d
+Failed to init rx desc space, buffer number=%d
+%s %s %u
+Rxd SA Query resp with matching transaction id %x
+Send SA Query %s with transaction id %x
+mode : sta (%02x:%02x:%02x:%02x:%02x:%02x) + softAP (%02x:%02x:%02x:%02x:%02x:%02x)
+mode : softAP (%02x:%02x:%02x:%02x:%02x:%02x)
+mode : sta (%02x:%02x:%02x:%02x:%02x:%02x)
+mode : null
+Init max length of beacon: %d/%d
+starting SA query procedure with STA(%02x:%02x:%02x:%02x:%02x:%02x)
+STA not responded to %d SA Query attempts, Reset connection sending disassoc
+Removing the station %02x:%02x:%02x:%02x:%02x:%02x
+WPA3 SAE %02x:%02x:%02x:%02x:%02x:%02x start reauthentication
+max connection, deauth!
+max connection, deauth!
+scan in process, ignore set current channel
+new:<%d,%d>, old:<%d,%d>, ap:<%d,%d>, sta:<%d,%d>, prof:%d
+ap channel adjust o:%u,%u n:%u,%u
+AP not PMF Capable when STA requires, reject profile
+config nano formating: %s
+config NVS flash: %s
+wifi certification version: v%d.%d
+wifi firmware version: %s
+flush txq
+Total power save buffer number: %u
+rx 40M intolerant in chan %d
+rx 11g in channel %d
+clear tx_buf
+starting SA query procedure with AP(%02x:%02x:%02x:%02x:%02x:%02x)
+No response to %d SA Queries, reset connection sending disassoc
+enable tsf
+Association refused temporarily, comeback time %lu (TUs)
+<%s>sta rx csa, newchan=%d, old=%d, csa_count:%d
+<%s>sta rx csa, unchanged, newchan=%d, old=%d, csa_count:%d
+<%s>sta rx csa, unchanged, newchan=%d, old=%d, csa_count:%d
+<from user>sta rx csa, csa (%d->%d) in progress, ignore newchan=%d, csa_count:%d
+sta rx csa, newchan=%d, old=%d
+unexpected state: %s -> %s (%x)
+state: %s -> %s (%x)
+%s mode switch cause ap destroyed
+%s mode switch cause ap destroyed
+%s mode switch cause sta destroyed
+%s mode switch cause sta destroyed
+%s mode switch cause sta destroyed
+%s mode switch cause ap destroyed
+%s mode switch cause sta destroyed
+%s mode switch cause sta destroyed
+%s mode switch cause ap destroyed
+%s mode switch cause sta destroyed
+%s mode switch cause sta destroyed
+sta has disconnected from AP
+%s mode switch cause sta destroyed
+sta has disconnected from AP
+%s mode switch cause sta destroyed
+%s mode switch cause sta destroyed
+%s mode switch cause sta destroyed
+%s mode switch cause sta destroyed
+%s mode switch cause sta destroyed
+security: %s, phy: %s, rssi: %d
+connected with %s, aid = %d, channel %d, %s, bssid = %02x:%02x:%02x:%02x:%02x:%02x
+start obss scan, interval: %d
+obss scan timeout: scan begin
+station: %02x:%02x:%02x:%02x:%02x:%02x join, AID=%d, %s, %s
+max connection!
+removing station <%02x:%02x:%02x:%02x:%02x:%02x> after unsuccessful auth/assoc, AID = %d
+station: %02x:%02x:%02x:%02x:%02x:%02x leave, AID = %d, bss_flags is %d, bss:%p
+ap_probe_send over, resett wifi status to disassoc
+bcn_timeout,ap_probe_send_start
+<connect>csa, newchan=%d, old=%d, csa_count:%d
+primary chan differ, old=%d, new=%d, start CSA timer
+switch to channel %d
+auto reconnect
+no %s found, reconnect after 1s
+tx ht2040 coex frame: hdr=%d len=%d chan_num=%d
+Init static tx FG buffer num: %d
+Init tx cache buffer num: %d
+Init dynamic tx buffer num: %d
+Init static tx buffer num: %d
+Init management short buffer num: %d
+Init dynamic rx mgmt buffer num: %d
+Init static rx mgmt buffer num: %d
+Init data frame dynamic rx buffer num: %d
+stop sw txq
+lmac stop hw txq
+discard flag
+int: state=%d i=%d
+Coexist: Wi-Fi connect fail, apply reconnect coex policy
+(mesh)pm stop, sleep:%lld secs, total:%lld secs, current active set:%d, running:%.02f
+pm stop, total sleep time: %llu us / %llu us
+set rx beacon pti, rx_bcn_pti: %d, bcn_timeout: %d, mt_pti: %d, mt_time: %d
+pm start, type: %d
+Coexist!!! Wi-Fi station would only keep waked when available
+AP's beacon interval = %u us, DTIM period = %u
+And use another outer/mobile-hotspot instead.
+Please report this bug to the manufaturer of the router/mobile-hotspot.
+The router/mobile-hotspot does not follow Wi-Fi protocol.
+There is no TIM IE in Beacon frame.
+And use another outer/mobile-hotspot instead.
+Please report this bug to the manufaturer of the router/mobile-hotspot.
+The router/mobile-hotspot does not follow Wi-Fi protocol.
+Beacon interval IE of Beacon frame is 0.
+dp: %u, bi: %u, li: %u, scale listen interval from %u us to %u us
+wifi driver task: %x, prio:%d, stack:%d, core=%d
+clear rx fragment
+Ignore BAR free!
+Deinit lldesc rx mblock:%d
+Init dynamic rx buffer num: %d
+Init static rx buffer num: %d
+Init static rx buffer size: %d
+ic_disable_sniffer
+ic_enable_sniffer
+<ba-del>idx:%d, tid:%d
+<ba-add>idx:%d (ifx:%d, %02x:%02x:%02x:%02x:%02x:%02x), tid:%d, ssn:%d, winSize:%d
+force witi stop
+TX Q not empty: %d, TXQ_BLOCK=%x
+deinit: deinit is in progress
+deinit: init is in progress
+init: deinit is in progress
+init: init is in progress
+init failed to wifi global lock
+This was attack!!! <%02x:%02x:%02x:%02x:%02x:%02x> responded within %d SA Query attempts.
+alloc eb len=%d type=%d fail
+BSS already removed, simply leave...
+BSS already removed, simply leave...
+<MESH STA>adjust channel:%d, secondary channel offset:%d(%s)
+softAP updated bw to 20Mhz
+<MESH AP>adjust channel:%d, secondary channel offset:%d(%s)
+IEEE80211 ELEMID VENDOR too big!
+IEEE80211 ELEMID VENDOR too big!
+IEEE80211 ELEMID RSN too big!
+inactive timer: now=%x last_rx_time=%x diff=%x, aid[%d]%02x:%02x:%02x:%02x:%02x:%02x leave
+inactive timer, bss(%p) is removed
+(error)ic_tx_pkt beacon, failed
+The previous beacon was not Tx done
+bcn a f
+bcn a f
+softap interface disabled. stop beacon tx
+[ADDBA]rx delba, code:%d, delete tid:%d
+mem fail
+mem fail
+mcs set is empty!
+40Mhz not supported, updated bw to 20Mhz
+discard: fragments not support, i_seq:0x%x, frag:0x%x
+discard, invalid tid=%d
+invalid tid=%d
+token mismatch, expect=%d(rx:%d), status=%d
+state wrong txa_flags=%x
+ba not setup
+invalid tid=%d
+invalid free ba index=%d
+wapi parse: WTF no func pointer defined!
+Pairwise cipher must be AES-CCM/GCM for PMF %d,  Disable PMF for this connection.
+Rejecting PMF incapable ciphers for OWE/WPA3 auth mode
+Unsupported Group Mgmt cipher %d
+invalid LLC/SNAP header, drop pkt!
+ioctl: failed to post WiFi task %d
+ioctl: failed to get wifi thread sem
+ioctl_process: wifi thread sem NULL, potential bug, type=%d
+packet allocation failed
+appie a f
+appie a f
+wifi init: invalid config
+init rx buffer number=%d, change to default %d
+Cannot set PMF to optional when in WIFI_AUTH_WPA3_PSK! Setting PMF to required.
+Cannot set PMF to required when in WIFI_AUTH_WPA_WPA2_PSK! Setting PMF to optional.
+Affected by the ESP-NOW encrypt num, set the max connection num to %d
+password convert fail
+password less than 8
+OWE is not enabled but threshold is set as WIFI_AUTH_OWE
+wifi osi_nvs_open fail ret=%d
+wifi_nvs_load: index mismatch, i=%d index=%d
+wifi_nvs_load: no mem
+wifi_nvs_set fail, index=%d ret=%d
+wifi_nvs_set: unknow type=%d index=%d
+wifi_nvs_set: wrong value
+wifi_nvs_set: wrong value
+wifi_nvs_set: wrong index
+wifi nvs cfg already init
+m f null
+tx null, bss is null
+m f beacon l=%d
+tx op fail
+conn is released
+m f deauth reason:%d
+m f disassoc
+m f deauth reason:%d
+m f auth
+m f assoc rsp l=%d
+m f assoc req l=%d
+m f probe req l=%d
+m f null
+ieee80211_output_do: Packets larger than static buffer size, len = %d
+buffer null
+Invalid channel flag
+Invalid WEP key %s
+scan: sta is null
+scan not start, cnx_state=%d
+scan: failed to lock the channel, priority=%d
+BSS already removed, simply leave...
+BSS already removed, simply leave...
+eid = 255, invalid length:%d
+sta rx wrong csa channel=%d
+no timer handle
+timer e
+auth is done, but sta is disconnected
+add to blacklist: out of memory!
+WAPI: pn err rcv(0x%08x), rcd(0x%08x), not dropped<tid-%d>.
+esf_buf_setup_static: alloc eb fail(%d)
+sw txq[%d] state(%d) is not idle
+tx rts error 0x%x
+create wifi task: queue not null
+create wifi task: task not null
+bar eb fail
+reject paintext fragment
+no timer handle
+timer e
+rm mis
+add mismatch 
+rcUpdatePhyMode: lowestRateIdx:%d, rateIdx:%d
+rcUpdatePhyMode: phytype:%d, rs_nrate:%d, rssi:%d
+malloc buffer fail
+rx control blocks=%d
+ipencil
+ipencil
+wifi osi_nvs_open fail ret=%d
+misc nvs f
+nimble
+Bdw8@$
+B`^8@T^8@
+8@xw8@d
+]8@@]8@T]8@p]8@
+^8@t^8@
+<I %s: Brownout detector was triggered
+llcp check: %u %u %u %u %u
+llcp prog: %u %u %u %u %u
+	FSMERR:%08x
+EM BASE ERR:%02x
+BB DIAG0~5:%08x,%08x,%08x,%08x,%08x,%08x
+DIAG0~1:%08x,%08x
+IRQ FIFO ALMOST FULL,cnt:%u,rem:%u
+IRQ FIFO OVERFLOW
+et:%d,st:%x
+nb_prog:%x
+bus_lock
+L8@E %s: restore cache fail
+E %s: flash acquire lock failed
+E %s: flash encrypted write length must be multiple of 16
+E %s: flash encrypted write address must be 16 bytes aligned
+E %s: restore cache fail
+w8@4w8@LN8@
+N8@spi_flash
+8Y8@$Y8@
+X8@PX8@8X8@
+xY8@XY8@
+Tasks currently running:
+[%u] CO: init coex schm error!
+[%u] CO: create semaphore error!
+[%u] No memory to allocate coexist osi funcs
+[%u] CO: create schm semaphore error!
+Bfreqdiv > 0
+//IDF/components/esp_hw_support/port/esp32s3/mspi_timing_config.c
+/IDF/components/hal/esp32s3/include/hal/mspi_timing_tuning_ll.h
+mspi_timing_ll_get_flash_mode
+mspi_timing_config_set_flash_clock
+`MSPI Timing
+[0;33mW (%lu) %s: tuning fail, best point is fallen back to index %d
+[0;32mI (%lu) %s: PSRAM timing tuning index: %d
+/IDF/components/hal/esp32s3/include/hal/clk_tree_ll.h
+rtc_clk
+[0;33mW (%lu) %s: invalid RTC_XTAL_FREQ_REG value, assume 40MHz
+[0;31mE (%lu) %s: unsupported frequency configuration
+divider > 0
+0 && "LDO dbias need to modified"
+//IDF/components/esp_hw_support/port/esp32s3/rtc_clk.c
+rtc_clk_cpu_freq_to_8m
+clk_ll_cpu_set_divider
+clk_ll_rtc_slow_get_src
+[0;31mE (%lu) %s: %s(%d): null pointer
+[0;31mE (%lu) %s: %s(%d): invalid address
+[0;31mE (%lu) %s: %s(%d): start address isn't aligned with the data cache line size (%d)B
+[0;31mE (%lu) %s: %s(%d): size isn't aligned with the data cache line size (%d)B
+[0;31mE (%lu) %s: %s(%d): end address isn't aligned with the data cache line size (%d)B
+esp_cache_msync
+UNKNOWN
+Variable
+Hybrid
+octal_psram
+[0;31mE (%lu) %s: PSRAM ID read error: 0x%08x, PSRAM chip not found or not supported, or wrong PSRAM line mode
+[0;32mI (%lu) %s: vendor id    : 0x%02x (%s)
+[0;32mI (%lu) %s: dev id       : 0x%02x (generation %d)
+[0;32mI (%lu) %s: density      : 0x%02x (%d Mbit)
+[0;32mI (%lu) %s: good-die     : 0x%02x (%s)
+[0;32mI (%lu) %s: Latency      : 0x%02x (%s)
+[0;32mI (%lu) %s: VCC          : 0x%02x (%s)
+[0;32mI (%lu) %s: SRF          : 0x%02x (%s Refresh)
+[0;32mI (%lu) %s: BurstType    : 0x%02x (%s Wrap)
+[0;32mI (%lu) %s: BurstLen     : 0x%02x (%d Byte)
+[0;32mI (%lu) %s: Readlatency  : 0x%02x (%d cycles@%s)
+[0;32mI (%lu) %s: DriveStrength: 0x%02x (1/%d)
+mmu_psram
+[0;31mE (%lu) %s: PSRAM space not enough for the Flash instructions, need %d B, from %d B to %d B
+[0;32mI (%lu) %s: Instructions copied and mapped to SPIRAM
+[0;31mE (%lu) %s: SPI RAM space not enough for the instructions, need to copy to %d B.
+[0;32mI (%lu) %s: Read only data copied and mapped to SPIRAM
+%s failed: esp_err_t 0x%x
+ at 0x%08x
+file: "%s" line %d
+func: %s
+expression: %s
+ESP_ERROR_CHECK
+mmu_hal_check_valid_ext_vaddr_region(0, vaddr, size, MMU_VADDR_DATA | MMU_VADDR_INSTRUCTION)
+/IDF/components/hal/cache_hal.c
+mmu_hal_check_valid_ext_vaddr_region(0, vaddr, size, MMU_VADDR_DATA)
+cache_hal_get_cache_line_size
+cache_hal_writeback_addr
+cache_hal_invalidate_addr
+vaddr % page_size_in_bytes == 0
+/IDF/components/hal/mmu_hal.c
+paddr % page_size_in_bytes == 0
+mmu_ll_check_valid_paddr_region(mmu_id, paddr, len)
+mmu_hal_check_valid_ext_vaddr_region(mmu_id, vaddr, len, MMU_VADDR_DATA | MMU_VADDR_INSTRUCTION)
+mmu_hal_check_valid_ext_vaddr_region(mmu_id, vaddr, 1, MMU_VADDR_DATA | MMU_VADDR_INSTRUCTION)
+mmu_ll_check_valid_paddr_region(mmu_id, paddr, 1)
+mmu_hal_paddr_to_vaddr
+mmu_hal_vaddr_to_paddr
+mmu_hal_unmap_region
+mmu_hal_map_region
+spi_ll_get_running_cmd(hw) == 0
+/IDF/components/hal/spi_hal_iram.c
+spi_hal_setup_trans
+period < (1 << 26)
+/IDF/components/hal/esp32s3/include/hal/systimer_ll.h
+systimer_ll_set_alarm_period
+abort() was called at PC 0x
+ on core 
+<cached disabled>
+assert failed: 
+10:54:13
+Apr 30 2024
+b7bc9b9
+%d,%s,%s,%s
+phy_version: %d, %s, %s, %s
+saradc 0x%x: 0x%x
+rtc 0x%x: 0x%x
+i2c_mst 0x%x: 0x%x
+fe 0x%x: 0x%x
+apbsar 0x%x: 0x%x
+system 0x%x: 0x%x
+apbctrl 0x%x: 0x%x
+btagc 0x%x: 0x%x
+btreg 0x%x: 0x%x
+bbreg 0x%x: 0x%x
+bbtx 0x%x: 0x%x
+brx 0x%x: 0x%x
+nrx 0x%x: 0x%x
+i2c_bias %02d: 0x%x
+i2c_bbpll %02d: 0x%x
+i2c_rfrx %02d: 0x%x
+i2c_txrf %02d: 0x%x
+i2c_bbtop %02d: 0x%x
+i2c_ckgen %02d: 0x%x
+i2c_rfpll %02d: 0x%x
+i2c_rfpll_sdm %02d: 0x%x
+i2c_dig_reg %02d: 0x%x
+i2c_ulp %02d: 0x%x
+i2c_sar %02d: 0x%x
+wifi_init_power:
+wifi_pagain:
+wifi_bbgain:
+wifi_diggain:
+wifi_correct_power:%d
+bt_pagain:
+bt_diggain:
+bt_correct_power:%d
+param_flag: 0x%x
+vdd33=%d, temp_code=%d, offset=%d, temp_code_init=%d
+rc_dout, %d; wifi: %d, %d, %d, %d, bt: %d, %d, %d, %d
+RX_NOISEFLOOR,
+CCT_LOAD, 
+CCT_STG1, 
+CCT_STG2, 
+wifi_cal_power, %d
+wifi_cal_atten, 
+wifi_pwctrl_atten, 
+LB_TXIQ, 
+%d, %d, %d, %d; 
+bt_cal_power, %d
+bt_cal_atten, 
+bt_pwctrl_atten, 
+BT_TXIQ, 
+BT_TXDC, 
+RXIQ, 
+RXDC_RFRX_BT, 
+RXDC_RFRX_WIFI, 
+RXDC_RXBB_WIFI, 
+RXDC_CHAN_WIFI, 
+sar_dc_code=%d, sar_ref_code=%d
+ulp_code_init=%d, %d
+rfrx:0x%x,0x%x;
+rftx:0x%x,0x%x;
+bb:0x%x,0x%x;
+dco:%d,%d,%d,%d
+BRRPLLHLHHFJFFDPPLJJFJFFDHDDB
+Berror: pll_cal exceeds 2ms!!!
+%d,%d,%d,%d,%d,%d
+%d, %d-%d, 
+%d_%d_%d
+ (%d,%d) 
+%d,%d 
+stage %d: CGAIN=%d FGAIN=%d, (%d,%d) %d; 
+total_pwr=%ld, min=%ld, max=%ld, rftx=0x%x, bb=0x%x, att=%d, dc_i=%d, dc_q=%d
+rxiq: rftx=0x%x, rfrx=x%x, att=%d, bb=0x%x, %d, %d
+%d, atten=%d, %d, %d %d
+dac=%d, atten=%d, sat=%d, %d, %d %d, num=%d
+noise value: %d, %d, %d
+rx noise set : old=%d, new=%d
+PG?82,index: %d value: 0x%x 0x%x 0x%x %d %d %d %d
+max_gain: %d
+correct_power=%d,%d,temp=%d %d
+ulp:set=%d,init=%d
+temp=%d,%d,delta=%d,stg1=%d
+%d, atten=%d, pwr=%d, %d, %d
+reg_i=%d, indata=%d
+i=%02d  acc=%03d  tgt=%03d  err=%03d  ser=%03d att=%03d
+%d,0x%x,%d, %d, power=%d, %d
+%d,0x%x,0x%x,%d, %d, power=%d, %d
+start_address < 0x1000000
+//IDF/components/spi_flash/memspi_host_driver.c
+address + length <= 0x1000000
+memspi_host_program_page
+memspi_host_erase_block
+memspi_host_erase_sector
+memspi
+#9@4$9@
+t!9@,%9@
+"9@d&9@
+ 9@\"9@
+9@boya
+#9@d09@
+t!9@,%9@l
+ 9@\"9@
+[0;31mE (%lu) %s: configure host io mode failed - unsupported
+[0;31mE (%lu) %s: No response from device when trying to retrieve Unique ID
+out_write_protect!=NULL
+//IDF/components/spi_flash/spi_flash_chip_generic.c
+[0;31mE (%lu) %s: The flash you use doesn't support auto suspend, only 'XMC' is supported
+spi_flash_chip_generic_get_write_protect
+#9@4$9@
+t!9@,%9@
+"9@d&9@
+ 9@\"9@
+9@generic
+chip_generic
+#9@4$9@
+t!9@,%9@
+ 9@\"9@
+9@issi
+#9@4$9@
+t!9@,%9@
+ 9@\"9@
+'9@@)9@
+9@mxic
+(io_mode == SPI_FLASH_OPI_STR) || (io_mode == SPI_FLASH_OPI_DTR)
+//IDF/components/spi_flash/spi_flash_chip_mxic_opi.c
+[0;31mE (%lu) %s: no response
+out_write_protected!=NULL
+spi_flash_chip_mxic_opi_get_write_protect
+spi_flash_chip_mxic_opi_get_data_length_zoom
+"9@H)9@
+)9@t*9@
+-9@|)9@
++9@P,9@
+t!9@,%9@
+.9@T.9@
+ 9@\"9@
++9@mxic (opi)
+#9@4$9@
+t!9@,%9@
+"9@d&9@
+ 9@\"9@
+ 9@ /9@
+#9@d09@
+t!9@,%9@
+"9@d&9@
+ 9@\"9@
+ 9@`19@
+9@winbond
+chip_wb
+Octal Flash
+[0;31mE (%lu) %s: Detected MXIC Flash, but memory type is not Octal
+[0;31mE (%lu) %s: No detected Flash chip, please check the menuconfig to see if the chip is supported
+ 84@30@
+I@@IPPI``IppI
+	@K	P[	`k	p{	
+&9@0&9@
+ #A 30P3
+d  tP"
+jeg7@P`4
+hEg+;X
+  t00t@@tPPt``t
+  t00t@@tPPt
+ppt  t00t@@tPPt``t
+)Q9aIqba	y
+I3I#Bc
+x2ZhQx
+  t00t
+QiaYAR
+QiayAr
+y1r*lPPt
+ f0``t
+:H	yar
+zxpptR%l
+<6666\\\\0D
+7@du8@d
+&X>&hAfx
+"jhYBiR
+hgiGVv
+)%)5)E)U
+PY Ra	Q
+04e Ct@$ 7
+;S+3@3c@Uc!
+8APPtP" 
+hQ0" 1
+P" 0" 1
+8APPtP" 
+hQ0" 1
+P" 0" 1~
+8APPtP" 
+hQ0" 1V
+P" 0" 1Q
+8APPtP" 
+hQ0" 1#
+P" 0" 1 
+8APPtP" 
+hQ0" 1
+P" 0" 1
+*'3B@`
+B 3 !>
+0$0  $@"0
+B 3 !&
+&)&&IE!O
+&(-&Hc!$
+&"2&BW
+&"7&BJ
+VZ]Kww
+V*PKUW
+xa@3 @w
+Vj.8q&S
+V:%xq&7
+UKfKD2
+zrxWw	
+2d-Rd.rd/
+"$-'7=
+$@3 2H
+$'B$$I
+ &!0?1@
+302CyQ9a
+i*I:YJ
+"&#SV#
+2a<"a@%
+I()8)H)XeWmW
+iQ"a!b
+#ia"a"b
+iq"a#Y
+	ba%2a&"a)%ek
+aUra4ba7Ra9%Bj=
+2a.2a/2a02a12a22a3ra+Ba,Ba-
++2aT2aS
+&I2`3 B!Va
+"aK"aL"aN!
+\5PW `U
+  #D (   
+Ap5A@3
+f`bA`f
+wprApw
+ra ra!ra"
+e	ChBg
+PZ0PPta
+0T*0H*
+30O1@N
+K3KwKf&R
+9AY!Q2
+@@t $00"
+@@t D00$
+@@t D00$
+@@t D00$
+@@t D00$
+@@t D00$
+@@t D00$
+@@t D00$
+@@t D00$
+@@t D00$
+@@t D00$
+@@t D00$
+@@t D00$
+00t 30P#
+00t 30P#
+00t 30P#
+00t 30P#
+"a$2a%
+"!B2!CB!@R!A
+K"K3KU'
+%([YAQN
+avBanRao
+00t 30@#
+00t 30@#
+00t 30@#
+00t 30@#
+00t 30@#
+00t 30@#
+00t 30@#
+00t 30@#
+00t 30@#
+00t 30@#
+00t 30@#
+00t 30@#
+00t 30@#
+00t 30@#
+"ar2asBalRam
+(c8s"al2am!u
+B!lR!mBatRau
+"at2au!j
+"al2am
+B!pR!qBarRas
+"ar2as
+BapRaqA8
+BalRam
+BatRau
+BalRamH"R"
+BarRas@
+BapRaq"
+!t8z(j
+"at2au
+"al2am
+"ar2as
+"ap2aq"!z
+BatRau@
+BalRamH"X2
+BarRas
+BapRaq'
+"at2au
+"al2amR!w
+"ar2as
+"ap2aqb!w"
+"at2au
+"al2am
+"ar2as
+"ap2aq
+BatRau@
+BalRamH&X6
+BarRas@
+BapRaqb
+BatRau@
+BalRamH&X6
+BarRas@
+BapRaqb
+BatRau@
+BalRamH"X2
+BarRas
+BapRaq'
+ eNW!v
+"!n0s 
+B!lb!t
+PV!@F!
+RalBat
+B!nR!nB
+"!z2!z"
+*("ap"
+x*("a~-	Fp
+P  t2W=
+6bW=a|
+ `c Pw 
+"apeA	
+RaEBaG2aD2aH%
+*)"a~"
+"!{2!z"T
+B!z2awV
+"aw0s 
+|V2!w"
+!x@" %
+,bS1BS2BS3"ae%kV
+#eZVb!n
+rapbaw}
+#eJVJ"J3'
+!nB!n2
+ 2apjh2
+:4bar|
+B!nb!n
+B(VR(W
+BiH2iP2iQ2iR2iS2iT2iU2iV2iW
+"ap2aq!
+BarRas
+am"at2au
+2!{B!z2R
+ %'X![
+ %"X!?
+1zUPU!
+1p}%zUPP$pU
+1zUPU!
+1p}%zUPP$pU
+0"0  ta
+BCD%5PX
+,)AI!Y
+)A)1Y!i
+Ajy91x
+&%AV)A!
+Y1y!)A
+9ByA@7
+)Ay1<N
+(eHu@" 
+(h8x0" 
+8hxxp3 
+K3KDfR
+1j" %!p"
+ o1`m%j"  $`"
+IRIbIrI
+9R9b9r9
+"#@"S@"
+:" $! 
+3#J30(
+#%wQ"CC
+,bS#ejQ
+!OB!\R!]
+1zD@D!
+ _1:" &!P"
+ %uSQ7
+A`cAPf
+2aObaaa
+"as"aOe
+ #A@CA
+2a"2a#2a&2a)2a+2a-2
+ra%ba'ba(ba*ra/
+A)Q)a)q)
+)a)A-	9q
+(!81)a9q(
+(a8q)!91(A8Q)
+  t@@t
+z"HaXqp"
+ra,ra-ra.ra/ra0ra1ra2ra3ra4ra5ra6ra7f
+ f,Q(I
+;2bDRbE%1
+2a"2a%"a#R
+"a 2a"Ba!
+PX!@H!Ra
+:9*I*#0#
+ 0D +D03
+jDZ3z"
+a	 r "
+"a\2!\X
+"aP2aQ 
+2aG2aE
+aUBaRRaS"aF"aD2abB
+2!U)1R
+B!_R!GB
+(BaaRaWB!FR!EBaVRaYB!DR!a "
+"a[B!\H
+r!\baZRac2a^m
+fbabV6
+2!U"!T
+z!2!EB!FR!G"!D2aK2!`BaLRaM"aJ
+BacR!c"!`2!a*eA
+"aH2aI
+"!F2!GB!DR!E"aL2aMBaJRaK
+2!U"!T
+8g(w0:
+%<97Vz
+B!M"!L
+!OB!N`Y
+"aP2aQ
+BaPRaQ
+!Mj)ai
+B!LR!M2B<
+B!NR!O
+"aL"!L
+pptrD0
+!M"!LP;
+2!Q"!P2aM"aLB!LR!M
+BaNRaO
+)X)H)8
+bb!T01
+raRraQraP
+!]pptrI
+raRraQraP
+@" B!R"S
+91IAiQ
+81xA U
+%@C  % @" 
+x	j!b(
+@O1`b!@F
+" Y7I'
+iAYqIaa
+2a-Ba.
+ra1Ra/ba0
+IaiA  t
+"aM2aN%
+"a@2aA
+BaLRaI"
+B!LR!I
+)!91(E8U
+I!Y1H&X6
+PD @@tI
+Z'a\~R!
+@!Jg+3 
+KAja@f
+KD"!DR!D(
+b!D"aE
+!D"!Dh&
+!ERaFbaG
+aK"aLM
+ +0@u0
+w0`i0zf
+rj"b!@K3BaBbaC&
+Y+I;)K
+E9Apv 
+baVra<
+ PE "!
+YGiW2W
+f:?!It
+A@(A"J
+`l @M e
+Z   tVj
+(AI7"W
+ (A`hAPXA@8A
+"BC)B"
+3 2B(-
+)!)1)A)Q)a)q)
+9!919A9Q9a9q9
+)1)A)Q)a)q)
+I!I1IAIQIaIqI
+b"Avl"#
+!IeAml
+I!I1IAIQIaIqI
+PD IzB
+iI!I1IAIQIaIqI
+I!I1IAIQIaIqI
+9A9Q9a9q9
+ U PPtV5
+BA.2A'
+i!wcQwc
+hQ^b@DAYRBB
+B RB!F}
+PX PPt,
+PRARBL
+PX PPt,
+PRARBT
+@@tj3Vt
+Y9iiYY
+Y8ihYX
+c@4 G8
+zvj3rR
+j5@3S2R
+Gh(1.XA/X
+" BF("FP"
+D BZ,7i
+EPD BZ,
+@E BZ,|
+RR<rb bb!%
+$@" "C
+" 2j4"j5
+3 "QTrA
+#0" "D
+EP" "C
+Y!Y1YAYQ
+@H BZ,
+'pD BZ,
+GpD BZ,
+$@3 2A
+%PD BA
+%PD BA
+@E BZ,m
+p3 2Z,B
+@F BZ,m
+b"a%%D
+9!919A2a
+9!919A9Q
+@3 2A4
+  t00t@@
+" `D '4	
+x1@0tF
+U pD W4	
+D pf G6	
+"a."a/"a0"a1%
+`6 `F 
+PPtRA@
+5pptPPt
+%P" "C
+$@" "C
+$@" "C
+$@" "C
+$@" "C
+$@" "C
+$@" "C
+C0f bB
+$@" "C
+$@" "C
+$@" "C
+" 3 2D
+#0" "D
+#0" "D
+%P" "C
+C0" "E
+  t78)1
+-  tVD
+04 HA2T!8
+E00d2HE8
+08 2W!2
+0: 2V!2
+  t@@tV
++DR%/Jz
+00tB$/ 
++Db&/J:
+  t00t@
+  t00t@
+@BAPD0@@
+@BAPD0@@
++"2#/*Z
+404 pC `4 A
+301!@3 A
+6PSAPU
+08tJ32U
+08tJCBU
+X%JHPD
+()H9ZR"
+7rD@AQ
+X%JHPD
+JEX*PD
+300t2A	2
+('J"RR
+('JBRT
+((J"RR
+D@@tBA	H1B
+D@@tBA
+('J"bR
+('JBbT
+((J"rR
+D@@tBA	H1B
+D@@tBA
+h&*w`w
+zd`@tW
+X&*%BB>
+JB(& D
+AS"AT(
+(h(*&RB>
+ZR(( U
+wpptB!
+"  t"A
+('J"RR
+('JBRT
+::bC@h
+C"iCh!
+ ,   tV
+ '   tV2
+As"At"
+"Av()zr"
+x'JUpU
+D@@tR&
+f62ge/kT
+X%*3P3
+h&ZX`U
+h&ZX`U
+PZ PPtV
+ZVh)`U
+H$*(@"
+b"J@!N
+JGx)pt
+pD @@tBF
+pD @@tBH
+T@G BH-H
+P"   t7
+RA-bA.
+h&JG`D
+x'jhpf
+jgx*pf
+Ngfff6
+  t"aD!
+hIK%;S*Ub
+00t:2"
+  tf"h
+00t``tq
+5P/1P"
+  ( "a
+D@@t@U
+RPPt@D
+`UsP"c
+)QHQ!(
+XQW2$8
+a %A"a
+ !AJ"01A %A
+B"BB#HS
+@H4@3 00t2F
+8Z3@XtBC
+RRaArrAaL
+BUUUUL
+8@P#8@`
++8@gfffx
+XsHc)SR
+pf VF	b
+@3 j30@t
+VY4V(475
+Gb@(AXF
+`3 z30`t
+D0xA2F
+@4 00t
+@Hu0pt
+F8RFOBFQrFR
+"a$2a%
+ P3 2B
+ 3 (t2
+ Xt"DrRDsf3
+ 8A"Dl2Dm
+" !A;"
+2N-2N.2N/
+&(6&8<
+!GB!IP
+2aJ"aNRaL"
+ 08 PU
+ ,c)a)q)
+9AYQe]
+EPD Bb&
+r#&'g	
+<B)A!u
+@3 2b&
+Y!Y1YAYQYaYqY
+j8awc+2
+9D)T9d
+b&'eIQu
+RRIX"G
+8A0949A&C"
+ 08 ZU
+$T:D D
+9"f8*82
+(b  U "
+f#RR bR!P
+`U RR"
+py0ppt
+`i0``t
+&&d&6=f
+3#;#0#
+ !`01`  
+ *0  t
+ *0  t
+0" "V"
+ *0  t
+ *0  t
+@" "U"hQ
+&*>&:f&
+Z" !!*30P
+&*,&:S&
+jD@A!JE@@
+"  4f2C%
+Z3J"2V
+105!p3
+=	}	rR
+105!p3
+`D BAk
+I!)Ai1Ba
+BAKBAjBArBA~ra
+AKBAjBA~}
+"AK"Ab"Ar"A~%
+Q@"QBRQCrQA
+V*@(t7
+3#j30(
+#0" "Z
+"D""D*"D6F
+X!08! (!
+RD"2D*"D6
+Z#PQ``a`PP
+C0" "Z
+1@@tPPt
+::jJ00
+&Kp&[}&+
+3jU01!PQ!P3
+U@A!PQ!PD
+UPQ!01!P3
+ZD:7JF
+!@A!PQ!
+E# $C0"S
+w#`gSi
+&`3 2R
+UPQ!pq!
+UPQ!pq!
+(QJ3 3
+a	9qeU
+U#P0`PD
+`3SP3C:70p
+&-.&==f
+`o1PV!
+`o1PV!`U
+`o1PV!`U
+`o1PV!`U
+3#ZW2_
+P_106!P3
+`o1PV!`U
+@O106!@3
+@O1 &!@"
+P_1pv!
+`o1PV!`U
+0?1@F!0D
+@O1 &!@"
+ @@`@@
+h2XB`U
+ Y4yD)
+yq"ABia
+ R @$ 
+TUIA00
+w#w)+R
+'pD Ba
+":401! !!2a
+B!%R!!
+00tJD  
+2a#Ba$"a*ra,
+!+"!*2!!
+B!&R!(
+B!%R!)
+!!J800
+:5zt*U
+"#R! "a
+(28"B"
+)A)Q)a)q)
+B # "O(
+0:'J""
+D 9QIAb
+B # "O(
+@/!j""U
+jbp/!j""U
+a@/!:""U
+f /!j""U
+jb0?!j32U
+@O!:"*DBU
+aj.@O!*$
+0?!*32U
+f@/!j""U
+P`D&6u]
+9"929B9R9b"
+ 2R	BR
+pA``Q`
+@:!9r@L!
+PZ!YbF
+@:!9b@L!
+PZ!Yrb
+&`U RB(
+(0f bB(
+D#``tPP
+D#01!PPt
+d!jEp3
+PDCIC9RF
+X!Z""C
+/ +f+U'
+  `  t
+02!*":
+!I1*!"
+D#PPtfX&
+r00$02
+@"0PVA`"
+@"0PTA
+wS`UC`DS0
+ #APSA
+ #A03A
+ #A03A
+ Dfbgb
+{" #! U
+;" "! U
+b!@K0jU@@
+" !! U
+D0jU@@
+@PtVtY
+!%jH@%
+04 R!!2a#
+2B#8q&
+j*J"*#
+"a 2a'I
+	,R795
+K3{" #A
+J3:39	H"K
+	HBZDrD
+@I1YqM
+P`$;%G
+% #AKRG
+2! *(b
+2a#ba%
+.jcra#=
+!"r!#M
+Ra$Ra"Ra
+Ra%Ra#h
+2a$2a"F>
+2!&\52a
+2a$2a"2a
+2a%2a#2a'2a(m
+Ra$Ra"Ra
+Ra%\5F
+ba$ba"F
+!"r!#M
+!"r!#M
+!"r!#M
+YqYa9!%
+"0rb/g
+"1bb0%M
+bb1bb2bb/
+H!2b27
+MW;,r#
+"32b12b22b/
+a! 2 Ba
+2Q-2Q,2Q+2Q*
+"+UkwK
+p3A:9p
+00`00tb!
+;3K"R!
+p````tbE
+`#A**`
+`3A:<`
+`#A*+`X0"
+"AZ"AX"AV"AT
+a! r `V 
+)	,""d_
+"a\Ba[2aZRaW
+"!Z2%)
+!WB!WX
+1PCA 4
+"PP$ %
+{" #A:"72
+R!WB!W
+*%B$_"ab
+"'88g55
+"!W2")&3
+!TJ"'8
+i_VZE(i
+:""d>2
+(d2d?2
+:"8d"dI
+	LR"i_
+2!W"#+
+B!W2#("$*
+j"e_Fj
+H	P0$ 3
+!ZB![8
+PSARaYR!T
+U@CAZD
+ZD0P$ U
+!Wb)_V&W2!ZB![(
+2)* CA  $&E
+!W\2"i_FB
+"!WR"_
+2!Wr!QB#*"#)BaT&B4
+&""&23
+"!T*""aT2!T
+	"$(B![
+a_r!QF
+B!Tba_
+a_r!QF
+b!_B!T*>"
+!V2ad"aeRacbaa
+2aXBaVRa]ba^
+"!^2!]h
+!`*fB!XPf
+ad"ae&y
+B!UR!Tb!_PD
+!VBacbai"ak2ajB
+!fR!g(
+!T:"2!cx
+aXRaV:
+0Z=PsA
+03Az~  $:?
+!V"!T2!X
+2!iR!k
+2aiRak
+a_2!_"!W2b_
+B!Wr$_V
+ CA  $&F
+{" #AZr
+!WB(("(*
+ra ra!%M
+D #!PS!ha9
+" 0"0 ?!
+&$1&4?&
+PT0PPt
+Z PPtF
+!.@c!jj
+*% "!`"
+300"0 
+00tp300"0 pt
+300"0 
+:3@30@%
+0kD0UT00D f
+%G	x3h
+D@BA@D
+"	@@tRB/2R
+C02A:Dh
+p7A:DpuApD
+03A:Dpt
+01Az302A03
+APX!<,
+pp$`h!
+ P"S@"S
+.B!>R!>
+2!E"a@
+2!C"!>9"
+Ba?B!ErQb"Q]
+2!JB!Kp"
+U#"a@2
+ARaC)(
+2!C"!>9"
+!H@H!  
+#"aR"!B
+3#BaJ2aQ
+aTba@"
+BQ@BQ&B
+!RR!P@"
+`3 b!C2a7
+!Db!E@>
+aIRaKw
+#"Qj"!I
+Q^"Q_2Q]!
+!@)12a
+2!MB!DG#
+Q\rQ^bQ]BQ_B
+m2!>R!>8#
+!? (!"aB
+!>z""QC
+2!J"!>9"F`
+ r R!I
+"!@R!A
+)1YA2a
+z3RaC00
+J"Z"0@
+3#BaG2aK  
+U#BaJ !!@ICRaEG
+  t"aMba@
+2!L"!>9"
+BQ@BQ&
+(7R!G8
+!H2!C:)
+ "QgRa<%
+Y!)Ara
+ZQRa=baB]
+t#B!3a
+!Jb!IR
+Q]BQ_RQ^R
+Vj*"!>
+ PQ!RaBe
+2!C"!>9"
+JA2a?}
+ZWJGjg
+"#0"S"Z
+d "A "
+dp&cp3c
+d Gc &c
+d@'c@fc
+h`" 740
+'  t@Bc"
+F@@t $cB
+" !!*$
+" !!*DBQ
+wpq!p"
+c&&uVF
+0" "E<
+@Hc`d '
+f# !!zv
+Q2rQ4e
+BAkBAjBAZ
+/!*("Q.
+!%R!2"!-
+!+Ra.R!3
+!(b!-;
+!.b!%{w`
+ba%b!/put;
+06 b!#@G `etba!{j
+Et %tRa!
+ B!:`c
+0uBa"B!&03
+2a *f2!&
+3*U"!#2a"
+2a&2!-
+a7Ba"2a2
+!%08 2a 2!,
+! B!& '
+ Ba&B!4
+!B! Ra#
+ R!!B!%
+Q;RQ)BQ32Q:"Q6
+BS0"Cb
+"AebQ<%
+QYabaP
+j"zD !!@A!b
+x`U RB	
+2abBa_
+Q,2Q-2
+x"QY2QX
+*X2aQbaR2!Pm
+ :fBaRRaTbaU
+"!WB!Z2!Yb!X
+ 0D ET +A
+D  D0D
+ 'E@GU07E
+jdZSBR
+B!ZR!Wb!Y
+ & 0" "X
+z#*3`_
+jUzDPQ
+rQ,bQ-2Q."Q/
+1J" .!
+BQ<"Q="
+QN"QO"
+ @D eT
+2aXBaYbaZ"aW
+ @D eT
+2aXBaYbaZ"aW
+I!I1BQ
+d`?1 &
+ !`:3@"S7"
+ @4 $4
+d0/1@3
+F($Z"X""
+ !!*U"
+ "!*U"
+Dp`Dp[D
+jwZhJwJf
+ 'UzUjD
+Q}s!{sY
+@" AJsX!
+f(	(B)
+qrP"0"C
+ *0  t
+~p`e!i
+00t@@t
+&; &K!
+:"1 p0"
+:w@wcy
+(#J")#
+Ann `t
+!lnQmn2
+I"Y2iBy
+<h'8W,
+``t1tlbC
+9AIQY!Ya
+h:8JH00
+D01!@A!
+r#;7p7
+f#`3S0"
+"Q@j#'
+0" "E4ex
+`" "D4
+ wCp3S7
+3# &S'
+"#0"S"Z
+i!)19A%k
+QcbQ`RQa
+uba7Ra8
++"BQY"Q[
+BQX"QZ
+RAjBAKBAbBA~
+8ba=Ra;
+  `@"S"S
+YQ"aRw
+R!IZ""
+U#@3SY!91G
+D#@A!J
+D#@A!JU
+ `U 2apRaq
+"#J5p"S2V
+Q]BQ_%
+!7PQ!ZV
+!4zsj%
+2QXrQZRQY"Q[
+D#PP4f
+f('zvp
+ @I 01!
+  `0"S
+00` 3S
+Z301!7
+Z301!7
+D@A!01!@@`00`@@
+U !!PQ!P"
+H00$&#
+P3S@"S2Z
+S9Qiaz3
+$00$&3
+D BBH9
+" !!"T
+z3PQ!01!
+f`a!PQ!`U
+IAy1y!w
+HA`v @
+S@FSK3
+z"PQ!Z3
+ BB*%-
+PD BB*
+`3 2b	@0
+* % "D*
+t06 2Bte
+$2BtBb
+4#g#s2
+3ZD01!@A!
+01`@A`
+0P3 Bb
+D01!@A!
+01`@A`
+0@U 2b
+f#jg`3
+ZJ@A!J3h
+p4SB!0R!2@3SB!1Pf
+@3S+3*#`8!B
+"#@"S"Z
+00tVC$2
+\pPtRa200
+]:1RR1R
+i!Y19Ai
+ 2b	e5
+DbQ>RQ?2QArQ@
+2a!ba"e
+QEbQDrQC
+J\"!W2!WR
+2!c"!W9"
+2aRBaP=
+B!Pb!U(
+"a]"!P
+BaQbaSg
+"aS"!Pb!R
+"!Jr!,"aHbU
+"U	7d%
+z" !!pp
+z"j""U
+d'B!Pb!["
+J" !!@@
+!PB!U"
+B!Pb!P"
+B!Pb!U"
+jD*(  
++DZ" P
+AQ:H2d
+zrjc"T&2T'
+Q3GAmG
+ (   tW
+`j0` tb
+%P3 2A
+rQ22Q3
+\\2Q1rQ0%
+"#j3Jw'
+"aFBaDRaE``
+ % "aHG
+(3H# (
+"Q8B!D
+B`AAp!APD
+P_!B!DZ""QS"
+@O!J""QTB
+!D /!*D
+B!I"!FI"
+B!I"!F
+"!MB!G@
+P_!Z""QSB
+"!DR!EB
+aRBQT"QSp
+!D@O!*D
+B!I"!FI"&
+B!I"!F
+!EP" JHZX
+"a)RQTBQU
+!SB!I"!FI"&
+"!MR!GB
+!M"!GB
+!D"QUP
+R!G"!MB
+P_!ZDBQS"
+B!I"!FI"&-
+B!I"!F
+&.KR!M
+!GB!I"!F
+I"RaPB
+!F"!IR!M
+!DB!ER
+ Ba)"a*
+!SB!I"!FI"&-
+ @O! $
+B!D"QR"
+Z /!*DBQS
+B!I"!F
+!F))&.
+P_!Z""QRR
+@O!J""QTB
+B!I"!FI"&=
+B!I"!F
+Yg2J&>_&
+FB!I"!FI"
+"!DR!EB
+QRRQSBQT"QU
+!SB!I"!FI"&=
+@O!*$B!D"QR"
+Z@O!J""QS
+!D /! D
+"!MB!G@"
+@O!J""QRB
+ /!J""QTB
+  t"aHf-FF
+ "a)Ba*
+  t"aH&
+QzRQ|bQ{BQ}
+!IZSJBz3j"
+RQz2Q|BQ{"Q}
+BaORaKF
+2A*2A62A
+!+"Q)2!!"Q+:f"!
+":D2! "a
+prAY!M
+@w0H"pp
+Q(bQ)"!
+9X3PX%
+I!Iapf
+I1IAIQ
+`j0``t
+4pxtpx 
+  t"a-
+  t"a)"
+  t"a*"!)
+g%Kb!+
+`( R!+b! 
+H#@"Cp"
+`3 P" 
+BQ+BQ-%
+"Q+"Q-
+2@3Cp#
+"2Q,rQ*
+RQ+RQ-
+RQ+RQ-
+("!+BQ,
+RQ+RQ-
+RQ+RQ-
+pUCPQ!
+a"Ra&e}
+JEzh@@
+Ra *r]
+DzUzfG
+R!# !AM
++U06A2D
+"!%:2-
+ !AR!#
+B!# !A@4 "
+R#zs /
+Z"pq!R!"zf !!*)
+b#ba 0D
+`DSZSb! 
+Dba'"a
+DR!$`D
+Q0BA W
+!#zf2a'=
+| 2Q/2Q1
+"Cjc@@
+DR!$`D
+!#zf2a*=
+| 2Q/2Q1
+DRA(bQ0BQ1"a
+R!"b!#P
+BQ/BQ1
+&JCbQ0b! 0"
+!$2Q/2Q1
+(PYS@" 
+DRQ1"a
+"b!"P"
+Bjc"Q."! JC0U
+Q0RA g
+2a!r!$=
+bQ/bQ1
+B!"R!#
+)PXS DC
+DbQ/RQ1BQ0
+! JCzs
+DbQ.RQ/Ba
+Q0bA w
+2a!"a%=
+2Q/2Q1
+2!!"!%
+)@F p" 
+2a!"a r!""!$2!
+YbQ/bQ1
+2!!"! F
+qbQ.RQ0BQ/"Q1
+2a!zvb!#=
+"!$zvm	2Q/2Q1
+%RQ.2Q0G&
+BQ/BQ1
+zfbQ	m
+*c`````
+JG:7@@
+!<pr! w
+@B! /1 $
+"08! (!
+PQAr!?
+308! (!
+"08! (!
+RQL&h 
+Ba"Ra%F
+fP8!`H!
+!)zt:4
+z30xtz?01!2J
+D p3 Ba2
+`UTRa(
+!(PUT@
+a(0[A`pD`kAba.Ra*b!(R! 0
+ba(b!#P
+!.b!*@w
+R!2Ba.P@DP[A
+ba-0kA00D
+!+R!,ba
+Z?j32a#
+Ra(b!*R!
+32a)j5b
+! R!#j32a
+!)Ba 2!
+DBa,B! R!+J3B!#
+D`gEBa(
+B! pwE
+Z[07E`
+PP`PPtF
+$+w+fG
+Q80+9"a
+$+f+UG
+(Q8q"a
+P3 00tVs5
+ZD@A!JI@@
+3 P3 R
+08u:"  
+wcJD;D D
+!zw;w w
+*JD;D D
+JD;D D
+@3 H19
+78	:""
+-,L)*!
+i\XbVu
++3+DW(
+)qf*@d
+".:<JKZ\jk
+QXA:8:5
+]	8a)a-
+QXA:8P3
+]	8a)a-
+QXA:803
+]	8a)a-
+(aHQXA@3
+Gb%F@T
+3beN D
+8hAB'@3 
+8hA<'@3
+aa%`U 
+`U RgC
+r%JX@E
+B'I03A
+ZX@3 2gIRgJ
+9A9Q2a
+k$j4`3
+Q$j4`3
+8$j4`3
+b<2b=Bb>-
+(aHAK"XQ)aW
+0/1 -%*
+0O1@M%
+Rg1Rg0
+Bg1Bg.Bg0
+HAJ2"#
+2b/2b.
+2b12b0
+PPt``t
+00t@@t
+)a9QIq
+YA9QIq
+f ``tXE
+"  t'5	"D
+XBh2xR
+!@O1re
+*3rA |
+Y!Y1YQYaY
+bA(RA 
+I1IAIQ9
+919A9Q
+&i!)1)A)Q
+2a0Ba1Ra2
+00TRa62a4Ra,
+IAIQIaIqI
+2a"2a#2a$2a%2a'2a(2a+
+Ba Ba!
+yQyayqy
+$&XD&hJf(Q
+a89A9Q9a9q9
+a8IAIQIaIqI
+9Q9a9q9
+<HJ8@he
+8@`J8@,
+?,M8@hS
+?lZ8@pB
+7@\Z8@LZ8@
+<6666\\\\
+<D59@\59@
+BcD	B0
+I	BpH	B
+bd!Rd"
+2(!&c.
+"%d2%eB%c
+Zf`a!&
+zf`a!G
+@f `HA
+k"'=OK
+)!)1)A)Q)a)q)
+=Y^Xa9
+ P3 *]9>)n
+)1)Q)a)q)
+&IBIbIrI
+D@3 9b
+&IBIbIrI
+)!)1PU
+SPPT@E
+hA8UQi
+&"h&2\
+9q`@tVV
+" ( )a
+*9	9:iJ
+"a:(B2a9"a8
+%HI"a8
+*32a8b
+IAIQIa
++@eA f
+00t@@tf
+yJyZyjyzy
+U04 Y"
+Hd p4zw
+D:8BR 9
+00t@@t
+DRR BR!m
+@@4A 3
+8c@P4ZU
+dJUW6e
+ppt``tra
+~PXcRa
+8e`@4JD
+Dp4A 3
+"  t"H
+yAi1Y!
+y!y1yA
+jbIa:2
+Y!Y1YAYQy
+\hFH4wh
+i!Y1Ba
+"C0"CH
+)#)3)C"C
+2b07h'
+A%rA(bA$RA)
+9q)aBa
+)A)Q)a"a
+QiaYqV
+ZIAYQe
+zKUKfG
+")Q(aJ")a(QV
+39Q8aJ39a
+YAYQYaYqY
+)A)Q)a)q)
+4 $A"a
+"Raxba{ra|2
+@dA@@4
+3@"0"G
+3Pw0X1
+0xQX#`w0ha
+3Pf0Xq
+AyQiaYq
+e&"e*2e(Be)
+hEx% f
+*wiEy%
+i5i%iE
+R#	8S7
+2d&Rd*2d)
+ahEyU`D
+i5i%iE
+8RPD Q
+"b'2b 
+R$ b$-
+HA"$.2$-
+"d.2d-
+B"!2b-Rb.7
+bb&Rb*2b(2b)
+5:R"2V
+2b)2b(2b*2b+2b,-
+!HBaKB
+xb"<2"
+aOf4$HC
+i#V4)F
+@Pu@8t@@tF
+@4 @T 
+tB""ft2b"
+PXAPV PP
+VJ+r""
+r"5[wzs
+@HApf @U PP
+`hA`D Keba
+@HA@G @@
+gRP8A|
+08A0w pp
+pU {sZwg7
+V:/8Ab",0P
+PXAPD @P
+RQ(@HtRF
++39AK32b.B",
+R",b"'
+38D&CW 
+PXAP3 0P
+RQ.08tRF
+Bb.2",B
+08A0f ``
+R!6b!5
+pU Ra8
+Z3;SW4
+PS Ra7Z67
+a:ba;ba7}
+@HA`U @
+PXAPD KR@@
+B!4Z3"d4"a7
+R!:Ra;F
+`hA`D @@
+JZ2a<"a==
+2!<"!=FR
+!52!;r
+%"!4zy
+B!9Ba71
+R!6b!52
+!8p7 B
+b!8+Ug5
+B!8"a4
+a6KwV5
+B!6"!4
+`hA`3 0`
+;e2"4ba4[u
+pxApy rQHr
+!42",@h
+dBb-bb.
+ht2a02
+#k2$pH
+iA8#YQ9a
+yA@ptVT	
+".xAB",z
+r".B",
+r".B",
+B".08A
+TRb.JI2D
+B".2",
+TJ3B!0Rb.BC
+2".B!0
+",J32b.
++fR%fjcJ
+2a5"a6=
+]	HuVT
+`hA`D 2!5"!6@@
+2",R!4BQ
+Z3@XtBC
+Bb.2",B
+ pp`@j 
+08A07 00
+r!$B",
+P3 B",0P
+08A0f ``
+I]8"r"
+@HA@E @@
+pxApf ``
+I8"&3D
+PrQ0"A\
+AX2AYrA[
+ (A % R
+AYrAZRA[ea	
+mXDhTg
+PXAPf 
+`  ` )  /1 
+`  ` )  /1 
+"!: U0PqApp`PP`Pw 
+ba ba!ba"ba#
+a:ba$ba%ba&ba'ba(ba)ba*ba+ba,ba-ba.ba/
+a?"a@%
+!?"!@'
+raD2aCBaE2!;r!8ba;B!=b!?@
+r!D2!CB!E
+2!CR!9
+"*`D @`
+b-Rb.@HtbQ
+"/ZDJX[eJI
+Bb/Rb)
+b*bb+bb,
+B"$Vd&a
+rb rb"
+2b.Rb-2D
+00t@@t
+@QAPP`@@`@U P_1
+@@t0UA
+)q)Q)1)
+yayAy!
+UP0`P3
+iAYQi!Y1%
+wp@`pD
+)a)Ara
+K"KD0# 8
+{s,xpCA
+"  /1p
+*3JwP#
+I!I1IAIQIaIqI
+y!y1yAyQyayqy
+(QHAJ")
+9b9r2B 9
+	VZ%K2
+!cRaRbaSr!`
+B!PR!U
+2!QR!Rb!SB!cV
+"!Q2!T
+ra r!0"a
+)c)s"C )
+Ba#  tB!$"a
+R!#ba%m
+ra&ba'b!
+r!&b!'A
+r!&b!'
+C2b	R!
+"E 9u-
+Ba#ba$
+Ba#ba!
+00`00t
+S#H"00t
+00`00tJE
+S#H200t
+00`00t91JE
+cjTZN9A
+H#9bXr
+00`00tZT
+00`00tZV
+1Z_Z}zn
+00`00tZV
+`0tZ[Z|zm
+00`00tjg
+00tjjjtz\
+00`00tje
+P0tjij
+9!919A9Q9a9q9
+9!919A9Q9a9q9
+pp`pPt`
+PP`PPtjg
+#xSP`t
+PP`PPtzx
+ShcPPt
+pp`pptjh
+gSYcis
+@@`@@t:6
+T#8"@@t
+@@`@@t:5
+Z9iQh!
+2HBPPt
+00`00tJF
+S#HR00t
+00`00tJE
+ZKiQh!Jy
+bHr00t
+00`00tJE
+X(zDZTY(
+iay8Y(
+8HjD:49H
+`3 h22Q 
+&80&X:
+&81&X?
+y1)!"!
+"!0b!1
+b!0"!1
+!9ay1yAyQ
+YAIQ2a
+yAYQIa
+AyQYa9
+`00`0= 0?10:00D
+0AA@@`00`04 0?1
+2a-(<8
+Ba7Ra8H
+2a9Ba:Ra
+B,&YqR,'
+Ba!Ra"b,0
+!0@30P"0R!1`30
+n2a."a/
+a6"a;2aCRa<baD
+D BaCB!D2!3@
+!?PX :#b!2 + Ra<R!/
+!@"a>"!.j6ZU
+!/0= pf *
+Ra5"!CR!4
+0"!.R!; D0
+0R!0P30R!>
+02l,2!
+0"! B!*
+080@G0 (02l
+"!"@H00702l
+Bl& G0"!+Rl
+Bl'2l0"l1
+0D `" I
+An~h,X<2
+0@o0 O0
+Ra7Ba8
+302a92!
+0"0"a:
+Y,B!8R!9i<b!:
+@30P"0`
+,#R,!"l
+P_0 /0
+,$2,&Ra&)
+!3Ra!2a#R,'2,-"a$"!5
+00"0R,.
+0b!;Ba"
+Ba)ba*
+8!H1XAhQ
+!!2l Bl!2!%B!&Rl"bl#R!'b!(
+l)2l*Bl+Rl,bl-
+"0"a,B!,
+!/b!=R!0
+"0040 %0
+@$IQXQ
+0`SA@qA U
+w`"0"D
+0@TVT>p
+ o1J" +!`"
+_zAMz!Kzy
+@9!puc7
+1pp4Zwy
+f * PU
+08 JDV
+1sxpp`(
+`eApuA
+1BwACw
+i!PJ h
+IQ0@404A
+$-r$,X
+4`TA $A@
+U - pD0
+A xA`Xu`@
+"`bbTbbV
+bSBbPRbQ2bU
+Bb<Rb=
+Bf,Rf-
+2jVBjR"jS
+b"Tr"UJfbbTf
+9A9Q9a9qB
+"SR"T@
+yqiaIQ9A
+H%0>0p30@30
+"! XAr
+"a&Ra("
+!&Ra%"
+Pf0p"0X
+qlr@U0y
+|"a ba#Ra"Ba!
+ f `%0
+`30@" 
+ + 0<0
+)	i9I)
+2x"`30
+9qYaba
+@n0060
+P]008 
+0U0`D0Pxu82P
+@Pu@xtBJ
+xQ@30p"0RJ
+0Pu0ht @u2J
+08u Xt"J
+JfJ8VT	
+w`j0bH
+@@tPPt
+Z3ZwVd
+Nn78#P
+raFBaIr!W2aHbaE
+1glB!U
+!5Y1R!6
+:DJJG7&
+`D @@tV
+UPPtRH
+!YRa[m
+ %$RaT
+RaQRaRRaS
+B!hR!h8
+ Ra$ba%
+D@@tBH
+tB!0Vt
+a5ra6<
+!I"!='
+P"0  t
+DQ`eq`eZ$ 
+L	1Pe!He
+_`zDG9
+I!=	M	-	b
+wfG(`0
+lZR\W"
+2a0Ba1y
+!B!ocV
+ra.0# 
+r!."!/
+2!/B!-
+a/_`3 @
+A4a@3 
+!BKDxyb!3(
+)AiQBa
+a-ba.b"c
+Pb&fVV
+IB"fVdK
+a5I)I9II
+a4Ba/b$X
+b!/Ba/ba4B$Y
+!/2!5B!2)8
+(9HIXyx
+b!4Ba/ba2
+!Bba2B"fg
+H	`D I	b!/B
+!-am`H
+cUANbG
+!31Db0
+ D r!62!7Ba3
+!31C`0
+ r!62!7
+" D r!62!7Ba3
+!1ba3g
+r!62!7B!-b!3(
+(Q0" )Q
+b!,r!@2
+Y(Y8YHiXYhYx2
+(Q0" )Q
+B!-R!-(
+JE:5Ba
+HfZX@E
+v:5Y$2a
+VjXB&>2&=
+P@w rfWf
+RfXRfY
+!U]AU] 
+aYqZDG
+H"KS,L
+Y!Y1YAYQYaYqY
+&"7&2LF
+Q08 2Y
+908 2Y
+!08 2Y
+	09 2X
+&"7&2LF
+ Pt00t-
+D BR?B
+@T &38f
+Pe ""Z
+9:eM	-
+ B 00t"
+ "c""c#"c$"c%"c&"c'
+"c2"c3
+BjSBj&A
+: f"+%
+  t)Q(
+m	"A'"
+"A \b"A!(
+"UJqb"Sr
+h2A`I@F
+  ) "H
+(2fj(4
+" % "C
+ $ "CU
+Rd)b$;
+Ra3ba4}
+2!1"#&&R
++DJfB!5`
+"!1B!2
+""C""&&&R
+!0B&;b!5
+2!1"#&&R
+ # )787!
+b!1 # 2&;"g
+*'b&9 
+"a4"a2
+2!1"#;'
+""D$"(&&R
+*&"a5F
+2!1"#;'
+FDhq'f
+U#KLhQP
+AB))Gd,
+F`i bS
+d@w rFd(27r
+@F BbV
+@H BbVHC2
+B"V1|@04 2bV
+@04 2bV2"VAy@@C BbVA
+B04 2bXB"X1SA"
+RR.2R2
+2Bg2Bf
+05 0\A
+C0Pt@Y
+#04 RH&"
+bD%B!	06A@Pt0Ec0T
+1ZXPU!pU
+RD0pvArT%
+$V0: 92Gy
+0: 92gy	H21
+>04 92
+j HSXC}
+V2A  4
+3 92gj
+21(?08 92
+00d2Hb
+09 92B
+&0@tBB
+:8U@C IU
+r`h irF
+ B$&fT
+ (   t"a
+00tPS RDER
+FP3 2DFV"
+&#>&3`
+&'	&7I
+"*982""
+(9H2"#
+R8BBD!
+:@@tPP
+2#,  t
+HD7taB
+ (  )%
+00409 
+D@@tK3V
+X09 9X
+D@K IY
+W@I Bg
+DJfjUZ
+Az~zxz}zvz
+u08u"D
+{DI!"%
+)1"&S9Q0
+"$mXA""
+pf iKF
+*):2(A
+Q:2:9:>:=:<:?:;:800
+pf iHb
+0" )EX
+ Pt@$ 7
+(2ej2"C
+32bC2$O"
+(rdjx2
+wy2r%O
+wy"r%N
+L00t@@t
+:22bj"
+  t@@tPPt
+PPtYQ}
+00t@@tm
+JH(QRD
+%RePPt
+B\b%mb&
+@@tIQH
+)   tV
+bC|b()
+ `h bg)
+')`h bg)F;
+rHF2HDI
+B ( "c
+B" 00t
+TfX|""9
+VZ7B#!"
+R&92f&
+RA8R&:f#
+("Vr!(C"
+f","A7"#
+""E$R!
+gR#&&%
+"#&f"-
+I1IqIaIQI
+pc `> 
+re+r%)
+HR%V7u
+ # "DU
+gfff?B
+ba3r"9
+h2"&&S
+*%"a1F
+*%"a1F
+""&fRG0
+2#&fS0
+RJ	I:9Ze
+"HLbHM9xI
+I8YXihyHe
+2E52E72E82E92E:
+00t79#2
+"  t"F
+&00t'3
+rFTr%)b
+)A@@tR
+32J|11
+300t7'
+Rb"&fV ""9
+" & )5
+""V7r	
+2A(2%;7
+"A2"A1
+ pD BU
+"F$"%m
+(B""9%
+C04 2b
+""' (A"H
+""' (A"H
+i%y5R"(h
+2('08A2J
+2)&08A2H
+jP% e!
+iqiaiAbQ
+&bA   t
+  t``tpptf#
+@@tPPt
+hG`d5`f
+(A8H ,5045g
+@@tPPt00tW
+@@t00t
+  t00tf
+!f#01Z
+d_8@6A
+kkR"jB"k@
+elreme
+  t00t@@t
+  t00tM
+2"$b"%0:
+$BC!2"I
+B"$2"%@J
+Q@B 04
+ (0  t
+ (A ) 
+7 *0*3K
+	  tbg
+B $ B'
+@HA (u
+  t00t
+YJ"K""h
+@@tPPt
+@@tPPt``tr
+00t91f
+,RD.2D/
+  t00t;
+3`h i3
+D @3 A
+  t00t
+00t  t
+00t7:.2
+<(y8@\
+++CCUNG
+UUUUUU
+>%3:>%I
+S>U2l>
+@@O8v?
+V?LUUUUU
+?IUUU'
+,?h!"3_
+UUU/lj,D
+<pI8@8
+2! Ba 9
+9QIaYqi
+9QIaYqi
+9QIaYqi
+9QIaYqi
+h$)A9QYa
+iT(Q 0
+Ha00t`B
+8a@@t9
+&E)&U9F
+&3b&Ci
+vpU RC1
+PV!`o1p3
+PV!`o1p3
+`3 2E8FB
+`3 2E8
+&GF&WY
+`3 2U#
+`U RC(
+3iCYSR
+i#i3iCiSbC
+RFF2V"@
+I"I2IBIR
+)A)Q)a"
+H)!)1)A)Q"A
+8!H1@3 
+ &!P_1P"
+8A(Q2f
+I!iAY1)Q
+$@3 2H(
+&8=&HNF
+h"X2HBy
+jh``tP8
+UPPtRH!&E
+)C)3)#"C
+x!h1"C
+#y3iC@
+1z'ZYBE$)
+P`t00t
+DBE#2E
+XQHAbC#
+%v	%CNeM
+2b=2b<
+0BA\fd
+B0BAXX
+HBADfd
+9"929B2B
+2B,2B09
+2BD2BH
+9(982H
+2Rjrb/r
+2b:2b;bb,2b<2b=2R|
+Rb<Bb=%
+00t@@t
+004f#	
+06 JJB
+UPPtRB(2
+  t00t
+&x&f8M 
+2b.BBI
+2b)2"(
+2"&BR.
+2b&2b'2RJ
+UPPtRF
+&' R V
+P"C"V6R
+"  t"FHX
+"&.2FH2D
+" "S#0
+YQiAR"/b
+4"c,!A
+BS6"c0!?
+BS5"c1
+RCJ"c2-
+@" "S#
+DBR*2",
+p@tV'& d
+2b!2b"1
+R/Rb-2R:
+wpptrBo
+R6rR7Bb
+RKrR6``
+`DcJH@@
+JJbRK@@
+b&BR.bBHg
+#jDBRHw
+$@3 2R#
+@3 2R#!8
+eLJ::00
+$@3 2R#F
+hefk2g
+$@3 2Z#
+2f Rf*2
+x	05 2V
+@3 2f#2
+$@f bU#F
+B%-bU.
+&`D BU#F
+`D BU#B
+&`D BU#
+&`D BU#
+`D BU#
+H`D BC
+7d!2%/
+H	Be)2
+32U*2%,
+@3 2U#2
+PPt9AI
+/01A@3c04
+@3 2R#
+sb"&ba
+cc@fc`3
+Dp3 Bb"2b$
+@3 2R#
+HP3 H7
+ B 00tV
+"RTJ"d"
+0" "T#
+PD BR#-
+y@4 R#
+b&Bb'bR#
+zfjURb
+2%&"e'"
+h205c9QB
+0:007AF
+9r2B(F
+wpptrB(
+300t2D
+D@@tBC
+l9AIqF
+A)q8QB
+8Q(qxA
+ PtVr-
+'7!XA 
+B	")12
+UPPtRC
+f``tbC
+kHLFzyG
+?2"1G8
+D@PtRB
+dE@AAIbF
+@AAIR8
+wZRf)L
+ %=EV:
+$PPt``t
+%:D:U2
+&3$&CM
+FIQ)1g
+@@tIaF
+(1jb0 
+pvA&'a&7sf
+)U)e)u)
+hu`g V
+PPtppt&
+F#2F BF"
+PD I!R
+@" )1!
+"  t"A
+'h,8'7
+ h<877
+00t@@tVj
+IQ)AeT
+abB	hq
+<j)QIa
+303Ap"
+h$X619
+Di#Y3BC
+)()82H
+Shc`i 
+0H&X!G
+)H6X1G
+xShcXsH
+pU P" 
+@3 9Qb
+PD Iab
+PD Iqb
+i'I7)GRH$
+B"G$RG
+PD I!b
+PD I1A
+`D @" 
+(ShcXsH
+`" P" @" 
+&BU&Rk
+i#i3bC
+9"922B
+P(A08A
+ 3 P3 9
+00tPPtpp
+  `  t
+f``tVC
+`g `pt
+Y!Y1RA
+Pd0pD0@f 
+RB%RB&RB'I
+PPdRB(F
+@3 2B(R
+pD @@t
+9!I1YQe
+*YZYJY:
+@3 2B(
+B(I"2B
+YDY4RD
+Hi8Y74
+@3 00tR"
+Pf ``t=
+Pf ``t=
+Pf ``t
+@3 2B(
+@3 2B(
+Xc8S0U
+@3 2B(
+@3 2B(F
+U RF(`
+PXtPR 
+08t02 |
+YQyAi1
+)ZIJYj
+  t%v=
+y!y1yAyQyara
+ ge-&*0
+#9%BU	
+)#)3)C)SI
+79G-	7
+3H5h%G(
+!0?1 )
+X!HBG%
+)#)3)C)S)c)s
+H0C 2a
+TYcisBc>
+#>Rc2Rc
+I3B#2V
+"a,zv"
+&t"!*'
+&kr&l"
+Y#Bc2Bc
+)Ai1i!9
+o1`m%j800$
+UY6R"uBb
+RbNBbK
+iBbbMg
+hbbNRbK
+"v%[:m
+x pf ``tV&F
+rch"cKF
+f@@d D
+  r "!
+8phtbJ
+)HYxi(
+	`o1``t
+PX pu0
+P_1PPtRal
+!lpx0pz
+a82a>Ba<RaFbaG
+fraDBaBba@
+"aDKU"
+"aA"aB
+2aDBaC"
+2a12a22a32a42a52a62a72a8%
+"a1"a2"a3"a4"a5"a6"a7"a8"a9"a:"a;"a<
+"aI"aHM
+XHra ra!
+2a#Ba"2
+tRGp2a
+ x0p/1
+ps "Jpp0t'9
+pu00?1p3
+Ps0p?100tR
+U00?1P3
+X0?1PPt
+0" RGL  tW9
+ @3 2BP
+e~6`xtbJ
+UPPt%l6RJ
+f6  t"J
+6PhAbJ
+"`U0P"
+0" 81)
+`U  dAK3W6[
+2a0"a2"!0ra12!=r!?
+Qm=b!>W
+px pf0``t
+BIeBIf
+BC]BC^2
+"'9!8q
+F^2F]p
+jb2"Wba
+r"z2"|
+h2bZ2bE
+4B*~R*|
+ra0ba1
+@f0``tba2
+)#)3)C)S)c)s
+R!	 (A D @@
+"He"Hf
+2B]2B^
+300t2D
+i"i2iBiRibiri
+ (A D @@
+ (A % 
+2He2Hf
+2D]2D^
+ 2bE2bF2b
+K3@@tBJ
+t"&pVr
+13@XARJ
+2&~B&|
+b"}R"zba
+pU r	!
+wqj}pU PP
+"zR"{""|G:
+  t*f"
+"dC"dB
+w# "A f
+dEbdD)a:4
+:69AXa;
+03A:4B
+yAiQYaI
+fKUKDg
+Y!Y1JA
+0qAz22a
+UPPtj?0
+):9JI*
+9A :d /
+1Xp0" )^
+v0" )^
+	(]a0v13v`"
+m0" )]
+l0" )]
+l0" )]
+(]a{u1
+(]aru1}u`"
+(]aWu1cu`"
+(]aMu1Zu`"
+j0" )](]1
+j0" )](]
+(]1:T`"
+8]AhtG
+Ant@3 9
+(]aOt1
+PHeJ32
+0" 1It
+'#R1Ft7
+'#.1Dt7
+'#'18t7
+00t72 !
+s0" )](]Q
+(]1qs0"
+1{s0" )](]1ks
+(]a_s1
+(]aVs1^s`"
+(]aFs1Qs`"
+(]a9s1Ds`"
+r1"s`"
+0" )]-
+f``d $
+rAM]`"
+`D   dI
+`D   dI
+`D   dI
+`D   dI
+asr*&"
+saer`$
+Alr@" )
+`D   dI
+acr*&"
+,aSr`$
+A]r@" )
+0" )^,
+A5r@" )
+A-r@" )](]
+8qP!e0>
+ ?1)-9=
+X!@aeW
+H]QpqPD
+MPD I]H]
+J"Acq)
+(^a^q1aq`"
+ D aSq(^Bn
+(]A?q@"
+L@" )](]
+R(^a.q1Uq`"
+f9^@" )
+!<<`0dF
+Jp<\Yq
+P" J3)
+(^a=p1?p`"
+(]a2p1Wp`"
+AfK@" )](]
+o@" )]
+  tH^Q
+o@" )^(
+o9^@" )
+(^AuoG
+A!FoXy0@d
+8^A2o@3
+h@3 9^H
+1zh0" )]
+1Th0" )]
+1"h0" )]
+@" Ha)
+(]Ain@"
+n@" )](]Qcn
+(]1@n0"
+g0" )]
+(]a n1ln`"
+ ?1)-9=
+n1Qn`"
+m1-n`"
+m0" )]
+ T )=<
+(-8=0" 
+(]a|mg
+(]1fm0"
+m0" )](]1`m
+(]aSm1^m`"
+(]QJm9
+(]19m0"
+1~m0" )]
+m@3 9^H
+AdH@3 9^H
+l@3 9^H
+l@3 9^H
+Ajb@3 9^H
+@3 9^8
+:"1ul)
+#JIji S
+1bkYRibyr
+"G*"GXY
+74p0E!b
+YAYQYqY
+@HA@" "[
+@HA@" "[
+"g2!ag"g3Fj
+2ew-"g4|
++%F-A`fFK
++e7-A&fF
++%3-A'c-
+JEjeIQ
+`"   tVr
+9!912A
+dh$H4i#I3
+h	l306
+pu0``4
+ $ "cH"
+!Q\ # 
+o8@lm8@
+f8@Da8@(a8@
+s8@Ds8@Dq8@
+"H08 2bH
+"H08 2bH
+  t`V H
+8"(2Ba
+Ba'2a("a)
+Ba$2a%H
+("2a""a#!
+2a,"a-"!
+7Y"a*!
+3*(00t
+;2#A  
+  t00t
+  t00t
+`@@`Pr 
+wppt&'
+#PfC (S``t
+  t``t
+)A@@t-
+f#0"C@fS06C  T00T
++w+"prt bt
+"#ZWjb
+fpqt`atF
+PPt""k``t
+jUPPt !AV
+j"  t01AV
+t2#j*UPPt
+@"C@3C
+  t"aQ@@
+00tRaIraS
+``tbaT
+R!IbaVR
++"aC"aD"aE"a@"aA"aB@
+&  t"aO
+<i"aJP$
+!BB!E@HS
+"#"aMR!M"
+aLB!KR
+"S"aKPYC
+US  tRaL"aJR!J
+1iP04 
+U``t+D+wK"
+  t@@t
+300t:HB
+  t\4 C
+3Zwppt
+&w4 a,
+ # "fHa
+1lM04 
+1lC04 
+  t00tA
+8B#H $
+"#+" "t  t
+8 $ "cH
+0?1 !!02
+02!0 t
++U2#jPR!
++" "!2#j
+KB#H D
++DB#H!
+K $ "cH
+R$jB$k
+ $   4
+PPt``t
+QhJ"$HP"
+PX RdHH
+KB%H0D
+"%H02 2eH
+#H ( "cH
+ $ "cH
+"#p"S2
+d02C00t
+#  t)A(A
+  t:22D
+H2$H 3
+r#j2#k
+H # "dH
+0?1 #!0"
+9Ai1I!
+" (!`"
+U+"B#H!
+ $ "cH
+1#C04 VW
+0c  R G
+0d1Q1B*f-
+A/BY1I!A
+@ `@" P
+$P.1@"
+8A-3@G
+2a?=0w
+ 90 +0
+:'8"!V:3
+0"*ls@"
+0"*ly@
+$P" P3
+BAC8P4
+:" Gu|
+s`" @3
+1u8Au8
+168`QJ
+@8G8uA?8a?8
+!;8a;8P
+!.8a/8P
+0?1 "!02
+2#w0712a
+"e(2e)
+56!*51)5
+B!(R!)"!*2!+
+@U0))@#0@K0Y
+!`4@$*P
+"aV!B4BaP &
+%"aRRaSbaQ|
+BaZ"aXM
+!]!q2P
+!_20$Z
+2@1JPC
+Al1Ql1@G
+ba$ra%I
+I!IAIQ
+2b72b8 
+9B9R9b0
+*&8AP"
+X2I"HB
+3IB9RIr
+eYbX2B
+UY2I"V
+lZDIrHB04
+H	JJI2
+p_1:'=
+1ZTPR!pU
+9QIaYqba
+EPD BS
+ba$ra%
+Ra#ba$ra%
+Ra#ba$ra%
+Ra#ba$ra%"
+Ba"Ra#ba$ra%
+Ra#ba$ra%
+1 %!p"
+o1 %!`"
+ "A & a
+ /1`g! f
+0@@t<v F
+j${"@"
+fa\$qa$`b
+aY$j"aU$
+8${"@"
+1** %!
+#,T:8BC
+ # 8A)
+pp`p 4
+@SS  tRa
+I*I:IJIZIjI
+Q,")	8!(
+*V<	0E
+2F9Z:;C"
+0 $03A"
+006 @CA"I
+02 @DA
+@#S*U"!
+'54|f``
+'44|ePP
+:fjDBg
+@O1PU!PD
+#9DiTF
+39B8Q"
+*V<	0E
+2F9Z:;C"
+xrFUa]
+0 $03A"
+006 @CA"I
+02 @DA
+@#S*U"!
+'52|f``
+'4.|ePP
+JfjURg
+YAiQra
+)#(S  `)cF
+(S)#HC
+IAYQ"!%=
+2!$hQ)
+&I/&YK&)0
+&E"&U?&%!
+p0`0P4
+ &S*ym
+YqiA)19a
+g"\X4&%3&59f
+Pe!PPD
+ "AKsK
+ "AKSKhB
+hCXDW&
+P5 xDhC
+K"z|)!
+"0*) "Ar
+p7 @A!
+@H0JK@BAr
+ZD@@1`P
+f@P1``
+Ba"Ra#ba$ra%
+Ra#ba$ra%
+ba$ra%
+Ra#ba$ra%
+xrF9a_
+	@3 ba
+0bD8rD9B
+P@$PSAm
+P@4JFB
+PSSZD2!
+2gsBg}Rgpbgq
+gr"gn"g|"gt"gy"gz"gv"g{
+Bg}B'}2
+zL.<},
+B'u0D Bgu
+	+DBg}
+@3 Rg|
+ @3 Rg|
+gn"gr'%
+,B"gr"'pR'r
+,B"gr"'pB'rJ""
+gn"gr'%
+,B"gr"'pR'rZ""
+,B"gr"'pB'rJ""
+gn"gr'%
+,B"gr"'pR'r
+gn"gr'%
+,B"gr"'pR'rZ""
+,B"gr"'pB'rJ""
+b'v`/1i
+dbgn"gr
+,B"gr"'pR'r
+,B"gr"'pB'rJ""
+Bg|Rgz
+@IsBgu0@
+ibgn"gr'$
+,B"gr"'p2'r
+,B"gr"'p2'r:""
+gn"gr'&
+,B"gr"'p2'r
+,B"gr"'p2'r:""
+ibgn"gr'%
+,B"gr"'pB'r
+,B"gr"'pB'rJ""
+ibgn"gr'%
+,B"gr"'pB'r
+,B"gr"'pB'rJ""
+gn"gr'#
+,B"gr"'p2'r
+,B"gr"'p2'r:""
+'40|f``
+gn"gr'#
+,B"gr"'p2'r
+,B"gr"'p2'r:""
+ibgn"gr'$
+,B"gr"'pB'r
+,B"gr"'pB'rJ""
+ibgn"gr'$
+,B"gr"'pB'r
+,B"gr"'pB'rJ""
+B'{R'v
+D*UBg{Rgv
+gn"gr'#
+,B"gr"'p2'r
+,B"gr"'p2'r0"
+'55|f``
+gn"gr'&
+,B"gr"'pb'r
+,B"gr"'pR'rZ""
+ibgn"gr'$
+,B"gr"'pB'r
+,B"gr"'pB'rJ""
+ibgn"gr'$
+,B"gr"'pB'r
+,B"gr"'pB'rJ""
+"'vJ"B'{"gv
+ZW2g~Rgw<
+32guR'~
+RgzR'w2E
+R'w:7W
+=2'wR'|
+gn"gr'&
+,B"gr"'pb'r
+gn"gr'&
+,B"gr"'pb'rj""
+,B"gr"'pR'rZ""
+gn"gr'&
+,B"gr"'pb'r
+,B"gr"'pR'rZ""
+gn"gr'&
+,B"gr"'pb'rj""
+gn"gr'$
+,B"gr"'pB'r
+,B"gr"'pB'rJ""
+gn"gr'(
+,B"gr"'pb'rj""
+,B"gr"'pR'rZ""
+B'~:7R'v09
+J3:URgv
+	@3 ba
+0bD<rD=B
+P@$PSAm
+P@4JFB
+PSSZD2!
+r(b (4
+&BK&R4F"
+:" !!J"2W
+2,rG9xJ
+:"){)k)[F
+fPSA`M
+{wpsAJ
+*\j32E
+ !A:\j""E
+*\j32E
+U`a`pq`@"
+@tXqhA
+A`a`0"
+`a`pq`P"
+ !`9qI
+t`a`pq`@"
+tPQ``a`0"
+0tXqhAZ30
+2#(A`a`
+@A`PQ` !`
+u@3 00t
+  `  t0
+tHq01!@U
+x01!03
+t0!!Z6@3
+> 0 tF
+x01!03
+ 2 0 t
+HBXR@C
+:D@B!*D
+0:!JCI
+&TM&d-B
+*D@A!B[
+ZD@A!B[
++w:f`m
+"D00t@@tJD
+2b?Bb@
+*)  t*
+*$  t*
+D@@tJAB
+ QAPP`  ` %  /1]
+"  /1=
+UK3KDK"-
+K3KDK"F
+`````i `o1
+PPt``t
+@F Z5`o
+(u::*)
+ @u 8uJ
+ (tJf*wB
+"  (A 
+"  (A 
+ (A (   
+P" "D8
+ (t #   
+j@bj0C
+0j Fj`'
+	 * )	(?
+()Gj-r
+xU@G IU""
+XT % )T-
+fD+:FPD
+  t8C)
+BFABF@
+&bLABl
+``t  t@@
+0" )D!
+1LK0$ F
+h&f&'!
+f"q!,>b"
+00tHD]
+004:22
+JB"9IA
+8sHA0?
+7b'8A0*
+"(&fR&!y
+  t00t
+s2"&fS2B
+  t00t}
+@Lc"#f
+00ti1 
+)A)Q)a)q&
+``t)QY
+x(QX!8RH#W
+X!(AX%Y1
+X1)1Y!(!x
+ 01Ajc
+ 01A`c
+BSA B r
+cpy rT
+i``tGg
+b&/P(A
+%  t)AhA
+"J="J<
+@@t""/
+@ED *A
+  t00tPPta
+"a3Ba1Ra+
+01`JD7
+!+2QIJ
+"a(ba*
+D#BQI7$
+"a/2!8
+a-"a*}
+f#=B!/
+" !!:""QHF
+!8f96"!/2!-
+:""QHR'
+a2Ra7(w  
+"#@3 bQ4"Q5
+2a<B!3
+ba0ba9"a;
+!/*(2!5"QH"!-
+a,2a6'
+!(b!0&)
+"QH"!#
+"!#2a(
+2!+R!/
+9RQHR!8f%:
+" !!Z""QHF
+Z""QH"
+a*2!*"
+04000tH
+\Hfxv@O
+:807uF
+"*"h3H#r
+bjWZXR
+*UPWuF
+cj'*("
+ ,0  t
+Uz3j"h
+A`uT``D
+Jw:f*U
+Jw:f*U
+:":DR!
+p0Dp{D
+0%T@uT
+0`D@PD
+0;D@KD
+J3 'UjU
+02A;uKb
+DP[D`kD
+ZV07Uzz
+D +DP[D
+*UJwB!
+40:0``t
+)QrA(RA)IA00t)a)q)
+D#Ra'R!
+D#jw*UG
+D#z# 2
+e:C2a!r!
+0uT0`D
+:4 'UjU
+"#`3C"Q
+"a<Ba>Ra?
+Z"rQpBQrbQq"Qs
+!>B!?r
+D@a!@ 
+j"@YS@
+8 f pU 
+j#)apf
+)1)A)Q
+)1)A)Q'
+8 U pf 
+)1)A)Q'
+)!)aRA
+)1)A)Q
+"!=Ba="a@-
+B!=b!@P
+j3@H!``
+baBbaIbaFbaE"
+a3`F g
+	7d52!?
+Jc:u0D
+9Q01!9
+h@@`91
+XAh!`E
+0 D0ET0;D
+0 D0ET0;D
+eT0PD0+D
+D#{9{({w{
+p3 `" |
+3 @U0PPt@@t pt0
+t  u00uP3
+*3zDjU
+zD*3jU@*E0:EPIU
+e2"7 U
+2"6`cA`g
+2"7jF7
+YA)Q*U` t
+f(7i''
+XAhQj5
+"1`bUK
+   tPPtg
+J3*S`B
+HA8$8S
+Z#x_'7
+*40@T*
+"H08 2bH
+2A.BA2
+t2A/BA>2
+:2A0BA4
+A6"A@BA
+A*2A"2
+dbA+bA,RA#
+D `d PV A
+ *   t
+  t00t%
+(	l30"
+9ayQ9A91
+Z3Z"Vd
+"a1"a2"a3"a4"a5
+  t00t
+PD0P30I
+0?A07  /A
+ $A ( 04A
+ )aYQIAi1)!)
+)aYQ)A)1I!i
+)aYQIA)!)
+1)aYQIA)!)
+EP3 9"I
+D@3 9"Y
+PyQYAiqR
+P  t&"M 
+P00tf## 
+R#S@"0P"
+&5/&E&
+R"S@U 
+)Q9aIqY
+3  # )
+PPtPY 
+Iw;N@BAR#
+;, "A)A"
+PPTPY 
+&&V&6?
+;]PRAh#}
+;, "A)A"
+Y6i%XB
+8BXb0>T
+8B0GuG
+)3Y#95XB
+bP^TpU
+D0JU`U
+)7Y'y5XB
+BAM2AN"a
+ba;ba<bQzbA
+:t:5w60A
+ra2Ra9"a:Ba4ba7r
+I!IAIa
+)!)1)A)a
+I!IAIa
+  t f i
+9!919A9a1K
+I!IAIa
+9aIQyA9!9
+K9aIQyA9!9
+K9aIQ9A91i
+r9aIQ9A91y!i
+0"  0` 3
+i#y3 aA
+ 4  300
