@@ -1,0 +1,76 @@
+/* Bus des voies (I2C maitre, SYNC, RST) : docs/protocoles/radio_et_bus.md section 3. */
+#include "chef.h"
+#include <zephyr/drivers/i2c.h>
+#include <zephyr/drivers/gpio.h>
+#include <string.h>
+
+static const struct device *bus = DEVICE_DT_GET(DT_NODELABEL(i2c0));
+static const struct gpio_dt_spec sync = GPIO_DT_SPEC_GET(DT_NODELABEL(sync), gpios);
+static const struct gpio_dt_spec rst = GPIO_DT_SPEC_GET(DT_NODELABEL(rst_voies), gpios);
+uint8_t g_voies_ok, g_voie_fw[NV], g_voie_rst[NV];
+static uint8_t echecs[NV];
+static bool info_lue[NV];
+
+enum { CMD_INFO = 1, CMD_RAPPORT = 2, CMD_RAPPORT_LP = 3, CMD_MAJ = 0x10, CMD_RAZ = 0x11 };
+
+void voies_init(void)
+{
+	gpio_pin_configure_dt(&sync, GPIO_OUTPUT_INACTIVE);
+	gpio_pin_configure_dt(&rst, GPIO_OUTPUT_INACTIVE);       /* inactif = haut (actif bas) */
+}
+void voies_sync(void)
+{
+	gpio_pin_set_dt(&sync, 1); k_busy_wait(100); gpio_pin_set_dt(&sync, 0);
+}
+static int lire_rapport(int v, uint8_t cmd, rapport_t *r)
+{
+	uint8_t c = cmd, b[2 + 12 * 7];
+	r->n = 0;
+	if (i2c_write_read(bus, 0x30 + v, &c, 1, b, sizeof b)) return -1;
+	int n = b[0] > 12 ? 12 : b[0];
+	for (int i = 0; i < n; i++) {
+		uint8_t *p = b + 2 + i * 7;
+		r->m[i] = (mes_t){ p[0], (int8_t)p[1], (int8_t)p[2], p[3], p[4], p[5], p[6] };
+	}
+	r->n = n;
+	return 0;
+}
+void voies_info(void)
+{
+	for (int v = 0; v < NV; v++) {
+		uint8_t c = CMD_INFO, b[8];
+		if (i2c_write_read(bus, 0x30 + v, &c, 1, b, sizeof b)) continue;
+		uint8_t rst_avant = g_voie_rst[v];
+		g_voie_fw[v] = b[0];
+		g_voie_rst[v] = b[3];
+		uint32_t up; memcpy(&up, b + 4, 4);
+		/* redemarrage d'une voie depuis la derniere lecture : elle repart avec un temps de marche court */
+		static uint32_t up_avant[NV];
+		if (info_lue[v] && up + 5 < up_avant[v])
+			lien_printf("E,voie,%d,%u,%s", v, b[3], b[3] & 4 ? "chien de garde" : b[3] & 16 ? "baisse de tension" : "redemarrage");
+		up_avant[v] = up; info_lue[v] = true; (void)rst_avant;
+	}
+}
+void voies_lire(rapport_t r[NV], rapport_t lp[NV])
+{
+	for (int v = 0; v < NV; v++) {
+		if (!lire_rapport(v, CMD_RAPPORT, &r[v])) {
+			lire_rapport(v, CMD_RAPPORT_LP, &lp[v]);
+			if (!(g_voies_ok & BIT(v))) { g_voies_ok |= BIT(v); }
+			echecs[v] = 0;
+		} else {
+			r[v].n = lp[v].n = 0;
+			if (++echecs[v] >= 5) { g_voies_ok &= ~BIT(v); g_voie_fw[v] = 0; }
+		}
+	}
+}
+int voies_maj(void)
+{
+	int n = 0;
+	for (int v = 0; v < NV; v++) { uint8_t c = CMD_MAJ; if (!i2c_write(bus, &c, 1, 0x30 + v)) n++; }
+	return n;
+}
+void voies_reset(void)
+{
+	gpio_pin_set_dt(&rst, 1); k_msleep(10); gpio_pin_set_dt(&rst, 0);
+}

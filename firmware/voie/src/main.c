@@ -28,7 +28,7 @@ static int wdt_canal;
 static uint8_t id, cause;
 
 /* ---------- mesures : fenetre en cours et rapports prets (1M et PHY codee) ---------- */
-typedef struct { uint8_t tag; int8_t max; int16_t somme; uint8_t n, seq, etat; } mesure_t;
+typedef struct { uint8_t tag; int8_t max; int16_t somme; uint8_t n, seq, etat, pile; } mesure_t;
 typedef struct { uint8_t n; mesure_t m[MAX_TAGS]; } fenetre_t;
 static fenetre_t cours[2], pret[2];
 static uint8_t num_fenetre;
@@ -49,7 +49,7 @@ static void noter(fenetre_t *f, const tag_trame_t *t, int8_t rssi)
 	}
 	if (rssi > m->max) m->max = rssi;
 	m->somme += rssi; if (m->n < 255) m->n++;
-	m->seq = t->seq; m->etat = t->etat;
+	m->seq = t->seq; m->etat = t->etat; m->pile = t->pile;
 }
 static void scan_recu(const struct bt_le_scan_recv_info *info, struct net_buf_simple *buf)
 {
@@ -75,7 +75,7 @@ static void sur_sync(const struct device *d, struct gpio_callback *cb, uint32_t 
 
 /* ---------- I2C esclave ---------- */
 enum { CMD_INFO = 1, CMD_RAPPORT = 2, CMD_RAPPORT_LP = 3, CMD_MAJ = 0x10, CMD_RAZ = 0x11 };
-static uint8_t cmd, tx[2 + MAX_TAGS * 6];
+static uint8_t cmd, tx[2 + MAX_TAGS * 7];
 static volatile bool demande_maj, demande_raz;
 
 static int t_write_requested(struct i2c_target_config *c) { return 0; }
@@ -100,7 +100,7 @@ static int remplir(uint8_t **b, uint32_t *len)
 		for (int i = 0; i < f->n; i++) {
 			mesure_t *m = &f->m[i];
 			tx[n++] = m->tag; tx[n++] = (uint8_t)m->max; tx[n++] = (uint8_t)(int8_t)(m->n ? m->somme / m->n : -128);
-			tx[n++] = m->n; tx[n++] = m->seq; tx[n++] = m->etat;
+			tx[n++] = m->n; tx[n++] = m->seq; tx[n++] = m->etat; tx[n++] = m->pile;
 		}
 		k_spin_unlock(&verrou, k);
 	} else { tx[0] = 0; n = 1; }

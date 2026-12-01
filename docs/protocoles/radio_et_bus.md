@@ -18,10 +18,11 @@ Toutes les 500 ms par défaut, sur les 3 canaux d'annonce, puissance +4 dBm. Un 
 | 5 | numéro du tag (1 à 250) |
 | 6 | compteur de trames (0 à 255, + 1 à chaque annonce) |
 | 7 | pile : tension en dizaines de mV − 200 (ex. 100 = 3,00 V) |
-| 8 | état : bit 0 = obscurité (au nid), bit 1 = posé sur le chargeur, bit 2 = mode recherche, bits 4-7 = firmware du tag |
+| 8 | état, au format de l'appli (`calc/activite.ts`) : bit 7 = obscurité (au nid), bits 0-6 = température + 40 °C (0 = inconnue) |
 | 9 | accusé d'ordre : numéro du dernier ordre exécuté (0 = aucun) |
+| 10 | drapeaux : bit 0 = posé sur le chargeur, bit 1 = mode recherche, bits 4-7 = version du firmware du tag |
 
-Le nom BLE est absent : on ne perd pas de place dans l'annonce, et le tag reste discret.
+Les récepteurs recopient l'octet d'état tel quel dans le champ `etat` des lignes R. Le nom BLE est absent : on ne perd pas de place dans l'annonce, et le tag reste discret.
 
 En **mode recherche** (ordre « rech », 10 min), le tag annonce toutes les 100 ms à +8 dBm.
 
@@ -63,7 +64,7 @@ Le chef écrit un octet de commande, puis lit la réponse :
 | Commande | Réponse |
 |---|---|
 | 0x01 INFO | 8 octets : version du firmware, protocole (2), ID, cause du dernier redémarrage, temps depuis le démarrage (s, 4 octets LE) |
-| 0x02 RAPPORT | 1 octet n (au plus 12), 1 octet numéro de fenêtre, puis n × 6 octets : tag, RSSI max (int8), RSSI moyen (int8), nombre de trames, dernier compteur du tag, état du tag |
+| 0x02 RAPPORT | 1 octet n (au plus 12), 1 octet numéro de fenêtre, puis n × 7 octets : tag, RSSI max (int8), RSSI moyen (int8), nombre de trames, dernier compteur du tag, état du tag, pile du tag |
 | 0x03 RAPPORT_LP | même format, trames en PHY codée (longue portée) seulement |
 | 0x10 MAJ | la voie passe 10 min en mode mise à jour (nom `VOIE-AV-MAJ`…, SMP), puis redémarre |
 | 0x11 RAZ | redémarrage de la voie |
@@ -72,3 +73,18 @@ Le chef lit les 4 rapports juste après chaque SYNC. Une voie qui ne répond pas
 Si une voie redémarre (sa cause de redémarrage change), le chef envoie la ligne `E,voie,...`.
 
 La voie omni est le module du chef lui-même : il fait la même mesure de son côté, rangée à l'indice 4 dans la ligne R.
+
+## 4. Nids diffusés entre le toit et le portatif
+
+Ces annonces non connectables durent 15 min et se répètent toutes les 100 ms. Elles portent les données du fabricant
+0xFFFF puis :
+
+| Octets | Contenu |
+|---|---|
+| 2-3 | « FN » : nid envoyé par le toit (commande `nid`) ; « FP » : nid estimé par le portatif |
+| 4 | tag |
+| 5-8 | latitude (int32, 1e-7 degré, LE) |
+| 9-12 | longitude (int32, 1e-7 degré, LE) |
+| 13-14 | erreur (m, uint16 LE) |
+
+Le chef relaie les annonces « FP » vers l'appli en ligne `N,P,tag,lat,lon,err`.
