@@ -1,0 +1,15 @@
+# Essais sur ordinateur de la logique des firmwares (sans materiel) : firmware/essais/lancer.sh
+name: Essais des firmwares
+on:
+  push:
+    branches: ['**']
+    paths: ['firmware/**', '.github/workflows/essais.yml']
+  pull_request:
+    paths: ['firmware/**']
+  workflow_dispatch:
+jobs:
+  essais:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: firmware/essais/lancer.sh

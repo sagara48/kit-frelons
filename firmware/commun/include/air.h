@@ -60,3 +60,14 @@ static inline int air_lire_acq(const uint8_t *b, int len, air_acq_t *a)
 	a->sess = b[2]; memcpy(&a->cont, b + 3, 2); memcpy(&a->dernier, b + 5, 2); memcpy(&a->masque, b + 7, 8);
 	return 0;
 }
+
+/* ---------- suivi des trames (commun/src/air_suivi.c) ---------- */
+#include <stdbool.h>
+#define AIR_FEN 1024
+typedef struct { bool suivi; uint8_t sess; uint16_t cont, dernier; uint8_t recues[AIR_FEN / 8]; } air_suivi_t;
+/* SOL : note une trame recue ; vrai si elle est nouvelle (a relayer) */
+bool air_suivi_noter(air_suivi_t *s, const air_trame_t *f);
+/* SOL : accuse a envoyer */
+void air_suivi_acq(const air_suivi_t *s, air_acq_t *a);
+/* nacelle : numeros manquants d'apres l'accuse, du plus ancien au plus recent (hors trame courante et futures) */
+int air_manquantes(const air_acq_t *a, uint16_t seq_courant, uint16_t *out, int max);

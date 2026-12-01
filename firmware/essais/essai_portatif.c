@@ -1,0 +1,167 @@
+/* Essais du portatif : tour sur soi-meme (meilleure direction), croisement de 2 a 3 tours (nid), estimation du nid
+ * en marchant (filtre a particules), sur des mesures simulees : antenne directive, affaiblissement en 10 n log(d), bruit. */
+#include "essai.h"
+#include <math.h>
+#include <stdarg.h>
+#include "porta.h"
+#ifndef P1M
+#define P1M -45
+#endif
+#ifndef ANT
+#define ANT 40
+#endif
+#ifndef BRUIT
+#define BRUIT 6
+#endif
+
+int64_t essai_ms;
+cfg_t g_cfg = { .nexp = 2.5f, .tag = 7 };
+gps_t g_gps;
+float g_cap = 0; uint8_t g_cmp = 0;
+int g_page;
+static char derniere[256]; static int n_nest;
+void lien_printf(const char *fmt, ...) { va_list a; va_start(a, fmt); vsnprintf(derniere, sizeof derniere, fmt, a); va_end(a); if (strstr(derniere, "\"nest\"")) n_nest++; }
+bool lien_connecte(void) { return true; }
+void ui_message(const char *t, int ms) { (void)t; (void)ms; }
+void bip(int hz, int ms) { (void)hz; (void)ms; }
+void vibrer(int ms) { (void)ms; }
+bool gps_frais(void) { return true; }
+int64_t gps_utc(void) { return 1764600000 + essai_ms / 1000; }
+void fp_diffuser(uint8_t tag, double lat, double lon, float err) { (void)tag; (void)lat; (void)lon; (void)err; }
+void cfg_save(void) {}
+
+#ifndef GRAINE
+#define GRAINE 777
+#endif
+static uint32_t graine = GRAINE;
+static const double LA = 45.05, LO = 3.88;
+static double KX, KY = 110540;
+static void placer(double x, double y) { g_gps.lat = LA + y / KY; g_gps.lon = LO + x / KX; g_gps.fix = true; g_gps.hdop = 1.2f; g_gps.vu_ms = essai_ms; }
+/* niveau recu (dBm) a la position (x, y) antenne vers « cap », tag en (tx, ty) */
+static double niveau(double x, double y, double cap, double tx, double ty, double bruit)
+{
+	double d = hypot(tx - x, ty - y); if (d < 1) d = 1;
+	double b = atan2(tx - x, ty - y) * 180 / M_PI, e = fmod(cap - b + 540, 360) - 180;
+	double ant = -3 * pow(2 * e / 60, 2); if (ant < -15) ant = -15;   /* Yagi : 60 deg a -3 dB, 15 dB avant/arriere */
+	return P1M - 25 * log10(d) + ant + bruit * gauss(&graine);
+}
+
+/* un tour complet en 30 s a la position (x, y) ; renvoie l'erreur de direction */
+static double un_tour(double x, double y, double tx, double ty)
+{
+	placer(x, y);
+	tour_debut();
+	double cap0 = alea01(&graine) * 360;
+	for (int i = 0; i < 600 && g_tour.actif; i++) {           /* 10 Hz pendant 60 s au plus */
+		essai_ms += 100; placer(x, y);
+		g_cap = (float)fmod(cap0 + i * 1.2 + 2 * gauss(&graine) + 720, 360);   /* 12 deg/s, boussole a +-2 deg */
+		if (i % 5 == 0 && alea01(&graine) > 0.1) tour_trame((float)niveau(x, y, g_cap, tx, ty, 3));   /* trame toutes les 500 ms, 10 % perdues */
+		tour_tick();
+	}
+	double vrai = atan2(tx - x, ty - y) * 180 / M_PI;
+	return fabs(fmod(g_tour.brg - vrai + 540, 360) - 180);
+}
+
+static void essai_tours(void)
+{
+	double tx = 60, ty = 90;                                  /* nid a ~108 m */
+	double e1 = un_tour(0, 0, tx, ty);
+	printf("  tour 1 : direction %.0f deg, erreur %.1f deg, contraste %.1f dB, %d cases\n", g_tour.brg, e1, g_tour.ctr, g_tour.n);
+	VERIF(g_tour.ok, "tour 1 pas abouti");
+	VERIF(e1 < 15, "tour 1 : erreur %.1f deg", e1);
+	VERIF(g_tour.ctr > 6, "contraste %.1f dB", g_tour.ctr);
+	VERIF(tour_fixer() == 1, "point 1 refuse");
+	double e2 = un_tour(50, 0, tx, ty);
+	VERIF(e2 < 15, "tour 2 : erreur %.1f deg", e2);
+	tour_fixer();
+	double la, lo; float err;
+	bool ok = tour_nid(&la, &lo, &err);
+	double dx = (lo - LO) * KX - tx, dy = (la - LA) * KY - ty;
+	printf("  2 tours a 50 m l'un de l'autre : nid a %.0f m du vrai, erreur annoncee %.0f m\n", hypot(dx, dy), err);
+	VERIF(ok, "croisement impossible");
+	VERIF(hypot(dx, dy) < 40, "nid a %.0f m du vrai", hypot(dx, dy));
+	VERIF(hypot(dx, dy) < 2.5 * err, "erreur annoncee %.0f m trop optimiste (ecart reel %.0f m)", err, hypot(dx, dy));
+	VERIF(n_nest == 1 && g_cible, "ligne nest %d, cible %d", n_nest, g_cible);
+	un_tour(20, 60, tx, ty); tour_fixer();
+	tour_nid(&la, &lo, &err);
+	dx = (lo - LO) * KX - tx; dy = (la - LA) * KY - ty;
+	printf("  3 tours : nid a %.0f m du vrai, erreur annoncee %.0f m\n", hypot(dx, dy), err);
+	VERIF(hypot(dx, dy) < 25, "3 tours : nid a %.0f m", hypot(dx, dy));
+	/* directions presque paralleles : pas de croisement */
+	tour_effacer();
+	un_tour(0, 0, tx, ty); tour_fixer(); un_tour(3, 3, tx, ty); tour_fixer();
+	VERIF(!tour_nid(&la, &lo, &err) || err > 30, "2 tours au meme endroit donnent un nid trop sur (%.0f m)", err);
+}
+
+/* on part a 180 m du nid et on se rapproche en zigzag (cap vers le nid a +-60 deg pres, change toutes les 20 s),
+ * 1 m/s, une trame toutes les 500 ms ; arret a 15 m du nid ou au bout de 15 min */
+static double une_marche(double p1m_connu, int *n)
+{
+	double tx = 40, ty = 90, x = tx - 150, y = ty - 100, cap = 0;
+	est_raz();
+	for (int i = 0; i < 1800 && hypot(x - tx, y - ty) > 15; i++) {
+		essai_ms += 500;
+		if (i % 40 == 0) cap = atan2(tx - x, ty - y) * 180 / M_PI + 60 * gauss(&graine);
+		x += 0.5 * sin(cap * M_PI / 180); y += 0.5 * cos(cap * M_PI / 180);
+		placer(x, y);
+		double v = niveau(x, y, atan2(tx - x, ty - y) * 180 / M_PI + ANT * gauss(&graine), tx, ty, BRUIT);
+		if (v > -100) est_mesure(g_gps.lat, g_gps.lon, (float)v, (float)p1m_connu);
+		if (i % 2 == 0) est_tick();
+	}
+	for (int k = 0; k < 5; k++) est_tick();
+	*n = g_est.n;
+	double dx = (g_est.lon - LO) * KX - tx, dy = (g_est.lat - LA) * KY - ty;
+	return hypot(dx, dy);
+}
+static int cmpd(const void *a, const void *b) { double x = *(const double *)a, y = *(const double *)b; return (x > y) - (x < y); }
+static void essai_marche(void)
+{
+	/* 12 marches differentes par cas : precision mediane et honnetete de l'erreur annoncee */
+	for (int etal = 0; etal < 2; etal++) {
+		double ds[12]; int valides = 0, menteuses = 0, n;
+		for (int k = 0; k < 12; k++) {
+			double d = une_marche(etal ? P1M - 5 : 0, &n);    /* P1m etalonne de la meme facon (antenne a la main : ~5 dB de perte) */
+			ds[k] = d;
+			if (g_est.ok) { valides++; if (d > 3 * g_est.err + 10 || d > 80) menteuses++; }
+		}
+		qsort(ds, 12, sizeof ds[0], cmpd);
+		printf("  marche vers le nid (P1m %s) : ecart median %.0f m, pire %.0f m, %d/12 validees, %d trop optimistes\n",
+		       etal ? "etalonne" : "inconnu", ds[6], ds[11], valides, menteuses);
+		VERIF(menteuses == 0, "%d estimations validees mais fausses", menteuses);
+		VERIF(ds[6] < (etal ? 40 : 60), "ecart median %.0f m", ds[6]);
+		if (etal) VERIF(valides >= 7, "seulement %d/12 estimations validees", valides);
+	}
+	/* marche sans s'approcher (reste a 120-180 m) : l'estimation ne doit pas se dire fiable a tort */
+	double tx = 40, ty = 90; est_raz();
+	for (int i = 0; i < 1200; i++) {
+		essai_ms += 500;
+		double a = i * 0.25 * M_PI / 180, r = 150 + 30 * sin(i / 50.0);
+		double x = tx + r * sin(a), y = ty + r * cos(a);
+		placer(x, y);
+		double v = niveau(x, y, 0, tx, ty, BRUIT);
+		if (v > -100) est_mesure(g_gps.lat, g_gps.lon, (float)v, 0);
+		if (i % 2 == 0) est_tick();
+	}
+	if (g_est.n < 3) return;                                  /* rien entendu : rien a verifier */
+	double dx = (g_est.lon - LO) * KX - tx, dy = (g_est.lat - LA) * KY - ty;
+	printf("  tour du nid a 150 m sans s'approcher : nid a %.0f m, erreur annoncee %.0f m, ok=%d\n", hypot(dx, dy), g_est.err, g_est.ok);
+	VERIF(!g_est.ok || hypot(dx, dy) < 60, "validee a tort (%.0f m)", hypot(dx, dy));
+}
+
+static void essai_geo(void)
+{
+	float d = distance_m(45.0, 3.0, 45.009, 3.0);
+	VERIF(fabsf(d - 1000.8f) < 2, "distance %.1f m", d);
+	VERIF(fabsf(cap_vers(45, 3, 45, 3.01) - 90) < 0.5f, "cap vers l'est %.1f", cap_vers(45, 3, 45, 3.01));
+	VERIF(fabsf(niveau_dist(-70, -50) - 6.3f) < 0.1f, "distance d'apres le niveau : %.2f m", niveau_dist(-70, -50));
+}
+float niveau_dist(float niveau, float p1m) { return p1m ? powf(10, (p1m - niveau) / (10 * g_cfg.nexp)) : -1; }
+
+int main(void)
+{
+	KX = 111320 * cos(LA * M_PI / 180);
+	essai_geo();
+	essai_tours();
+	essai_marche();
+	return BILAN("portatif");
+}

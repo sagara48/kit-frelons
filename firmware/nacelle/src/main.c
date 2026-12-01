@@ -117,14 +117,14 @@ static void envoyer(const air_trame_t *f)
 	mode(true); lora_send(lora, b, n);
 }
 
-/* trames manquantes d'apres le dernier accuse, de la plus ancienne a la plus recente */
+/* trames manquantes d'apres le dernier accuse (commun/src/air_suivi.c), encore gardees et pas rejouees depuis 3 s */
 static void rattraper(int max, int64_t limite)
 {
 	if (!acq_ok || acq.sess != sess) return;
-	uint16_t s = acq.cont + 1;
-	for (int i = -1; i < 64 && max > 0 && k_uptime_get() < limite; i++, s++) {
-		if (i >= 0 && (acq.masque >> i) & 1) continue;
-		if ((uint16_t)(seq - s) == 0 || (uint16_t)(seq - s) > NR - 1) continue;   /* future ou plus gardee */
+	uint16_t m[65]; int n = air_manquantes(&acq, seq, m, 65);
+	for (int i = 0; i < n && max > 0 && k_uptime_get() < limite; i++) {
+		uint16_t s = m[i];
+		if ((uint16_t)(seq - s) > NR - 1) continue;           /* plus gardee */
 		air_trame_t *f = &R[s % NR];
 		if (f->seq != s || k_uptime_get() - rejoue_ms[s % NR] < 3000) continue;
 		air_trame_t r = *f; r.type = AIR_RATTRAP;
@@ -135,7 +135,9 @@ static void rattraper(int max, int64_t limite)
 static void cycle(int64_t debut)
 {
 	air_trame_t f = { .type = AIR_TRAME, .sess = sess, .seq = seq };
-	f.plus_ancien = seq >= NR - 1 ? (uint16_t)(seq - (NR - 1)) : 0;
+	static uint32_t emises;                                    /* sans tour de compteur (le numero, lui, revient a 0) */
+	f.plus_ancien = emises >= NR - 1 ? (uint16_t)(seq - (NR - 1)) : 0;
+	emises++;
 	bool frais = G.fix && k_uptime_get() - G.vu < 3000;
 	if (frais) { f.lat = (int32_t)(G.lat * 1e7); f.lon = (int32_t)(G.lon * 1e7); f.alt_cm = (int32_t)(G.alt * 100); }
 	f.drap = (frais ? AIR_FIX : 0) | (balise ? AIR_BALISE : 0);

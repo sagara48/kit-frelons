@@ -65,10 +65,20 @@ static void terminer(void)
 	for (int i = 0; i < NB; i++) if (!isnan(l[i]) && (m < 0 || l[i] > l[m])) m = i;
 	g_tour.n = n;
 	if (m < 0 || n < 24) { g_tour.ok = false; ui_message("Tour incomplet :\ntournez plus lentement", 2500); ligne_sw(); return; }
-	/* sommet affine par une parabole */
-	float a = l[(m + NB - 1) % NB], c = l[(m + 1) % NB], d = 0;
-	if (!isnan(a) && !isnan(c)) { float den = a - 2 * l[m] + c; if (den < 0) d = 0.5f * (a - c) / den; }
-	g_tour.brg = fmodf((m + 0.5f + d) * 10 + 360, 360);
+	/* direction : ajustement du lobe de l'antenne (60 deg a -3 dB, plancher -15 dB) sur toutes les cases, au degre pres ;
+	 * plus sur qu'un simple sommet quand il n'y a qu'une trame par case */
+	float best = 1e30f, bth = 0;
+	for (int th = 0; th < 360; th++) {
+		float sa = 0, sw = 0, p[NB];
+		for (int i = 0; i < NB; i++) if (nb[i]) {
+			float e = fabsf(ecart_deg(th, i * 10 + 5.f)), x = 2 * e / 60, q = -3 * x * x;
+			p[i] = q < -15 ? -15 : q; sa += nb[i] * (v[i] - p[i]); sw += nb[i];
+		}
+		float A = sa / sw, r = 0;
+		for (int i = 0; i < NB; i++) if (nb[i]) { float d = v[i] - A - p[i]; r += nb[i] * d * d; }
+		if (r < best) { best = r; bth = th; }
+	}
+	g_tour.brg = bth;
 	float so = 0; int no = 0;
 	for (int k = 12; k <= 24; k++) { float x = l[(m + k) % NB]; if (!isnan(x)) { so += x; no++; } }
 	g_tour.ctr = no ? l[m] - so / no : 0;
