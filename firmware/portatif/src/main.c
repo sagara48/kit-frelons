@@ -1,0 +1,73 @@
+/* Portatif RX-Frelons : boucle a 20 Hz (boussole, boutons, sons), 10 Hz (radio, tour, ecran), 1 Hz (lignes vers l'appli,
+ * estimation en marchant). Les commandes de l'appli passent par g_verrou pour ne pas croiser la boucle. */
+#include "porta.h"
+#include <zephyr/drivers/hwinfo.h>
+#include <zephyr/drivers/watchdog.h>
+#include <zephyr/bluetooth/bluetooth.h>
+#include <zephyr/dfu/mcuboot.h>
+#include <app_version.h>
+#include <string.h>
+
+uint8_t g_cause_rst;
+K_MUTEX_DEFINE(g_verrou);
+const char *version_fw(void) { return APP_VERSION_STRING; }
+static const struct device *wdt = DEVICE_DT_GET(DT_NODELABEL(wdt0));
+static int canal_wdt = -1;
+
+static bool cle(uint8_t k[32]) { if (g_cfg.cle_ok) memcpy(k, g_cfg.cle, 32); return g_cfg.cle_ok; }
+static void cle_poser(const uint8_t *k)
+{
+	if (k) memcpy(g_cfg.cle, k, 32); else memset(g_cfg.cle, 0, 32);
+	g_cfg.cle_ok = k != NULL; cfg_save();
+}
+static const lien_ops_t ops = { .commande = commande, .cle = cle, .cle_poser = cle_poser, .autorisee = annoncer_connexion };
+
+/* chaque trame du tag suivi */
+void trame_suivie(const tagv_t *t, float niveau)
+{
+	led_eclair();
+	tour_trame(niveau);
+	if (gps_frais()) {
+		est_mesure(g_gps.lat, g_gps.lon, niveau, g_cfg.p1m[t->id]);
+		pas_ajouter(t->id, g_gps.lat, g_gps.lon, t->lisse);
+	}
+}
+
+int main(void)
+{
+	uint32_t rc = 0;
+	if (!hwinfo_get_reset_cause(&rc)) hwinfo_clear_reset_cause();
+	g_cause_rst = rc & RESET_WATCHDOG ? 4 : rc & RESET_SOFTWARE ? 2 : rc & RESET_PIN ? 1 : rc & RESET_POR ? 8 : rc & RESET_BROWNOUT ? 16 : 0;
+	struct wdt_timeout_cfg wc = { .window = { 0, 5000 }, .flags = WDT_FLAG_RESET_SOC };
+	if (device_is_ready(wdt) && (canal_wdt = wdt_install_timeout(wdt, &wc)) >= 0) wdt_setup(wdt, WDT_OPT_PAUSE_HALTED_BY_DBG);
+
+	cfg_init();
+	io_init();
+	ui_init();
+	ui_message("RX-Frelons " APP_VERSION_STRING, 1500);
+	capteurs_init();
+	gps_init();
+	if (bt_enable(NULL)) return 0;
+	radio_init();
+	lien_init(&ops);
+	boot_write_img_confirmed();
+	bip(2000, 80);
+
+	int64_t t = k_uptime_get();
+	for (int tour = 0; ; tour++) {
+		t += 50;
+		int64_t reste = t - k_uptime_get();
+		if (reste > 0) k_msleep(reste); else t = k_uptime_get();
+
+		k_mutex_lock(&g_verrou, K_FOREVER);
+		capteurs_tick();
+		io_tick();
+		if (tour % 2 == 0) { radio_tick(); tour_tick(); ordre_tick(); }
+		if (tour % 20 == 0) { ligne_st(); est_tick(); }
+		/* accu vide : extinction propre avant la coupure par la protection */
+		if (tour % 200 == 100 && g_bat >= 0 && g_bat < 3 && !g_charge && k_uptime_get() > 60000) eteindre();
+		k_mutex_unlock(&g_verrou);
+		if (tour % 2 == 1) ui_tick();
+		if (canal_wdt >= 0) wdt_feed(wdt, canal_wdt);
+	}
+}

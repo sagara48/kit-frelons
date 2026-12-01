@@ -10,7 +10,6 @@
 #include <string.h>
 
 uint8_t g_cause_rst;
-bool g_maj_permise;
 K_MUTEX_DEFINE(g_verrou);
 const char *version_fw(void) { return APP_VERSION_STRING; }
 
@@ -18,6 +17,14 @@ static const struct gpio_dt_spec led = GPIO_DT_SPEC_GET(DT_NODELABEL(led), gpios
 static const struct gpio_dt_spec bouton = GPIO_DT_SPEC_GET(DT_NODELABEL(bouton), gpios);
 static const struct device *wdt = DEVICE_DT_GET(DT_NODELABEL(wdt0));
 static int canal_wdt = -1;
+
+static bool cle(uint8_t k[32]) { if (g_cfg.cle_ok) memcpy(k, g_cfg.cle, 32); return g_cfg.cle_ok; }
+static void cle_poser(const uint8_t *k)
+{
+	if (k) memcpy(g_cfg.cle, k, 32); else memset(g_cfg.cle, 0, 32);
+	g_cfg.cle_ok = k != NULL; cfg_save();
+}
+static const lien_ops_t ops = { .commande = lien_commande, .cle = cle, .cle_poser = cle_poser };
 
 static void ligne_s(void)
 {
@@ -62,7 +69,7 @@ int main(void)
 	voies_reset();
 	if (bt_enable(NULL)) return 0;                          /* le chien de garde relancera */
 	omni_init();
-	lien_init();
+	lien_init(&ops);
 	boot_write_img_confirmed();                             /* image demarree correctement : on la garde */
 
 	static rapport_t r[NV + 1], lp[NV + 1];
@@ -86,7 +93,7 @@ int main(void)
 		bouton_tick();
 		/* voyant : bref eclat chaque seconde sans liaison, allume avec liaison, eteint pendant une mise a jour possible */
 		int ph = tour % 5;
-		gpio_pin_set_dt(&led, lien_connecte() ? (g_maj_permise && g_cfg.cle_ok ? ph < 2 : 1) : ph == 0);
+		gpio_pin_set_dt(&led, lien_connecte() ? (lien_maj_permise() && g_cfg.cle_ok ? ph < 2 : 1) : ph == 0);
 		if (canal_wdt >= 0) wdt_feed(wdt, canal_wdt);
 	}
 }

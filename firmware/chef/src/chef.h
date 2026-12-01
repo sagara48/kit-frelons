@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "tag.h"
+#include "lien.h"
 
 #define PROTO_TOIT 1
 #define NV 4                     /* voies directives AV, DR, AR, GA ; indice 4 = omni (le chef) */
@@ -25,10 +26,7 @@ void cfg_init(void);
 void cfg_save(void);
 
 /* ---------- liaison Bluetooth (lien.c) ---------- */
-void lien_init(void);
-void lien_printf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));   /* une ligne vers l'appli/l'ecran */
-bool lien_connecte(void);
-void lien_commande(const char *ligne);       /* commandes.c */
+void lien_commande(const char *ligne);       /* commandes.c (lien_printf, lien_connecte : commun/lien.h) */
 
 /* ---------- GPS (gps.c) ---------- */
 typedef struct { bool fix; int sats; double lat, lon; float cap, kmh; int64_t utc; int64_t utc_ms; int64_t vu_ms; } gps_t;
@@ -82,6 +80,5 @@ void boite_relire(int64_t depuis);
 
 /* ---------- divers ---------- */
 extern uint8_t g_cause_rst;
-extern bool g_maj_permise;
 const char *version_fw(void);
 extern struct k_mutex g_verrou;              /* boucle des fenetres <-> commandes */
