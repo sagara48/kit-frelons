@@ -1,0 +1,3 @@
+config FRELONS_COMMUN
+	bool "Code commun du kit Frelons"
+	default y
