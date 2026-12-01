@@ -1,0 +1,47 @@
+/* Chargeur 6 places (chargeur6v3 rev2 repare / rev2.1) : materiel/BROCHAGE.md. Les entrees analogiques des places
+ * sont reglees directement par le firmware (pas de pilote ADC WCH dans Zephyr). */
+/dts-v1/;
+#include <wch/ch32v0/ch32v003f4p.dtsi>
+#include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/i2c/i2c.h>
+#include <zephyr/dt-bindings/pinctrl/ch32v003-pinctrl.h>
+
+/ {
+	model = "Chargeur Frelons";
+	compatible = "wch,ch32v003";
+	chosen {
+		zephyr,sram = &sram0;
+		zephyr,flash = &flash0;
+	};
+	leds {
+		compatible = "gpio-leds";
+		led1: led1 { gpios = <&gpioc 7 GPIO_ACTIVE_HIGH>; };
+		led2: led2 { gpios = <&gpioc 6 GPIO_ACTIVE_HIGH>; };
+		led3: led3 { gpios = <&gpioc 5 GPIO_ACTIVE_HIGH>; };
+		led4: led4 { gpios = <&gpioc 4 GPIO_ACTIVE_HIGH>; };
+		led5: led5 { gpios = <&gpioc 3 GPIO_ACTIVE_HIGH>; };
+		led6: led6 { gpios = <&gpioc 0 GPIO_ACTIVE_HIGH>; };
+	};
+};
+
+&pinctrl {
+	i2c1_default: i2c1_default {
+		group1 {
+			pinmux = <I2C1_SDA_PC1_0>, <I2C1_SCL_PC2_0>;
+			output-high;
+			drive-open-drain;
+		};
+	};
+};
+&clk_hsi { status = "okay"; };
+&pll { clocks = <&clk_hsi>; status = "okay"; };
+&rcc { clocks = <&pll>; };
+&gpioa { status = "okay"; };
+&gpioc { status = "okay"; };
+&gpiod { status = "okay"; };
+&i2c1 {
+	status = "okay";
+	clock-frequency = <I2C_BITRATE_FAST>;
+	pinctrl-0 = <&i2c1_default>;
+	pinctrl-names = "default";
+};
