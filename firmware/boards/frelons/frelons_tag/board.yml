@@ -1,0 +1,6 @@
+board:
+  name: frelons_tag
+  full_name: Tag Frelons V4.1 (nRF52820 WLCSP)
+  vendor: frelons
+  socs:
+  - name: nrf52820

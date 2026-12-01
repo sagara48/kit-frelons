@@ -1,0 +1,2 @@
+config BOARD_FRELONS_TAG
+	select SOC_NRF52820_QDAA

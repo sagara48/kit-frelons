@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Programme un tag V4.1 au J-Link : firmware + numero + cle du kit dans l'UICR (CUSTOMER[0..8]).
+
+    python3 programmer.py tag.hex 12            # demande le code du kit (rien n'est ecrit sur le disque)
+    python3 programmer.py tag.hex 12 --sans-code
+
+La cle = SHA-256("frelons-kit:" + code normalise), comme l'appli (appli/src/calc/hmac.ts) et l'ecran.
+Necessite nrfjprog (nRF Command Line Tools) et un J-Link relie aux pastilles SWDIO / SWDCLK / GND / VDD du tag.
+"""
+import argparse, getpass, hashlib, re, struct, subprocess, sys
+
+UICR_CUSTOMER = 0x10001080
+
+def nrfjprog(*a):
+    r = subprocess.run(["nrfjprog", "-f", "NRF52", *a], capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"nrfjprog {' '.join(a)} : echec\n{r.stdout}{r.stderr}")
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("hex", help="firmware du tag (tag_x.y.z.hex)")
+    p.add_argument("numero", type=int, help="numero du tag, 1 a 250")
+    p.add_argument("--sans-code", action="store_true", help="tag sans code du kit (ordres non signes acceptes)")
+    a = p.parse_args()
+    if not 1 <= a.numero <= 250:
+        sys.exit("numero du tag : 1 a 250")
+    cle = None
+    if not a.sans_code:
+        code = re.sub(r"[^A-Za-z0-9]", "", getpass.getpass("Code du kit : ")).upper()
+        if not code:
+            sys.exit("code vide (utiliser --sans-code pour un tag sans code)")
+        cle = hashlib.sha256(("frelons-kit:" + code).encode()).digest()
+    print(f"Programmation du tag {a.numero}...")
+    nrfjprog("--program", a.hex, "--chiperase", "--verify")
+    nrfjprog("--memwr", hex(UICR_CUSTOMER), "--val", str(a.numero))
+    if cle:
+        for i, (w,) in enumerate(struct.iter_unpack("<I", cle)):
+            nrfjprog("--memwr", hex(UICR_CUSTOMER + 4 * (i + 1)), "--val", str(w))
+    nrfjprog("--reset")
+    print(f"Tag {a.numero} programme" + (" avec le code du kit." if cle else " sans code."))
+
+if __name__ == "__main__":
+    main()

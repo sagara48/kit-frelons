@@ -4,10 +4,10 @@
 name: Firmwares nRF
 on:
   push:
-    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/portatif/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/portatif/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
     tags: ['toit-v*', 'portatif-v*', 'drone-v*']
   pull_request:
-    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/portatif/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/commun/**', 'firmware/boards/**']
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/portatif/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**']
   workflow_dispatch:
 permissions:
   contents: write
@@ -59,3 +59,39 @@ jobs:
             Firmwares ${{ github.ref_name }}.
             - `*_maj.zip` : mise à jour par Bluetooth depuis l'appli (Paramètres → Mises à jour).
             - `*_complet_jlink.hex` : première programmation au J-Link (MCUboot + programme).
+
+  # Tag (nRF52820, sans MCUboot : programme au J-Link par firmware/tag/programmer.py) et chargeur (CH32V003, RISC-V)
+  tag_chargeur:
+    runs-on: ubuntu-latest
+    container: ghcr.io/nrfconnect/sdk-nrf-toolchain:v3.1.0
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kit
+      - name: nRF Connect SDK v3.1.0, hal_wch et compilateur RISC-V
+        run: |
+          west init -m https://github.com/nrfconnect/sdk-nrf --mr v3.1.0 ncs
+          cd ncs && west update --narrow -o=--depth=1
+          rev=$(awk '/name: hal_wch/{f=1} f&&/revision:/{print $2; exit}' zephyr/west.yml)
+          git clone -q https://github.com/zephyrproject-rtos/hal_wch modules/hal/wch && git -C modules/hal/wch checkout -q $rev
+          cd $RUNNER_TEMP
+          curl -sSL https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v0.17.1/zephyr-sdk-0.17.1_linux-x86_64_minimal.tar.xz | tar xJ
+          curl -sSL https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v0.17.1/toolchain_linux-x86_64_riscv64-zephyr-elf.tar.xz | tar xJ -C zephyr-sdk-0.17.1
+      - name: Compilation
+        run: |
+          mkdir -p $GITHUB_WORKSPACE/sortie
+          cd ncs
+          west build -b frelons_tag/nrf52820 -d build_tag $GITHUB_WORKSPACE/kit/firmware/tag --no-sysbuild -- -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware
+          cp build_tag/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/tag_2.0.0.hex
+          cp $GITHUB_WORKSPACE/kit/firmware/tag/programmer.py $GITHUB_WORKSPACE/sortie/
+          ZEPHYR_SDK_INSTALL_DIR=$RUNNER_TEMP/zephyr-sdk-0.17.1 west build -b frelons_chargeur -d build_chg $GITHUB_WORKSPACE/kit/firmware/chargeur --no-sysbuild -- \
+            -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware -DZEPHYR_EXTRA_MODULES=$PWD/modules/hal/wch
+          cp build_chg/zephyr/zephyr.bin $GITHUB_WORKSPACE/sortie/chargeur_1.0.0.bin
+          cp build_chg/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/chargeur_1.0.0.hex
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tag_chargeur
+          path: sortie/

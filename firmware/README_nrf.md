@@ -7,6 +7,8 @@
 | `portatif/` | récepteur portatif | 1.5.0 | `portatif` → portatif | RX-Frelons |
 | `nacelle/` | nacelle du drone | 1.0.0 | `nacelle` | NACELLE-MAJ (bouton tenu 5 s à l'allumage) |
 | `sol/` | dos de l'écran (station au sol) | 1.0.0 | `sol` | SOL-Frelons, SOL-MAJ (commande `maj`) |
+| `tag/` | tag V4.1 (nRF52820) | 2.0.0 | J-Link seulement | aucun (annonce sans nom) |
+| `chargeur/` | chargeur 6 places (CH32V003) | 1.0.0 | WCH-LinkE seulement | — |
 
 Code commun : `commun/` (trames des tags, ordres, SHA-256/HMAC, liaison Bluetooth sécurisée `lien.c`). Carte : `boards/frelons/frelons_e73`.
 Protocoles : `docs/protocoles/radio_et_bus.md` et `appli/src/proto/toit.ts` (référence).
@@ -58,3 +60,33 @@ Liaison LoRa : `docs/protocoles/radio_et_bus.md`, section 5.
   - Le voyant brille brièvement à chaque trame reçue et bat lentement le reste du temps.
   - Les trames du drone sont lisibles sans code du kit, comme l'appli les lit. La commande `maj` (SOL-MAJ, 10 min) suit le code du kit.
 - À vérifier à la première mise sous tension : la tension du TCXO de l'E22 (1,8 V supposée, `dio3-tcxo-voltage`). Si le module ne répond pas, essayer 2,2 V ou 3,3 V.
+
+## Tags
+
+On programme chaque tag au J-Link par les pastilles SWDIO / SWDCLK / GND / VDD (platine de programmation) :
+
+```
+python3 firmware/tag/programmer.py tag_2.0.0.hex 12      # numéro 12 ; le script demande le code du kit
+```
+
+- **Numéro et clé :** le numéro et la clé du kit vont dans l'UICR du tag. La clé se calcule depuis le code tapé au moment de la programmation et n'est écrite nulle part ailleurs.
+- **Ordres :** sans clé, le tag accepte les ordres non signés.
+- **Pile :** il n'y a pas de convertisseur analogique sur le nRF52820. La tension est lue par seuils de 0,1 V jusqu'à 2,8 V ; au-dessus, elle s'affiche « ≥ 2,9 V ».
+- **Au nid :** le bit nid passe à 1 après 30 s d'obscurité.
+- **Ordre « off » :** le tag s'éteint ; le poser sur le chargeur le rallume.
+- **À vérifier au premier tag :** les billes D7 et C7 sont supposées être P0.00 (capteur de lumière) et P0.01 (chargeur). Le tag doit afficher « nid » dans le noir et « sur chargeur » une fois posé.
+
+## Chargeur
+
+Programmation par la sonde WCH-LinkE sur J3 (SWIO = PD1), par exemple `minichlink -w chargeur_1.0.0.bin flash -b`, ou avec WCH-LinkUtility.
+
+- **Compilation :** il faut le module `hal_wch` et le compilateur RISC-V du Zephyr SDK (voir la CI).
+- **LED :**
+  - éteinte : place vide ;
+  - clignotement lent : charge ;
+  - allumée : pleine, pendant 30 min ;
+  - clignotement rapide : défaut (moins de 1,5 V).
+- **Écran OLED :** tension et état de chaque place.
+- **Places 5 et 6 :** au démarrage, quand elles sont vides, le chargeur vérifie qu'elles ne sont pas reliées (défaut des cartes rev2). Si elles le sont, l'écran affiche « 5-6 reliees » et les deux places sont ignorées.
+- **Limite :** une place vide et une pile pleine donnent la même tension (celle du 3,0 V). Le chargeur ne voit donc pas qu'on retire un tag plein.
+- **À vérifier :** les LED sont supposées allumées à l'état haut et l'écran supposé être un SSD1306 128 × 64 à l'adresse 0x3C.

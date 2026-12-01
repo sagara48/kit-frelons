@@ -1,0 +1,33 @@
+/* Tag Frelons V4.1 : nRF52820 (boitier WLCSP, programme comme le QDAA), quartz 32 MHz, antenne puce.
+ * Billes D7 et C7 : P0.00 et P0.01 probables (materiel/BROCHAGE.md), a confirmer par le premier essai. */
+/dts-v1/;
+#include <nordic/nrf52820_qdaa.dtsi>
+
+/ {
+	model = "Tag Frelons V4.1 (nRF52820)";
+	compatible = "frelons,frelons-tag";
+	chosen {
+		zephyr,sram = &sram0;
+		zephyr,flash = &flash0;
+		zephyr,code-partition = &code_partition;
+	};
+	tag {
+		compatible = "gpio-keys";
+		lumiere: lumiere { gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>; };     /* ALS-PT19 + 10 MOhm : 1 = lumiere */
+		chargeur: chargeur { gpios = <&gpio0 1 GPIO_ACTIVE_HIGH>; };   /* tire au 3,0 V par le chargeur */
+	};
+};
+
+&gpiote { status = "okay"; };
+&gpio0 { status = "okay"; };
+&temp { status = "okay"; };
+
+&flash0 {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		code_partition: partition@0 { label = "code"; reg = <0x00000000 0x0003c000>; };
+		storage_partition: partition@3c000 { label = "storage"; reg = <0x0003c000 0x00004000>; };
+	};
+};

@@ -1,0 +1,6 @@
+board:
+  name: frelons_chargeur
+  full_name: Chargeur 6 places Frelons (CH32V003F4P6)
+  vendor: frelons
+  socs:
+  - name: ch32v003
