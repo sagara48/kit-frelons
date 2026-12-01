@@ -78,10 +78,11 @@ static void recu(const struct bt_le_scan_recv_info *info, struct net_buf_simple 
 {
 	tag_trame_t t;
 	if (!tag_lire(buf->data, buf->len, &t) || !t.id) return;
+	int v = tag_niveau_norm(info->rssi, t.drap); if (v > 0) v = 0;   /* ramene a +8 dBm d'emission */
 	k_spinlock_key_t k = k_spin_lock(&vl);
 	int i = 0; while (i < V.n && V.t[i].id != t.id) i++;
-	if (i == V.n && V.n < 32) V.t[V.n++] = (air_tag_t){ t.id, info->rssi, 0 };
-	if (i < V.n) { if (info->rssi > V.t[i].rssi) V.t[i].rssi = info->rssi; if (V.t[i].cnt < 255) V.t[i].cnt++; }
+	if (i == V.n && V.n < 32) V.t[V.n++] = (air_tag_t){ t.id, (int8_t)v, 0 };
+	if (i < V.n) { if (v > V.t[i].rssi) V.t[i].rssi = (int8_t)v; if (V.t[i].cnt < 255) V.t[i].cnt++; }
 	k_spin_unlock(&vl, k);
 }
 static struct bt_le_scan_cb scb = { .recv = recu };

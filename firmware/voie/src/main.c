@@ -57,7 +57,9 @@ static void scan_recu(const struct bt_le_scan_recv_info *info, struct net_buf_si
 	tag_trame_t t;
 	if (!tag_lire(buf->data, buf->len, &t)) return;
 	k_spinlock_key_t k = k_spin_lock(&verrou);
-	noter(&cours[info->primary_phy == BT_GAP_LE_PHY_CODED ? 1 : 0], &t, info->rssi);
+	/* niveau ramene a +8 dBm d'emission (le tag baisse sa puissance quand sa pile faiblit) */
+	int v = tag_niveau_norm(info->rssi, t.drap); if (v > 0) v = 0;
+	noter(&cours[info->primary_phy == BT_GAP_LE_PHY_CODED ? 1 : 0], &t, (int8_t)v);
 	k_spin_unlock(&verrou, k);
 }
 static struct bt_le_scan_cb scan_cb = { .recv = scan_recu };

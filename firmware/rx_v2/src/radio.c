@@ -133,7 +133,8 @@ static tagv_t *tag_place(uint8_t id)
 static void traiter(const rx_t *r)
 {
 	tagv_t *t = tag_place(r->t.id);
-	float niv = r->rssi - g_cfg.rf_gain[r->voie];             /* niveau ramene a la voie directe */
+	/* niveau ramene a la voie directe et a +8 dBm d'emission du tag */
+	float niv = tag_niveau_norm(r->rssi, r->t.drap) - g_cfg.rf_gain[r->voie];
 	float dt = t->vu ? (r->ms - t->vu) / 1000.f : 0;
 	float avant = t->lisse;
 	if (t->lisse < -120 || dt > 5) t->lisse = niv;
