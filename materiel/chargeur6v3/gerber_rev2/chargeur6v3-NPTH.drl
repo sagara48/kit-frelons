@@ -1,0 +1,24 @@
+M48
+; DRILL file {pcblib} date 2026-11-19T09:41:09+01:00
+; FORMAT={-:-/ absolute / metric / decimal}
+; #@! TF.CreationDate,2026-11-19T09:41:09+01:00
+; #@! TF.GenerationSoftware,Auvergne,pcblib,1.0
+; #@! TF.FileFunction,NonPlated,1,2,NPTH
+FMAT,2
+METRIC
+T1C0.650
+T2C3.200
+%
+G90
+G05
+T1
+X5.210Y15.110
+X5.210Y20.890
+T2
+X8.000Y5.000
+X86.000Y5.000
+X8.000Y36.500
+X86.000Y37.500
+X3.000Y58.000
+X87.000Y58.000
+M30
