@@ -1,0 +1,21 @@
+# Controles des cartes generees par script (sans outil de CAO) : empreinte WLCSP du tag, regles, liaisons
+name: Controles materiel
+on:
+  push:
+    branches: ['**']
+    paths: ['materiel/**', '.github/workflows/materiel.yml']
+  pull_request:
+    paths: ['materiel/**']
+  workflow_dispatch:
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install shapely networkx matplotlib
+      - name: Empreinte nRF52820 (9 tags du panneau V4.2)
+        run: |
+          python3 materiel/outils/verifier_wlcsp.py materiel/tag_v42/gerber/tag_v42_panel_pcbway-F_Mask.gts \
+            17.25 18.7 35.85 18.7 54.45 18.7 17.25 29.7 35.85 29.7 54.45 29.7 17.25 40.7 35.85 40.7 54.45 40.7
+      - name: Regles d'espacement et liaisons relues dans les Gerber
+        run: python3 materiel/tag_v42/verifier_panneau.py

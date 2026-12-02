@@ -1,10 +1,11 @@
-/* Tag Frelons V4.1 : nRF52820 (boitier WLCSP, programme comme le QDAA), quartz 32 MHz, antenne puce.
- * Billes D7 et C7 : P0.00 et P0.01 probables (materiel/BROCHAGE.md), a confirmer par le premier essai. */
+/* Tag Frelons V4.2 : nRF52820 (boitier WLCSP, programme comme le QDAA), quartz 32 MHz, antenne fil.
+ * Bille C7 = P0.00 (phototransistor), bille D7 = P0.01 (contact chargeur) : table Nordic PS v1.5 section 7.1.2,
+ * routage materiel/tag_v42 (materiel/BROCHAGE.md). */
 /dts-v1/;
 #include <nordic/nrf52820_qdaa.dtsi>
 
 / {
-	model = "Tag Frelons V4.1 (nRF52820)";
+	model = "Tag Frelons V4.2 (nRF52820)";
 	compatible = "frelons,frelons-tag";
 	chosen {
 		zephyr,sram = &sram0;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Programme un tag V4.1 au J-Link : firmware + numero + cle du kit dans l'UICR (CUSTOMER[0..8]).
+"""Programme un tag V4.2 au J-Link : firmware + numero + cle du kit dans l'UICR (CUSTOMER[0..8]).
 
     python3 programmer.py tag.hex 12            # demande le code du kit (rien n'est ecrit sur le disque)
     python3 programmer.py tag.hex 12 --sans-code
