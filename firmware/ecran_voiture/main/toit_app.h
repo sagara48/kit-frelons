@@ -193,6 +193,7 @@ void maj_ecran_valider(void);                                      /* appele apr
 /* ---------- sauvegarde (persist.c) ---------- */
 int64_t utc_now(void);                                         /* heure UTC (s) d apres le GPS du toit, 0 si inconnue */
 void state_save(void);
+int diagnostic_ecrire(char *msg, int len);                       /* rapport de diagnostic sur la carte SD */
 void state_load(void);
 void backup_at_start(void);
 void releves_log(const char *line);

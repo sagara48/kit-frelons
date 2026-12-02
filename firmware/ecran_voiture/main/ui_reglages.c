@@ -111,6 +111,7 @@ static void maj_toit_cb(lv_event_t *e) { toast(ble_toit_send("maj") == 0 ? "Mise
 static void maj_sol_cb(lv_event_t *e) { toast(ble_sol_send("maj") == 0 ? "Dos de l'écran : SOL-MAJ visible 10 min" : "Dos de l'écran non connecté"); }
 static void maj_wifi_cb(lv_event_t *e) { if (!maj_ecran_lancer()) toast(g_tw.msg); }
 static void export_cb(lv_event_t *e) { char m[96]; export_gpx_kml(m, sizeof m); toast(m); }
+static void diag_cb(lv_event_t *e) { char m[96]; diagnostic_ecrire(m, sizeof m); toast(m); }
 static void ouvrir_cal(lv_event_t *e) { show(sp_cal, true); }
 
 void regl_creer(lv_obj_t *p)
@@ -196,7 +197,7 @@ void regl_creer(lv_obj_t *p)
 	mk_btn(c, "Chercher et installer", 300, 52, 1, maj_wifi_cb, NULL);
 	l_majw = mk_label(c, &fr_16, false, ""); lv_obj_set_width(l_majw, 760); lv_label_set_long_mode(l_majw, LV_LABEL_LONG_WRAP);
 	mk_section(c, "EXPORT");
-	mk_btn(c, "Exporter GPX / KML", 300, 52, 0, export_cb, NULL);
+	lv_obj_t *rx = rangee(c, 56); mk_btn(rx, "Exporter GPX / KML", 300, 52, 0, export_cb, NULL); mk_btn(rx, "Rapport de diagnostic", 300, 52, 0, diag_cb, NULL);
 }
 
 void regl_tick(void)
