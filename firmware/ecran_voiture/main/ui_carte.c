@@ -115,6 +115,17 @@ static void ov_draw(lv_event_t *e)
 			int r = (int)((t->fus_ok ? t->fus_err : t->nest_err_m) / mpp); if (r < 8) r = 8;
 			if (r < 600) rond(ctx, a, r, P.red, LV_OPA_20, P.red, 2);
 			rond(ctx, a, 6, P.red, LV_OPA_COVER, P.bg, 2);
+			/* ou rouler pour croiser (croiser.c) : trait pointille du nid au point, rond vert et « croiser » */
+			croise_t cr;
+			if (!g_drone_mode && t->nlines && croiser(t, &cr) && cr.besoin && proj(cr.lat, cr.lon, &c, &b)) {
+				for (int k = 0; k < 10; k += 2) {
+					lv_point_t u = { (lv_coord_t)(a.x + (b.x - a.x) * k / 10), (lv_coord_t)(a.y + (b.y - a.y) * k / 10) };
+					lv_point_t v = { (lv_coord_t)(a.x + (b.x - a.x) * (k + 1) / 10), (lv_coord_t)(a.y + (b.y - a.y) * (k + 1) / 10) };
+					seg(ctx, u, v, P.green, 2, LV_OPA_70);
+				}
+				rond(ctx, b, 12, P.green, LV_OPA_30, P.green, 3);
+				lv_point_t lt = { (lv_coord_t)(b.x + 6), b.y }; texte(ctx, lt, "croiser", P.green);
+			}
 		}
 	}
 	/* appats */
