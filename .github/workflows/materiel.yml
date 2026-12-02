@@ -19,3 +19,5 @@ jobs:
             17.25 18.7 35.85 18.7 54.45 18.7 17.25 29.7 35.85 29.7 54.45 29.7 17.25 40.7 35.85 40.7 54.45 40.7
       - name: Regles d'espacement et liaisons relues dans les Gerber
         run: python3 materiel/tag_v42/verifier_panneau.py
+      - name: Brochages de toutes les cartes (8 orientations de chaque composant contre les Gerber)
+        run: python3 materiel/outils/brochages_cartes.py
