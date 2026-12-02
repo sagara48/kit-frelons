@@ -290,7 +290,7 @@ Outil : `python3 materiel/outils/brochages_cartes.py` (fiches : manuels Ebyte E7
 |---|---|---|
 | Toit chef | E73, TP4056, FS8205A, DW01A, ME6211, W25Q32, ATGM336H, USBLC6, AO3401A | conformes |
 | Portatif | E73, FS8205A, DW01A, ME6211, W25Q32, IIS2MDC, PCF8563T, MAX17048, 3 × PE4259, SKY65405, ATGM336H, USBLC6, 2 × S8050 | conformes |
-| Portatif | **U2 TP4056** | **empreinte en miroir** (voir ci-dessous) |
+| Portatif | **U2 TP4056** | **empreinte en miroir en V2.1, corrigée en V2.1.1** (voir ci-dessous) |
 | Dos de l'écran | E73, E22, TP4056, FS8205A, DW01A, SX1308, ME6211, AO3401A | conformes |
 | Nacelle | E73, E22, TP4056, ME6211, AO3401A, ATGM336H | conformes |
 | Voie | (pas de Gerber) empreintes du script : mêmes fonctions que les cartes ci-dessus (E73, ME6211, SKY65405, PH 6) | conformes |
@@ -299,13 +299,16 @@ Diodes et LED : sens électrique juste partout (LED : cathode à la masse ; SS34
 1N4148WS du portatif : cathode au 3,3 V). Les SS34 ont un trait de cathode en sérigraphie ; **les LED et les 1N4148WS n'ont
 aucun repère de polarité** : à préciser au monteur (cathode = pastille reliée à la masse pour les LED, au 3,3 V pour D1/D2).
 
-### Portatif : U2 (TP4056) en miroir
+### Portatif : U2 (TP4056) en miroir, corrigé en V2.1.1
 
-Posé selon le fichier de placement (rotation 180, point de broche 1 en haut à droite), le TP4056 aurait VCC (4) sur la
-masse, BAT (5) sur le 5 V de l'USB, GND (3) sur la résistance de PROG et CE (8) sur la batterie. Aucune rotation ne
-convient. Conséquence : charge par USB impossible et circuit détruit au premier branchement USB.
-**À faire : ne pas monter U2 sur le portatif V2.1** ; l'accu 18650 est dans un support, il se charge à l'extérieur.
-Sans U2, l'USB du portatif ne sert plus qu'à la détection VBUS (broche 27 du E73) et reste sans danger.
+Posé selon le fichier de placement (rotation 180, point de broche 1 en haut à droite), le TP4056 de la V2.1 aurait eu VCC (4)
+sur la masse, BAT (5) sur le 5 V de l'USB, GND (3) sur la résistance de PROG et CE (8) sur la batterie : charge impossible
+et circuit détruit au premier branchement USB.
+
+**V2.1.1** (`portatif/gerber_v211/`, `recepteur_v211_pcbway.zip`, script `portatif/corriger_u2.py`) : mêmes pastilles, même
+placement ; seul le cuivre de la face dessus sous U2 est refait, et deux vias de masse devenues inutiles sont retirées.
+Contrôles : U2 compatible avec la rotation 180 du placement, aucune autre liaison changée (320 pastilles comparées),
+écart mini 0,15 mm (carte à 0,127 mm).
 
 ### USB-C (C165948, HRO TYPE-C-31-M-12) : toutes les cartes qui en ont un
 

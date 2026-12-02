@@ -42,7 +42,7 @@ def chef(C):
     gps(C, "U10", u1("P0.10"), u1("P1.06")); esd(C, "U16")
     C.controler("Q1", "SOT23", {"egal": [(2, ("U6", 1)), (3, ("U2", 5))], "diff": [(1, 2), (1, 3)]}, nom="AO3401A")
 
-@carte("Portatif", "portatif/gerber/recepteur_v21", "portatif/recepteur_v21_centroid.csv")
+@carte("Portatif", "portatif/gerber_v211/recepteur_v211", "portatif/recepteur_v21_centroid.csv")
 def portatif(C):
     C.controler("U1", "E73", E73_ALIM)
     tp4056(C, "U2", u1("P1.11")); protection(C, "U3", "U4"); ldo(C, "U5", absent=[4])
@@ -75,8 +75,7 @@ def nacelle(C):
     gps(C, "U5", u1("P0.01"), u1("P0.00"), vcc=("Q2", 3))
 
 # ecarts connus (materiel/BROCHAGE.md, controle du 2 decembre 2026) : le controle echoue seulement sur un ecart nouveau
-CONNUS = {("Portatif", "U2"): "MIROIR",                 # TP4056 en miroir : ne pas monter U2 sur le portatif V2.1
-          ("Toit chef", "U16"): "AMBIGU", ("Portatif", "U16"): "AMBIGU"}   # USBLC6 symetrique : sans consequence
+CONNUS = {("Toit chef", "U16"): "AMBIGU", ("Portatif", "U16"): "AMBIGU"}   # USBLC6 symetrique : sans consequence
 
 if __name__ == "__main__":
     os.chdir(M); err = 0
