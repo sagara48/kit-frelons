@@ -295,7 +295,7 @@ Outil : `python3 materiel/outils/brochages_cartes.py` (fiches : manuels Ebyte E7
 | Nacelle | E73, E22, TP4056, ME6211, AO3401A, ATGM336H | conformes |
 | Chargeur 6 places (rev2 livrée, rev2.1) | CH32V003F4P6, 2 × XC6206, BAT54 ; mesures PD3-PD6/PA1/PA2 vers les pointes + des places 1 à 6, LED PC7…PC0 vers les places 1 à 6, OLED PC1/PC2, SWIO PD1 | conformes (court-circuit PA1/PA2 de la rev2 déjà connu) |
 | Platine de programmation (rev2 livrée, rev2.1) | XC6206, BAT54, connecteur Cortex (1 VTref, 2 SWDIO, 4 SWCLK) ; pointes : P1 VDD, P2 GND, P3 SWDIO, P4 SWDCLK, miroir des pastilles du tag posé face contre les pointes | conformes (masses 3/5/9 de J2 de la rev2 déjà connues) |
-| Voie | (pas de Gerber) empreintes du script : mêmes fonctions que les cartes ci-dessus (E73, ME6211, SKY65405, PH 6) | conformes |
+| Voie (Gerber de la commande, `toit_voie/gerber/`) | E73, ME6211, SKY65405 ; E73 : ID0/ID1/ID2 (P1.11, P1.10, P0.28) vers J5, LED P0.29, SYNC P0.03, I²C P0.04/P0.12, RESET et SWD conformes au firmware ; J3 : SYNC, SDA, SCL, GND, RESET, VSYS de gauche à droite, même ordre que J3-J6 du toit chef (câble droit) | conformes |
 
 Diodes et LED : sens électrique juste partout (LED : cathode à la masse ; SS34 : anode côté VBUS ou côté inductance ;
 1N4148WS du portatif : cathode au 3,3 V). Les SS34 ont un trait de cathode en sérigraphie ; **les LED et les 1N4148WS n'ont
