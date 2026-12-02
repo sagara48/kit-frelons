@@ -11,6 +11,7 @@
 #include <string.h>
 
 drone_t g_drone = { .target = -1, .best_rssi = -128, .ground_alt = 1e9f };
+static int chaud_tag = -1, chaud_ref = -128;                     /* point chaud (2 bips aigus a chaque +3 dB) */
 bool g_drone_mode; char g_drone_msg[96];
 EXT_RAM_BSS_ATTR dpt_t g_dpts[MAX_DPTS]; int g_ndpts;
 rest_t g_dest[256];
@@ -98,7 +99,11 @@ void drone_line(char *line)
 				if (!recup) { d->rssi[id] = (int8_t)r; d->rssi_ms[id] = now; }
 				if (fix && !balise) add_pt(lat, lon, (uint8_t)id, r, h);
 				if (r > best_r) { best_r = r; best_id = id; }
-				if (fix && !balise && id == drone_target() && r > d->best_rssi) { d->best_rssi = r; d->best_lat = lat; d->best_lon = lon; }
+				if (fix && !balise && id == drone_target()) {
+					if (r > d->best_rssi) { d->best_rssi = r; d->best_lat = lat; d->best_lon = lon; }
+					if (id != chaud_tag) { chaud_tag = id; chaud_ref = r; }            /* point chaud : +3 dB sur le dernier */
+					else if (r >= chaud_ref + 3) { chaud_ref = r; if (g_drone_mode && h > 5) alert_hot(); }
+				}
 			}
 			p = q ? q + 1 : NULL;
 		}
@@ -217,7 +222,7 @@ void drone_watch(void)
 {
 	drone_t *d = &g_drone; int64_t now = now_ms();
 	char *m = g_drone_msg; int lm = sizeof g_drone_msg;
-	static int lipo_niv;
+	static int lipo_niv; static int64_t perdu_bip, lipo_bip, pret_bip; static bool pret;
 	if (!g_sol.connected) { snprintf(m, lm, "Dos de l'ecran non connecte"); return; }
 	if (!d->last_ms) { snprintf(m, lm, "nacelle muette"); return; }
 	int muet = (int)((now - d->last_ms) / 1000);
@@ -230,23 +235,27 @@ void drone_watch(void)
 					(int)geo_dist_m(g_roof.lat, g_roof.lon, d->lat, d->lon), (int)geo_bearing(g_roof.lat, g_roof.lon, d->lat, d->lon), (int)h);
 			else if (d->fix) snprintf(m, lm, "LIAISON PERDUE %d s ! dernier point %.5f %.5f", muet, d->lat, d->lon);
 			else snprintf(m, lm, "nacelle muette depuis %d s", muet);
-			if (vol && muet % 10 == 6) alert_beep(300);
+			if (vol && (!perdu_bip || now - perdu_bip >= 15000)) { alert_lost(); perdu_bip = now; }   /* 4 graves / 15 s */
 		} else snprintf(m, lm, "nacelle muette depuis %d s", muet);
-		return;
+		pret = false; return;
 	}
-	int niv = !vol ? 0 : d->batt < 15 ? 2 : d->batt < 25 ? 1 : 0;
-	if (niv > lipo_niv) alert_lipo(niv);
+	perdu_bip = 0;
+	int niv = !vol ? 0 : d->batt <= 5 ? 2 : d->batt <= 15 ? 1 : 0;
+	if (niv > lipo_niv || (niv == 2 && now - lipo_bip >= 30000)) { alert_lipo(niv); lipo_bip = now; }
 	lipo_niv = niv;
-	if (niv == 2) { snprintf(m, lm, "!! LIPO CRITIQUE : POSER LE DRONE !!"); return; }
-	if (niv == 1) { snprintf(m, lm, "LiPo nacelle faible : rentrer"); return; }
-	if (vol) { m[0] = 0; return; }
+	if (niv == 2) { pret = false; snprintf(m, lm, "!! LIPO %d %% : POSER LE DRONE !!", d->batt); return; }
+	if (niv == 1) { pret = false; snprintf(m, lm, "LiPo nacelle %d %% : rentrer", d->batt); return; }
+	if (vol) { pret = false; m[0] = 0; return; }
 	if (d->balise) { snprintf(m, lm, "balise"); return; }
 	char why[64]; int o = 0; why[0] = 0;
 	if (!d->fix || d->sats < 6) o += snprintf(why + o, sizeof why - o, "GPS (attendre)");
 	if (d->lr_rssi < -115) o += snprintf(why + o, sizeof why - o, "%sliaison LoRa faible", o ? ", " : "");
 	if (d->batt < 30) snprintf(why + o, sizeof why - o, "%sLiPo faible", o ? ", " : "");
-	if (why[0]) snprintf(m, lm, "PAS PRET : %s", why);
-	else snprintf(m, lm, "PRET AU DECOLLAGE (GPS %d sat, LoRa %d dBm)", d->sats, d->lr_rssi);
+	if (why[0]) { pret = false; snprintf(m, lm, "PAS PRET : %s", why); }
+	else {
+		if (!pret && g_drone_mode && (!pret_bip || now - pret_bip > 60000)) { alert_ready(); pret_bip = now; }   /* 2 bips, 1 fois / min au plus */
+		pret = g_drone_mode; snprintf(m, lm, "PRET AU DECOLLAGE (GPS %d sat, LoRa %d dBm)", d->sats, d->lr_rssi);
+	}
 }
 
 int drone_nest_here(void)
@@ -260,6 +269,7 @@ void drone_reset(void)
 	g_ndpts = 0; memset(g_dest, 0, sizeof g_dest); memset(cnt, 0, sizeof cnt); memset(cnt_calc, 0, sizeof cnt_calc);
 	E.tag = -1; e_init = true;
 	g_drone.best_rssi = -128; g_drone.ground_alt = 1e9f; g_drone.rx = g_drone.lost = g_drone.recup = 0;
+	chaud_tag = -1; chaud_ref = -128;
 	memset(g_drone.rssi_ms, 0, sizeof g_drone.rssi_ms);
 	journal_event("DRONE,effacer");
 	g_dirty = true;

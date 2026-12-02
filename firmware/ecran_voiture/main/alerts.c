@@ -1,8 +1,10 @@
 /* Alertes sonores. La carte Waveshare 7" n'a pas de buzzer : un buzzer piezo PASSIF se branche sur le connecteur
  * « Sensor AD » (GPIO6 et GND), en option. Sans buzzer, rien ne se passe (les messages restent a l'ecran).
- * - nouveau tag / tag revu : deux ou trois bips ;
+ * - tag entendu pour la 1re fois : 2 bips longs aigus ; tag qui revient : 3 bips courts ;
  * - niveau du tag suivi : clics de compteur Geiger, d'autant plus rapides que le signal est fort (desactivables : g_noclic) ;
- * - approche du nid, LiPo de la nacelle, aller-retour termine : bips. g_mute coupe tout. */
+ * - approche du nid, aller-retour termine : bips ;
+ * - drone : pret au decollage (2 bips), point chaud (2 bips aigus), LiPo <= 15 % (2 graves), <= 5 % (5 bips / 30 s),
+ *   liaison perdue en vol (4 graves / 15 s). g_mute coupe tout. */
 #include "toit_app.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -55,8 +57,8 @@ void alerts_init(void)
 static void jouer(uint16_t hz, uint16_t ms, uint16_t pause) { if (q) { note_t n = { hz, ms, pause }; xQueueSend(q, &n, 0); } }
 
 void alert_beep(int ms) { jouer(2700, ms < 20 ? 20 : ms > 2000 ? 2000 : ms, 60); }
-void alert_new_tag(uint8_t id) { jouer(2400, 80, 60); jouer(3000, 80, 60); }
-void alert_first_tag(uint8_t id) { jouer(2000, 100, 60); jouer(2600, 100, 60); jouer(3200, 160, 60); }
+void alert_first_tag(uint8_t id) { jouer(3000, 350, 150); jouer(3000, 350, 150); }   /* 2 bips longs aigus : 1re fois */
+void alert_new_tag(uint8_t id) { for (int i = 0; i < 3; i++) jouer(2600, 70, 70); }   /* 3 bips courts : tag qui revient */
 void alert_level(int rssi) { niveau = rssi; niveau_ms = esp_timer_get_time() / 1000; }
 void alert_arrive(int stage)                                    /* 1 a 200 m, 2 a 50 m, 3 sur place */
 {
@@ -64,6 +66,9 @@ void alert_arrive(int stage)                                    /* 1 a 200 m, 2 
 }
 void alert_lipo(int lvl)
 {
-	if (lvl >= 2) for (int i = 0; i < 5; i++) jouer(3500, 250, 120);
-	else if (lvl == 1) { jouer(1800, 400, 150); jouer(1800, 400, 150); }
+	if (lvl >= 2) for (int i = 0; i < 5; i++) jouer(3500, 200, 120);   /* 5 bips (repetes toutes les 30 s) */
+	else if (lvl == 1) { jouer(900, 400, 150); jouer(900, 400, 150); }  /* 2 bips graves */
 }
+void alert_hot(void) { jouer(3400, 90, 70); jouer(3400, 90, 70); }
+void alert_lost(void) { for (int i = 0; i < 4; i++) jouer(700, 250, 120); }
+void alert_ready(void) { jouer(2700, 120, 100); jouer(2700, 120, 100); }
