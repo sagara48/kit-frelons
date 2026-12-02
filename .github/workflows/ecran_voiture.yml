@@ -1,8 +1,10 @@
 # Ecran de la voiture : test du coeur sur PC, compilation ESP-IDF 5.3.2, binaires en artefact ;
-# une etiquette « ecran-vX.Y.Z » publie aussi une version GitHub avec les binaires.
+# une etiquette « ecran-vX.Y.Z » (bouton Actions > Publier un firmware > ecran) publie une version GitHub avec les binaires
+# et joint ecran_mise_a_jour_wifi.bin a la derniere version de l'appli, ou l'ecran le telecharge (Reglages > Mise a jour).
 name: Ecran voiture
 on:
   push:
+    branches: ['**']   # sans cette ligne, la presence de « tags » limiterait le declenchement aux etiquettes
     paths: ['firmware/ecran_voiture/**', '.github/workflows/ecran_voiture.yml']
     tags: ['ecran-v*']
   pull_request:
@@ -19,6 +21,11 @@ jobs:
       - name: Test du coeur (PC, AddressSanitizer)
         working-directory: firmware/ecran_voiture/test
         run: ./test.sh
+      - name: Numero de l'etiquette
+        if: startsWith(github.ref, 'refs/tags/ecran-v')
+        run: |
+          v=$(tr -d ' \r\n' < firmware/ecran_voiture/version.txt)
+          if [ "${GITHUB_REF_NAME#ecran-v}" != "$v" ]; then echo "::error::etiquette $GITHUB_REF_NAME mais version.txt = $v"; exit 1; fi
       - name: Compilation
         working-directory: firmware/ecran_voiture
         shell: bash
@@ -26,10 +33,12 @@ jobs:
           . $IDF_PATH/export.sh
           idf.py build
           mkdir -p ../../sortie
-          cp build/ecran_frelons.bin ../../sortie/ecran_frelons_0x10000.bin
+          # programme seul : mise a jour par Wi-Fi (l'ecran l'ecrit dans son autre emplacement) ou par cable a 0x20000
+          cp build/ecran_frelons.bin ../../sortie/ecran_mise_a_jour_wifi.bin
           python -m esptool --chip esp32s3 merge_bin -o ../../sortie/ecran_frelons_complet_0x0.bin \
             --flash_mode qio --flash_freq 80m --flash_size 8MB \
-            0x0 build/bootloader/bootloader.bin 0x8000 build/partition_table/partition-table.bin 0x10000 build/ecran_frelons.bin
+            0x0 build/bootloader/bootloader.bin 0x8000 build/partition_table/partition-table.bin \
+            0xf000 build/ota_data_initial.bin 0x20000 build/ecran_frelons.bin
           (cd ../../sortie && sha256sum *.bin > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v7
         with:
@@ -42,5 +51,25 @@ jobs:
           files: sortie/*
           body: |
             Écran de la voiture ${{ github.ref_name }}.
-            - `ecran_frelons_complet_0x0.bin` : image complète, à écrire à l'adresse 0x0 (première installation ou en cas de doute).
-            - `ecran_frelons_0x10000.bin` : programme seul, à l'adresse 0x10000.
+            - `ecran_mise_a_jour_wifi.bin` : mise à jour par Wi-Fi depuis l'écran (Réglages → Étalonnage, mise à jour, export).
+            - `ecran_frelons_complet_0x0.bin` : image complète par câble USB, à l'adresse 0x0 (première installation,
+              passage aux deux emplacements de programme, ou en cas de doute).
+
+  # etiquette ecran-v* : le programme est aussi joint a la derniere version de l'appli (depot public), ou l'ecran le cherche
+  appli:
+    needs: compiler
+    if: startsWith(github.ref, 'refs/tags/ecran-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ecran_voiture
+          path: sortie
+      - name: Programme joint a la derniere version de l'appli
+        env:
+          GH_TOKEN: ${{ secrets.FRELONS_PAT }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::warning::secret FRELONS_PAT absent : programme non joint a l'appli (docs/PUBLICATION.md)"; exit 0; fi
+          t=$(gh release view -R sagara48/Appli-frelon --json tagName --jq .tagName)
+          gh release upload "$t" sortie/ecran_mise_a_jour_wifi.bin -R sagara48/Appli-frelon --clobber
+          echo "programme joint a $t"

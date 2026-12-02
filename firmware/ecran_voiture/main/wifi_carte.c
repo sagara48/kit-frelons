@@ -148,6 +148,8 @@ static bool wifi_on(void)
 	return false;
 }
 static void wifi_off(void) { esp_wifi_disconnect(); esp_wifi_stop(); esp_wifi_deinit(); }
+bool tw_wifi_on(void) { stop = false; return ssid[0] && wifi_on(); }
+void tw_wifi_off(void) { wifi_off(); }
 
 /* ---------- telechargement ---------- */
 static void mkdirs(int l, int z, long x)

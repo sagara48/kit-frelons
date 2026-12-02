@@ -41,5 +41,23 @@ Dans l'appli : Paramètres → Mises à jour, ou à la connexion d'un appareil e
 À la main, c'est toujours possible (Releases → Draft a new release → étiquette `toit-v1.5.1`) ; une étiquette dont le
 numéro ne correspond pas au fichier VERSION est refusée par la compilation.
 
+## Écran de la voiture (mise à jour par Wi-Fi)
+
+Depuis la version 3.1.0, l'écran se met à jour seul par le partage de connexion du téléphone :
+Réglages → Étalonnage, mise à jour, export → **Chercher et installer**. Il télécharge `ecran_mise_a_jour_wifi.bin`
+dans la dernière version de l'appli, l'écrit dans son second emplacement et redémarre dessus. Si la nouvelle version
+plante ou se bloque dans la première minute, il revient tout seul à l'ancienne.
+
+Publier : monter le numéro dans `firmware/ecran_voiture/version.txt`, fusionner, puis Actions → **Publier un firmware**
+→ `ecran`. La compilation (« Ecran voiture ») joint le fichier à la dernière version de l'appli, et chaque nouvelle
+version de l'appli le reprend.
+
+**Une seule fois, par câble** (passage de la 3.0.0 à la 3.1.0, qui crée les deux emplacements de programme) : écrire
+`ecran_frelons_complet_0x0.bin` (version `ecran-v3.1.0` du kit) à l'adresse 0x0, par le câble USB de l'écran, avec
+https://espressif.github.io/esptool-js/ dans Chrome (Connect, adresse 0x0, Program) ou
+`esptool.py --chip esp32s3 write_flash 0x0 ecran_frelons_complet_0x0.bin`. L'image complète efface les réglages gardés
+dans l'écran : ressaisir ensuite le partage de connexion (Réglages → Carte hors ligne) et le code du kit. Les tuiles, les
+relevés et la sortie en cours sont sur la carte SD : ils restent.
+
 Le jeton est un secret au même titre que les clés : ne jamais le copier ailleurs que dans les secrets des deux dépôts.
 En cas de doute, le révoquer (même page) et en créer un autre.

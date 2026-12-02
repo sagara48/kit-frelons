@@ -8,12 +8,14 @@
 #include "esp_heap_caps.h"
 #include "esp_task_wdt.h"
 #include "esp_timer.h"
+#include "esp_app_desc.h"
 
 extern bool example_lvgl_lock(int timeout_ms);
 extern void example_lvgl_unlock(void);
 bool toit_lvgl_lock(int timeout_ms) { return example_lvgl_lock(timeout_ms); }
 void toit_lvgl_unlock(void) { example_lvgl_unlock(); }
 
+const char *fw_ecran(void) { return esp_app_get_description()->version; }
 static TaskHandle_t ui_h;
 static esp_reset_reason_t boot_rr;
 static const char *rr_txt(esp_reset_reason_t r)
@@ -32,7 +34,7 @@ void diag_text(char *b, int len)
 {
 	int64_t s = esp_timer_get_time() / 1000000;
 	snprintf(b, len, "Diagnostic : version %s · allumé depuis %d h %02d · mémoire interne %u Ko (min %u) · PSRAM %u Ko · pile interface %u o libres · démarrage : %s",
-		FW_ECRAN, (int)(s / 3600), (int)(s / 60 % 60), (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+		fw_ecran(), (int)(s / 3600), (int)(s / 60 % 60), (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
 		(unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024), (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
 		ui_h ? (unsigned)uxTaskGetStackHighWaterMark(ui_h) : 0, rr_txt(boot_rr));
 }
@@ -47,6 +49,7 @@ static void ui_task(void *p)
 			ui_tick();
 			/* sauvegarde de l'etat toutes les 30 s si quelque chose a change : une coupure du contact ne perd presque rien */
 			if (++n % 120 == 0) { if (g_dirty) state_save(); releves_flush(); }
+			if (n == 240) maj_ecran_valider();            /* 1 min sans plantage : la version installee par Wi-Fi est gardee */
 			toit_lvgl_unlock();
 		}
 		vTaskDelay(pdMS_TO_TICKS(250));
