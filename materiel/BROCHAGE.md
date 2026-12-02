@@ -185,18 +185,22 @@ ne montre aucune autre différence avec la V1.
 | LED | P0.13 | active à l'état haut, 1 kΩ |
 | Présence USB (charge par J1) | VBUS | |
 
-## Tag V4.1 (`tag_v41`, nRF52820 WLCSP)
+## Tag V4.2 (`tag_v42`, nRF52820 WLCSP)
 
-La position des billes a été retrouvée grâce aux broches sûres : XC1/XC2 vers le quartz, VDD, masses, DEC4/DEC6, ANT, SWD.
+La V4.1 (`tag_v41`) avait une empreinte U1 en miroir : PCBWay n'a pas pu poser la puce (décembre 2026).
+La V4.2 corrige l'empreinte (vue de dessus Nordic tournée de 90° ; bille A1 en haut à droite, rotation de pose 270)
+et ne change rien d'autre : mêmes composants, pastilles du chargeur et du programmateur aux mêmes positions.
+Contrôle : `python3 materiel/outils/verifier_wlcsp.py <F_Mask.gts> <x> <y>` (refuse la V4.1, accepte la V4.2).
+
+Brochage tiré de la table Nordic (nRF52820 PS v1.5, section 7.1.2), conforme au firmware (`firmware/boards/frelons/frelons_tag`) :
 
 | Fonction | Bille | Broche | Remarque |
 |---|---|---|---|
-| Phototransistor ALS-PT19 (émetteur, 10 MΩ vers GND) | D7 | P0.00 probable | lecture tout-ou-rien : le nRF52820 n'a pas de convertisseur analogique |
-| Contact « chargeur » (3e pastille) | C7 | P0.01 probable | tiré au 3,0 V par 1 kΩ quand le tag est posé sur le chargeur |
+| Phototransistor ALS-PT19 (émetteur, 10 MΩ vers GND) | C7 | P0.00 | lecture tout-ou-rien : le nRF52820 n'a pas de convertisseur analogique |
+| Contact « chargeur » (3e pastille) | D7 | P0.01 | tiré au 3,0 V par 1 kΩ quand le tag est posé sur le chargeur |
 | SWDIO / SWDCLK | G1 / G2 | | pastilles de programmation |
 
-Les noms P0.00/P0.01 sont déduits par analogie (la table Nordic du nRF52820 ne donne pas D7 et C7). Le premier firmware
-le vérifiera : il fera clignoter et lira ces broches.
+Sur la V4.1 (inutilisable) les deux signaux étaient inversés : phototransistor sur D7 (P0.01), contact sur C7 (P0.00).
 
 Pastilles de contact du tag, au pas de 1,75 mm :
 
@@ -267,7 +271,7 @@ Les liaisons de chaque carte ont été relues en suivant le cuivre :
 |---|---|---|
 | Toit chef | chargeur TP4056 et protection DW01A + FS8205A, partage USB/accu par le transistor Q1, régulateur, pont de mesure, GPS, mémoire, USB | conforme |
 | Dos de l'écran | chargeur et protection des 2 × 18650, survolteur 5 V réglé par R14/R15 (5,0 V), alimentation de l'écran par l'USB-C J2 (22 kΩ sur les CC = 1,5 A annoncés), LoRa, mesure | conforme |
-| Tag V4.1 | quartz, découplages DEC1/DEC4/DEC6, antenne, capteur de lumière, contacts | conforme |
+| Tag V4.2 | quartz, découplages DEC1/DEC4/DEC6, antenne, capteur de lumière, contacts ; empreinte U1 vérifiée contre la table Nordic | conforme |
 
 Remarques :
 - **Toit chef** : les pastilles de R12 et de la grille de Q1 se touchent. Elles sont du même signal, il n'y a donc pas de défaut électrique.

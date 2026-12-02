@@ -1,4 +1,4 @@
-/* Tag V4.1 (nRF52820, pile rechargeable ML414H) : annonce toutes les 500 ms (docs/protocoles/radio_et_bus.md, section 1),
+/* Tag V4.2 (nRF52820, pile rechargeable ML414H) : annonce toutes les 500 ms (docs/protocoles/radio_et_bus.md, section 1),
  * ecoute des ordres 30 ms toutes les 2 s (section 2).
  * Numero du tag et cle du kit dans l'UICR (ecrits a la programmation par programmer.py, jamais dans le depot) :
  *   CUSTOMER[0] = numero (1-250) ; CUSTOMER[1..8] = cle du kit (32 octets) ; tout a 0xFF = pas de cle.
