@@ -8,11 +8,12 @@ import { Bouton, Carte, EnTete, Titre, s } from '@/ui/composants';
 import { C, police } from '@/ui/theme';
 import { LIBELLES, lirePaquet, type Appareil, type Paquet } from '@/dfu/paquet';
 import { mettreAJour, type Etape } from '@/services/majAppareils';
-import { garderPaquet, lirePaquetsGardes } from '@/services/paquets';
+import { garderPaquet, lirePaquetsGardes, telechargerPaquet } from '@/services/paquets';
 import { useEtat } from '@/store/store';
 import { CarteAppli } from '@/ui/CarteAppli';
 
 const ORDRE: Appareil[] = ['portatif', 'toit', 'voie', 'nacelle', 'sol'];
+const EN_LIGNE: Appareil[] = ['toit', 'portatif']; // paquets publiés avec l'appli (dernière version du dépôt)
 
 export default function MisesAJour() {
   const e = useEtat((x) => ({ connexion: x.connexion, source: x.source, portatif: x.portatif, versionToit: x.versionToit }));
@@ -45,6 +46,23 @@ export default function MisesAJour() {
     if (erreurs.length) Alert.alert('Import', erreurs.join('\n'));
   };
 
+  // paquets publiés en ligne (dernière version de l'appli sur GitHub) : cherchés à l'ouverture s'il en manque, ou au bouton
+  const [recherche, setRecherche] = useState('');
+  const chercher = async (auto: boolean) => {
+    setRecherche('Recherche des paquets en ligne…');
+    let trouves = 0, erreur = false;
+    for (const a of EN_LIGNE) {
+      try { if (await telechargerPaquet(a)) trouves++; } catch { erreur = true; }
+    }
+    setPaquets(lirePaquetsGardes());
+    setRecherche(trouves ? '' : auto ? '' : erreur ? 'Pas de connexion internet : réessayez plus tard.' : 'Aucun paquet publié pour le moment.');
+  };
+  useEffect(() => {
+    if (!EN_LIGNE.some((a) => !lirePaquetsGardes()[a])) return;
+    const t = setTimeout(() => { chercher(true).catch(() => setRecherche('')); }, 300);
+    return () => clearTimeout(t);
+  }, []);
+
   const lancer = async (app: Appareil) => {
     const p = paquets[app]; if (!p) return;
     annule.current = false;
@@ -76,7 +94,7 @@ export default function MisesAJour() {
       <EnTete titre="Mises à jour" />
       <CarteAppli />
       <Titre>Appareils</Titre>
-      <Text style={s.discret}>{Object.keys(paquets).length ? `${Object.keys(paquets).length} paquet(s) importé(s)` : 'Importez les paquets « …_mise_a_jour_bluetooth.zip » reçus avec les firmwares.'}</Text>
+      <Text style={s.discret}>{Object.keys(paquets).length ? `${Object.keys(paquets).length} paquet(s) importé(s)` : 'Pas encore de paquet : cherchez-les en ligne, ou importez un « …_mise_a_jour_bluetooth.zip ».'}</Text>
       {ORDRE.map((a) => {
         const p = paquets[a];
         const actif = encours?.app === a;
@@ -101,6 +119,8 @@ export default function MisesAJour() {
           </Carte>
         );
       })}
+      {!!recherche && <Text style={s.discret}>{recherche}</Text>}
+      <Bouton titre="Chercher les paquets en ligne" onPress={() => { chercher(false).catch(() => setRecherche('')); }} desactive={!!encours || recherche.startsWith('Recherche')} />
       <Bouton titre="Importer un paquet (.zip)" onPress={importer} desactive={!!encours} />
       <Carte>
         <Titre>Pas par l'appli</Titre>
