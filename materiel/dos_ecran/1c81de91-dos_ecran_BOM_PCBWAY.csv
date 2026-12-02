@@ -3,7 +3,7 @@ Item,Qty per board,Designator,Manufacturer,Mfg Part #,Description / Value,Packag
 2,1,U7,Ebyte,E22-900M22S,E22-900M22S,Ebyte 14x20 castellated 22 pins,SMD,LCSC,C411293,
 3,2,"BT1,BT2",MYOUNG,BH-18650-A1AJ005,18650 holder BH-18650-A1AJ005,THT 2 pins (70 mm),THT,LCSC,C5290176,"Battery holder, + terminal on the side marked +"
 4,1,U2,Top Power,TP4056,TP4056,ESOP-8 (thermal pad GND),SMD,LCSC,C16581,
-5,1,U3,Fortune,FS8205A,FS8205A,TSSOP-8,SMD,LCSC,C14212,
+5,1,U3,Fortune,FS8205A,FS8205A,TSSOP-8,SMD,LCSC,C14212,"FS8205A discontinued: any pin-compatible 8205A TSSOP-8 (common drain, 20 V, >=5 A, Vgs(th)<=1.2 V; 1,8 D / 2,3 S1 / 4 G1 / 5 G2 / 6,7 S2), e.g. HXY MOSFET 8205A C5148694"
 6,1,U4,Fortune,DW01A,DW01A,SOT-23-6,SMD,LCSC,C351410,
 7,1,U9,,SX1308,SX1308,SOT-23-6,SMD,LCSC,C78162,
 8,1,U6,Microne,ME6211C33M5G,ME6211C33M5G,SOT-23-5,SMD,LCSC,C82942,
