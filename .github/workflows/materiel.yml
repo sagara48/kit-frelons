@@ -21,3 +21,5 @@ jobs:
         run: python3 materiel/tag_v42/verifier_panneau.py
       - name: Brochages de toutes les cartes (8 orientations de chaque composant contre les Gerber)
         run: python3 materiel/outils/brochages_cartes.py
+      - name: Empreintes corrigees (USB-C, bouton, LED et diodes)
+        run: python3 materiel/outils/empreintes.py
