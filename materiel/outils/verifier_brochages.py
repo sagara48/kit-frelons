@@ -74,7 +74,9 @@ def lcc18():
     return P
 
 MODELES = {"SOT23": SOT23, "SOT235": SOT235, "SOT236": SOT236, "SC706": SC706, "SOIC8": SOIC8, "TSSOP8": TSSOP8,
-           "ESOP8": dual(8, 1.27, 2.7, ep=True), "SOIC8W": dual(8, 1.27, 3.05), "DFN8": DFN8_2x2, "DFN6": dfn6_15(), "LGA12": {1: (-0.76, 0.75), 2: (-0.76, 0.25), 3: (-0.76, -0.25), 4: (-0.76, -0.75), 5: (-0.25, -0.76), 6: (0.25, -0.76),
+           "ESOP8": dual(8, 1.27, 2.7, ep=True), "SOIC8W": dual(8, 1.27, 3.05), "TSSOP20": dual(20, 0.65, 2.9),
+           # connecteur Cortex 2 x 5 au pas de 1,27 (vue de dessus) : 1 3 5 7 9 en haut, 2 4 6 8 10 en dessous
+           "CORTEX10": {k: ((((k - 1) // 2) - 2) * 1.27, 1.6 if k % 2 else -1.6) for k in range(1, 11)}, "DFN8": DFN8_2x2, "DFN6": dfn6_15(), "LGA12": {1: (-0.76, 0.75), 2: (-0.76, 0.25), 3: (-0.76, -0.25), 4: (-0.76, -0.75), 5: (-0.25, -0.76), 6: (0.25, -0.76),
                      7: (0.76, -0.75), 8: (0.76, -0.25), 9: (0.76, 0.25), 10: (0.76, 0.75), 11: (0.25, 0.76), 12: (-0.25, 0.76)},
            "E73": e73(), "E22": e22(), "LCC18": lcc18()}
 
@@ -106,6 +108,12 @@ class Carte:
         self.rapport = []
 
     def groupe(self, ref, pin): return self.resolu.get((ref, pin))
+
+    def masse_par(self, ref):
+        """cartes sans plan de masse : la masse est le signal de la pastille du composant ref (une seule pastille)"""
+        x0, y0, bas, _ = self.cpl[ref]
+        q = min(self.pads[bas], key=lambda q: (q[0] - x0) ** 2 + (q[1] - y0) ** 2)
+        self.GND = q[3]
 
     def proprio(self, bas, q):
         """composant dont le point de placement est le plus proche de la pastille (approximation)"""
