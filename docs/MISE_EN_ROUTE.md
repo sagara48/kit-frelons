@@ -6,6 +6,44 @@ Cette fiche sert à la première programmation de chaque carte. Pour chacune, el
 Les firmwares ont été écrits sans les cartes sous la main. Certains points sont donc des **hypothèses**, marquées ⚠ :
 c'est là qu'il faut regarder en premier si quelque chose cloche.
 
+## Liste de contrôle à la réception (à cocher)
+
+Ordre conseillé : platine de programmation → chargeur → tags → voies → chef → dos de l'écran → nacelle → portatif.
+Pour l'USB, utiliser un **câble USB-A → USB-C** : avec un câble USB-C → USB-C, le chargeur et la platine ne s'allument pas
+et les autres cartes ne se chargent que dans un sens de la fiche (défaut d'empreinte USB-C, `materiel/BROCHAGE.md`).
+
+**Toutes les cartes, avant la première mise sous tension**
+- [ ] Photo des deux faces (référence en cas de doute plus tard).
+- [ ] Contrôle visuel : ponts de soudure, composants manquants, LED et diodes dans le bon sens (cathode côté masse pour les LED).
+- [ ] Boutons TS-1102S, **au multimètre, bouton relâché** : pas de continuité entre les deux côtés du bouton. Continuité permanente
+      = bouton vu toujours appuyé (voir `materiel/BROCHAGE.md`, « Boutons TS-1102S »).
+- [ ] Résistance 3V3 ↔ GND et entrée accu ↔ GND : plus de quelques kΩ.
+
+**Platine de programmation (rev2)**
+- [ ] Continuité entre les broches 3, 5, 9 du connecteur J-Link et la masse (sinon goutte de soudure, voir plus bas).
+- [ ] USB branché : LED allumée, 3,0 V entre les pointes VDD et GND (2,95 à 3,05 V).
+
+**Chargeur (rev2)**
+- [ ] Réparation des places 5 et 6 faite (`materiel/BROCHAGE.md`).
+- [ ] USB branché : LED « ON » allumée ; 3,3 V sur la broche 3V3 de J2 ; 3,0 V entre les pointes + et GND d'une place vide.
+- [ ] Programmation au WCH-LinkE, puis tableau « Chargeur » plus bas.
+
+**Tags V4.2 (un par un)**
+- [ ] Programmation à la platine (`programmer.py`), tableau « Tags » plus bas.
+- [ ] Mesure de consommation (voir « Consommation du tag »).
+- [ ] Posé sur le chargeur : « en charge » sur l'écran du chargeur et drapeau « chargeur » dans l'appli.
+
+**Voies (×4) et chef**
+- [ ] 3,3 V présent (3,25 à 3,35 V) sur chaque carte.
+- [ ] Ponts d'identité soudés selon le tableau des voies.
+- [ ] Programmation J-Link de chaque carte, tableaux « Toit » plus bas.
+- [ ] Câbles des voies : même ordre aux deux bouts (câble droit).
+
+**Dos de l'écran, nacelle, portatif**
+- [ ] 3,3 V présent ; programmation J-Link ; tableaux correspondants plus bas.
+- [ ] Charge de l'accu par l'USB : `charge=1` (ou LED de charge) puis arrêt quand l'accu est plein.
+- [ ] Portatif : carte **V2.1.1** (U2 corrigé). Sur une carte V2.1, U2 ne doit pas être monté.
+
 ## Matériel et fichiers
 
 - **Sondes :**
@@ -152,18 +190,31 @@ Programmation avec la platine (pointes VDD, GND, SWDIO, SWDCLK) :
 python3 programmer.py tag_3.0.0.hex 12        # numéro 12 ; le code du kit est demandé au clavier
 ```
 
-⚠ **Broches supposées** : capteur de lumière sur P0.00, contact du chargeur sur P0.01 (billes D7 et C7).
+Brochage V4.2 vérifié sur la table Nordic : capteur de lumière sur P0.00 (bille C7), contact du chargeur sur P0.01 (bille D7).
 
 | Vérification | Attendu | Sinon |
 |---|---|---|
 | Annonce | le portatif ou le toit voit le tag 12 dans les 2 s | rien : vérifier que la programmation a abouti ; quartz 32 MHz |
 | Pile | 2,5 à 3,0 V (au-dessus de 2,8 V, la valeur affichée est 2,95 V) | 0 : le comparateur de tension (POFCON) ne répond pas comme prévu |
-| Nid | tag caché dans la main : « au nid » au bout de 4 s, « en chasse » 4 s après l'avoir découvert (c'est aussi le test de la Recette des cartes) | toujours « nid » ou jamais : capteur pas sur P0.00. Échanger P0.00 et P0.01 dans `firmware/boards/frelons/frelons_tag/frelons_tag_nrf52820.dts` |
-| Chargeur | tag posé : drapeau « chargeur » (ligne `chg` du portatif) | même chose : échanger les deux broches |
+| Nid | tag caché dans la main : « au nid » au bout de 4 s, « en chasse » 4 s après l'avoir découvert (c'est aussi le test de la Recette des cartes) | toujours « nid » ou jamais : capteur LS1 mal soudé ou à l'envers (collecteur = pastille du haut, côté VDD) |
+| Chargeur | tag posé : drapeau « chargeur » (ligne `chg` du portatif) | contact du tag ou pointe P3 du chargeur |
 | Ordres | `ordre 12 ping` depuis l'appli : réponse `ok` en moins de 10 s | `echec` : le code du kit diffère entre l'appli et le tag (reprogrammer le tag) |
 
-Mesurer une fois la consommation moyenne du tag : quelques µA, avec des pointes à chaque annonce. Plus de 50 µA en
-moyenne indique qu'un périphérique reste allumé.
+### Consommation du tag
+
+À faire sur 2 ou 3 tags, avant d'en programmer des dizaines :
+1. Tag **sans pile** (ou avant la soudure de la pile), alimenté par l'alimentation de labo à 3,0 V sur les pastilles VDD et GND,
+   multimètre en série sur le calibre µA (ou mA).
+2. Lire la valeur moyenne pendant 30 s dans chaque cas :
+
+| Situation | Ordre de grandeur attendu (estimation, à confirmer) | Trop haut |
+|---|---|---|
+| Jour, en chasse (annonces toutes les secondes, deux radios) | 10 à 30 µA | > 50 µA : un périphérique reste allumé |
+| Nuit (tag dans le noir 2 min) | moins de 10 µA | pas de baisse : le capteur ne voit pas la nuit |
+| Sur le chargeur | peu importe (alimenté) | |
+
+3. Noter les valeurs ici : `_____ µA jour`, `_____ µA nuit`. Avec une ML414H (environ 1 mAh), 15 µA de moyenne donnent
+   environ 3 jours ; le firmware passe en annonces lentes la nuit.
 
 ## Chargeur
 
@@ -182,5 +233,5 @@ minichlink -w chargeur_1.0.0.bin flash -b
 
 ## Platine de programmation
 
-Avant le premier usage (rev2), vérifier au multimètre la continuité entre les broches 3, 5 et 9 du connecteur Cortex et la
+USB : câble USB-A → USB-C uniquement. Avant le premier usage (rev2), vérifier au multimètre la continuité entre les broches 3, 5 et 9 du connecteur Cortex et la
 masse. Si elle manque, mettre une goutte de soudure entre chaque pastille et sa via (`materiel/BROCHAGE.md`).

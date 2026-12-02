@@ -69,7 +69,7 @@ void tags_clear_lines(void)
 		tag_t *t = &g_tags[i];
 		t->nlines = t->nrej = 0; t->nest_ok = t->fus_ok = false;
 	}
-	g_nheat = 0;
+	g_nheat = 0; pfr_reset();
 }
 
 /* ---------- relevements (releves.ts) ---------- */
@@ -233,7 +233,7 @@ void data_line(char *line)
 			if (g_nheat == MAX_HEAT) { memmove(g_heat, g_heat + 1, sizeof g_heat[0] * (MAX_HEAT - 1)); g_nheat--; }
 			g_heat[g_nheat++] = (heat_t){ hla, hlo, (uint8_t)id, (int8_t)best };
 		}
-		if (!t->lp && hla != 0) { add_line(t, hla, hlo, t->abs_deg, t->q); nest_estimate(t); g_dirty = true; }
+		if (!t->lp && hla != 0) { add_line(t, hla, hlo, t->abs_deg, t->q); nest_estimate(t); pfr_frame((uint8_t)id, hla, hlo, t->abs_deg, t->q, best); g_dirty = true; }
 		bait_frame((uint8_t)id, best, t->abs_deg, t->q);
 		if (nouveau) alert_first_tag((uint8_t)id);
 		else if (revu) alert_new_tag((uint8_t)id);

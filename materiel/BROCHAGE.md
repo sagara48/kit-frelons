@@ -337,6 +337,17 @@ entre les deux pattes d'un même côté. Continuité → câblage correct. Pas d
 Par ailleurs, les pastilles (centre à ± 3,1 mm) sont plus rentrées que l'écartement des pattes du TS-1102S (8,6 mm hors tout) :
 soudure à surveiller sur les photos de pose.
 
+### Empreintes corrigées pour les prochaines révisions (`materiel/outils/empreintes.py`)
+
+À utiliser avec `fp.py` (empreintes communes reprises du portatif V2, maintenant dans `materiel/outils/`) :
+- `usb_c(ref, x, y, ouverture, cc1, cc2, dp, dm)` : ordre réel HRO (SBU2, CC1, D−, D+, D−, D+, SBU1, CC2), deux D+
+  ensemble et deux D− ensemble, une résistance par CC (CC1 = CC2 refusé), SBU libres ; ouverture bas/haut/gauche/droite.
+- `led0603`, `led0805`, `sod323` (1N4148WS), `sma_diode` (SS34) : trait de cathode en sérigraphie.
+- `bouton6x6` (TS-1102S) : les deux signaux sur deux pastilles en diagonale. Le bouton fonctionne alors quel que soit le
+  sens des liaisons internes : la réponse de PCBWay ne change plus le câblage, seulement l'écartement des pastilles
+  (± 3,85 mm provisoire, à caler sur la fiche).
+- Lancé seul (et dans la CI « Matériel »), le fichier contrôle l'ordre des pastilles dans les 4 orientations.
+
 ### Divers
 - Portatif U5 (ME6211) : la broche 4 (non connectée) n'a pas de pastille ; sans effet électrique.
 - Buzzer BZ1 (MLT-8530) : « + » sur la pastille haut gauche, « − » en bas à gauche, pastilles factices à droite, comme la fiche Huaneng.

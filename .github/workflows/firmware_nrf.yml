@@ -1,6 +1,6 @@
 # Firmwares nRF52840 (carte E73 commune) : toit (chef et voies), portatif, nacelle et dos de l'ecran (SOL). nRF Connect SDK v3.1.0.
 # La cle MCUboot n'est jamais dans le depot : secret MCUBOOT_KEY_PEM (cle ECDSA-P256 au format PEM).
-# Une etiquette « toit-vX.Y.Z » publie aussi une version GitHub avec les paquets de mise a jour.
+# Une etiquette « toit-vX.Y.Z » ou « portatif-vX.Y.Z » publie aussi une version GitHub et joint le paquet a l appli (docs/PUBLICATION.md).
 name: Firmwares nRF
 on:
   push:
@@ -65,6 +65,27 @@ jobs:
             Firmwares ${{ github.ref_name }}.
             - `*_maj.zip` : mise à jour par Bluetooth depuis l'appli (Paramètres → Mises à jour).
             - `*_complet_jlink.hex` : première programmation au J-Link (MCUboot + programme).
+
+  # Etiquette toit-v* ou portatif-v* : le paquet Bluetooth est aussi joint a la derniere version de l'appli (depot public
+  # Appli-frelon), ou l'appli le cherche. Jeton : secret FRELONS_PAT (voir docs/PUBLICATION.md) ; sans lui, simple avertissement.
+  appli:
+    needs: compiler
+    if: startsWith(github.ref, 'refs/tags/toit-v') || startsWith(github.ref, 'refs/tags/portatif-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ startsWith(github.ref, 'refs/tags/toit-v') && 'chef' || 'rx_v2' }}
+          path: sortie
+      - name: Paquet joint a la derniere version de l'appli
+        env:
+          GH_TOKEN: ${{ secrets.FRELONS_PAT }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::warning::secret FRELONS_PAT absent : paquet non joint a l'appli (docs/PUBLICATION.md)"; exit 0; fi
+          ls sortie/*_mise_a_jour_bluetooth.zip
+          t=$(gh release view -R sagara48/Appli-frelon --json tagName --jq .tagName)
+          gh release upload "$t" sortie/*_mise_a_jour_bluetooth.zip -R sagara48/Appli-frelon --clobber
+          echo "paquet joint a $t"
 
   # Tag (nRF52820, sans MCUboot : programme au J-Link par firmware/tag/programmer.py) et chargeur (CH32V003, RISC-V)
   tag_chargeur:

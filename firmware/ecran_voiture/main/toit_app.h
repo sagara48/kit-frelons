@@ -94,6 +94,12 @@ void fusion_tick(void);
 void fusion_add_point(uint8_t tag, double lat, double lon, float err, const char *src);
 int fusion_src_text(tag_t *t, char *b, int len);
 
+/* ---------- nid estime en roulant (pfroute.c) ---------- */
+void pfr_frame(uint8_t tag, double lat, double lon, float abs_deg, int q, int rssi);
+bool pfr_get(uint8_t tag, double *lat, double *lon, float *err);   /* true = sur (15 trames, 100 m, <= 80 m) */
+int pfr_frames(uint8_t tag);
+void pfr_reset(void);
+
 /* ---------- ou rouler pour croiser (croiser.c) ---------- */
 typedef struct { bool besoin; float trou, dir, dist; double lat, lon; } croise_t;
 bool croiser(tag_t *t, croise_t *c);
@@ -197,7 +203,10 @@ void alert_level(int rssi);
 void alert_beep(int ms);
 void alert_arrive(int stage);
 void alert_first_tag(uint8_t id);
-void alert_lipo(int lvl);
+void alert_lipo(int lvl);                                      /* 1 : <= 15 %, 2 : <= 5 % */
+void alert_hot(void);                                          /* drone : nouveau maximum (+3 dB) */
+void alert_lost(void);                                         /* drone : liaison perdue en vol */
+void alert_ready(void);                                        /* drone : pret au decollage */
 
 /* ---------- Bluetooth (ble_toit.c) ---------- */
 void ble_toit_start(void);

@@ -51,6 +51,28 @@ int main(void)
 	for (int i = 0; i < 200; i++) drone_estimate_tick();
 	printf("drone : nid 3D %s a %.0f m du vrai (+-%.0f m, hauteur %.0f m)\n", g_dest[7].ok ? "trouve" : "ABSENT",
 		g_dest[7].ok ? geo_dist_m(g_dest[7].lat, g_dest[7].lon, nla, nlo) : -1.0, g_dest[7].err_m, g_dest[7].h);
+	/* 3 bis) nid estime en roulant : un seul passage en ligne droite (1,6 km), nid a 390 m de la route */
+	{
+		double se = 0; int nok = 0, NR = 20;
+		for (int run = 0; run < NR; run++) {
+			pfr_reset();
+			double la0 = 44.9 + run * 0.01, lo0 = 3.9, kx = kx_of(la0);
+			double nla2 = la0 + 390 / KY, nlo2 = lo0 + (300 + run * 40) / kx;          /* nid a gauche de la route */
+			for (int i = 0; i <= 80; i++) {
+				double la = la0, lo = lo0 + i * 20.0 / kx, d = geo_dist_m(la, lo, nla2, nlo2);
+				double g1 = (rand() + 1.0) / RAND_MAX, g2 = rand() / (double)RAND_MAX, g = sqrt(-2 * log(g1)) * cos(2 * M_PI * g2);
+				double g3 = (rand() + 1.0) / RAND_MAX, g4 = rand() / (double)RAND_MAX, h = sqrt(-2 * log(g3)) * cos(2 * M_PI * g4);
+				float b = geo_bearing(la, lo, nla2, nlo2) + 12 * g; if (b < 0) b += 360; if (b >= 360) b -= 360;
+				if (rand() % 6 == 0) b = rand() % 360;                                    /* 15 % de reflets */
+				pfr_frame(9, la, lo, b, 80, (int)(-45 - 22 * log10(d) + 9 * h));
+			}
+			double ela, elo; float eer; bool ok = pfr_get(9, &ela, &elo, &eer);
+			double e = geo_dist_m(ela, elo, nla2, nlo2); se += e; nok += ok; if (getenv("PFV")) printf("  run %d : %.0f m (annonce %.0f, %s)\n", run, e, eer, ok ? "sur" : "-");
+		}
+		printf("en roulant (1 passage, nid a 390 m) : %.0f m d'erreur en moyenne, sur dans %d cas / %d\n", se / NR, nok, NR);
+		if (se / NR > 120 || nok < NR / 2) { printf("ECHEC nid en roulant\n"); return 1; }
+		pfr_reset();
+	}
 	/* 4) lignes aleatoires */
 	srand(1);
 	for (int i = 0; i < 300000; i++) {
