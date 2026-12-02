@@ -107,6 +107,13 @@ def prog2(C): prog(C, gnd_j2=False)
 @carte("Platine de programmation (rev2.1)", "programmation/gerber_rev2.1/prog", "programmation/prog_CPL_PCBWAY.csv")
 def prog21(C): prog(C)
 
+@carte("Voie", "toit_voie/gerber/toit_voie", "toit_voie/toit_voie_CPL_PCBWAY.csv")
+def voie(C):
+    C.controler("U1", "E73", E73_ALIM)
+    ldo(C, "U2")
+    C.controler("U3", "DFN6", {"egal": [(2, "GND"), (5, "GND"), ("EP", "GND")], "diff": [(1, "GND"), (3, "GND"), (4, "GND"), (6, "GND")],
+                               "vers": [(4, "L4"), (3, "L3"), (1, "R2"), (6, "FB1")]}, tol=0.2, nom="SKY65405-21")
+
 if __name__ == "__main__":
     os.chdir(M); err = 0
     for nom, (base, cpl, f) in CARTES.items():
