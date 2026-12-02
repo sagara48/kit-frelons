@@ -293,6 +293,8 @@ Outil : `python3 materiel/outils/brochages_cartes.py` (fiches : manuels Ebyte E7
 | Portatif | **U2 TP4056** | **empreinte en miroir en V2.1, corrigée en V2.1.1** (voir ci-dessous) |
 | Dos de l'écran | E73, E22, TP4056, FS8205A, DW01A, SX1308, ME6211, AO3401A | conformes |
 | Nacelle | E73, E22, TP4056, ME6211, AO3401A, ATGM336H | conformes |
+| Chargeur 6 places (rev2 livrée, rev2.1) | CH32V003F4P6, 2 × XC6206, BAT54 ; mesures PD3-PD6/PA1/PA2 vers les pointes + des places 1 à 6, LED PC7…PC0 vers les places 1 à 6, OLED PC1/PC2, SWIO PD1 | conformes (court-circuit PA1/PA2 de la rev2 déjà connu) |
+| Platine de programmation (rev2 livrée, rev2.1) | XC6206, BAT54, connecteur Cortex (1 VTref, 2 SWDIO, 4 SWCLK) ; pointes : P1 VDD, P2 GND, P3 SWDIO, P4 SWDCLK, miroir des pastilles du tag posé face contre les pointes | conformes (masses 3/5/9 de J2 de la rev2 déjà connues) |
 | Voie | (pas de Gerber) empreintes du script : mêmes fonctions que les cartes ci-dessus (E73, ME6211, SKY65405, PH 6) | conformes |
 
 Diodes et LED : sens électrique juste partout (LED : cathode à la masse ; SS34 : anode côté VBUS ou côté inductance ;
@@ -319,6 +321,10 @@ Les cartes ont été dessinées avec un ordre symétrique (NC, CC, D+, D−, D�
   le 5 V n'arrive que dans un sens de la fiche (la retourner). Dos J2 (alimentation de l'écran) : dans un sens, l'écran ne
   voit pas les 1,5 A annoncés. Retouche possible : un pont de soudure entre les pastilles 1-2 et un autre entre 7-8 (petites
   pastilles des deux extrémités) donne une résistance aux deux CC quel que soit le sens.
+- **Chargeur et platine de programmation** : les 5,1 kΩ sont sur les pastilles 2 et 8, c'est-à-dire sur les deux SBU ;
+  aucun CC n'a sa résistance. Elles ne s'allument qu'avec un câble USB-A → USB-C (un chargeur USB-C → USB-C ne donnera
+  pas de 5 V). Test simple : si la LED s'allume avec un câble USB-C → USB-C, l'ordre réel est l'inverse et tout est bon.
+  Les mêmes deux ponts de soudure (pastilles 1-2 et 7-8) corrigent.
 - **D+/D−** (toit chef et portatif seulement) : les pastilles centrales réunies mettent D+ et D− en court-circuit. Aucun
   firmware n'utilise les données USB : sans effet aujourd'hui, mais l'USB données est inutilisable sur ces cartes.
 

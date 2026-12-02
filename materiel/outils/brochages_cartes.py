@@ -77,6 +77,36 @@ def nacelle(C):
 # ecarts connus (materiel/BROCHAGE.md, controle du 2 decembre 2026) : le controle echoue seulement sur un ecart nouveau
 CONNUS = {("Toit chef", "U16"): "AMBIGU", ("Portatif", "U16"): "AMBIGU"}   # USBLC6 symetrique : sans consequence
 
+def xc6206(C, ref): C.controler(ref, "SOT23", {"egal": [(1, "GND")], "diff": [(2, "GND"), (3, "GND"), (2, 3)]}, nom="XC6206")
+
+@carte("Chargeur 6 places (rev2 livree)", "chargeur6v3/gerber_rev2/chargeur6v3", "chargeur6v3/chargeur6v3_CPL_PCBWAY.csv")
+def chargeur(C, rev21=False):
+    C.masse_par("P2")
+    xc6206(C, "U1"); xc6206(C, "U2")
+    C.controler("D1", "SOT23", {"egal": [(3, ("U1", 3)), (1, ("U2", 3))], "seul": [2]}, nom="BAT54")
+    mesures = {20: "P1", 1: "P4", 2: "P7", 3: "P10", 5: "P13", 6: "P16"}          # PD3 PD4 PD5 PD6 PA1 PA2
+    # LED : PC7 PC6 PC5 PC4 PC3 PC0 -> RL1..RL6 verifie piste par piste le 2 decembre 2026 (rangees de RL1..RL6)
+    C.controler("U3", "TSSOP20", {"egal": [(7, "GND"), (9, ("U2", 2))],
+                                  "vers": list(mesures.items()) + [(11, "J2"), (12, "J2"), (18, "J3")],
+                                  "diff": [(5, 6)] if rev21 else []}, nom="CH32V003F4P6")
+
+@carte("Chargeur 6 places (rev2.1)", "chargeur6v3/gerber_rev2.1/chargeur6v3", "chargeur6v3/chargeur6v3_CPL_PCBWAY.csv")
+def chargeur21(C): chargeur(C, rev21=True)
+
+def prog(C, gnd_j2=True):
+    C.masse_par("P2")
+    xc6206(C, "U1")
+    C.controler("D1", "SOT23", {"egal": [(3, ("U1", 3))], "vers": [(1, "R5")], "seul": [2]}, nom="BAT54")
+    C.controler("J2", "CORTEX10", {"egal": [(1, ("U1", 2))] + ([(3, "GND"), (5, "GND"), (9, "GND")] if gnd_j2 else []),
+                                   "diff": [(2, "GND"), (4, "GND"), (2, 4)], "vers": [(2, "P3"), (4, "P4")]}, tol=0.4, nom="Cortex 10 pts")
+
+# rev2 livree : masses 3, 5, 9 de J2 seulement tangentes a leurs vias (defaut connu, BROCHAGE.md) -> non exigees ici
+@carte("Platine de programmation (rev2 livree)", "programmation/gerber_rev2/prog", "programmation/prog_CPL_PCBWAY.csv")
+def prog2(C): prog(C, gnd_j2=False)
+
+@carte("Platine de programmation (rev2.1)", "programmation/gerber_rev2.1/prog", "programmation/prog_CPL_PCBWAY.csv")
+def prog21(C): prog(C)
+
 if __name__ == "__main__":
     os.chdir(M); err = 0
     for nom, (base, cpl, f) in CARTES.items():
