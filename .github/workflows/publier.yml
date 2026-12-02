@@ -1,0 +1,40 @@
+# Bouton « Publier un firmware » (onglet Actions > Publier un firmware > Run workflow).
+# Lit le numero dans le fichier VERSION, refuse un numero deja publie, puis pose l'etiquette sur main.
+# L'etiquette lance « Firmwares nRF » : compilation, version GitHub, paquet joint a l'appli.
+# Jeton FRELONS_PAT obligatoire : une etiquette posee avec le jeton par defaut ne declencherait pas la compilation.
+name: Publier un firmware
+on:
+  workflow_dispatch:
+    inputs:
+      carte:
+        description: "Firmware a publier (toit = chef + voies, portatif, drone = nacelle + dos de l'ecran)"
+        type: choice
+        options: [toit, portatif, drone]
+permissions:
+  contents: read
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Jeton
+        env:
+          PAT: ${{ secrets.FRELONS_PAT }}
+        run: |
+          if [ -z "$PAT" ]; then echo "::error::secret FRELONS_PAT absent (docs/PUBLICATION.md)"; exit 1; fi
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.FRELONS_PAT }}
+      - name: Etiquette
+        env:
+          CARTE: ${{ inputs.carte }}
+        run: |
+          case "$CARTE" in toit) d=chef ;; portatif) d=rx_v2 ;; drone) d=nacelle ;; *) exit 1 ;; esac
+          v=$(awk -F' = ' '/MAJOR/{a=$2}/MINOR/{b=$2}/PATCHLEVEL/{c=$2}END{print a"."b"."c}' firmware/$d/VERSION)
+          t="$CARTE-v$v"
+          if git rev-parse -q --verify "refs/tags/$t" > /dev/null; then
+            echo "::error::$t est deja publiee : monter le numero dans firmware/$d/VERSION, fusionner, puis recommencer"; exit 1
+          fi
+          git tag "$t" && git push origin "$t"
+          echo "Etiquette $t posee sur main ($(git rev-parse --short HEAD)). Compilation : « Firmwares nRF », 10 a 15 min." >> "$GITHUB_STEP_SUMMARY"

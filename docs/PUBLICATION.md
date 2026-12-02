@@ -28,14 +28,18 @@ Sans ce secret, les compilations continuent de marcher et affichent seulement un
 
 ## Publier un firmware
 
-Après avoir monté le numéro de version (`firmware/chef/VERSION` ou `firmware/rx_v2/VERSION`) et fusionné sur `main` :
+1. Monter le numéro de version (`firmware/chef/VERSION` pour le toit, `firmware/rx_v2/VERSION` pour le portatif,
+   `firmware/nacelle/VERSION` pour le drone) et fusionner sur `main`.
+2. kit-frelons → onglet **Actions** → **Publier un firmware** → **Run workflow** → choisir `toit`, `portatif` ou
+   `drone` → **Run workflow**.
 
-- dans GitHub : kit-frelons → **Releases** → **Draft a new release** → *Choose a tag* → taper `toit-v1.5.1`
-  (ou `portatif-v1.5.1`) → *Create new tag on publish* → **Publish release** ;
-- ou en ligne de commande : `git tag toit-v1.5.1 && git push origin toit-v1.5.1`.
-
-La compilation (onglet Actions, « Firmwares nRF ») joint le paquet à la dernière version de l'appli en 10 à 15 minutes.
+Le bouton lit le numéro, refuse un numéro déjà publié, pose l'étiquette (`toit-v1.5.1`…) et lance « Firmwares nRF ».
+En 10 à 15 minutes : version GitHub du kit avec les seuls firmwares de la famille (toit = chef + voies, portatif,
+drone = nacelle + dos de l'écran), et paquet joint à la dernière version de l'appli (toit et portatif).
 Dans l'appli : Paramètres → Mises à jour, ou à la connexion d'un appareil en retard.
+
+À la main, c'est toujours possible (Releases → Draft a new release → étiquette `toit-v1.5.1`) ; une étiquette dont le
+numéro ne correspond pas au fichier VERSION est refusée par la compilation.
 
 Le jeton est un secret au même titre que les clés : ne jamais le copier ailleurs que dans les secrets des deux dépôts.
 En cas de doute, le révoquer (même page) et en créer un autre.

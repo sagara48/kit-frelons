@@ -11,7 +11,7 @@ jobs:
   tag:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: pip install shapely networkx matplotlib
       - name: Empreinte nRF52820 (9 tags du panneau V4.2)
         run: |
