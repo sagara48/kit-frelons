@@ -277,3 +277,61 @@ Remarques :
 - **Toit chef** : les pastilles de R12 et de la grille de Q1 se touchent. Elles sont du même signal, il n'y a donc pas de défaut électrique.
 - **Écarts de 0,07 mm** sur les connecteurs USB-C (toit, dos de l'écran, portatif) : ils séparent deux pastilles de masse de la même empreinte, sans conséquence.
 - **Carte voie** : sans ses Gerber, seul son script a pu être relu. Le préampli y est bien dans le bon sens (antenne → préampli → module).
+
+## Contrôle des empreintes et des brochages (2 décembre 2026)
+
+Après l'empreinte en miroir du tag V4.1, toutes les cartes (hors programmation et chargeur) ont été relues **dans les
+Gerber envoyés à PCBWay** : pour chaque composant à plusieurs broches, les 8 orientations possibles (4 rotations,
+4 miroirs) de son brochage officiel sont essayées contre les pastilles et les liaisons cuivre (masse, 3,3 V, broches
+du module E73 utilisées par le firmware). Une empreinte juste n'est compatible qu'avec des rotations.
+Outil : `python3 materiel/outils/brochages_cartes.py` (fiches : manuels Ebyte E73 et E22, Nordic, ST, Skyworks, pSemi…).
+
+| Carte | Composants vérifiés | Résultat |
+|---|---|---|
+| Toit chef | E73, TP4056, FS8205A, DW01A, ME6211, W25Q32, ATGM336H, USBLC6, AO3401A | conformes |
+| Portatif | E73, FS8205A, DW01A, ME6211, W25Q32, IIS2MDC, PCF8563T, MAX17048, 3 × PE4259, SKY65405, ATGM336H, USBLC6, 2 × S8050 | conformes |
+| Portatif | **U2 TP4056** | **empreinte en miroir en V2.1, corrigée en V2.1.1** (voir ci-dessous) |
+| Dos de l'écran | E73, E22, TP4056, FS8205A, DW01A, SX1308, ME6211, AO3401A | conformes |
+| Nacelle | E73, E22, TP4056, ME6211, AO3401A, ATGM336H | conformes |
+| Voie | (pas de Gerber) empreintes du script : mêmes fonctions que les cartes ci-dessus (E73, ME6211, SKY65405, PH 6) | conformes |
+
+Diodes et LED : sens électrique juste partout (LED : cathode à la masse ; SS34 : anode côté VBUS ou côté inductance ;
+1N4148WS du portatif : cathode au 3,3 V). Les SS34 ont un trait de cathode en sérigraphie ; **les LED et les 1N4148WS n'ont
+aucun repère de polarité** : à préciser au monteur (cathode = pastille reliée à la masse pour les LED, au 3,3 V pour D1/D2).
+
+### Portatif : U2 (TP4056) en miroir, corrigé en V2.1.1
+
+Posé selon le fichier de placement (rotation 180, point de broche 1 en haut à droite), le TP4056 de la V2.1 aurait eu VCC (4)
+sur la masse, BAT (5) sur le 5 V de l'USB, GND (3) sur la résistance de PROG et CE (8) sur la batterie : charge impossible
+et circuit détruit au premier branchement USB.
+
+**V2.1.1** (`portatif/gerber_v211/`, `recepteur_v211_pcbway.zip`, script `portatif/corriger_u2.py`) : mêmes pastilles, même
+placement ; seul le cuivre de la face dessus sous U2 est refait, et deux vias de masse devenues inutiles sont retirées.
+Contrôles : U2 compatible avec la rotation 180 du placement, aucune autre liaison changée (320 pastilles comparées),
+écart mini 0,15 mm (carte à 0,127 mm).
+
+### USB-C (C165948, HRO TYPE-C-31-M-12) : toutes les cartes qui en ont un
+
+Ordre réel des 8 petites pastilles (vue de dessus, ouverture vers soi) : SBU2, CC1, D−, D+, D−, D+, SBU1, CC2.
+Les cartes ont été dessinées avec un ordre symétrique (NC, CC, D+, D−, D−, D+, CC, NC) :
+- **CC** : les résistances (5,1 kΩ ; 22 kΩ sur J2 du dos) sont sur les pastilles 2 et 7. L'une est bien un CC, l'autre est
+  un SBU ; le second CC reste en l'air. Avec un câble USB-A → USB-C : aucun effet. Avec un chargeur USB-C → USB-C :
+  le 5 V n'arrive que dans un sens de la fiche (la retourner). Dos J2 (alimentation de l'écran) : dans un sens, l'écran ne
+  voit pas les 1,5 A annoncés. Retouche possible : un pont de soudure entre les pastilles 1-2 et un autre entre 7-8 (petites
+  pastilles des deux extrémités) donne une résistance aux deux CC quel que soit le sens.
+- **D+/D−** (toit chef et portatif seulement) : les pastilles centrales réunies mettent D+ et D− en court-circuit. Aucun
+  firmware n'utilise les données USB : sans effet aujourd'hui, mais l'USB données est inutilisable sur ces cartes.
+
+### Boutons TS-1102S : à confirmer au multimètre
+
+Sur toutes les cartes, les deux pastilles d'un même côté du bouton sont sur le même signal (masse à gauche, entrée à
+droite). Si, comme sur la plupart des boutons 6 × 6, ce sont les pattes **face à face** (de part et d'autre du corps) qui
+sont reliées à l'intérieur, le bouton serait vu enfoncé en permanence. Test : sur un TS-1102S seul, mesurer la continuité
+entre les deux pattes d'un même côté. Continuité → câblage correct. Pas de continuité → retouche nécessaire.
+Par ailleurs, les pastilles (centre à ± 3,1 mm) sont plus rentrées que l'écartement des pattes du TS-1102S (8,6 mm hors tout) :
+soudure à surveiller sur les photos de pose.
+
+### Divers
+- Portatif U5 (ME6211) : la broche 4 (non connectée) n'a pas de pastille ; sans effet électrique.
+- Buzzer BZ1 (MLT-8530) : « + » sur la pastille haut gauche, « − » en bas à gauche, pastilles factices à droite, comme la fiche Huaneng.
+- Connecteurs des voies (JST PH 6) : même empreinte et même ordre des deux côtés, câble droit.
