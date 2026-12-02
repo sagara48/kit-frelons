@@ -248,3 +248,48 @@ int export_gpx_kml(char *msg, int len)
 	fprintf(f, "</Document></kml>\n"); fclose(f);
 	return snprintf(msg, len, "Exporte : %s.gpx / .kml", base + 4);
 }
+
+/* ---------- rapport de diagnostic (Reglages > Etalonnage, mise a jour, export) ---------- */
+/* Un fichier texte sur la carte SD, a envoyer pour la mise au point : versions, etat du toit, du dos de l'ecran et du
+ * drone, tags, memoire, et la fin du fichier de releves de la session (lignes brutes du toit et evenements). */
+int diagnostic_ecrire(char *msg, int len)
+{
+	if (!sd_ok()) return snprintf(msg, len, "Pas de carte SD");
+	releves_flush();
+	char p[48]; int64_t u = utc_now();
+	if (u) { time_t t = (time_t)u; struct tm tm; localtime_r(&t, &tm); strftime(p, sizeof p, "/sd/diagnostic_%Y%m%d_%H%M.txt", &tm); }
+	else snprintf(p, sizeof p, "/sd/diagnostic_%lld.txt", (long long)(now_ms() / 1000));
+	FILE *f = fopen(p, "w"); if (!f) return snprintf(msg, len, "Ecriture impossible");
+	setvbuf(f, NULL, _IOFBF, 4096);
+	char d[300]; diag_text(d, sizeof d);
+	fprintf(f, "Rapport de diagnostic - ecran de la voiture\n%s\nSession %d\n\n", d, session);
+	roof_t *r = &g_roof;
+	fprintf(f, "Toit : %s, firmware %s protocole %d, voies %d/%d/%d/%d\n", r->connected ? "connecte" : "non connecte", r->fw[0] ? r->fw : "?", r->proto,
+		r->fw_voies[0], r->fw_voies[1], r->fw_voies[2], r->fw_voies[3]);
+	fprintf(f, "  batterie %d %% (%.2f V)%s%s, voies OK %u, GPS %d sat. (%s), cap %.0f (%s), %d km/h, %d releves, derniere ligne S il y a %lld s\n",
+		r->batt_pct, r->vbat, r->charge ? ", en charge" : "", r->usb ? ", USB" : "", r->voies_ok, r->sats, r->fix ? "position" : "sans position",
+		r->heading, r->cap_gyro ? "gyroscope" : "GPS", (int)r->speed, r->n_bearings, (long long)(r->last_status_ms ? (now_ms() - r->last_status_ms) / 1000 : -1));
+	fprintf(f, "  reglages : avant %.0f, ouverture %.0f, gains %.1f/%.1f/%.1f/%.1f dB, vitesse mini %.0f km/h\n", r->fwd, r->beam, r->gain[0], r->gain[1], r->gain[2], r->gain[3], r->vmin);
+	fprintf(f, "Dos de l'ecran : %s, batterie %d %%%s\n", g_sol.connected ? "connecte" : "non connecte", g_sol.pct, g_sol.usb ? ", USB" : "");
+	fprintf(f, "Drone : %s, GPS %d sat., LiPo %d %%, LoRa %d dBm, %u recues / %u perdues\n", g_drone_mode ? "mode drone" : "hors mode drone",
+		g_drone.sats, g_drone.batt, g_drone.lr_rssi, (unsigned)g_drone.rx, (unsigned)g_drone.lost);
+	fprintf(f, "Carte SD : trajet %d points, %d nids, %d appats ; Wi-Fi : %s\n\nTags :\n", g_ntrack, g_nnests, g_nbaits, g_tw.msg[0] ? g_tw.msg : "-");
+	for (int i = 0; i < MAX_TAGS; i++) {
+		tag_t *t = &g_tags[i]; if (!t->used) continue;
+		fprintf(f, "  tag %3u : %lu trames, %d releves gardes (%d rejetes), max %d dBm, vu il y a %lld s, %s\n", t->id, (unsigned long)t->n, t->nlines, t->nrej, t->rssi_max,
+			(long long)(t->last_ms ? (now_ms() - t->last_ms) / 1000 : -1), t->fus_ok ? "nid estime" : t->nest_ok ? "nid (releves)" : "pas de nid");
+	}
+	/* fin du fichier de releves de la session : 32 Ko au plus */
+	snprintf(d, sizeof d, "/sd/RELEV/R%04d.CSV", session);
+	FILE *g = session >= 0 ? fopen(d, "rb") : NULL;
+	if (g) {
+		fseek(g, 0, SEEK_END); long n = ftell(g), deb = n > 32768 ? n - 32768 : 0; fseek(g, deb, SEEK_SET);
+		fprintf(f, "\nFin de %s (%ld octets sur %ld) :\n", d + 4, n - deb, n);
+		char b[512]; size_t k; if (deb) fgets(b, sizeof b, g);          /* premiere ligne coupee */
+		while ((k = fread(b, 1, sizeof b, g)) > 0) fwrite(b, 1, k, f);
+		fclose(g);
+	}
+	fclose(f);
+	journal_event("DIAG,%s", p + 4);
+	return snprintf(msg, len, "Rapport écrit sur la carte SD : %s", p + 4);
+}

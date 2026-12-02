@@ -10,6 +10,7 @@ import { abonnerArrierePlan, activerArrierePlan, arrierePlanActive, etatArriereP
 import { abonnerPartage, etatPartage, lireConfig } from '@/services/partage';
 import { useSession } from '@/services/auth';
 import { BUILD } from '@/services/majAppli';
+import { partagerDiagnostic } from '@/services/diagnostic';
 import { changerModeExpert, useModeExpert } from '@/services/expert';
 import { aControler } from '@/calc/intervention';
 import { lireValeur } from '@/db';
@@ -145,6 +146,7 @@ export default function Reglages() {
         <LigneLien titre="Cartes hors ligne" detail="pour les zones sans réseau" onPress={() => router.push('/cartes-hors-ligne')} />
         <LigneLien titre="Mises à jour" detail={`appli${BUILD ? ` n° ${BUILD}` : ''} et appareils`} onPress={() => router.push('/mises-a-jour')} />
         <LigneLien titre="Paramètres" detail="votre nom, rappels, seuils…" onPress={() => router.push('/parametres')} />
+        <LigneLien titre="Rapport de diagnostic" detail="un fichier à envoyer en cas de souci : versions, état des appareils, journal" onPress={() => { partagerDiagnostic().catch((err) => Alert.alert('Diagnostic', String(err))); }} />
         <Interrupteur titre="Mode expert" detail="réglages manuels du toit, banc d'essai, journal" valeur={expert} onChange={changerModeExpert} />
       </Carte>
 

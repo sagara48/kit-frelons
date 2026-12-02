@@ -1,0 +1,22 @@
+# Compatibilite des protocoles Bluetooth : lignes envoyees par les firmwares (chef, portatif) et commandes de l'appli.
+# Les protocoles de l'appli (appli/src/proto) font reference : un firmware doit rester compatible (CLAUDE.md).
+name: Protocoles
+on:
+  push:
+    branches: ['**']
+    paths: ['firmware/chef/**', 'firmware/rx_v2/**', 'firmware/essais/protocoles/**', 'appli/src/proto/**', 'appli/scripts/test_protocoles.ts', '.github/workflows/protocoles.yml']
+  pull_request:
+    paths: ['firmware/chef/**', 'firmware/rx_v2/**', 'firmware/essais/protocoles/**', 'appli/src/proto/**', 'appli/scripts/test_protocoles.ts']
+  workflow_dispatch:
+jobs:
+  protocoles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 20 }
+      - name: Lignes et commandes des firmwares
+        run: python3 firmware/essais/protocoles/extraire.py "$RUNNER_TEMP/proto.json"
+      - name: Lecture par l'appli
+        working-directory: appli
+        run: npx --yes tsx@4 scripts/test_protocoles.ts "$RUNNER_TEMP/proto.json"

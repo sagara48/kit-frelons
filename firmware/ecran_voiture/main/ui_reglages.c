@@ -6,7 +6,7 @@
 
 static lv_obj_t *pg, *verrou, *s_fwd, *s_beam, *s_vmin, *s_auto, *l_gain[NV], *s_ann, *s_veille, *s_theme, *l_carte, *l_code, *l_diag;
 static lv_obj_t *toit_objs[16]; static int ntoit;
-static lv_obj_t *sp_carte, *sp_code, *sp_cal, *kb;
+static lv_obj_t *sp_carte, *sp_code, *sp_cal, *kb, *l_majw;
 static lv_obj_t *ta_ssid, *ta_pass, *s_ray, *s_photo, *s_autoc, *l_est, *l_tw, *b_tw, *ta_code, *l_secu, *l_cal, *l_calcfg;
 static bool cfg_vu;
 
@@ -109,7 +109,9 @@ static void calpos_cb(lv_event_t *e)
 static void calfin_cb(lv_event_t *e) { if (ble_toit_send("calfin")) toast("Toit non connecté"); }
 static void maj_toit_cb(lv_event_t *e) { toast(ble_toit_send("maj") == 0 ? "Mise à jour : ouvrir nRF Connect Device Manager (10 min). Toit : TOIT-Frelons + voies VOIE-xx-MAJ" : "Toit non connecté"); }
 static void maj_sol_cb(lv_event_t *e) { toast(ble_sol_send("maj") == 0 ? "Dos de l'écran : SOL-MAJ visible 10 min" : "Dos de l'écran non connecté"); }
+static void maj_wifi_cb(lv_event_t *e) { if (!maj_ecran_lancer()) toast(g_tw.msg); }
 static void export_cb(lv_event_t *e) { char m[96]; export_gpx_kml(m, sizeof m); toast(m); }
+static void diag_cb(lv_event_t *e) { char m[96]; diagnostic_ecrire(m, sizeof m); toast(m); }
 static void ouvrir_cal(lv_event_t *e) { show(sp_cal, true); }
 
 void regl_creer(lv_obj_t *p)
@@ -189,8 +191,13 @@ void regl_creer(lv_obj_t *p)
 	l_cal = mk_label(c, &fr_16, false, ""); l_calcfg = mk_label(c, &fr_14, true, "");
 	mk_section(c, "MISE À JOUR BLUETOOTH");
 	lv_obj_t *rm = rangee(c, 56); mk_btn(rm, "Toit et voies", 240, 52, 0, maj_toit_cb, NULL); mk_btn(rm, "Dos de l'écran", 240, 52, 0, maj_sol_cb, NULL);
+	mk_section(c, "MISE À JOUR DE L'ÉCRAN (WI-FI)");
+	lv_obj_t *cw = mk_label(c, &fr_14, true, "Partage de connexion du téléphone allumé (le même que pour la carte hors ligne), voiture à l'arrêt, contact mis. L'écran prend la dernière version publiée, l'installe et redémarre (2 à 3 min). Si elle ne démarre pas bien, l'ancienne revient toute seule.");
+	lv_obj_set_width(cw, 760); lv_label_set_long_mode(cw, LV_LABEL_LONG_WRAP);
+	mk_btn(c, "Chercher et installer", 300, 52, 1, maj_wifi_cb, NULL);
+	l_majw = mk_label(c, &fr_16, false, ""); lv_obj_set_width(l_majw, 760); lv_label_set_long_mode(l_majw, LV_LABEL_LONG_WRAP);
 	mk_section(c, "EXPORT");
-	mk_btn(c, "Exporter GPX / KML", 300, 52, 0, export_cb, NULL);
+	lv_obj_t *rx = rangee(c, 56); mk_btn(rx, "Exporter GPX / KML", 300, 52, 0, export_cb, NULL); mk_btn(rx, "Rapport de diagnostic", 300, 52, 0, diag_cb, NULL);
 }
 
 void regl_tick(void)
@@ -222,6 +229,8 @@ void regl_tick(void)
 	if (!lv_obj_has_flag(sp_code, LV_OBJ_FLAG_HIDDEN)) set_text(l_secu, g_secu_msg);
 	if (!lv_obj_has_flag(sp_cal, LV_OBJ_FLAG_HIDDEN)) {
 		if (g_roof.cal_n >= 0) set_textf(l_cal, "Étalonnage : %d trames collectées (40 minimum)", g_roof.cal_n); else set_text(l_cal, g_roof.cal_msg);
+		if (g_tw.etat == 2 || !strncmp(g_tw.msg, "Mise", 4) || !strncmp(g_tw.msg, "L'écran", 8) || !strncmp(g_tw.msg, "Version", 7)) set_text(l_majw, g_tw.msg);
+		else set_textf(l_majw, "Version installée : %s", fw_ecran());
 		if (g_roof.beam > 0) set_textf(l_calcfg, "Réglages actuels : avant %.0f°, ouverture %.0f°, vitesse mini %.0f km/h", g_roof.fwd, g_roof.beam, g_roof.vmin);
 	}
 }

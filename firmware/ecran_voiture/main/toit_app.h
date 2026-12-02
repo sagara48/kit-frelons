@@ -7,7 +7,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#define FW_ECRAN "3.0.0"
+const char *fw_ecran(void);                                      /* version du programme (version.txt du projet) */
 
 /* ---------- temps, geometrie ---------- */
 int64_t now_ms(void);
@@ -184,10 +184,16 @@ bool tw_lancer(double lat, double lon);
 void tw_arreter(void);
 int tw_estimer(double lat, double lon, int r_km, bool photo);
 void tw_auto_tick(double lat, double lon);
+bool tw_wifi_on(void);                                             /* partage de connexion du telephone (wifi_carte.c) */
+void tw_wifi_off(void);
+/* ---------- mise a jour de l'ecran par Wi-Fi (maj_ecran.c) ---------- */
+bool maj_ecran_lancer(void);                                       /* false : occupe ou partage non regle (message dans g_tw.msg) */
+void maj_ecran_valider(void);                                      /* appele apres 1 min de marche normale : garde la nouvelle version */
 
 /* ---------- sauvegarde (persist.c) ---------- */
 int64_t utc_now(void);                                         /* heure UTC (s) d apres le GPS du toit, 0 si inconnue */
 void state_save(void);
+int diagnostic_ecrire(char *msg, int len);                       /* rapport de diagnostic sur la carte SD */
 void state_load(void);
 void backup_at_start(void);
 void releves_log(const char *line);

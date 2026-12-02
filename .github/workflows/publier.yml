@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       carte:
-        description: "Firmware a publier (toit = chef + voies, portatif, drone = nacelle + dos de l'ecran)"
+        description: "Firmware a publier (toit = chef + voies, portatif, drone = nacelle + dos de l'ecran, ecran = ecran de la voiture)"
         type: choice
-        options: [toit, portatif, drone]
+        options: [toit, portatif, drone, ecran]
 permissions:
   contents: read
 jobs:
@@ -30,11 +30,12 @@ jobs:
         env:
           CARTE: ${{ inputs.carte }}
         run: |
-          case "$CARTE" in toit) d=chef ;; portatif) d=rx_v2 ;; drone) d=nacelle ;; *) exit 1 ;; esac
-          v=$(awk -F' = ' '/MAJOR/{a=$2}/MINOR/{b=$2}/PATCHLEVEL/{c=$2}END{print a"."b"."c}' firmware/$d/VERSION)
+          case "$CARTE" in toit) d=chef ;; portatif) d=rx_v2 ;; drone) d=nacelle ;; ecran) d=ecran_voiture ;; *) exit 1 ;; esac
+          if [ "$CARTE" = ecran ]; then v=$(tr -d ' \r\n' < firmware/ecran_voiture/version.txt); f=firmware/ecran_voiture/version.txt
+          else v=$(awk -F' = ' '/MAJOR/{a=$2}/MINOR/{b=$2}/PATCHLEVEL/{c=$2}END{print a"."b"."c}' firmware/$d/VERSION); f=firmware/$d/VERSION; fi
           t="$CARTE-v$v"
           if git rev-parse -q --verify "refs/tags/$t" > /dev/null; then
-            echo "::error::$t est deja publiee : monter le numero dans firmware/$d/VERSION, fusionner, puis recommencer"; exit 1
+            echo "::error::$t est deja publiee : monter le numero dans $f, fusionner, puis recommencer"; exit 1
           fi
           git tag "$t" && git push origin "$t"
-          echo "Etiquette $t posee sur main ($(git rev-parse --short HEAD)). Compilation : « Firmwares nRF », 10 a 15 min." >> "$GITHUB_STEP_SUMMARY"
+          echo "Etiquette $t posee sur main ($(git rev-parse --short HEAD)). Compilation : « Firmwares nRF » (ou « Ecran voiture »), 10 a 15 min." >> "$GITHUB_STEP_SUMMARY"
