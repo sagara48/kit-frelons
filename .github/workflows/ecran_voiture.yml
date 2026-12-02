@@ -13,14 +13,25 @@ on:
 permissions:
   contents: write
 jobs:
-  compiler:
+  # test sur la machine elle-meme (pas dans le conteneur) : AddressSanitizer boucle sur « DEADLYSIGNAL » quand le noyau
+  # disperse trop les adresses (vm.mmap_rnd_bits = 32 sur les machines GitHub recentes) ; on le ramene a 28.
+  test:
     runs-on: ubuntu-latest
-    container: espressif/idf:v5.3.2
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - name: Test du coeur (PC, AddressSanitizer)
         working-directory: firmware/ecran_voiture/test
-        run: ./test.sh
+        run: |
+          sudo sysctl -w vm.mmap_rnd_bits=28
+          ./test.sh
+  compiler:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    container: espressif/idf:v5.3.2
+    steps:
+      - uses: actions/checkout@v7
       - name: Numero de l'etiquette
         if: startsWith(github.ref, 'refs/tags/ecran-v')
         run: |
