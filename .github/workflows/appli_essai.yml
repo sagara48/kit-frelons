@@ -6,7 +6,9 @@ on:
     branches-ignore: [main]
     paths: ['appli/**', '.github/workflows/appli_essai.yml']
   workflow_dispatch:
-concurrency: { group: appli-essai-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: appli-essai-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   apk:
     runs-on: ubuntu-latest
