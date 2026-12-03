@@ -95,6 +95,11 @@ export default function Vols() {
           {(expert || !V.vols.length) && <Bouton titre="Essayer avec un vol simulé" onPress={volSimule} />}
         </View>
       </Carte>
+      <Carte>
+        <Titre>Guidage vers le nid</Titre>
+        <Text style={s.discret}>Radiocommande branchée au téléphone : vidéo du drone, et l'appli indique où aller pour trouver le nid (sur le téléphone et l'écran de la voiture).</Text>
+        <View style={[s.ligne, { marginTop: 10 }]}><Bouton titre="Ouvrir le guidage" plein onPress={() => router.push('/guidage')} /></View>
+      </Carte>
       {V.enCours && enCours && <LigneVol v={V.enCours} live nids={nids} voir={voir} exporter={exporter} />}
       {!V.vols.length && !V.enCours && <Carte><Vide titre="Aucun vol enregistré" texte="Connectez le dos de l'écran avant de décoller : le vol s'enregistre tout seul." /></Carte>}
       {V.vols.map((v) => <LigneVol key={v.id} v={v} nids={nids} voir={voir} exporter={exporter} />)}

@@ -17,10 +17,5 @@ type ModuleDji = {
 };
 
 export const dji = requireOptionalNativeModule<ModuleDji>('FrelonsDji');
-let vue: React.ComponentType<ViewProps> | null = null;
 /** Vidéo du drone (null si le module n'est pas dans l'appli). */
-export function VideoDji(): React.ComponentType<ViewProps> | null {
-  if (!dji) return null;
-  if (!vue) vue = requireNativeView<ViewProps>('FrelonsDji');
-  return vue;
-}
+export const VideoDji: React.ComponentType<ViewProps> | null = dji ? requireNativeView<ViewProps>('FrelonsDji') : null;
