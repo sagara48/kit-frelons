@@ -6,7 +6,12 @@
  * entendu ») met la carte à jour. Modèle : niveau = P0 − 22·log10(d3D) ± 6 dB, avec deux réalités du terrain :
  * - le frelon porteur du tag n'est pas toujours au nid (il chasse) : un « pas entendu » ne dit pas que le nid est loin,
  *   et un niveau peut venir d'ailleurs (part de mesures aberrantes) ;
- * - au-dessus des arbres, la propagation est proche de l'espace libre (exposant tenu à 2,2, comme calc/vol.ts).
+ * - au-dessus des arbres, la propagation est proche de l'espace libre (exposant tenu à 2,2, comme calc/vol.ts) ;
+ * - le frelon peut chasser longtemps au même endroit (devant un rucher, là où il a été marqué) et y être entendu. Les
+ *   niveaux seuls ne distinguent pas un nid d'un lieu de chasse ; mais on sait où le frelon a été marqué : ces lieux
+ *   connus sont des sources possibles des trames (avec un poids appris), et le nid n'y est pas (30 m). Un niveau qui
+ *   vient du rucher ne tire plus le nid vers lui. Un lieu de chasse inconnu reste traité en mesures aberrantes, et la
+ *   vérification finale (croix autour du nid annoncé) écarte un faux nid.
  *
  * Point suivant : parmi des points autour du drone et vers les endroits probables, celui qui apprend le plus
  * (écart attendu des niveaux prévus par les hypothèses encore possibles, rapporté au bruit) pour le moins de temps
@@ -22,13 +27,20 @@ export type ReglagesRecherche = {
   /** poids de chaque trame (< 1) : les trames successives ne sont pas indépendantes (évanouissements, frelon parti
    *  chasser pendant des minutes) et le modèle est approché ; sans ce poids, la carte devient trop sûre d'elle */
   confiance: number;
+  /** part des trames entendues qui viennent d'un lieu de chasse connu quand le frelon y chasse ; a priori « il ne
+   *  chasse à aucun des lieux connus » ; hauteur de chasse (devant les ruches) */
+  partChasse: number; pSansLieu: number; hauteurChasse: number;
   hauteurVolM: number; hauteursVol: number[]; vitesse: number; arretS: number; rayonFinM: number;
+  /** vérification finale : bras de la croix (mini, et facteur de la hauteur au-dessus du nid), trames par point, marge */
+  brasMinM: number; brasFacteur: number; tramesParPoint: number; margeCentreDb: number;
 };
 export const RECHERCHE_DEFAUT: ReglagesRecherche = {
   pasM: 5, rayonM: 180, hauteursNid: [0, 5, 10, 15, 20, 25, 30], p0: [-64, -60, -56, -52, -48, -44, -40],
   sigmaDb: 6, seuilDb: -100, exposant: 2.2,
   pAbsent: 0.4, pAberrant: 0.2, confiance: 0.35,
+  partChasse: 0.4, pSansLieu: 0.5, hauteurChasse: 1.5,
   hauteurVolM: 40, hauteursVol: [30, 45], vitesse: 5, arretS: 4, rayonFinM: 10,
+  brasMinM: 25, brasFacteur: 1.3, tramesParPoint: 6, margeCentreDb: 0.5,
 };
 
 export type Carte = {
@@ -36,13 +48,19 @@ export type Carte = {
   nMesures: number; nEntendu: number;
   /** trames entendues (position, hauteur, niveau), 3 000 dernières : vérification au-dessus du nid annoncé */
   entendues: { x: number; y: number; h: number; r: number }[];
+  /** lieux de chasse connus (où le frelon a été marqué) : position et probabilité, et « aucun de ces lieux » */
+  chasses: { xy: XY; p: number }[]; sansLieu: number;
+  /** maximum de lp à la dernière mise à jour (normalisation sans repasser sur toute la carte) */
+  lmax: number;
 };
 /** indices : ((iy * n + ix) * nz + iz) * np + ip */
 const dims = (c: Carte) => ({ n: c.n, nz: c.r.hauteursNid.length, np: c.r.p0.length });
 export const xyDe = (c: Carte, i: number): XY => ({ x: -c.r.rayonM + (i % c.n) * c.r.pasM, y: -c.r.rayonM + Math.floor(i / c.n) * c.r.pasM });
 
-/** Carte de départ : estimation venue de la voiture (centre, incertitude en m), en coordonnées locales autour du centre. */
-export function carteInitiale(errM: number, r: ReglagesRecherche = RECHERCHE_DEFAUT): Carte {
+/** Carte de départ : estimation venue de la voiture (centre, incertitude en m), en coordonnées locales autour du centre.
+ *  `chassesConnues` : lieux où le frelon chasse (rucher, appât où il a été marqué), plus probables comme lieu de chasse
+ *  et exclus comme nid (30 m). */
+export function carteInitiale(errM: number, r: ReglagesRecherche = RECHERCHE_DEFAUT, chassesConnues: XY[] = []): Carte {
   const rayon = Math.min(250, Math.max(80, Math.ceil((3 * errM) / r.pasM) * r.pasM));
   const rr = { ...r, rayonM: rayon };
   const n = Math.round((2 * rayon) / r.pasM) + 1, nz = r.hauteursNid.length, np = r.p0.length;
@@ -50,10 +68,13 @@ export function carteInitiale(errM: number, r: ReglagesRecherche = RECHERCHE_DEF
   const s = Math.max(15, errM);
   for (let iy = 0; iy < n; iy++) for (let ix = 0; ix < n; ix++) {
     const x = -rayon + ix * r.pasM, y = -rayon + iy * r.pasM, d2 = x * x + y * y;
-    const v = d2 > rayon * rayon ? -Infinity : -d2 / (2 * s * s);
+    const exclu = chassesConnues.some((q) => Math.hypot(x - q.x, y - q.y) < 30);
+    const v = d2 > rayon * rayon || exclu ? -Infinity : -d2 / (2 * s * s);
     for (let k = 0; k < nz * np; k++) lp[(iy * n + ix) * nz * np + k] = v;
   }
-  return { r: rr, n, lp, nMesures: 0, nEntendu: 0, entendues: [] };
+  const sansLieu = chassesConnues.length ? r.pSansLieu : 1;
+  const chasses = chassesConnues.map((xy) => ({ xy, p: (1 - sansLieu) / chassesConnues.length }));
+  return { r: rr, n, lp, nMesures: 0, nEntendu: 0, entendues: [], chasses, sansLieu, lmax: 0 };
 }
 
 const LN_SQRT2PI = 0.5 * Math.log(2 * Math.PI);
@@ -67,7 +88,18 @@ function phi(z: number) {
 /** Une trame de la nacelle : drone en (x, y) local, hauteur h au-dessus du décollage ; rssi null = tag pas entendu. */
 export function mesurer(c: Carte, drone: XY, h: number, rssi: number | null) {
   const { n, nz, np } = dims(c), r = c.r, lp = c.lp, a = 10 * r.exposant;
-  const uni = Math.log(1 / 60); // niveau aberrant : n'importe où sur 60 dB
+  const U = 1 / 60; // niveau aberrant : n'importe où sur 60 dB
+  const dens = (e: number) => Math.exp(-0.5 * e * e - LN_SQRT2PI) / r.sigmaDb;
+  // ce que les lieux de chasse connus expliqueraient de ce niveau, pour chaque puissance de tag (« aucun » : aberrant)
+  const H = new Float64Array(np);
+  const Lc = c.chasses.map((q) => a * Math.log10(Math.max(1, Math.hypot(q.xy.x - drone.x, q.xy.y - drone.y, h - r.hauteurChasse))));
+  if (rssi !== null) for (let ip = 0; ip < np; ip++) {
+    H[ip] = c.sansLieu * U;
+    c.chasses.forEach((q, k) => { H[ip] += q.p * dens((rssi - (r.p0[ip] - Lc[k])) / r.sigmaDb); });
+  }
+  // sans lieu de chasse connu, rien à expliquer par eux : un poids ici ne ferait que diluer le signal du nid
+  const wc = c.chasses.length ? r.partChasse : 0, k1 = (1 - r.pAberrant) * (1 - r.pAbsent);
+  let nn = 0, sw = 0, sp = 0, nmax = -Infinity; // niveau prévu par la carte du nid (pour le lieu de chasse), puissance moyenne
   for (let iy = 0; iy < n; iy++) {
     const dy = -r.rayonM + iy * r.pasM - drone.y;
     for (let ix = 0; ix < n; ix++) {
@@ -78,18 +110,28 @@ export function mesurer(c: Carte, drone: XY, h: number, rssi: number | null) {
         const dz = h - r.hauteursNid[iz];
         const L = a * Math.log10(Math.max(1, Math.sqrt(d2 + dz * dz)));
         for (let ip = 0; ip < np; ip++) {
-          const pred = r.p0[ip] - L;
+          const j = base + iz * np + ip, pred = r.p0[ip] - L;
           let v: number;
           if (rssi === null) v = Math.log(r.pAbsent + (1 - r.pAbsent) * phi((r.seuilDb - pred) / r.sigmaDb));
           else {
-            const e = (rssi - pred) / r.sigmaDb;
-            const g = Math.exp(-0.5 * e * e - LN_SQRT2PI) / r.sigmaDb;
-            v = Math.log((1 - r.pAberrant) * (1 - r.pAbsent) * g + r.pAberrant * Math.exp(uni) + 1e-12);
+            const g = dens((rssi - pred) / r.sigmaDb), w = Math.exp(lp[j] - c.lmax);
+            nn += w * g; sw += w; sp += w * r.p0[ip];
+            v = Math.log(k1 * ((1 - wc) * g + wc * H[ip]) + r.pAberrant * U + 1e-12);
           }
-          lp[base + iz * np + ip] += r.confiance * v;
+          lp[j] += r.confiance * v;
+          if (lp[j] > nmax) nmax = lp[j];
         }
       }
     }
+  }
+  c.lmax = nmax;
+  if (rssi !== null && sw > 0 && c.chasses.length) {
+    // poids des lieux de chasse : chacun explique la trame avec la puissance moyenne du tag, le reste vient du nid
+    nn /= sw; const p0 = sp / sw;
+    let t = 0;
+    c.chasses.forEach((q, k) => { q.p *= Math.pow(k1 * ((1 - wc) * nn + wc * dens((rssi - (p0 - Lc[k])) / r.sigmaDb)) + r.pAberrant * U, r.confiance); t += q.p; });
+    c.sansLieu *= Math.pow(k1 * ((1 - wc) * nn + wc * U) + r.pAberrant * U, r.confiance); t += c.sansLieu;
+    c.chasses.forEach((q) => { q.p /= t; }); c.sansLieu /= t;
   }
   c.nMesures++;
   if (rssi !== null) { c.nEntendu++; c.entendues.push({ x: drone.x, y: drone.y, h, r: rssi }); if (c.entendues.length > 3000) c.entendues.shift(); }
@@ -145,26 +187,31 @@ export function prochainPoint(c: Carte, drone: XY, h: number): Proposition {
     // vérification : il faut être passé tout près du nid annoncé et y avoir entendu le tag au niveau attendu (un frelon
     // entendu ailleurs pendant qu'il chasse, ou le doute entre hauteur du nid et puissance du tag, peuvent faire croire
     // à un nid sûr au mauvais endroit)
-    const hv = Math.max(r.hauteursVol[0], e.hauteurNid + 12);
-    const pres = c.entendues.filter((m) => Math.hypot(m.x - e.map.x, m.y - e.map.y) < 15);
+    const hv = Math.max(r.hauteursVol[0], e.hauteurNid + 10);
+    // bras de la croix : assez loin pour que le niveau baisse nettement même au-dessus d'un nid bas (2 m sous 30 m de vol)
+    const db = Math.max(r.brasMinM, Math.round(r.brasFacteur * (hv - e.hauteurNid)));
     const attendu = (m: { x: number; y: number; h: number }) => e.p0 - 10 * r.exposant * Math.log10(Math.max(1, Math.hypot(m.x - e.map.x, m.y - e.map.y, m.h - e.hauteurNid)));
+    // trames prises plus près d'un lieu de chasse connu que du nid annoncé : elles ne disent rien du nid
+    const duNid = (m: { x: number; y: number; h: number }) => c.chasses.every((q) => Math.hypot(m.x - q.xy.x, m.y - q.xy.y) > Math.hypot(m.x - e.map.x, m.y - e.map.y) + 10);
+    const entendues = c.entendues.filter(duNid);
+    const pres = entendues.filter((m) => Math.hypot(m.x - e.map.x, m.y - e.map.y) < 15);
     const bons = pres.filter((m) => m.r >= attendu(m) - 6).length;
-    // puis une croix de 4 points à 25 m : le niveau moyen doit culminer au centre (moyennes et non maxima : le drone
+    // puis une croix de 4 points autour : le niveau moyen doit culminer au centre (moyennes et non maxima : le drone
     // reste plus longtemps au nid annoncé, ses maxima y seraient forcément plus forts)
-    if (pres.length >= 6) {
+    if (pres.length >= r.tramesParPoint) {
       const moy = (l: { r: number }[]) => l.reduce((t, m) => t + m.r, 0) / l.length;
-      const bras = [[0, 25], [25, 0], [0, -25], [-25, 0]].map(([dx, dy]) => ({ x: e.map.x + dx, y: e.map.y + dy }));
+      const bras = [[0, db], [db, 0], [0, -db], [-db, 0]].map(([dx, dy]) => ({ x: e.map.x + dx, y: e.map.y + dy }));
       for (const p of bras) {
-        const l = c.entendues.filter((m) => Math.hypot(m.x - p.x, m.y - p.y) < 8 && Math.abs(m.h - hv) < 5);
-        if (l.length < 3 && Math.hypot(p.x, p.y) <= r.rayonM)
+        const l = entendues.filter((m) => Math.hypot(m.x - p.x, m.y - p.y) < 8 && Math.abs(m.h - hv) < 5);
+        if (l.length < r.tramesParPoint && Math.hypot(p.x, p.y) <= r.rayonM)
           return { cible: p, h: hv, gain: 0, tempsS: Math.hypot(p.x - drone.x, p.y - drone.y) / r.vitesse + r.arretS, fini: false, etat: e };
       }
       const ici = pres.filter((m) => Math.abs(m.h - hv) < 5);
       const centre = ici.length ? moy(ici) : -200;
-      const moyBras = bras.map((p) => { const l = c.entendues.filter((m) => Math.hypot(m.x - p.x, m.y - p.y) < 8 && Math.abs(m.h - hv) < 5); return l.length ? moy(l) : -200; });
+      const moyBras = bras.map((p) => { const l = entendues.filter((m) => Math.hypot(m.x - p.x, m.y - p.y) < 8 && Math.abs(m.h - hv) < 5); return l.length ? moy(l) : -200; });
       const max = Math.max(...moyBras);
-      if (bons >= 3 && centre >= max - 1) return { cible: e.map, h: hv, gain: 0, tempsS: 0, fini: true, etat: e };
-      if (centre < max - 1) {
+      if (bons >= 3 && ici.length >= r.tramesParPoint && centre >= max - r.margeCentreDb) return { cible: e.map, h: hv, gain: 0, tempsS: 0, fini: true, etat: e };
+      if (centre < max - r.margeCentreDb) {
         // plus fort sur un bras : y retourner écouter (la carte se recale avec ces mesures)
         const p = bras[moyBras.indexOf(max)];
         return { cible: p, h: hv, gain: 0, tempsS: Math.hypot(p.x - drone.x, p.y - drone.y) / r.vitesse + r.arretS, fini: false, etat: e };

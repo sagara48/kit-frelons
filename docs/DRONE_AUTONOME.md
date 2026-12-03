@@ -19,24 +19,36 @@ du Phantom 4 Pro V2.0 le 31 octobre 2026 : le module DJI sera séparé du calcul
 
 Carte de probabilité du nid : positions tous les 5 m autour de l'estimation de la voiture, hauteur du nid (0 à 30 m),
 niveau du tag à 1 m (inconnu). Chaque trame la met à jour, y compris « tag pas entendu ». Le frelon porteur n'est pas
-toujours au nid (il chasse) : un silence ne prouve pas que le nid est loin, et une partie des niveaux vient d'ailleurs.
+toujours au nid : un silence ne prouve pas que le nid est loin, et une partie des niveaux vient d'ailleurs.
+
+Lieux de chasse connus (rucher ou appât où le frelon a été marqué, déjà notés dans la fiche du tag) : ils expliquent une
+part des trames (poids appris en vol) et le nid n'y est pas (30 m). Sans lieu connu, ces trames restent des mesures
+aberrantes.
 
 Point suivant : celui qui apprend le plus (dispersion des niveaux prévus par les hypothèses encore possibles) pour le
-moins de trajet. Fin : nid dans 10 m (95 %), survolé et vérifié — niveau attendu entendu au-dessus, puis une croix de 4
-points à 25 m dont le centre doit être le plus fort en moyenne.
+moins de trajet. Fin : nid dans 10 m (95 %), survolé, niveau attendu entendu au-dessus, puis une croix de 4 points
+(25 m, davantage pour un nid bas) dont le centre doit être le plus fort en moyenne, sans compter les trames prises
+près d'un lieu de chasse connu.
 
-## Simulation (30 cas)
+## Simulation (`appli/scripts/sim_recherche.ts`, 20 cas par situation)
 
-Nid tiré à ± 50 m de l'estimation de la voiture, 2 à 25 m de haut ; niveau à 1 m et exposant réels différents du
-modèle ; bruit 6 dB ; frelon au nid 60 % du temps ; drone à 5 m/s, vol à 30-45 m ; 15 min de batterie pour chercher.
+Nid à ± 50 m de l'estimation de la voiture ; niveau à 1 m et exposant réels différents du modèle ; bruit 6 dB ; frelon
+au nid 60 % du temps, sinon en vadrouille (rarement entendu) ou à chasser immobile devant un rucher à 120-300 m du nid ;
+drone à 5 m/s, vol à 30-45 m ; 15 min de batterie pour chercher.
 
-| | Nid à moins de 15 m | Écart médian | Temps médian |
-|---|---|---|---|
-| Recherche guidée | 25 / 30 | 5 m | 6,7 min |
-| Quadrillage classique (50 m, 40 m de haut) | 12 / 30 | 21 m | 6,8 min |
+| Situation | Guidée : nid à < 15 m | écart médian | Quadrillage : nid à < 15 m | écart médian |
+|---|---|---|---|---|
+| Sans chasse au rucher (nid 2-25 m) | 15 / 20 | 6 m | 9 / 20 | 23 m |
+| Chasse au rucher, rucher inconnu | 14 / 20 | 6 m | 8 / 20 | 18 m |
+| Chasse au rucher, rucher connu (fiche du tag) | 15 / 20 | 9 m | 4 / 20 | 29 m |
+| Nid bas (1-4 m), vol à 30 m | 12 / 20 | 12 m | 10 / 20 | 20 m |
 
-Cas ratés, à traiter avant les essais en vrai :
-- **frelon qui chasse longtemps au même endroit** (devant un rucher) : entendu de là, il crée un « faux nid ». Piste :
-  modèle à deux sources (nid + lieu de chasse) ;
-- **nid très bas** (haie, 2 m) avec un vol à 30 m : peu d'écart de niveau entre le dessus et 25 m à côté. Piste : hauteur
-  de vérification réglable selon le terrain, et confirmation à la caméra.
+Ce qui reste :
+- **dans 1 cas sur 4 environ, la recherche se trompe de plus de 50 m** (ou n'a pas fini en 15 min), surtout quand le
+  tag est faible (frelon loin du nid souvent, ou tag à faible puissance). La vérification finale évite d'annoncer un nid
+  « sûr » à tort dans la plupart de ces cas : l'appli dira « pas trouvé, voici la zone ». À vérifier en vrai avant d'aller
+  plus loin ;
+- **nid bas** : vu de 30 m, le niveau change trop peu ; la recherche donne une zone de 15-20 m, à finir avec le
+  portatif ou à la caméra. Un essai de « fin à pied automatique » a été écarté : l'estimation de la hauteur du nid n'est
+  pas assez fiable pour décider seule ;
+- les résultats varient d'une série à l'autre (20 cas) : les écarts de quelques cas ne sont pas significatifs.
