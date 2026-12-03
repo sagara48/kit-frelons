@@ -41,6 +41,7 @@ class FrelonsDjiModule : Module() {
 
   private fun demarrer() {
     if (demarre) { publier(etat, message); return }
+    Demarrage.erreur?.let { publier("erreur", "Kit DJI non chargé : $it"); return }
     val ctx = appContext.reactContext?.applicationContext
     if (ctx == null) { publier("erreur", "Appli pas prête"); return }
     demarre = true
