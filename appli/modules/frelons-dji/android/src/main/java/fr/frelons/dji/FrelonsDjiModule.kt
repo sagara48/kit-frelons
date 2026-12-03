@@ -98,7 +98,7 @@ class FrelonsDjiModule : Module() {
   }
 
   /** réponse du drone à une commande : promesse tenue, ou rejetée avec le message de DJI */
-  private fun fin(p: Promise, quoi: String) = object : CommonCallbacks.CompletionCallback {
+  private fun fin(p: Promise, quoi: String) = object : CommonCallbacks.CompletionCallback<DJIError> {
     override fun onResult(e: DJIError?) {
       if (e == null) p.resolve(null) else p.reject("DJI", "$quoi refusé par le drone : ${e.description}", null)
     }
