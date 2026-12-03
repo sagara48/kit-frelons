@@ -27,4 +27,7 @@ dependencies {
     exclude module: 'fly-safe-database'
   }
   compileOnly 'com.dji:dji-sdk-provided:4.18'
+  // ressources du kit DJI qui s'appuient sur ces bibliotheques sans les declarer
+  implementation 'androidx.appcompat:appcompat:1.7.1'
+  implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
 }
