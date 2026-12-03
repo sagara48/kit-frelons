@@ -1,0 +1,39 @@
+# Essai de compilation de l'appli depuis une branche de travail (avant de reporter le projet dans Appli-frelon) :
+# APK signee avec la cle de debogage, gardee 7 jours dans « Artifacts », jamais publiee (l'appli ne la proposera pas).
+name: Appli (essai de compilation)
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['appli/**', '.github/workflows/appli_essai.yml']
+  workflow_dispatch:
+concurrency: { group: appli-essai-${{ github.ref }}, cancel-in-progress: true }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: appli
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 17 }
+      - name: Fichiers generes
+        run: pip install pillow && python3 scripts/preparer.py
+      - name: Dependances
+        run: npm ci --legacy-peer-deps
+      - name: Verification du code
+        run: npx tsc --noEmit && npx tsx scripts/test_calculs.ts
+      - name: Projet Android
+        env:
+          DJI_APP_KEY: essai-de-compilation
+        run: npx expo prebuild --platform android --no-install
+      - name: Compilation de l'APK
+        run: cd android && ./gradlew assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v7
+        with:
+          name: appli-essai-apk
+          path: appli/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 7

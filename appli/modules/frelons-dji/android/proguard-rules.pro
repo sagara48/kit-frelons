@@ -1,0 +1,31 @@
+# Kit DJI Mobile SDK v4 (repris de l'exemple de DJI, partie necessaire)
+-keepattributes Exceptions,InnerClasses,*Annotation*,Signature,EnclosingMethod
+-dontwarn okio.**
+-dontwarn org.bouncycastle.**
+-dontwarn dji.**
+-dontwarn com.dji.**
+-dontwarn sun.**
+-dontwarn java.**
+-dontwarn com.amap.api.**
+-dontwarn com.here.**
+-dontwarn com.mapbox.**
+-dontwarn okhttp3.**
+-dontwarn retrofit2.**
+-dontwarn android.arch.**
+-keep class net.sqlcipher.** { *; }
+-keep class dji.** { *; }
+-keep class com.dji.** { *; }
+-keep class org.bouncycastle.** { *; }
+-keep class com.squareup.wire.** { *; }
+-keep class sun.misc.Unsafe { *; }
+-keep class com.cySdkyc.** { *; }
+-keep class org.greenrobot.eventbus.** { *; }
+-keep class it.sauronsoftware.ftp4j.** { *; }
+-keep class com.lmax.disruptor.** { *; }
+-keep class com.qx.wz.dj.rtcm.* { *; }
+-keep class org.apache.commons.** { *; }
+-keep class okio.** { *; }
+-keepclasseswithmembers,allowshrinking class * {
+    native <methods>;
+}
+-keep class fr.frelons.dji.** { *; }
