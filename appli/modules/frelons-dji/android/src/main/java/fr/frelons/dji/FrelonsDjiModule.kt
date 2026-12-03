@@ -2,18 +2,22 @@ package fr.frelons.dji
 
 import dji.common.error.DJIError
 import dji.common.error.DJISDKError
+import dji.common.flightcontroller.FlightControllerState
+import dji.common.util.CommonCallbacks
 import dji.sdk.base.BaseComponent
 import dji.sdk.base.BaseProduct
 import dji.sdk.products.Aircraft
 import dji.sdk.sdkmanager.DJISDKInitEvent
 import dji.sdk.sdkmanager.DJISDKManager
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
  * Lecture du drone DJI (Phantom 4 Pro, kit DJI Mobile SDK v4) : enregistrement de la cle de l'appli, connexion a la
  * radiocommande par USB, position / hauteur / cap / vitesses / GPS / batterie 5 fois par seconde, et video (VideoDji).
- * AUCUNE commande de vol ici : le pilote garde la main (etape 2 de docs/DRONE_AUTONOME.md).
+ * Seules commandes : decollage, atterrissage, retour au point de depart, et leur annulation (fonctions du drone lui-meme,
+ * confirmees dans l'appli par un geste). Le pilote garde la main (manches, interrupteur de mode de vol).
  */
 class FrelonsDjiModule : Module() {
   @Volatile private var demarre = false
@@ -23,6 +27,8 @@ class FrelonsDjiModule : Module() {
   @Volatile private var batterie = -1
   @Volatile private var dernierEnvoi = 0L
   private var branche: Aircraft? = null
+  @Volatile private var dernier: FlightControllerState? = null
+  @Volatile private var atterrissageDemande = false
 
   override fun definition() = ModuleDefinition {
     Name("FrelonsDji")
@@ -30,6 +36,23 @@ class FrelonsDjiModule : Module() {
 
     Function("etat") { mapOf("etat" to etat, "message" to message, "modele" to modele) }
     Function("demarrer") { demarrer() }
+
+    AsyncFunction("decoller") { p: Promise -> decoller(p) }
+    AsyncFunction("atterrir") { p: Promise ->
+      val fc = branche?.flightController ?: return@AsyncFunction p.reject("DJI", "Drone pas connecté", null)
+      atterrissageDemande = true
+      fc.startLanding(fin(p, "Atterrissage"))
+    }
+    AsyncFunction("retourDepart") { p: Promise ->
+      val fc = branche?.flightController ?: return@AsyncFunction p.reject("DJI", "Drone pas connecté", null)
+      fc.startGoHome(fin(p, "Retour au départ"))
+    }
+    AsyncFunction("annuler") { p: Promise ->
+      val fc = branche?.flightController ?: return@AsyncFunction p.reject("DJI", "Drone pas connecté", null)
+      atterrissageDemande = false
+      val s = dernier
+      if (s?.isGoingHome == true) fc.cancelGoHome(fin(p, "Annulation du retour")) else fc.cancelLanding(fin(p, "Annulation de l'atterrissage"))
+    }
 
     View(VideoDji::class) {}
   }
@@ -74,6 +97,22 @@ class FrelonsDjiModule : Module() {
     }.start()
   }
 
+  /** réponse du drone à une commande : promesse tenue, ou rejetée avec le message de DJI */
+  private fun fin(p: Promise, quoi: String) = object : CommonCallbacks.CompletionCallback {
+    override fun onResult(e: DJIError?) {
+      if (e == null) p.resolve(null) else p.reject("DJI", "$quoi refusé par le drone : ${e.description}", null)
+    }
+  }
+
+  private fun decoller(p: Promise) {
+    val fc = branche?.flightController ?: return p.reject("DJI", "Drone pas connecté", null)
+    val s = dernier ?: return p.reject("DJI", "Pas encore de nouvelles du drone", null)
+    if (s.isFlying) return p.reject("DJI", "Le drone vole déjà", null)
+    if (!s.isHomeLocationSet || s.satelliteCount < 8)
+      return p.reject("DJI", "GPS insuffisant (${s.satelliteCount} satellites, point de départ ${if (s.isHomeLocationSet) "enregistré" else "pas enregistré"}) : attendre", null)
+    fc.startTakeoff(fin(p, "Décollage"))
+  }
+
   private fun brancher(p: BaseProduct?) {
     val a = p as? Aircraft ?: return
     if (!a.isConnected) return
@@ -83,6 +122,10 @@ class FrelonsDjiModule : Module() {
     modele = a.model?.displayName ?: "drone DJI"
     a.battery?.setStateCallback { b -> batterie = b.chargeRemainingInPercent }
     fc.setStateCallback { s ->
+      dernier = s
+      // à 0,3 m du sol, le drone demande de confirmer l'atterrissage : déjà confirmé par le geste dans l'appli
+      if (atterrissageDemande && s.isLandingConfirmationNeeded) { atterrissageDemande = false; fc.confirmLanding(null) }
+      if (!s.isFlying) atterrissageDemande = false
       val t = System.currentTimeMillis()
       if (t - dernierEnvoi < 200) return@setStateCallback
       dernierEnvoi = t
@@ -100,6 +143,8 @@ class FrelonsDjiModule : Module() {
         "vol" to s.isFlying,
         "moteurs" to s.areMotorsOn(),
         "mode" to (s.flightModeString ?: ""),
+        "retour" to s.isGoingHome,
+        "maisonOk" to s.isHomeLocationSet,
         "batt" to batterie,
         "maisonLat" to (maison?.latitude ?: Double.NaN),
         "maisonLon" to (maison?.longitude ?: Double.NaN)

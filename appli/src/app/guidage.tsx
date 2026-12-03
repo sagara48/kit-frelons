@@ -1,15 +1,41 @@
 /** Guidage du drone vers le nid : vidéo du drone (kit DJI), flèche vers le prochain point, hauteur conseillée, nid estimé.
  *  L'appli ne pilote pas : le pilote suit les indications, manches en main (docs/DRONE_AUTONOME.md, étape 2). */
 import React from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Animated, PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
 import { Bouton, Carte, EnTete, s } from '@/ui/composants';
 import { C, idTag, police } from '@/ui/theme';
 import { useEtat } from '@/store/store';
-import { arreterGuidage, demarrerDji, demarrerGuidage, useGuidage } from '@/services/guidage';
+import { arreterGuidage, commandeDrone, demarrerDji, demarrerGuidage, useGuidage } from '@/services/guidage';
 import { connecterDrone, useVols } from '@/services/vols';
 import { VideoDji } from '../../modules/frelons-dji';
 
 const Video = VideoDji;
+
+/** « Glisser pour confirmer » : la commande ne part que si le curseur va au bout (pas d'appui par erreur). */
+function Glisser({ titre, couleur, onConfirme, desactive }: { titre: string; couleur: string; onConfirme: () => void; desactive?: boolean }) {
+  const [largeur, setLargeur] = React.useState(0);
+  const [x] = React.useState(() => new Animated.Value(0));
+  const BOUTON = 56;
+  const max = Math.max(1, largeur - BOUTON);
+  const pan = React.useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => !desactive,
+    onMoveShouldSetPanResponder: () => !desactive,
+    onPanResponderMove: (_, g) => x.setValue(Math.max(0, Math.min(max, g.dx))),
+    onPanResponderRelease: (_, g) => {
+      if (g.dx >= max * 0.9) onConfirme();
+      Animated.spring(x, { toValue: 0, useNativeDriver: false }).start();
+    },
+    onPanResponderTerminate: () => Animated.spring(x, { toValue: 0, useNativeDriver: false }).start(),
+  }), [desactive, max, onConfirme, x]);
+  return (
+    <View onLayout={(e) => setLargeur(e.nativeEvent.layout.width)}
+      style={{ height: BOUTON, borderRadius: BOUTON / 2, backgroundColor: desactive ? '#ccc' : couleur, justifyContent: 'center', marginTop: 10, opacity: desactive ? 0.6 : 1 }}>
+      <Text style={{ textAlign: 'center', color: '#fff', fontWeight: '800', fontSize: police.normal + 1 }}>{titre}  ➜</Text>
+      <Animated.View {...pan.panHandlers}
+        style={{ position: 'absolute', left: 0, width: BOUTON, height: BOUTON, borderRadius: BOUTON / 2, backgroundColor: '#fff', borderWidth: 3, borderColor: couleur, transform: [{ translateX: x }] }} />
+    </View>
+  );
+}
 const POINTS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 const point = (deg: number) => POINTS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 
@@ -26,6 +52,10 @@ export default function Guidage() {
   const t = tag ?? choisi ?? tags[0]?.id ?? null;
   const tele = G.tele && maintenant - G.tele.t < 3000 ? G.tele : null;
   const p = G.proposition;
+
+  const commander = (q: 'decoller' | 'atterrir' | 'retourDepart' | 'annuler') => {
+    commandeDrone(q).then((err) => { if (err) Alert.alert('Drone', err); }).catch(() => {});
+  };
 
   const lancer = () => {
     if (t === null) return;
@@ -59,6 +89,26 @@ export default function Guidage() {
           </Text>
         )}
       </View>
+
+      {G.dji.etat === 'connecte' && tele && (
+        <Carte>
+          <Text style={{ color: C.encre, fontWeight: '700' }}>
+            Drone {tele.vol ? `en vol · ${tele.retour ? 'retour au départ' : tele.mode}` : `au sol · GPS ${tele.sats} satellites${tele.maisonOk ? ', départ enregistré' : ''}`}
+          </Text>
+          {!tele.vol ? (
+            <Glisser titre="Glisser pour décoller" couleur="#2e7d32" desactive={!tele.maisonOk || tele.sats < 8} onConfirme={() => commander('decoller')} />
+          ) : (
+            <>
+              <Glisser titre="Glisser pour rentrer au départ" couleur="#1565c0" onConfirme={() => commander('retourDepart')} />
+              <Glisser titre="Glisser pour atterrir ici" couleur="#c62828" onConfirme={() => commander('atterrir')} />
+              {(tele.retour || /land/i.test(tele.mode)) && <View style={[s.ligne, { marginTop: 10 }]}><Bouton titre="Annuler (rester en vol stationnaire)" plein onPress={() => commander('annuler')} /></View>}
+            </>
+          )}
+          <Text style={[s.discret, { marginTop: 8 }]}>
+            Reprise en main à tout moment : manches, ou interrupteur de mode de vol. Le bouton de retour de la radiocommande marche toujours.
+          </Text>
+        </Carte>
+      )}
 
       {G.actif ? (
         <Carte>
