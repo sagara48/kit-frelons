@@ -42,4 +42,7 @@ yarn-error.*
 
 # générés par scripts/preparer.py
 src/sim/sortieSimulee.ts
-/assets/
+/assets/*
+# aperçus des widgets : dessinés à la main, pas générés
+!/assets/widget-apercu.png
+!/assets/widget-sortie-apercu.png

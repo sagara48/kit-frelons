@@ -1,0 +1,33 @@
+// Kit DJI Mobile SDK v4 (Phantom 4 Pro) : lecture seule pour l'instant (position, cap, batterie, video).
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'fr.frelons.dji'
+version = '0.1.0'
+
+android {
+  namespace "fr.frelons.dji"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+    consumerProguardFiles 'proguard-rules.pro'
+  }
+}
+
+repositories {
+  mavenCentral()
+}
+
+dependencies {
+  // base de donnees des zones interdites telechargee a l'enregistrement plutot qu'embarquee (APK plus legere)
+  implementation('com.dji:dji-sdk:4.18') {
+    exclude module: 'library-anti-distortion'
+    exclude module: 'fly-safe-database'
+  }
+  compileOnly 'com.dji:dji-sdk-provided:4.18'
+  // ressources du kit DJI qui s'appuient sur ces bibliotheques sans les declarer
+  implementation 'androidx.appcompat:appcompat:1.7.1'
+  implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
+}

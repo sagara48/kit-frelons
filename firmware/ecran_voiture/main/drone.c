@@ -13,6 +13,7 @@
 drone_t g_drone = { .target = -1, .best_rssi = -128, .ground_alt = 1e9f };
 static int chaud_tag = -1, chaud_ref = -128;                     /* point chaud (2 bips aigus a chaque +3 dB) */
 bool g_drone_mode; char g_drone_msg[96];
+guide_t g_guide;
 EXT_RAM_BSS_ATTR dpt_t g_dpts[MAX_DPTS]; int g_ndpts;
 rest_t g_dest[256];
 sol_t g_sol;
@@ -67,6 +68,13 @@ static void ligne_p(char *line)
 void drone_line(char *line)
 {
 	if (line[0] == 'P') { ligne_p(line); return; }
+	if (line[0] == 'G') {                                        /* guidage de l'appli (voir toit_app.h) */
+		char *g[10]; if (split(line, g, 10) < 9) return;
+		guide_t n = { .ok = true, .tag = atoi(g[1]), .lat = atof(g[2]), .lon = atof(g[3]), .h = (float)atof(g[4]), .ray = (float)atof(g[5]),
+			.etat = atoi(g[6]), .nlat = atof(g[7]), .nlon = atof(g[8]), .ms = now_ms() };
+		if (pos_ok(n.lat, n.lon)) g_guide = n;
+		return;
+	}
 	if (line[0] != 'D' && line[0] != 'd') return;
 	char *f[13]; int n = split(line, f, 13);
 	if (n < 11) return;
@@ -245,7 +253,26 @@ void drone_watch(void)
 	lipo_niv = niv;
 	if (niv == 2) { pret = false; snprintf(m, lm, "!! LIPO %d %% : POSER LE DRONE !!", d->batt); return; }
 	if (niv == 1) { pret = false; snprintf(m, lm, "LiPo nacelle %d %% : rentrer", d->batt); return; }
-	if (vol) { pret = false; m[0] = 0; return; }
+	if (vol) {
+		pret = false; m[0] = 0;
+		/* guidage de l'appli (moins de 10 s) : ou aller et a quelle hauteur, ou nid confirme */
+		if (g_guide.ok && now - g_guide.ms < 10000 && d->fix) {
+			static const char *pts[] = { "N", "NE", "E", "SE", "S", "SO", "O", "NO" };
+			if (g_guide.etat == 2) snprintf(m, lm, "NID CONFIRME (+/- %.0f m) : tag %d", g_guide.ray, g_guide.tag);
+			else {
+				double dist = geo_dist_m(d->lat, d->lon, g_guide.lat, g_guide.lon);
+				int k = (int)((geo_bearing(d->lat, d->lon, g_guide.lat, g_guide.lon) + 22.5f) / 45.0f) % 8;
+				float dh = g_guide.h - h;
+				if (dist < 5 && fabsf(dh) < 3) snprintf(m, lm, "%s : rester sur place (nid +/- %.0f m)", g_guide.etat ? "VERIFICATION" : "ECOUTE", g_guide.ray);
+				else {
+					char haut[32] = "";
+					if (fabsf(dh) >= 3) snprintf(haut, sizeof haut, ", %s a %.0f m", dh > 0 ? "monter" : "descendre", g_guide.h);
+					snprintf(m, lm, "ALLER %.0f m au %s%s (nid +/- %.0f m)", dist, pts[k], haut, g_guide.ray);
+				}
+			}
+		}
+		return;
+	}
 	if (d->balise) { snprintf(m, lm, "balise"); return; }
 	char why[64]; int o = 0; why[0] = 0;
 	if (!d->fix || d->sats < 6) o += snprintf(why + o, sizeof why - o, "GPS (attendre)");

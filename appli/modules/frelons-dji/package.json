@@ -1,0 +1,7 @@
+{
+  "name": "frelons-dji",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lecture du drone DJI (Phantom 4 Pro) par le kit DJI Mobile SDK v4 : position, cap, batterie, vidéo. Aucune commande de vol.",
+  "main": "index.ts"
+}

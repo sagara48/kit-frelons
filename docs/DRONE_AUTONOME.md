@@ -7,7 +7,8 @@ mesures de la nacelle (relayées par le dos de l'écran, 2 trames/s). Le pilote 
 ## Étapes
 
 1. **Calcul de recherche sur PC** — fait (`appli/src/calc/recherche.ts`, simulation `appli/scripts/sim_recherche.ts`).
-2. Guidage assisté : l'appli lit la position du drone (kit DJI Mobile SDK v4) et montre le prochain point ; pilotage à la main.
+2. Guidage assisté — fait, à essayer en vrai : l'appli lit le drone (kit DJI Mobile SDK v4 : position, hauteur, cap,
+   batterie, vidéo) et montre le prochain point ; pilotage à la main. Voir « Guidage (étape 2) » plus bas.
 3. Pilotage par l'appli dans le simulateur DJI Assistant 2 (hélices retirées).
 4. Essais en champ dégagé : tag sur un piquet, zone de 150 m, hauteur mini au-dessus des arbres, 3 m/s.
 5. Sur un vrai nid, mise en vol stationnaire au-dessus pour confirmer à la caméra.
@@ -52,3 +53,17 @@ Ce qui reste :
   portatif ou à la caméra. Un essai de « fin à pied automatique » a été écarté : l'estimation de la hauteur du nid n'est
   pas assez fiable pour décider seule ;
 - les résultats varient d'une série à l'autre (20 cas) : les écarts de quelques cas ne sont pas significatifs.
+
+## Guidage (étape 2)
+
+- **Appli** : Vols du drone → « Ouvrir le guidage ». Radiocommande branchée au téléphone en USB (l'appli Frelons
+  remplace DJI GO 4 pendant la recherche : vidéo du drone dans l'appli). Choisir le tag, « Lancer le guidage » : flèche
+  vers le prochain point (par rapport au nez du drone), distance, hauteur conseillée, nid estimé à ± X m, puis « NID
+  CONFIRMÉ ». Module Android : `appli/modules/frelons-dji` (lecture seule, aucune commande de vol), réglages de
+  compilation : `appli/plugins/dji.js`, clé DJI : secret `DJI_APP_KEY` du dépôt Appli-frelon.
+- **Écran de la voiture** (3.2.0) : en mode drone, message « ALLER 45 m au NE, monter à 45 m (nid ± 12 m) », trait
+  vert vers le point suivant, cercle du nid estimé (vert quand confirmé).
+- **Ligne G** (appli → dos de l'écran 1.1.0 → écran) : `G,tag,lat,lon,h,rayon,etat,nlat,nlon` toutes les 3 s ; etat 0
+  recherche, 1 vérification, 2 nid confirmé.
+- Calcul sur le téléphone à chaque trame de la nacelle (2 fois/s) ; position et hauteur prises au drone (DJI) quand la
+  télémétrie est récente, sinon au GPS de la nacelle. Lieux de chasse connus : fiche du tag et ruchers à moins de 400 m.

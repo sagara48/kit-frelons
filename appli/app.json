@@ -129,7 +129,8 @@
           "motionPermission": "Frelons mesure l'inclinaison du téléphone pour estimer la hauteur des nids."
         }
       ],
-      "./plugins/securite.js"
+      "./plugins/securite.js",
+      "./plugins/dji.js"
     ],
     "experiments": {
       "typedRoutes": true

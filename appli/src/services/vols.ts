@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { LiaisonUart } from '../sources/ble';
 import { ecrireValeur, lireValeur } from '../db';
-import { ajouterTrame, FIN_VOL_MS, heureDeSeq, lireLigneD, nid3D, volVide, type Nid3D, type Vol } from '../calc/vol';
+import { ajouterTrame, FIN_VOL_MS, heureDeSeq, lireLigneD, nid3D, volVide, type Nid3D, type TrameD, type Vol } from '../calc/vol';
 import { journaliser } from './journal';
 import { noterEssai } from './essais';
 import { analyserTour } from '../calc/tourSurPlace';
@@ -35,10 +35,15 @@ function ranger(v: Vol) {
 /** Termine le vol en cours et l'enregistre. */
 export function terminerVol() { const v = etat.enCours; publier({ enCours: null }); if (v) ranger(v); }
 
+/** Écoute des trames de la nacelle en direct (guidage de la recherche du nid). */
+const ecouteursTrames = new Set<(tr: TrameD, t: number) => void>();
+export const ecouterTrames = (f: (tr: TrameD, t: number) => void) => { ecouteursTrames.add(f); return () => { ecouteursTrames.delete(f); }; };
+
 function surLigne(l: string) {
   noterEssai('D', l);
   const tr = lireLigneD(l);
   if (!tr) return;
+  if (!tr.rattrapee) ecouteursTrames.forEach((f) => { try { f(tr, Date.now()); } catch { /* écouteur en erreur : ignoré */ } });
   const now = Date.now();
   let t = now;
   if (tr.rattrapee) { if (derSeq < 0) return; t = heureDeSeq(tr.seq, derSeq, derT); }
@@ -52,6 +57,8 @@ function surLigne(l: string) {
 
 const liaison = new LiaisonUart('drone', () => NOM_SOL, surLigne, (connexion, message) => publier({ connexion, message }), (l) => /^[DdP],/.test(l));
 export const connecterDrone = () => liaison.connecter();
+/** Ligne envoyée au dos de l'écran (connexion authentifiée par le code du kit), qui la relaie à l'écran (guidage « G »). */
+export const envoyerAuDos = (l: string) => liaison.envoyer(l);
 export async function deconnecterDrone() { await liaison.deconnecter().catch(() => {}); terminerVol(); publier({ connexion: 'arrete', message: '' }); }
 /** Nid en 3D d'un tag pour un vol (calcul ~0,2 s : gardé en mémoire). */
 const cache3D = new Map<string, Nid3D | null>();
