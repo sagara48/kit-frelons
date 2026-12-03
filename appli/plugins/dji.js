@@ -38,17 +38,17 @@ module.exports = function djiPlugin(config) {
   });
   config = withMainApplication(config, (c) => {
     let s = c.modResults.contents;
-    if (!s.includes('cySdkyc')) {
+    if (!s.includes("Demarrage.installer")) {
       if (!s.includes('import android.content.Context')) s = s.replace('import android.app.Application', 'import android.app.Application\nimport android.content.Context');
       s = s.replace(/class MainApplication\s*:\s*Application\(\),\s*ReactApplication\s*\{/, (m) => `${m}
 
   // Kit DJI : à charger avant tout appel (exigence de DJI)
   override fun attachBaseContext(base: Context) {
     super.attachBaseContext(base)
-    com.cySdkyc.clx.Helper.install(this)
+    fr.frelons.dji.Demarrage.installer(this)
   }
 `);
-      if (!s.includes('cySdkyc')) throw new Error('plugins/dji.js : MainApplication non reconnue, Helper.install non ajouté');
+      if (!s.includes("Demarrage.installer")) throw new Error('plugins/dji.js : MainApplication non reconnue, Helper.install non ajouté');
     }
     c.modResults.contents = s;
     return c;
