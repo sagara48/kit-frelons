@@ -141,6 +141,11 @@ typedef struct {
 	int lr_rssi; uint32_t rx, lost, recup;
 } drone_t;
 extern drone_t g_drone; extern bool g_drone_mode; extern char g_drone_msg[96];
+/* guidage de la recherche du nid calcule par l'appli (calc/recherche.ts), relaye par le dos de l'ecran :
+ *   G,tag,lat,lon,h,rayon,etat,nlat,nlon   (point suivant, hauteur conseillee, rayon du nid a 95 %, etat 0 recherche /
+ *   1 verification / 2 nid confirme, nid estime) ; toutes les 3 s environ pendant le guidage */
+typedef struct { bool ok; int tag, etat; double lat, lon, nlat, nlon; float h, ray; int64_t ms; } guide_t;
+extern guide_t g_guide;
 #define MAX_DPTS 4000
 typedef struct { double lat, lon; uint8_t id; int8_t rssi; uint8_t h; } dpt_t;   /* id 0 = point de trace sans tag ; h = hauteur (m) */
 extern dpt_t g_dpts[MAX_DPTS]; extern int g_ndpts;

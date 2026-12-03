@@ -147,6 +147,17 @@ static void ov_draw(lv_event_t *e)
 			rond(ctx, a, r, P.acc, LV_OPA_20, P.acc, 2); rond(ctx, a, 6, P.acc, LV_OPA_COVER, P.bg, 2);
 		}
 		if (g_drone.best_rssi > -128 && proj(g_drone.best_lat, g_drone.best_lon, &c, &a)) rond(ctx, a, 6, lv_color_white(), LV_OPA_TRANSP, lv_color_white(), 2);
+		/* guidage de l'appli : nid estime (cercle a 95 %), point suivant et trait depuis le drone */
+		if (g_guide.ok && now_ms() - g_guide.ms < 10000) {
+			if (proj(g_guide.nlat, g_guide.nlon, &c, &a)) {
+				int r = (int)(g_guide.ray / mpp); if (r < 6) r = 6;
+				rond(ctx, a, r, g_guide.etat == 2 ? P.green : P.red, LV_OPA_20, g_guide.etat == 2 ? P.green : P.red, 2);
+			}
+			if (g_guide.etat != 2 && proj(g_guide.lat, g_guide.lon, &c, &b)) {
+				if (g_drone.fix && proj(g_drone.lat, g_drone.lon, &c, &a)) seg(ctx, a, b, P.green, 3, LV_OPA_80);
+				rond(ctx, b, 9, P.green, LV_OPA_COVER, P.bg, 3);
+			}
+		}
 		if (g_drone.fix && proj(g_drone.lat, g_drone.lon, &c, &a)) {
 			rond(ctx, a, 10, P.acc, LV_OPA_COVER, P.bg, 3);
 			lv_point_t x1 = { a.x - 14, a.y - 14 }, x2 = { a.x + 14, a.y + 14 }, x3 = { a.x - 14, a.y + 14 }, x4 = { a.x + 14, a.y - 14 };
@@ -352,6 +363,7 @@ void carte_tick(void)
 	tag_t *ts = t;
 	uint32_t s = (uint32_t)g_ntrack * 31u ^ (uint32_t)g_nheat * 131u ^ (uint32_t)g_nnests * 977u ^ (uint32_t)g_nbaits * 7u ^ (uint32_t)g_nvis * 13u
 		^ (ts ? (uint32_t)ts->nlines * 2654435761u ^ (uint32_t)(ts->fus_lat * 1e5) : 0) ^ (uint32_t)(g_roof.lat * 1e5) ^ (uint32_t)(g_roof.heading)
-		^ (uint32_t)g_ndpts * 40503u ^ (uint32_t)(g_drone.lat * 1e5) ^ (uint32_t)(g_dest[drone_target() > 0 ? drone_target() : 0].lat * 1e5) ^ (uint32_t)grid_cover_pct(&g_grid);
+		^ (uint32_t)g_ndpts * 40503u ^ (uint32_t)(g_drone.lat * 1e5) ^ (uint32_t)(g_dest[drone_target() > 0 ? drone_target() : 0].lat * 1e5) ^ (uint32_t)grid_cover_pct(&g_grid)
+		^ (uint32_t)(g_guide.lat * 1e5) * 7u ^ (uint32_t)(g_guide.ray * 10) ^ (uint32_t)(g_guide.ms / 5000);
 	if (s != sig_ov) { sig_ov = s; lv_obj_invalidate(ov); }
 }

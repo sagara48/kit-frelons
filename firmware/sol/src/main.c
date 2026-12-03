@@ -2,6 +2,8 @@
  * relaie en Bluetooth a l'appli et a l'ecran de la voiture :
  *   D,seq,lat,lon,alt_m,fix(bit0)|balise(bit1),sats,batt,rssi_lora,snr,n,id:rssi:cnt;...   (d = trame rattrapee)
  *   P,pile_dos_pct,usb(0/1),tension_mV,0                                                  (toutes les 5 s)
+ * Relaie aussi a toutes les connexions les lignes de guidage envoyees par l'appli (connexion authentifiee) :
+ *   G,tag,lat,lon,h,rayon,etat,nlat,nlon   (recherche du nid par le drone, calc/recherche.ts ; lues par l'ecran)
  * Les trames sont lisibles sans code du kit (l'appli les lit ainsi) ; les commandes (maj) suivent le code du kit.
  * Alimente l'ecran (survolteur 5 V). Bouton : appui long 3 s = extinction (le bouton ou l'USB rallume). */
 #include <zephyr/kernel.h>
@@ -49,6 +51,7 @@ static void commande(const char *l)
 {
 	if (!strcmp(l, "maj")) lien_printf("K,MAJ,%s", maj_annoncer("SOL-MAJ", 10) ? "ERR" : "OK");
 	else if (!strcmp(l, "ver")) lien_printf("V,%s,1", APP_VERSION_STRING);
+	else if (!strncmp(l, "G,", 2) && strlen(l) < 120) lien_printf("%s", l);   /* guidage de l'appli -> ecran */
 }
 static const lien_ops_t ops = { .commande = commande, .cle = cle, .cle_poser = cle_poser, .lecture_libre = true };
 
