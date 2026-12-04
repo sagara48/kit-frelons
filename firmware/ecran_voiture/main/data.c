@@ -241,7 +241,7 @@ void data_line(char *line)
 			if (g_nheat == MAX_HEAT) { memmove(g_heat, g_heat + 1, sizeof g_heat[0] * (MAX_HEAT - 1)); g_nheat--; }
 			g_heat[g_nheat++] = (heat_t){ hla, hlo, (uint8_t)id, (int8_t)best };
 		}
-		if (!t->lp && hla != 0) {
+		if ((!t->lp || t->abs_deg >= 0) && hla != 0) {            /* longue portee : relevement seulement si le toit en donne un (toit 1.6.0, ecoute « loin ») */
 			uint8_t qe = q_selon_etat(t->q, t->etat); bool dehors = t->etat && !(t->etat & 0x80);
 			add_line(t, hla, hlo, t->abs_deg, qe); nest_estimate(t);
 			pfr_frame((uint8_t)id, hla, hlo, t->abs_deg, qe, dehors ? -128 : best);   /* dehors : le niveau ne dit pas la distance du nid */

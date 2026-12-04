@@ -15,7 +15,7 @@
 #include <stdio.h>
 #include "tag.h"
 
-#define PROTO 2
+#define PROTO 3                                              /* 3 : commandes d'ecoute (codee seule / double) */
 #define MAX_TAGS 12
 #define MAJ_MS (10 * 60 * 1000)
 
@@ -66,6 +66,7 @@ static struct bt_le_scan_cb scan_cb = { .recv = scan_recu };
 
 static struct gpio_callback sync_cb;
 static volatile uint32_t dernier_sync;
+static bool chef_la(void) { return k_uptime_get_32() - dernier_sync < 2000; }
 static void sur_sync(const struct device *d, struct gpio_callback *cb, uint32_t pins)
 {
 	k_spinlock_key_t k = k_spin_lock(&verrou);
@@ -77,9 +78,9 @@ static void sur_sync(const struct device *d, struct gpio_callback *cb, uint32_t 
 }
 
 /* ---------- I2C esclave ---------- */
-enum { CMD_INFO = 1, CMD_RAPPORT = 2, CMD_RAPPORT_LP = 3, CMD_MAJ = 0x10, CMD_RAZ = 0x11 };
+enum { CMD_INFO = 1, CMD_RAPPORT = 2, CMD_RAPPORT_LP = 3, CMD_MAJ = 0x10, CMD_RAZ = 0x11, CMD_ECOUTE_LOIN = 0x12, CMD_ECOUTE_DOUBLE = 0x13 };
 static uint8_t cmd, tx[2 + MAX_TAGS * 7];
-static volatile bool demande_maj, demande_raz;
+static volatile bool demande_maj, demande_raz, veut_loin;   /* veut_loin : ecoute de la PHY codee seule (commun/include/ecoute.h), decidee par le chef */
 
 static int t_write_requested(struct i2c_target_config *c) { return 0; }
 static void t_buf_write_received(struct i2c_target_config *c, uint8_t *b, uint32_t len)
@@ -88,6 +89,8 @@ static void t_buf_write_received(struct i2c_target_config *c, uint8_t *b, uint32
 	cmd = b[0];
 	if (cmd == CMD_MAJ) demande_maj = true;
 	if (cmd == CMD_RAZ) demande_raz = true;
+	if (cmd == CMD_ECOUTE_LOIN) veut_loin = true;
+	if (cmd == CMD_ECOUTE_DOUBLE) veut_loin = false;
 }
 static int remplir(uint8_t **b, uint32_t *len)
 {
@@ -169,8 +172,16 @@ int main(void)
 				       .interval = 0x0060, .window = 0x0060 };
 	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }
 
+	bool loin = false;
 	for (;;) {
 		wdt_feed(wdt, wdt_canal);
+		if (veut_loin != loin) {                               /* le chef change l'ecoute des 4 voies en meme temps */
+			loin = veut_loin;
+			bt_le_scan_stop();
+			sp.options = BT_LE_SCAN_OPT_CODED | (loin ? BT_LE_SCAN_OPT_NO_1M : 0);
+			if (bt_le_scan_start(&sp, NULL)) { loin = veut_loin = false; sp.options = BT_LE_SCAN_OPT_CODED; if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); } }
+		}
+		if (!chef_la()) veut_loin = false;                     /* plus de chef : ecoute double */
 		if (demande_raz) { k_sleep(K_MSEC(5)); sys_reboot(SYS_REBOOT_COLD); }
 		if (demande_maj) mode_maj();
 		/* LED : clignote si des tags sont entendus ; flash lent si le chef n'envoie plus de SYNC */

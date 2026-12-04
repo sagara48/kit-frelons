@@ -45,7 +45,7 @@ float cap_voiture(int *source);              /* deg, -1 inconnu ; source : 0 GPS
 typedef struct { uint8_t tag; int8_t max, moy; uint8_t n, seq, etat, pile; } mes_t;
 typedef struct { uint8_t n; mes_t m[12]; } rapport_t;
 extern uint8_t g_voies_ok;                   /* masque des voies qui repondent */
-extern uint8_t g_voie_fw[NV];
+extern uint8_t g_voie_fw[NV], g_voie_proto[NV];
 extern uint16_t g_voie_rst[NV];             /* cause du dernier redemarrage de chaque voie (masque hwinfo) */
 void voies_init(void);
 void voies_sync(void);                       /* impulsion SYNC (debut d'une fenetre) */
@@ -53,10 +53,17 @@ void voies_lire(rapport_t r[NV], rapport_t lp[NV]);   /* rapports de la fenetre 
 void voies_info(void);
 int voies_maj(void);
 void voies_reset(void);
+void voies_ecoute(bool loin);                 /* ecoute de la PHY codee seule (voies de protocole 3 au moins) */
+bool voies_ecoute_possible(void);            /* toutes les voies presentes savent changer d'ecoute */
 
 /* ---------- radio du chef : voie omni et ordres aux tags (omni.c) ---------- */
 void omni_init(void);
 void omni_fenetre(rapport_t *r, rapport_t *lp);       /* bascule de fenetre */
+void omni_ecoute(bool loin);
+/* ecoute « loin » (commun/include/ecoute.h) : decidee ici pour l'omni et les 4 voies ensemble */
+#include "ecoute.h"
+extern ecoute_t g_ecoute;
+void ecoute_chef_tick(void);
 int ordre_lancer(uint8_t tag, uint8_t ordre);         /* 0 : parti, -1 : occupe */
 void ordre_tick(void);
 void nid_diffuser(double lat, double lon, float err, uint8_t tag);

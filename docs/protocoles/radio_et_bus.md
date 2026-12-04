@@ -35,6 +35,13 @@ Le firmware 3 du tag ajoute :
   l'annonce 1M. La portée est environ 4 fois plus grande. Les récepteurs la reconnaissent au PHY.
   Ordre « loin » (tag firmware 4) : une fois sur 2 au lieu d'une sur 10, soit une trame longue portée par seconde,
   jusqu'à l'ordre « pres » ou à l'extinction. Coût estimé : environ un tiers d'autonomie en moins (à mesurer).
+- **Écoute « loin »** (toit et portatif 1.6.0, voies 2.1.0, nacelle 1.2.0 ; `firmware/commun/include/ecoute.h`) : à deux
+  formats, la radio d'un récepteur partage son temps et manque environ une trame longue portée sur deux. Après 10 s sans
+  aucune trame 1M d'un tag, le récepteur n'écoute plus que la PHY codée. Retour à l'écoute double sur une trame codée
+  forte (−85 dBm : le tag est assez près pour le 1M) ou au bout de 60 s (pour 10 s au moins : un tag d'avant le firmware 3
+  n'émet qu'en 1M). Sur le toit, le chef décide pour l'omni et les 4 voies ensemble (commandes 0x12 / 0x13 du bus) :
+  les 4 voies entendent alors la même trame, et la ligne `R` d'une trame longue portée porte un relèvement
+  (qualité moins 10, 60 au plus) au lieu de −1.
 - **Pause la nuit** : après 1 h sans interruption dans le noir, une annonce toutes les 15 s, avec retour au rythme normal dès
   qu'il y a de la lumière.
 - **Fin de vie** : sous 2,4 V (mesurés par paliers de 0,1 V), l'intervalle est multiplié par 3 ; sous 2,1 V, par 10.
@@ -79,6 +86,8 @@ Le chef écrit un octet de commande, puis lit la réponse :
 | 0x01 INFO | 8 octets : version du firmware, protocole (2), ID, cause du dernier redémarrage (masque hwinfo de Zephyr sur un octet ; le blocage du processeur, bit 8, passe en bit 6), temps depuis le démarrage (s, 4 octets LE) |
 | 0x02 RAPPORT | 1 octet n (au plus 12), 1 octet numéro de fenêtre, puis n × 7 octets : tag, RSSI max (int8), RSSI moyen (int8), nombre de trames, dernier compteur du tag, état du tag, pile du tag |
 | 0x03 RAPPORT_LP | même format, trames en PHY codée (longue portée) seulement |
+| 0x12 ECOUTE_LOIN | (protocole 3 des voies) aucune : la voie n'écoute plus que la PHY codée ; répétée toutes les 2 s |
+| 0x13 ECOUTE_DOUBLE | aucune : retour à l'écoute des deux formats (aussi sans SYNC du chef depuis 2 s) |
 | 0x10 MAJ | la voie passe 10 min en mode mise à jour (nom `VOIE-AV-MAJ`…, SMP), puis redémarre |
 | 0x11 RAZ | redémarrage de la voie |
 

@@ -16,6 +16,9 @@ void boite_ecrire(const char *l, int64_t u) { (void)l; (void)u; }
 int64_t gps_utc(void) { return 1764600000 + essai_ms / 1000; }
 void cfg_save(void) {}
 bool gps_position_a(int64_t t, double *lat, double *lon, float *cap, float *kmh) { (void)t; (void)lat; (void)lon; (void)cap; (void)kmh; return false; }
+ecoute_t g_ecoute;
+static bool voies_v3 = true;
+bool voies_ecoute_possible(void) { return voies_v3; }
 float cap_voiture(int *s) { *s = 0; return g_gps.cap >= 0 && g_gps.kmh >= g_cfg.vmin ? g_gps.cap : -1; }
 
 static double modele(double d, double beam) { double x = 2 * d / beam, p = -3 * x * x; return p < -25 ? -25 : p; }
@@ -149,9 +152,44 @@ static void essai_etalonnage(void)
 	VERIF(!strncmp(derniere, "K,ERR", 5), "10 trames acceptees : %s", derniere);
 }
 
+/* trames longue portee : pas de relevement en ecoute double, relevement de qualite reduite en ecoute « loin » */
+static void essai_longue_portee(void)
+{
+	g_cfg.fwd = 0; g_cfg.beam = 70; g_cfg.pat_ok = false; for (int i = 0; i < 4; i++) g_cfg.gain[i] = 0;
+	static rapport_t r[NV + 1], lp[NV + 1];
+	float rel, ab, q; int tag, seq, v[5], drap; long long u;
+	/* le tag est a 40 deg de l'avant : niveaux des 4 voies d'apres le modele, vers -92 dBm */
+	const double g0[4] = { 0, 0, 0, 0 }; float niv[4]; graine = 777; mesures(40, -90, 0, 70, g0, 0, niv);
+	for (int mode = 0; mode < 3; mode++) {
+		/* 0 : ecoute double ; 1 : ecoute loin etablie ; 2 : ecoute loin mais une voie ancienne */
+		essai_ms += 60000; ecoute_init(&g_ecoute, (uint32_t)essai_ms);
+		if (mode) { g_ecoute.loin = true; g_ecoute.depuis = (uint32_t)essai_ms - 5000; }
+		voies_v3 = mode != 2;
+		derniere[0] = 0;
+		for (int f = 0; f < 8; f++) {
+			memset(r, 0, sizeof r); memset(lp, 0, sizeof lp);
+			if (f == 1) for (int k = 0; k < NV; k++) if (niv[k] > -127) { lp[k].n = 1; lp[k].m[0] = (mes_t){ 31, (int8_t)niv[k], (int8_t)niv[k], 1, 5, 0x80 | 60, 95 }; }
+			essai_ms += 200; releve_fenetre(r, lp);
+		}
+		int n = sscanf(derniere, "R,%lld,%d,%d,%d,%d,%d,%d,%d,%f,%f,%f", &u, &tag, &seq, &v[0], &v[1], &v[2], &v[3], &v[4], &rel, &ab, &q);
+		int est_lp = derniere[strlen(derniere) - 1] == '1';
+		if (mode == 1) {
+			printf("  longue portee, ecoute loin : relevement %.0f deg (vrai 40), qualite %.0f\n", rel, q);
+			VERIF(n == 11 && tag == 31 && est_lp && fabsf(rel - 40) < 12 && q >= 40 && q <= 60, "relevement longue portee : %s", derniere);
+		} else VERIF(n == 11 && tag == 31 && est_lp && rel < 0 && q == 0, "mode %d : relevement donne a tort : %s", mode, derniere);
+	}
+	/* une trame 1M ramene les regles habituelles et dit a l'ecoute qu'un tag est pres */
+	uint32_t avant = g_ecoute.dernier_1m;
+	memset(r, 0, sizeof r); memset(lp, 0, sizeof lp);
+	r[0].n = 1; r[0].m[0] = (mes_t){ 31, -70, -70, 1, 6, 62, 95 };
+	essai_ms += 200; releve_fenetre(r, lp);
+	VERIF(g_ecoute.dernier_1m != avant, "trame 1M pas vue par l'ecoute");
+}
+
 int main(void)
 {
 	essai_direction();
+	essai_longue_portee();
 	essai_etalonnage();
 	essai_diagramme();
 	return BILAN("toit");
