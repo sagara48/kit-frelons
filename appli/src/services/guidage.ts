@@ -10,6 +10,8 @@ import { appliquerApriori, carteInitiale, mesurer, prochainPoint, RECHERCHE_SOIR
 import { poidsApriori, texteTrame, tramer } from '../calc/apriori';
 import { terrainAutour } from './terrainOsm';
 import { photographierNid } from './photoDrone';
+import { ligneDebut, ligneMesure, lignePropose } from '../calc/rejeu';
+import { demarrerEssai, noterEssai } from './essais';
 import { distM } from '../calc/geo';
 import { dji, type EtatDji, type TelemetrieDji } from '../../modules/frelons-dji';
 import { groupesTags, store } from '../store/store';
@@ -103,6 +105,9 @@ export function demarrerGuidage(tag: number, soir = false): string | null {
   etat = { ...etat, lat0: fus.lat, lon0: fus.lon };
   const c0 = carte = carteInitiale(Math.max(20, fus.errM), soir ? RECHERCHE_SOIR : undefined, lieuxDeChasse([tag, ...amis]));
   photoFaite = false;
+  // boîte noire (calc/rejeu.ts) : tout ce que le calcul reçoit va dans l'enregistrement de la sortie
+  demarrerEssai(true);
+  noterEssai('V', ligneDebut(tag, fus.lat, fus.lon, Math.max(20, fus.errM), soir, amis, c0.chasses.map((q) => q.xy)));
   const depart = `Recherche ${soir ? 'du soir ' : ''}du nid du tag ${tag}${amis.length ? ` (même nid que ${amis.join(', ')})` : ''} (départ : ± ${Math.round(fus.errM)} m)`;
   publier({ actif: true, tag, proposition: null, trames: 0, entendues: 0, dernierNiveau: null, message: depart });
   // a priori du terrain : arrive quand la carte répond (ou jamais, sans réseau) ; ne s'applique qu'à la carte de ce vol
@@ -111,6 +116,7 @@ export function demarrerGuidage(tag: number, soir = false): string | null {
     const tr = tramer(formes, c0.r.rayonM, c0.r.pasM);
     if (!appliquerApriori(c0, tr.classes, (cl, hz) => poidsApriori(cl, hz, tr.nArbres > 0))) return;
     publier({ message: `${depart}. ${texteTrame(tr)}` });
+    noterEssai('V', `a,${tr.nArbres},${tr.nBatis},${tr.nEaux}`);
     journaliser('drone', 'etat', texteTrame(tr));
   }).catch(() => {});
   journaliser('drone', 'etat', `Guidage du tag ${tag} lancé`);
@@ -124,9 +130,11 @@ export function demarrerGuidage(tag: number, soir = false): string | null {
     const h = te ? te.h : null;
     if (h === null || h < 10) return;                          // au sol ou au décollage : rien d'utile
     const niv = tr.tags.find(([id]) => id === tag)?.[1] ?? null;
-    mesurer(carte, pos, h, niv, niv === null ? null : tr.auNid?.[tag] ?? null);
+    const nid = niv === null ? null : tr.auNid?.[tag] ?? null;
+    mesurer(carte, pos, h, niv, nid);
+    noterEssai('V', ligneMesure(pos, h, niv, nid));
     // frelons du même nid : seules leurs trames « au nid » situent le nid (dehors, ils chassent ailleurs)
-    for (const a of amis) { const na = tr.tags.find(([id]) => id === a)?.[1]; if (na != null && tr.auNid?.[a] === true) mesurer(carte, pos, h, na, true); }
+    for (const a of amis) { const na = tr.tags.find(([id]) => id === a)?.[1]; if (na != null && tr.auNid?.[a] === true) { mesurer(carte, pos, h, na, true); noterEssai('V', ligneMesure(pos, h, na, true, a)); } }
     publier({ trames: carte.nMesures, entendues: carte.nEntendu, dernierNiveau: niv });
   });
   minuterie = setInterval(calculer, 3000);
@@ -143,6 +151,7 @@ function calculer() {
   const prop = { ...p, cibleLat: c.lat, cibleLon: c.lon, nidLat: n.lat, nidLon: n.lon, distM: distM(te.lat, te.lon, c.lat, c.lon), capCible: capVers(te.lat, te.lon, c.lat, c.lon) };
   const verif = !p.fini && p.etat.rayon95 <= carte.r.rayonFinM;
   publier({ proposition: prop });
+  noterEssai('V', lignePropose(p.cible, p.h, p.etat.rayon95, p.fini, p.etat.map));
   if (p.fini && etat.proposition && !etat.proposition.fini) journaliser('drone', 'etat', `Nid confirmé (tag ${etat.tag}) à ± ${Math.round(p.etat.rayon95)} m`);
   // nid confirmé et drone au-dessus (15 m) : photo du nid, une fois
   if (p.fini && !photoFaite && distM(te.lat, te.lon, n.lat, n.lon) < 15) { photoFaite = true; photoDuNid().catch(() => {}); }
@@ -164,7 +173,7 @@ export async function photoDuNid(): Promise<string> {
 export function arreterGuidage() {
   arretTrames?.(); arretTrames = null;
   if (minuterie) clearInterval(minuterie); minuterie = null;
-  if (etat.actif) journaliser('drone', 'etat', 'Guidage arrêté');
+  if (etat.actif) { journaliser('drone', 'etat', 'Guidage arrêté'); noterEssai('V', 'fin'); }
   carte = null;
   publier({ actif: false, proposition: null, message: '' });
 }

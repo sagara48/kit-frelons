@@ -50,7 +50,7 @@ export default function Reglages() {
   const aTraiter = e.nids.filter((n) => n.etat === 'trouve' || n.etat === 'estime').length;
   const aControlerN = e.nids.filter((n) => aControler(n, avanceCal, param().controleJours)).length;
   const poses = Object.values(e.fiches).filter((f) => f.etat === 'pose').length;
-  const nAlertes = (['nouveauTag', 'tagPerdu', 'pileFaible', 'retourAppat', 'nidLocalise', 'approcheNid', 'batterie'] as const).filter((k) => e.alertes[k]).length;
+  const nAlertes = (['nouveauTag', 'tagPerdu', 'pileFaible', 'retourAppat', 'nidLocalise', 'approcheNid', 'batterie', 'rentreSoir'] as const).filter((k) => e.alertes[k]).length;
   const [avance, setAvance] = useState(0);
   useEffect(() => { const i = setInterval(() => setAvance(avancementSimulation()), 500); return () => clearInterval(i); }, []);
   const simEnCours = e.source === 'simulation' && e.connexion === 'connecte';

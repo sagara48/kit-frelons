@@ -57,10 +57,10 @@ export type Boussole = { cap: number; precision: number } | null; // precision 0
 /** Réglages des sons et alertes (écran Alertes), sauvegardés. */
 export type ReglagesAlertes = {
   sonSignal: boolean; volume: number; voix: boolean;
-  nouveauTag: boolean; tagPerdu: boolean; pileFaible: boolean; retourAppat: boolean; nidLocalise: boolean; approcheNid: boolean; batterie: boolean;
+  nouveauTag: boolean; tagPerdu: boolean; pileFaible: boolean; retourAppat: boolean; nidLocalise: boolean; approcheNid: boolean; batterie: boolean; rentreSoir: boolean;
 };
 export const alertesDefaut = (): ReglagesAlertes => ({
-  sonSignal: true, volume: 0.7, voix: true, nouveauTag: true, tagPerdu: true, pileFaible: true, retourAppat: true, nidLocalise: true, approcheNid: true, batterie: true,
+  sonSignal: true, volume: 0.7, voix: true, nouveauTag: true, tagPerdu: true, pileFaible: true, retourAppat: true, nidLocalise: true, approcheNid: true, batterie: true, rentreSoir: true,
 });
 
 /** Station fixe : le toit sur un trépied au rucher relève les départs de tous les frelons tagués. */

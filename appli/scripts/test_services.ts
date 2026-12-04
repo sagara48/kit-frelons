@@ -408,6 +408,53 @@ function fauxAppareil(mtu: number) {
         `soleil : coucher ${new Date(c1).toISOString().slice(11, 16)} TU le 4 décembre, ${new Date(c2).toISOString().slice(11, 16)} TU le 21 juin ; soleil bas avant le coucher ; pas de coucher au pôle en été`);
     }
     {
+      // boîte noire : un vol écrit comme le fait le guidage, relu et rejoué, redonne le même calcul ; modèle du terrain retrouvé
+      const RJ = await import('../src/calc/rejeu');
+      const RC = await import('../src/calc/recherche');
+      let g = 4242; const alea = () => { g = (g * 1103515245 + 12345) % 2147483648; return g / 2147483648; };
+      const gauss = () => Math.sqrt(-2 * Math.log(alea() + 1e-12)) * Math.cos(2 * Math.PI * alea());
+      const nid = { x: 35, y: -20 }, zNid = 15, P1 = -50, N = 2.6, chasses = [{ x: -160, y: 90 }];
+      const c = RC.carteInitiale(40, undefined, chasses), lignes: string[] = ['# essai', `1000;V;${RJ.ligneDebut(7, 45.0421, 3.8812, 40, false, [12], chasses)}`, '1001;T;R,7,1,2'];
+      let t = 2000;
+      for (let k = 0; k < 400; k++, t += 500) {
+        const ang = k / 25, ray = 20 + (k % 100) * 0.9, pos = { x: nid.x + ray * Math.cos(ang), y: nid.y + ray * Math.sin(ang) }, h = 30 + (k % 3) * 7.5;
+        const r = P1 - 10 * N * Math.log10(Math.hypot(pos.x - nid.x, pos.y - nid.y, h - zNid)) + 4 * gauss();
+        const niv = alea() < 0.3 || r < -100 ? null : Math.round(r), auNid = niv === null ? null : alea() < 0.8;
+        // le calcul en vol et le rejeu doivent voir la même chose : positions arrondies comme dans le fichier
+        const ar = { x: Math.round(pos.x * 10) / 10, y: Math.round(pos.y * 10) / 10 }, har = Math.round(h * 10) / 10;
+        RC.mesurer(c, ar, har, niv, auNid === false ? null : auNid);
+        lignes.push(`${t};V;${RJ.ligneMesure(pos, h, niv, auNid === false ? null : auNid)}`);
+        if (k === 200) lignes.push(`${t};V;a,3,1,0`, `${t};V;${RJ.ligneMesure(pos, h, -70, true, 12)}`, `${t};D;D,1,2,3`);
+        if (k % 50 === 49) { const e = RC.etat(c); lignes.push(`${t};V;${RJ.lignePropose(e.map, 40, e.rayon95, k === 399, e.map)}`); }
+      }
+      lignes.push(`${t};V;fin`, `${t + 1};V;${RJ.ligneMesure({ x: 0, y: 0 }, 40, -60, null)}`);
+      const vols = RJ.lireVols(lignes.join('\n')), v = vols[0];
+      chk(vols.length === 1 && v.tag === 7 && v.amis.join() === '12' && v.chasses[0].x === -160 && v.mesures.length === 401 && v.propositions.length === 8 && v.apriori && v.termine && v.propositions[7].fini
+        && v.mesures.filter((m) => m.ami === 12).length === 1, `boîte noire relue : ${v.mesures.length} trames, ${v.propositions.length} propositions, tag ami, a priori noté, fin`);
+      const sansAmi = { ...v, mesures: v.mesures.filter((m) => m.ami === undefined) }, rj = RJ.rejouer(sansAmi), ec = Math.hypot(rj.etat.map.x - nid.x, rj.etat.map.y - nid.y);
+      const der = v.propositions[7];
+      chk(rj.trames === 400 && Math.hypot(rj.etat.map.x - der.nid.x, rj.etat.map.y - der.nid.y) < 0.11 && ec <= 10, `rejeu : même nid qu'en vol (${rj.etat.map.x}, ${rj.etat.map.y}), à ${Math.round(ec)} m du vrai, tag entendu ${rj.entendues} fois dont ${rj.auNid} au nid`);
+      // modèle du terrain : vol plus long autour d'un nid de hauteur connue, niveaux coupés au seuil du récepteur
+      const long = { ...v, mesures: [] as typeof v.mesures };
+      for (let k = 0; k < 2400; k++) {
+        const ang = k / 25, ray = 10 + (k % 200) * 0.6, pos = { x: nid.x + ray * Math.cos(ang), y: nid.y + ray * Math.sin(ang) }, h = 30 + (k % 3) * 7.5;
+        const r = P1 - 10 * N * Math.log10(Math.hypot(pos.x - nid.x, pos.y - nid.y, h - zNid)) + 4 * gauss();
+        long.mesures.push({ t: k * 500, ...pos, h, niv: alea() < 0.3 || r < -100 ? null : Math.round(r), nid: true });
+      }
+      const m = RJ.ajusterModele(long, nid, zNid)!, libre = RJ.ajusterModele(long, nid)!;
+      chk(!!m && Math.abs(m.exposant - N) <= 0.2 && m.exposantMin <= N && m.exposantMax >= N && m.exposantMax - m.exposantMin <= 0.8 && Math.abs(m.sigmaDb - 4) <= 0.5 && Math.abs(m.p1m - P1) <= 4 && m.base === 'au nid'
+        && m.partEntendue < 0.7 && !!libre && libre.exposantMin <= N + 0.2 && libre.exposantMax >= N - 0.2 && RJ.ajusterModele({ ...v, mesures: v.mesures.slice(0, 20) }, nid) === null,
+        `modèle du terrain retrouvé malgré le seuil du récepteur : exposant ${m?.exposant} [${m?.exposantMin}-${m?.exposantMax}] (vrai ${N}), niveau à 1 m ${m?.p1m} (vrai ${P1}), bruit ${m?.sigmaDb} dB (vrai 4), entendu ${m ? Math.round(m.partEntendue * 100) : '?'} % ; hauteur libre : ${libre?.exposant} à ${libre?.hauteurNid} m`);
+      const ll = RJ.versLatLon(v, nid), xy = RJ.versLocal(v, ll.lat, ll.lon);
+      chk(Math.abs(xy.x - nid.x) < 0.01 && Math.abs(xy.y - nid.y) < 0.01 && RJ.reglagesDe({ ...m, exposant: 9, sigmaDb: 1 }).exposant === 4 && RJ.reglagesDe({ ...m, exposant: 9, sigmaDb: 1 }).sigmaDb === 3, 'repère local ↔ latitude, longitude ; réglages bornés');
+      // « il est rentré » : au nid depuis 10 min, entendu à l'instant, soleil bas, avant le coucher
+      const H = 3600000, act = { nid: true, depuisMs: 10 * H, vuMs: 10.5 * H - 30000, tempC: 28, sorties: [] };
+      chk(AC.rentrePourLeSoir(act, 10.5 * H, 8, 11 * H) === 30 && AC.rentrePourLeSoir(act, 10.5 * H, 30, 11 * H) === null && AC.rentrePourLeSoir(act, 10.5 * H, 8, 10.4 * H) === null
+        && AC.rentrePourLeSoir({ ...act, nid: false }, 10.5 * H, 8, 11 * H) === null && AC.rentrePourLeSoir({ ...act, depuisMs: 10.45 * H }, 10.5 * H, 8, 11 * H) === null
+        && AC.rentrePourLeSoir({ ...act, vuMs: 10.3 * H }, 10.5 * H, 8, 11 * H) === null && AC.rentrePourLeSoir(act, 10.5 * H, 8, null) === null,
+        'alerte « rentré au nid » : 30 min avant le coucher ; pas en plein jour, après le coucher, dehors, rentré à l\'instant ou plus entendu');
+    }
+    {
       // plusieurs frelons marqués : même nid → mesures en commun ; nids éloignés → signalés distincts
       const GR = await import('../src/calc/groupes');
       const KY = 111320, KX = KY * Math.cos((45 * Math.PI) / 180);

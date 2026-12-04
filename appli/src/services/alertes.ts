@@ -5,7 +5,8 @@
 import { distM } from '../calc/geo';
 import { idTag } from '../ui/theme';
 import { ageS, agePortatif, maintenant, meilleurePosition, store } from '../store/store';
-import { controleTraitement, diagnosticImmobile } from '../calc/activite';
+import { controleTraitement, diagnosticImmobile, rentrePourLeSoir } from '../calc/activite';
+import { coucherSoleil, hauteurSoleil } from '../calc/soleil';
 import { interventionsDe } from '../calc/intervention';
 import { annoncer, vibrer } from './sons';
 import { param } from './parametres';
@@ -33,6 +34,7 @@ function verifier() {
   const e = store.get();
   const a = e.alertes;
   const P = param();
+  const pos0 = meilleurePosition(e);
   // tags
   const entendus = new Map<number, number>(); // id → âge (s)
   for (const t of Object.values(e.tags)) entendus.set(t.id, ageS(e, t));
@@ -51,6 +53,13 @@ function verifier() {
     if (store.relevesExclus(id) !== tombe) store.exclureReleves(id, tombe);
     if (!d) { oublier(`immobile-${id}`); continue; }
     if (a.tagPerdu) alerter(`immobile-${id}-${d.cas}`, `Tag ${idTag(id)} : ${d.texte}`, d.cas === 'auNid' ? `Tag ${id} resté au nid` : `Tag ${id} tombé`);
+  }
+  // « il est rentré » : frelon marqué au nid en fin de journée → moment de la recherche du soir au drone (une fois par jour)
+  if (a.rentreSoir) for (const [k, act] of Object.entries(e.activites)) {
+    const id = Number(k), f = e.tags[id]?.fusion, ou = f?.ok ? f : pos0;
+    if (!ou) continue;
+    const t = maintenant(), reste = rentrePourLeSoir(act, t, hauteurSoleil(ou.lat, ou.lon, t), coucherSoleil(ou.lat, ou.lon, t));
+    if (reste !== null) alerter(`rentre-${id}-${new Date(t).toDateString()}`, `Tag ${idTag(id)} rentré au nid : bon moment pour la recherche du soir au drone (${reste} min avant le coucher du soleil)`, `Tag ${id} rentré au nid`);
   }
   // contrôle d'un nid traité par son tag : prévenir quand le verdict tombe (mort probable, ou encore actif)
   for (const n of e.nids) {
