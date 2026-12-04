@@ -448,13 +448,28 @@ function fauxAppareil(mtu: number) {
         chk(r.taches.length === 0, 'caméra : tache bleue sans corps sombre autour : rien');
       }
       // présences et passages
-      const sv = MQ.suiviVide(), ev: string[] = [], pas = (t: number, c: ('blanc' | 'jaune' | 'bleu' | 'rose')[]) => { for (const e of MQ.suivre(sv, t, c)) ev.push(`${e.couleur} ${e.quoi} ${e.t / 1000}`); };
+      const sv = MQ.suiviVide(), ev: string[] = [], pas = (t: number, c: string[]) => { for (const e of MQ.suivre(sv, t, c)) ev.push(`${e.marque} ${e.quoi} ${e.t / 1000}`); };
       pas(0, []); pas(1000, ['bleu']); pas(2000, []); pas(3000, ['bleu']); pas(4000, ['bleu', 'rose']); // rose vu une seule fois : pas compté
       for (let t = 5000; t <= 30000; t += 1000) pas(t, t % 5000 === 0 ? [] : ['bleu']);                  // quelques images ratées
       for (let t = 31000; t <= 45000; t += 1000) pas(t, []);
       pas(200000, ['bleu']); pas(201000, ['bleu']);
       chk(ev.join(' | ') === 'bleu arrive 1 | bleu parti 29 | bleu arrive 200', `caméra : passages ${ev.join(' | ')}`);
-      chk(MQ.estMarque(903) && !MQ.estMarque(12) && MQ.couleurDe(904) === 'rose' && MQ.couleurDe(7) === null, 'faux numéros de tag des couleurs');
+      chk(MQ.estMarque(903) && MQ.estMarque(910) && !MQ.estMarque(911) && !MQ.estMarque(12) && MQ.couleurDe(904) === 'rose' && MQ.couleurDe(910) === 'bleu+rose' && MQ.couleurDe(7) === null && MQ.MARQUES.length === 10 && MQ.TAG_MARQUE['blanc+jaune'] === 905, 'faux numéros de tag des dix marques');
+      // deux points par frelon : paire reconnue, un point caché, marques en jeu
+      const T = (couleur: 'blanc' | 'jaune' | 'bleu' | 'rose', x: number, y: number) => ({ couleur, x, y, aire: 40 });
+      const id = (t: ReturnType<typeof T>[], j: string[] | null = null) => MQ.identifier(t, j).sort().join();
+      chk(id([T('bleu', 100, 100), T('rose', 112, 104)]) === 'bleu+rose' && id([T('rose', 100, 100), T('bleu', 112, 104), T('jaune', 250, 60)]) === 'bleu+rose,jaune'
+        && id([T('bleu', 100, 100), T('rose', 200, 100)]) === 'bleu,rose' && id([T('bleu', 100, 100), T('bleu', 110, 100)]) === 'bleu', 'deux points côte à côte : une paire ; éloignés : deux frelons ; même couleur : un seul');
+      chk(id([T('bleu', 100, 100)], ['bleu+rose', 'jaune']) === 'bleu+rose' && id([T('bleu', 100, 100)], ['bleu+rose', 'blanc+bleu']) === '' && id([T('bleu', 100, 100)], ['bleu', 'bleu+rose']) === 'bleu'
+        && id([T('bleu', 100, 100), T('rose', 112, 104)], ['bleu', 'rose']) === 'bleu,rose' && id([T('blanc', 50, 50), T('jaune', 60, 55), T('bleu', 200, 100), T('rose', 215, 95)], ['blanc+jaune', 'bleu+rose']) === 'blanc+jaune,bleu+rose',
+        'marques en jeu : point caché d\'une paire retrouvé ; doute entre deux paires : rien ; paire pas en jeu : deux frelons');
+      {
+        // image fabriquée : un frelon à deux points (bleu et rose), un autre à un point jaune
+        const im = image([{ x: 200, y: 100, point: BLEU }, { x: 110, y: 170, point: JAUNE }]);
+        for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (dx * dx + dy * dy <= 16) { const k = ((100 + dy) * L + 204 + dx) * 4; im.rgba[k] = 240; im.rgba[k + 1] = 60; im.rgba[k + 2] = 170; }
+        const r = MQ.chercherMarques(im, fond); fond = r.fond;
+        chk(MQ.identifier(r.taches, ['bleu+rose', 'jaune'], L).sort().join() === 'bleu+rose,jaune', `caméra : frelon à deux points et frelon à un point sur la même image (${MQ.identifier(r.taches, ['bleu+rose', 'jaune'], L).sort().join()})`);
+      }
       // lecture d'une image PNG (celle que rend le téléphone) : fabriquée ici avec les filtres 0 à 4
       const { zlibSync } = await import('fflate');
       const src = image([{ x: 200, y: 100, point: ROSE }]), ligne = L * 3, brut = new Uint8Array((ligne + 1) * H), px = (x: number, y: number, c: number) => (x < 0 || y < 0 ? 0 : src.rgba[(y * L + x) * 4 + c]);
