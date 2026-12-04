@@ -7,12 +7,13 @@ import { parseToit, type LigneC, type LigneK, type LigneS } from '../proto/toit'
 import { parsePortatif, type PortatifEst, type PortatifEtal, type PortatifSt, type PortatifSw, type PortatifTag, type PortatifTour } from '../proto/portatif';
 import type { VersionAppareil } from '../calc/versions';
 import { ajouterPas, type Pas } from '../calc/traceAPied';
-import { causeAnormale, causeRedemarrage, decoderEtat, noterEtat, type Activite } from '../calc/activite';
+import { causeAnormale, causeRedemarrage, decoderEtat, noterEtat, sejourAuNid, type Activite } from '../calc/activite';
 import { journaliser } from '../services/journal';
-import { ajouterReleve, type Ligne } from '../calc/releves';
-import { fusionner, sigmaTour, type DirectionOeil, type Fusion, type PointPortatif } from '../calc/fusion';
+import { ajouterReleve, qSelonEtat, type Ligne } from '../calc/releves';
+import { fusionner, sigmaTour, type DirectionOeil, type Fusion, type PointPortatif, type Sources } from '../calc/fusion';
+import { regrouper, type Regroupement } from '../calc/groupes';
 import type { FicheTag, Nid, Piege, Rucher } from '../db';
-import { appatActif, chronoVide, lacher, manuel, presencePortatif, sourcesFusion, tic, tramePortatif, trameToit, type Chrono, type Reglages } from '../calc/appat';
+import { appatActif, chronoVide, lacher, manuel, messageRetour, presencePortatif, sourcesFusion, tic, tramePortatif, trameToit, type Chrono, type Reglages } from '../calc/appat';
 
 export type TagEtat = {
   id: number;
@@ -155,11 +156,22 @@ const externes = new Map<number, Record<string, PointPortatif>>();
 /** Fusion d'un tag avec toutes ses sources, appâts compris : UNE seule estimation du nid. */
 /** Tag tombé (ou frelon mort hors du nid) depuis : les relèvements pris depuis visent le tag, pas le nid. */
 const exclusDepuis = new Map<number, number>();
-function fus(t: TagEtat): Fusion {
+function sourcesDe(t: TagEtat): Sources {
   const ap = sourcesFusion(chrono, t.id);
   const x = exclusDepuis.get(t.id);
   if (x !== undefined) t = { ...t, lignes: t.lignes.filter((l) => l.t < x), oeil: t.oeil.filter((o) => !o.t || o.t < x) };
-  return fusionner({ ...t, portatif: [...t.portatif, ...Object.values(externes.get(t.id) ?? {})], anneaux: ap.anneaux, capsAppat: ap.lignes });
+  return { lignes: t.lignes, oeil: t.oeil, portatif: [...t.portatif, ...Object.values(externes.get(t.id) ?? {})], anneaux: ap.anneaux, capsAppat: ap.lignes };
+}
+const fus = (t: TagEtat): Fusion => fusionner(sourcesDe(t));
+/** Tags qui rentrent au même nid (mesures mises en commun) et nids distincts : calc/groupes.ts. Recalculé seulement
+ *  quand les tags ou le chrono changent. */
+let dernierGroupes: { tags: Etat['tags']; chrono: Chrono; r: Regroupement } | null = null;
+export function groupesTags(e: Etat): Regroupement {
+  if (dernierGroupes && dernierGroupes.tags === e.tags && dernierGroupes.chrono === e.chrono) return dernierGroupes.r;
+  const l = Object.values(e.tags).filter((t) => t.fusion?.ok);
+  const r = l.length < 2 ? { groupes: [], distincts: [] } : regrouper(l.map((t) => ({ id: t.id, sources: sourcesDe(t) })));
+  dernierGroupes = { tags: e.tags, chrono: e.chrono, r };
+  return r;
 }
 /** Ajoute (ou retire, p = null) une estimation externe et recalcule la fusion du tag s'il est connu. */
 function noterExterne(n: Etat, tag: number, cle: string, p: PointPortatif | null) {
@@ -209,6 +221,14 @@ export function brancherPersistance(p: Persistance) {
   }
 }
 function publierChrono(e: Etat, tags: number[]): Etat {
+  // séjour au nid mesuré par le tag pendant le dernier trajet (bit « dans le noir ») : temps de vol réel
+  for (const id of new Set(tags)) {
+    const a = appatActif(chrono, id), t = a?.trajets[a.trajets.length - 1];
+    if (a && t && t.auNidS === undefined) {
+      t.auNidS = sejourAuNid(e.activites[id], t.finMs - t.dureeS * 1000, t.finMs);
+      if (t.auNidS !== null) chrono.message = messageRetour(chrono, a);
+    }
+  }
   sauverChrono();
   const n = { ...e, chrono: copieChrono(), tags: { ...e.tags } };
   for (const id of new Set(tags)) { const t = n.tags[id] ?? tagVide(id); n.tags[id] = { ...t, fusion: fus(t) }; }
@@ -332,7 +352,7 @@ export function recevoirLigneToit(texte: string, tMs: number) {
       }
       case 'R': {
         const t = e.tags[l.tag] ?? tagVide(l.tag);
-        const lignes = ajouterReleve(t.lignes, l.lat, l.lon, l.abs, l.q, tMs);
+        const lignes = ajouterReleve(t.lignes, l.lat, l.lon, l.abs, qSelonEtat(l.q, l.etat), tMs);
         const nt: TagEtat = rejoue && t.dernierMs > tMs
           ? { ...t, nReleves: t.nReleves + 1, lignes } // relevé rejoué plus ancien : il complète les relèvements, sans changer l'état « en direct »
           : { ...t, r: l.r, rel: l.rel, abs: l.abs, q: l.q, pile: l.pile, dernierMs: tMs, nReleves: t.nReleves + 1, lignes };

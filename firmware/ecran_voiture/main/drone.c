@@ -1,5 +1,6 @@
 /* Drone : le dos de l'ecran (« SOL-Frelons ») relaie les trames LoRa de la nacelle (format de appli/src/calc/vol.ts).
- *   D,seq,lat,lon,alt_m,fix(bit0)|balise(bit1),sats,batt,rssi_lora,snr,n,id:rssi;...   (d = trame rattrapee)
+ *   D,seq,lat,lon,alt_m,fix(bit0)|balise(bit1),sats,batt,rssi_lora,snr,n,id:rssi[:cnt];...   (d = trame rattrapee)
+ *   cnt (nacelle 1.2.0) : + 64 = etat du tag connu, + 128 = tag dans le noir (au nid)
  *   P,pile_dos_pct,usb(0/1),tension_mV,reserve                                          (etat du dos, toutes les 5 s)
  * - mesures (position, hauteur, niveau) pour la carte et l'estimation du nid en 3D (port de nid3D, calcul etale) ;
  * - surveillance : pret au decollage, liaison perdue, LiPo ;
@@ -102,10 +103,11 @@ void drone_line(char *line)
 		char *p = f[11];
 		for (int i = 0; i < nt && p && *p; i++) {
 			char *q = strchr(p, ';'); if (q) *q = 0;
-			int id = -1, r = -128;
-			if (sscanf(p, "%d:%d", &id, &r) >= 2 && id > 0 && id < 256 && r > -128 && r < 0) {
+			int id = -1, r = -128, c = 0;
+			if (sscanf(p, "%d:%d:%d", &id, &r, &c) >= 2 && id > 0 && id < 256 && r > -128 && r < 0) {
+				bool dehors = (c & 0x40) && !(c & 0x80);              /* nacelle 1.2.0 : tag hors du nid (en plein jour) */
 				if (!recup) { d->rssi[id] = (int8_t)r; d->rssi_ms[id] = now; }
-				if (fix && !balise) add_pt(lat, lon, (uint8_t)id, r, h);
+				if (fix && !balise && !dehors) add_pt(lat, lon, (uint8_t)id, r, h);   /* un frelon dehors ne situe pas le nid */
 				if (r > best_r) { best_r = r; best_id = id; }
 				if (fix && !balise && id == drone_target()) {
 					if (r > d->best_rssi) { d->best_rssi = r; d->best_lat = lat; d->best_lon = lon; }

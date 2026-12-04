@@ -9,14 +9,15 @@
  * - « Parti » / « Revenu » à la main, avec en option le cap pointé avec le portatif.
  * Ce module est pur (pas de React) : l'état est un objet modifié en place, l'appelant publie une copie.
  */
-import { estRoundtrip, type ELine, type ERing, RT_P_DEF, RT_V_DEF } from './estim';
+import { estRoundtrip, type ELine, type ERing, type RtRes, RT_P_DEF, RT_V_DEF } from './estim';
 import { D2R, KY, capDeg, distM, kxOf } from './geo';
 
 export const MAX_APPATS = 8, MAX_TRAJETS = 12;
 const CAP_FENETRE_S = 60, PRES_M = 30, HIST = 128;
 
 type Releve = { t: number; deg: number; q: number };
-export type Trajet = { dureeS: number; capDep: number | null; capRet: number | null; finMs: number };
+/** auNidS : séjour au nid mesuré pendant ce trajet par le bit « dans le noir » du tag (calc/activite.ts), s'il l'a été. */
+export type Trajet = { dureeS: number; capDep: number | null; capRet: number | null; finMs: number; auNidS?: number | null };
 export type Appat = {
   id: number; tag: number; lat: number; lon: number; source: 'voiture' | 'main'; creeMs: number;
   trajets: Trajet[]; nDep: number; nRet: number; capDeg: number; // cap moyen (départs + retours)
@@ -71,6 +72,28 @@ export function lacher(c: Chrono, tag: number, lat: number, lon: number, source:
   return a;
 }
 
+/** Distance du nid d'après les trajets d'un appât. Si le tag a été entendu au nid pendant au moins un trajet, le
+ *  temps de vol est mesuré (durée − séjour au nid mesuré) au lieu d'être déduit du réglage « temps passé au nid » :
+ *  l'incertitude ne garde que la vitesse du frelon (20 %) et ± 8 s sur les passages. */
+export function rtAppat(c: Chrono, a: Appat): RtRes & { mesures: number } {
+  const base = estRoundtrip(a.trajets.map((t) => t.dureeS), c.reglages.vitesse, c.reglages.auNid);
+  const vols = a.trajets.filter((t) => t.auNidS != null && t.dureeS >= 40 && t.dureeS <= 2400 && t.dureeS - t.auNidS >= 10).map((t) => t.dureeS - (t.auNidS as number)).sort((x, y) => x - y);
+  const m = vols.length;
+  if (!m) return { ...base, mesures: 0 };
+  let k = 0;
+  if (m >= 3) { for (k = 0; k < m - 1; k++) if (vols[k + 1] <= vols[k] * 1.3) break; if (k >= m - 1) k = 0; } // le plus court confirmé
+  const r = (c.reglages.vitesse * vols[k]) / 2, sv = 0.2 * r, sp = (c.reglages.vitesse * 8) / 2;
+  const sig = Math.sqrt(sv * sv + sp * sp) * (m === 1 ? 1.5 : m >= 3 ? 0.85 : 1);
+  return { ok: true, r, sig, nUsed: m, tMin: base.tMin, mesures: m };
+}
+/** Message après un retour à l'appât. */
+export function messageRetour(c: Chrono, a: Appat): string {
+  const t = a.trajets[a.trajets.length - 1]; if (!t) return '';
+  const rt = rtAppat(c, a), s = t.dureeS;
+  return `Tag ${a.tag} revenu : ${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s` + (t.auNidS != null ? ` dont ${t.auNidS} s au nid (mesuré)` : '') +
+    ` → nid à ~${Math.round(rt.r)} m (± ${Math.round(rt.sig)})` + (rt.tMin < 90 ? ' : NID TOUT PROCHE' : '');
+}
+
 function ajouterTrajet(c: Chrono, a: Appat, maintenant: number, capMain: number | null = null) {
   const s = Math.round((maintenant - a.depart) / 1000);
   if (s >= 40 && s <= 2400) {
@@ -82,9 +105,7 @@ function ajouterTrajet(c: Chrono, a: Appat, maintenant: number, capMain: number 
     if (r !== null) { capRet = r; ajouterCap(a, r); a.nRet++; }
     if (a.trajets.length === MAX_TRAJETS) a.trajets.shift();
     a.trajets.push({ dureeS: s, capDep, capRet, finMs: maintenant });
-    const rt = estRoundtrip(a.trajets.map((t) => t.dureeS), c.reglages.vitesse, c.reglages.auNid);
-    c.message = `Tag ${a.tag} revenu : ${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s → nid à ~${Math.round(rt.r)} m (± ${Math.round(rt.sig)})` +
-      (rt.tMin < 90 ? ' : NID TOUT PROCHE' : '');
+    c.message = messageRetour(c, a);
   }
   Object.assign(a, { etat: 1, dernierFort: maintenant, depFait: false, depOk: false, hist: [] });
 }
@@ -154,7 +175,7 @@ export function manuel(c: Chrono, tag: number, quoi: 'parti' | 'revenu', mainten
 
 /** Résumé d'un appât : distance (anneau) et cap. */
 export function resume(c: Chrono, a: Appat) {
-  const rt = estRoundtrip(a.trajets.map((t) => t.dureeS), c.reglages.vitesse, c.reglages.auNid);
+  const rt = rtAppat(c, a);
   const nCaps = a.nDep + a.nRet;
   return { rt, cap: nCaps ? a.capDeg : null, nCaps, sigCap: nCaps ? Math.max(5, 15 / Math.sqrt(nCaps)) : null };
 }

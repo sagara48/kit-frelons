@@ -1,20 +1,23 @@
 /** Vols du drone : le dos de l'écran (« SOL-Frelons ») relaie les trames LoRa de la nacelle au téléphone.
  *  Ligne D = trame normale, d = trame rattrapée après une coupure (plus ancienne).
  *  D,seq,lat,lon,alt_m,fix(bit0)|balise(bit1),sats,batt,rssi_lora,snr,n,id:rssi:cnt;...
+ *  cnt (nacelle 1.2.0) : + 64 = état du tag connu, + 128 = tag dans le noir (au nid).
  *  Sans dépendance au téléphone (testé). */
 
-export type TrameD = { rattrapee: boolean; seq: number; lat: number; lon: number; alt: number; fix: boolean; balise: boolean; sats: number; batt: number; tags: [number, number][] };
+export type TrameD = { rattrapee: boolean; seq: number; lat: number; lon: number; alt: number; fix: boolean; balise: boolean; sats: number; batt: number; tags: [number, number][];
+  /** par tag : true = au nid (dans le noir), false = dehors ; absent = inconnu (tag ou nacelle anciens) */
+  auNid?: Record<number, boolean> };
 export function lireLigneD(l: string): TrameD | null {
   const f = l.trim().split(',');
   if ((f[0] !== 'D' && f[0] !== 'd') || f.length < 11) return null;
   const fx = Number(f[5]) || 0, n = Number(f[10]) || 0;
-  const tags: [number, number][] = [];
+  const tags: [number, number][] = [], auNid: Record<number, boolean> = {};
   for (const x of (f[11] ?? '').split(';').slice(0, n)) {
-    const [id, r] = x.split(':').map(Number);
-    if (Number.isFinite(id) && Number.isFinite(r)) tags.push([id, r]);
+    const [id, r, c] = x.split(':').map(Number);
+    if (Number.isFinite(id) && Number.isFinite(r)) { tags.push([id, r]); if (Number.isFinite(c) && (c & 0x40)) auNid[id] = (c & 0x80) !== 0; }
   }
   return { rattrapee: f[0] === 'd', seq: Number(f[1]) || 0, lat: Number(f[2]), lon: Number(f[3]), alt: Number(f[4]), fix: (fx & 1) !== 0, balise: (fx & 2) !== 0,
-    sats: Number(f[6]) || 0, batt: Number(f[7]) || 0, tags };
+    sats: Number(f[6]) || 0, batt: Number(f[7]) || 0, tags, auNid };
 }
 
 /** Un point de vol : heure, position, hauteur au-dessus du décollage, niveaux des tags entendus. */
@@ -30,7 +33,9 @@ export const volVide = (t: number, alt: number): Vol => ({ id: `${t.toString(36)
 export function ajouterTrame(v: Vol, tr: TrameD, t: number): Vol {
   if (!tr.fix || tr.balise || !Number.isFinite(tr.lat) || (tr.lat === 0 && tr.lon === 0)) return v;
   const sol = Math.min(v.sol, tr.alt);
-  const p: PointVol = { t, lat: tr.lat, lon: tr.lon, h: Math.round((tr.alt - sol) * 10) / 10, tags: tr.tags };
+  // un frelon hors du nid (octet d'état du tag, en plein jour) ne situe pas le nid : son niveau n'est pas gardé
+  const tags = tr.auNid ? tr.tags.filter(([id]) => tr.auNid![id] !== false) : tr.tags;
+  const p: PointVol = { t, lat: tr.lat, lon: tr.lon, h: Math.round((tr.alt - sol) * 10) / 10, tags };
   let points: PointVol[];
   if (tr.rattrapee) { // à sa place dans le temps
     const i = v.points.findIndex((x) => x.t > t);

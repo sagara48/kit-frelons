@@ -54,6 +54,27 @@ Ce qui reste :
   pas assez fiable pour décider seule ;
 - les résultats varient d'une série à l'autre (20 cas) : les écarts de quelques cas ne sont pas significatifs.
 
+## Appuis ajoutés (nacelle 1.2.0, écran 3.3.0)
+
+- **Tag « dans le noir »** (bit 7 de l'octet d'état, relayé par la nacelle dans `cnt` : + 64 état connu, + 128 au nid) :
+  une trame « au nid » situe le nid avec un poids fort, une trame « dehors » est ignorée. Simulation avec ce bit vrai
+  85 % du temps au nid et 5 % ailleurs : rucher inconnu 15 / 20 (médiane 3 m), nid bas 17 / 20 (7 m).
+  Même règle pour les relèvements de la voiture (qualité + 25 au nid, − 30 dehors) ; le portatif n'est pas concerné
+  (un tag tombé, « dehors », doit rester trouvable).
+- **Plusieurs frelons marqués** (`appli/src/calc/groupes.ts`) : des tags dont les estimations se recouvrent sont réunis,
+  leurs mesures mises en commun (estimation commune affichée sous le nid estimé) ; le guidage part alors de l'estimation
+  commune et compte aussi les trames « au nid » des autres tags du groupe. Deux estimations nettes et éloignées :
+  « autre nid ». L'estimation propre à chaque tag n'est pas modifiée.
+- **Terrain** (`appli/src/calc/apriori.ts`, `services/terrainOsm.ts`) : bois, arbres, haies, bâtiments et plans d'eau
+  d'OpenStreetMap pèsent sur la carte de départ (arbre 1 ; terrain nu 0,5 bas / 0,3 haut ; bâtiment 1 bas / 0,25 haut ;
+  eau 0,05). A priori doux, jamais d'interdit ; sans arbre cartographié dans le secteur, le terrain nu n'est pas
+  pénalisé ; sans réseau, recherche comme avant. Simulation sur un terrain tiré au sort (`TERRAIN=1` : nid dans un bois
+  75 %, sur un bâtiment 10 %, dans un arbre absent de la carte 15 %), mêmes 20 cas avec et sans a priori :
+  nid à < 15 m dans 17 cas contre 13 avec le bit « au nid », 13 contre 11 sans. Ce terrain est inventé : gain à
+  confirmer en vrai, là où la carte libre est souvent incomplète.
+- **Appât** (`calc/activite.ts`, `calc/appat.ts`) : le séjour au nid est mesuré par le tag pendant chaque aller-retour
+  (au lieu du réglage fixe de 55 s) ; la distance vient du temps de vol réel. Appli seulement (pas l'écran).
+
 ## Guidage (étape 2)
 
 - **Appli** : Vols du drone → « Ouvrir le guidage ». Radiocommande branchée au téléphone en USB (l'appli Frelons

@@ -1,6 +1,7 @@
 /* Dos de l'ecran (SOL-Frelons) : recoit les trames LoRa de la nacelle, accuse reception (rattrapage des pertes) et les
  * relaie en Bluetooth a l'appli et a l'ecran de la voiture :
  *   D,seq,lat,lon,alt_m,fix(bit0)|balise(bit1),sats,batt,rssi_lora,snr,n,id:rssi:cnt;...   (d = trame rattrapee)
+ *   cnt : nombre de trames (bits 0-5), + 64 si l'etat du tag est connu, + 128 si le tag est dans le noir (au nid)
  *   P,pile_dos_pct,usb(0/1),tension_mV,0                                                  (toutes les 5 s)
  * Relaie aussi a toutes les connexions les lignes de guidage envoyees par l'appli (connexion authentifiee) :
  *   G,tag,lat,lon,h,rayon,etat,nlat,nlon   (recherche du nid par le drone, calc/recherche.ts ; lues par l'ecran)
