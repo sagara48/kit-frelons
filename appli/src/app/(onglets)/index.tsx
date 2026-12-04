@@ -6,7 +6,8 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-na
 import { Boussole } from '@/ui/Boussole';
 import { BandeauToit, Bouton, Carte, ChoixTag, Titre, Vide, s } from '@/ui/composants';
 import { C, VOIES, fmtAge, fmtDist, idTag, libelleQualite, libelleRelatif, police } from '@/ui/theme';
-import { ageS, maintenant, useEtat } from '@/store/store';
+import { ageS, groupesTags, maintenant, useEtat } from '@/store/store';
+import { texteGroupe } from '@/calc/groupes';
 import { bilanActivite, texteActivite } from '@/calc/activite';
 import { envoyerCible } from '@/services/cible';
 import { capDeg, distM, niveauPct, pointCardinal } from '@/calc/geo';
@@ -126,6 +127,11 @@ export default function Direct() {
                 <Chiffre k="Cap" v={capNid !== null ? `${Math.round(capNid)}° ${pointCardinal(capNid)}` : '—'} />
                 <Chiffre k="Précision" v={`± ${Math.round(f.errM)} m`} />
               </View>
+              {(() => {
+                // plusieurs frelons marqués : même nid (mesures mises en commun) ou nids distincts
+                const tg = texteGroupe(groupesTags(e), t.id);
+                return tg ? <Text style={{ color: C.encre, fontSize: 14, marginTop: 10 }}>{tg}</Text> : null;
+              })()}
               <View style={[s.ligne, { marginTop: 12, gap: 10 }]}>
                 <Bouton titre="Voir sur la carte" onPress={() => router.navigate('/carte')} />
                 {e.portatif.connexion === 'connecte' && <Bouton titre="Envoyer au portatif" onPress={() => envoyerCible(f.lat, f.lon, `Nid tag ${idTag(t.id)}`)} />}

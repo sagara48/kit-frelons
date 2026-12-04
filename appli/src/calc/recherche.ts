@@ -82,6 +82,21 @@ export function carteInitiale(errM: number, r: ReglagesRecherche = RECHERCHE_DEF
   return { r: rr, n, lp, nMesures: 0, nEntendu: 0, nAuNid: 0, entendues: [], chasses, sansLieu, lmax: 0 };
 }
 
+/** A priori du terrain (calc/apriori.ts) : pèse chaque case selon ce que la carte y montre (arbres, bâtiment, eau, nu) et
+ *  la hauteur supposée du nid. Peut s'appliquer après le début du vol (la réponse de la carte arrive quand elle peut) :
+ *  c'est un produit, l'ordre ne compte pas. Renvoie false si la trame ne correspond pas à la carte. */
+export function appliquerApriori(c: Carte, classes: Uint8Array, poids: (classe: number, hauteurNidM: number) => number): boolean {
+  const { n, nz, np } = dims(c);
+  if (classes.length !== n * n) return false;
+  let m = -Infinity;
+  for (let k = 0; k < n * n; k++) for (let iz = 0; iz < nz; iz++) {
+    const w = poids(classes[k], c.r.hauteursNid[iz]);
+    for (let ip = 0; ip < np; ip++) { const j = (k * nz + iz) * np + ip; c.lp[j] += w; if (c.lp[j] > m) m = c.lp[j]; }
+  }
+  c.lmax = m;
+  return true;
+}
+
 const LN_SQRT2PI = 0.5 * Math.log(2 * Math.PI);
 /** Φ, fonction de répartition de la loi normale (approximation d'Abramowitz-Stegun, 1e-7) */
 function phi(z: number) {

@@ -10,7 +10,8 @@ import { ajouterPas, type Pas } from '../calc/traceAPied';
 import { causeAnormale, causeRedemarrage, decoderEtat, noterEtat, sejourAuNid, type Activite } from '../calc/activite';
 import { journaliser } from '../services/journal';
 import { ajouterReleve, qSelonEtat, type Ligne } from '../calc/releves';
-import { fusionner, sigmaTour, type DirectionOeil, type Fusion, type PointPortatif } from '../calc/fusion';
+import { fusionner, sigmaTour, type DirectionOeil, type Fusion, type PointPortatif, type Sources } from '../calc/fusion';
+import { regrouper, type Regroupement } from '../calc/groupes';
 import type { FicheTag, Nid, Piege, Rucher } from '../db';
 import { appatActif, chronoVide, lacher, manuel, messageRetour, presencePortatif, sourcesFusion, tic, tramePortatif, trameToit, type Chrono, type Reglages } from '../calc/appat';
 
@@ -155,11 +156,22 @@ const externes = new Map<number, Record<string, PointPortatif>>();
 /** Fusion d'un tag avec toutes ses sources, appâts compris : UNE seule estimation du nid. */
 /** Tag tombé (ou frelon mort hors du nid) depuis : les relèvements pris depuis visent le tag, pas le nid. */
 const exclusDepuis = new Map<number, number>();
-function fus(t: TagEtat): Fusion {
+function sourcesDe(t: TagEtat): Sources {
   const ap = sourcesFusion(chrono, t.id);
   const x = exclusDepuis.get(t.id);
   if (x !== undefined) t = { ...t, lignes: t.lignes.filter((l) => l.t < x), oeil: t.oeil.filter((o) => !o.t || o.t < x) };
-  return fusionner({ ...t, portatif: [...t.portatif, ...Object.values(externes.get(t.id) ?? {})], anneaux: ap.anneaux, capsAppat: ap.lignes });
+  return { lignes: t.lignes, oeil: t.oeil, portatif: [...t.portatif, ...Object.values(externes.get(t.id) ?? {})], anneaux: ap.anneaux, capsAppat: ap.lignes };
+}
+const fus = (t: TagEtat): Fusion => fusionner(sourcesDe(t));
+/** Tags qui rentrent au même nid (mesures mises en commun) et nids distincts : calc/groupes.ts. Recalculé seulement
+ *  quand les tags ou le chrono changent. */
+let dernierGroupes: { tags: Etat['tags']; chrono: Chrono; r: Regroupement } | null = null;
+export function groupesTags(e: Etat): Regroupement {
+  if (dernierGroupes && dernierGroupes.tags === e.tags && dernierGroupes.chrono === e.chrono) return dernierGroupes.r;
+  const l = Object.values(e.tags).filter((t) => t.fusion?.ok);
+  const r = l.length < 2 ? { groupes: [], distincts: [] } : regrouper(l.map((t) => ({ id: t.id, sources: sourcesDe(t) })));
+  dernierGroupes = { tags: e.tags, chrono: e.chrono, r };
+  return r;
 }
 /** Ajoute (ou retire, p = null) une estimation externe et recalcule la fusion du tag s'il est connu. */
 function noterExterne(n: Etat, tag: number, cle: string, p: PointPortatif | null) {

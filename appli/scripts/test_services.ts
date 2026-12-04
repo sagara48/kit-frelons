@@ -386,6 +386,53 @@ function fauxAppareil(mtu: number) {
         'relèvement : qualité + 25 au nid, − 30 dehors, inchangée sans état');
     }
     {
+      // plusieurs frelons marqués : même nid → mesures en commun ; nids éloignés → signalés distincts
+      const GR = await import('../src/calc/groupes');
+      const KY = 111320, KX = KY * Math.cos((45 * Math.PI) / 180);
+      const nidA = { lat: 45.002, lon: 3.902 }, nidB = { lat: 45.008, lon: 3.91 };
+      const vers = (o: { lat: number; lon: number }, n: { lat: number; lon: number }) => ((Math.atan2((n.lon - o.lon) * KX, (n.lat - o.lat) * KY) * 180) / Math.PI + 360) % 360;
+      const releves = (n: { lat: number; lon: number }, pts: [number, number][], biais: number) => pts.map(([dx, dy], i) => { const o = { lat: n.lat + dy / KY, lon: n.lon + dx / KX }; return { lat: o.lat, lon: o.lon, absDeg: (vers(o, n) + biais * (i % 2 ? 1 : -1) + 360) % 360, q: 80, t: i, ecartee: false }; });
+      const src = (lignes: ReturnType<typeof releves>) => ({ lignes, oeil: [], portatif: [] });
+      // tag 1 relevé surtout de l'ouest, tag 2 surtout du sud : chacun reste allongé, ensemble ils se croisent
+      const t1 = src(releves(nidA, [[-300, 110], [-280, -100], [-320, 60], [-260, 0]], 4));
+      const t2 = src(releves(nidA, [[110, -300], [-100, -280], [60, -320], [0, -260]], 4));
+      const t3 = src(releves(nidB, [[-250, 30], [30, -250], [220, 60], [-40, 240]], 3));
+      const r = GR.regrouper([{ id: 1, sources: t1 }, { id: 2, sources: t2 }, { id: 3, sources: t3 }]);
+      const g = r.groupes[0];
+      const dA = g ? Math.hypot((g.fusion.lat - nidA.lat) * KY, (g.fusion.lon - nidA.lon) * KX) : NaN;
+      chk(r.groupes.length === 1 && g.tags.join() === '1,2' && g.fusion.errM < g.seulM && dA < 25, `tags 1 et 2 au même nid : estimation commune ± ${g ? Math.round(g.fusion.errM) : '?'} m (seul : ± ${g ? Math.round(g.seulM) : '?'} m), à ${Math.round(dA)} m du vrai nid`);
+      chk(r.distincts.length >= 1 && r.distincts.every((d) => d.b === 3) && r.distincts[0].distM > 700, `tag 3 : autre nid signalé (${r.distincts[0]?.distM} m d'écart)`);
+      chk((GR.texteGroupe(r, 1) ?? '').startsWith('Même nid que le tag 2') && (GR.texteGroupe(r, 3) ?? '').startsWith('Autre nid') && GR.regrouper([{ id: 1, sources: t1 }]).groupes.length === 0, 'phrases du groupe ; un seul tag : pas de groupe');
+    }
+    {
+      // a priori du terrain : carte d'OpenStreetMap → classes des cases → poids de la carte de recherche
+      const AP = await import('../src/calc/apriori');
+      const RC = await import('../src/calc/recherche');
+      const KY = 111320, KX = KY * Math.cos((45 * Math.PI) / 180), ll = (x: number, y: number) => ({ lat: 45 + y / KY, lon: 3.9 + x / KX });
+      const boucle = (p: [number, number][]) => [...p, p[0]].map(([x, y]) => ll(x, y));
+      const osm = [
+        { type: 'way', tags: { natural: 'wood' }, geometry: boucle([[20, 20], [80, 20], [80, 80], [20, 80]]) },
+        { type: 'way', tags: { building: 'yes' }, geometry: boucle([[-60, -60], [-48, -60], [-48, -50], [-60, -50]]) },
+        { type: 'node', tags: { natural: 'tree' }, ...ll(-50, 50) },
+        { type: 'way', tags: { barrier: 'hedge' }, geometry: [ll(-80, 0), ll(-20, 0)] },
+        { type: 'way', tags: { natural: 'water' }, geometry: boucle([[20, -80], [80, -80], [80, -30], [20, -30]]) },
+        { type: 'relation', tags: { landuse: 'forest', type: 'multipolygon' }, members: [
+          { type: 'way', role: 'outer', geometry: [ll(-90, 60), ll(-70, 60), ll(-70, 90)] }, { type: 'way', role: 'outer', geometry: [ll(-90, 60), ll(-90, 90), ll(-70, 90)] }] },
+        { type: 'way', tags: { highway: 'track' }, geometry: [ll(0, 0), ll(10, 10)] },
+      ];
+      const formes = AP.formesOsm(osm, 45, 3.9), tr = AP.tramer(formes, 100, 5);
+      const cl = (x: number, y: number) => tr.classes[Math.round((y + 100) / 5) * tr.n + Math.round((x + 100) / 5)];
+      chk(formes.length === 6 && cl(50, 50) === AP.ARBRE && cl(-55, -55) === AP.BATI && cl(-50, 50) === AP.ARBRE && cl(-50, 0) === AP.ARBRE && cl(50, -55) === AP.EAU && cl(22, -32) === AP.NU
+        && cl(-80, 75) === AP.ARBRE && cl(0, -20) === AP.NU && cl(0, 0) === AP.NU, `terrain : bois, bâtiment, arbre, haie, eau (berges exclues), forêt en morceaux → classes (${AP.texteTrame(tr)})`);
+      chk(AP.poidsApriori(AP.NU, 15, false) === 0 && AP.poidsApriori(AP.NU, 15, true) < AP.poidsApriori(AP.NU, 0, true) && AP.poidsApriori(AP.BATI, 20, true) < AP.poidsApriori(AP.BATI, 5, true) && AP.poidsApriori(AP.EAU, 5, true) < AP.poidsApriori(AP.NU, 15, true),
+        'a priori doux : rien sans arbre cartographié ; nu < arbre ; bâtiment plutôt bas ; eau presque exclue');
+      const c = RC.carteInitiale(33); // rayon 100 m
+      const avant = RC.etat(c).poids, i = (x: number, y: number) => Math.round((y + 100) / 5) * c.n + Math.round((x + 100) / 5);
+      const fait = RC.appliquerApriori(c, tr.classes, (k, hz) => AP.poidsApriori(k, hz, tr.nArbres > 0)), apres = RC.etat(c).poids;
+      chk(fait && c.r.rayonM === 100 && apres[i(50, 50)] / apres[i(50, -55)] > 5 * avant[i(50, 50)] / avant[i(50, -55)] && apres[i(0, -20)] > 0 && Math.abs(apres.reduce((a, b) => a + b, 0) - 1) < 1e-9
+        && !RC.appliquerApriori(c, new Uint8Array(9), () => 0), 'carte de recherche : le bois pèse plus que l\'eau, aucun endroit interdit, trame d\'une autre taille refusée');
+    }
+    {
       // temps de vol réel : séjour au nid mesuré par le tag pendant un aller-retour à l'appât
       const AP = await import('../src/calc/appat');
       const e = (nid: boolean) => ({ nid, tempC: 20 });
