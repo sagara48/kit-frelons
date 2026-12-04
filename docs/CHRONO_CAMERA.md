@@ -11,8 +11,11 @@ rose : une couleur par frelon). Les tags ne servent plus qu'à finir.
 - Point de peinture = petite tache de la bonne couleur (8 à 500 points), entourée de sombre (le thorax), à un endroit
   qui a changé par rapport au fond (appât vide, appris au fil des images, figé sous un frelon vu). Un reflet fixe, un
   frelon sans marque ou une tache de couleur sans corps sombre autour ne comptent pas.
+- **Dix frelons** : un point (4 couleurs) ou deux points de couleurs différentes côte à côte (6 paires). On touche à
+  l'écran les marques posées ; deux taches à moins de 34 points l'une de l'autre forment une paire ; un seul point vu
+  d'une paire en jeu (l'autre caché) désigne cette paire si aucune autre marque en jeu n'a cette couleur.
 - « À l'appât » après 2 images en 4 s ; « parti » après 8 s sans le voir (heure du départ : dernière image où il a
-  été vu). Chaque couleur est un faux tag (901 à 904) : chrono, carte et fusion marchent comme pour un tag.
+  été vu). Chaque marque est un faux tag (901 à 910) : chrono, carte et fusion marchent comme pour un tag.
 - L'appât est situé par le GPS du téléphone.
 
 ## Limites
@@ -22,7 +25,7 @@ rose : une couleur par frelon). Les tags ne servent plus qu'à finir.
 - Bleu et rose sont les plus sûrs. Le blanc craint les reflets qui bougent, le jaune ressemble à l'orangé du frelon.
 - Cadre serré (une soucoupe), à l'ombre ou sous un éclairage régulier ; le point de peinture doit rester visible
   d'en haut.
-- Deux frelons de la même couleur ne se distinguent pas.
+- Deux frelons portant la même marque ne se distinguent pas.
 - Le téléphone prend une vraie photo à chaque image : batterie et chauffe à surveiller ; certains téléphones gardent
   le bruit de l'obturateur.
 - Le temps passé au nid reste le réglage fixe (55 s) : pas de tag, donc pas de mesure du séjour.

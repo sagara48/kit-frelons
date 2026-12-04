@@ -600,6 +600,15 @@ function fauxAppareil(mtu: number) {
         && cl(-80, 75) === AP.ARBRE && cl(0, -20) === AP.NU && cl(0, 0) === AP.NU, `terrain : bois, bâtiment, arbre, haie, eau (berges exclues), forêt en morceaux → classes (${AP.texteTrame(tr)})`);
       chk(AP.poidsApriori(AP.NU, 15, false) === 0 && AP.poidsApriori(AP.NU, 15, true) < AP.poidsApriori(AP.NU, 0, true) && AP.poidsApriori(AP.BATI, 20, true) < AP.poidsApriori(AP.BATI, 5, true) && AP.poidsApriori(AP.EAU, 5, true) < AP.poidsApriori(AP.NU, 15, true),
         'a priori doux : rien sans arbre cartographié ; nu < arbre ; bâtiment plutôt bas ; eau presque exclue');
+      // terrain appliqué à une estimation en voiture : bois à 40 m à l'est d'une estimation à ± 60 m, en plein champ
+      const bois: (import('../src/calc/apriori').Forme & { poly: { x: number; y: number }[] })[] = [{ classe: AP.ARBRE, poly: [{ x: 25, y: -30 }, { x: 85, y: -30 }, { x: 85, y: 30 }, { x: 25, y: 30 }, { x: 25, y: -30 }], margeM: 5 }];
+      const ind = AP.affinerParTerrain({ x: 0, y: 0, errM: 60 }, bois)!;
+      chk(!!ind && ind.classe === AP.ARBRE && ind.x > 20 && ind.x < 50 && Math.abs(ind.y) < 12 && Math.abs(ind.capDeg - 90) < 20 && ind.deplaceM >= 20 && ind.part > 0.1,
+        `terrain et estimation : arbres les plus probables à ${ind?.deplaceM} m, cap ${ind?.capDeg}° (bois à l'est)`);
+      const decale = AP.affinerParTerrain({ x: 100, y: 200, errM: 60 }, bois.map((f) => ({ ...f, poly: f.poly.map((p) => ({ x: p.x + 100, y: p.y + 200 })) })))!;
+      chk(AP.affinerParTerrain({ x: 0, y: 0, errM: 60 }, []) === null && AP.affinerParTerrain({ x: 55, y: 0, errM: 40 }, bois) === null && AP.affinerParTerrain({ x: 0, y: 0, errM: 30 }, [{ classe: AP.BATI, poly: bois[0].poly, margeM: 4 } as import('../src/calc/apriori').Forme]) === null
+        && !!decale && Math.abs(decale.x - 100 - ind.x) < 0.01 && Math.abs(decale.y - 200 - ind.y) < 0.01,
+        'terrain et estimation : rien sans arbre cartographié, rien si l\'estimation est déjà dans le bois ; repère décalé');
       const c = RC.carteInitiale(33); // rayon 100 m
       const avant = RC.etat(c).poids, i = (x: number, y: number) => Math.round((y + 100) / 5) * c.n + Math.round((x + 100) / 5);
       const fait = RC.appliquerApriori(c, tr.classes, (k, hz) => AP.poidsApriori(k, hz, tr.nArbres > 0)), apres = RC.etat(c).poids;

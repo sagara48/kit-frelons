@@ -8,6 +8,7 @@ import { BandeauToit, Bouton, Carte, ChoixTag, Titre, Vide, s } from '@/ui/compo
 import { C, VOIES, fmtAge, fmtDist, idTag, libelleQualite, libelleRelatif, police } from '@/ui/theme';
 import { ageS, groupesTags, maintenant, useEtat } from '@/store/store';
 import { texteGroupe } from '@/calc/groupes';
+import { useIndicationTerrain } from '@/services/terrainEstimation';
 import { bilanActivite, texteActivite } from '@/calc/activite';
 import { envoyerCible } from '@/services/cible';
 import { capDeg, distM, niveauPct, pointCardinal } from '@/calc/geo';
@@ -29,6 +30,8 @@ export default function Direct() {
   const [, tic] = React.useState(0);
   React.useEffect(() => { const i = setInterval(() => tic((n) => n + 1), 1000); return () => clearInterval(i); }, []); // âge du dernier signal
   const t = e.tagChoisi !== null ? e.tags[e.tagChoisi] : undefined;
+  // terrain (bois, arbres, bâtiments de la carte) : où est le nid le plus probable dans la zone d'incertitude
+  const terrain = useIndicationTerrain(t?.fusion?.ok ? t.fusion : null);
 
   if (e.source === 'aucune') {
     const recherche = e.connexion === 'recherche';
@@ -132,6 +135,12 @@ export default function Direct() {
                 const tg = texteGroupe(groupesTags(e), t.id);
                 return tg ? <Text style={{ color: C.encre, fontSize: 14, marginTop: 10 }}>{tg}</Text> : null;
               })()}
+              {!!terrain && (
+                <View style={[s.ligne, { marginTop: 8, gap: 8 }]}>
+                  <Text style={{ color: C.encre, fontSize: 14, flex: 1 }}>{terrain.texte}</Text>
+                  {e.portatif.connexion === 'connecte' && <Bouton titre="Y envoyer le portatif" onPress={() => envoyerCible(terrain.lat, terrain.lon, `Arbres tag ${idTag(t.id)}`)} />}
+                </View>
+              )}
               <View style={[s.ligne, { marginTop: 12, gap: 10 }]}>
                 <Bouton titre="Voir sur la carte" onPress={() => router.navigate('/carte')} />
                 {e.portatif.connexion === 'connecte' && <Bouton titre="Envoyer au portatif" onPress={() => envoyerCible(f.lat, f.lon, `Nid tag ${idTag(t.id)}`)} />}
