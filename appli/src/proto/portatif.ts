@@ -24,8 +24,9 @@ export type PortatifChg = { type: 'chg'; tag: number; batt: number; fw: number; 
 /** Fin d'un tour sur soi-même (1.4.0) : meilleure direction, contraste (dB) et position du tour. */
 export type PortatifTour = { type: 'tour'; tag: number; brg: number; ctr: number; n: number; fix: number; lat: number; lon: number; utc: number };
 export type LignePortatif = PortatifTour | PortatifChg | PortatifSt | PortatifSw | PortatifTag | PortatifNid | PortatifVer | PortatifPas | PortatifEst | PortatifEtal | PortatifOrdre;
-/** Ordres à distance aux tags : ping (« tu m'entends ? »), rech (mode recherche 10 min), fin (fin du mode recherche), off (désactivation). */
-export type OrdreTag = 'ping' | 'rech' | 'fin' | 'off';
+/** Ordres à distance aux tags : ping (« tu m'entends ? »), rech (mode recherche 10 min), fin (fin du mode recherche), off (désactivation),
+ *  loin / pres (tag firmware 4, relais 1.6.0) : trame longue portée une fois sur 2 au lieu d'une sur 10, et retour. */
+export type OrdreTag = 'ping' | 'rech' | 'fin' | 'off' | 'loin' | 'pres';
 
 export function parsePortatif(ligne: string): LignePortatif | null {
   try {

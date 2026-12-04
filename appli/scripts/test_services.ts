@@ -737,6 +737,11 @@ function fauxAppareil(mtu: number) {
     const po = parsePortatif('{"type":"ordre","tag":5,"ordre":"ping","res":"ok","ms":2100}');
     chk(po?.type === 'ordre' && po.tag === 5 && po.res === 'ok', 'portatif : réponse à un ordre');
     chk(cmdToit.ordre(12, 'rech') === 'ordre 12 rech' && cmdPortatif.ordre(3, 'off') === 'ordre 3 off', 'commandes « ordre » du toit et du portatif');
+    {
+      const kl = parseToit('K,TAG,12,loin,ok,8200'), pl = parsePortatif('{"type":"ordre","tag":3,"ordre":"pres","res":"go"}');
+      chk(cmdToit.ordre(12, 'loin') === 'ordre 12 loin' && cmdPortatif.ordre(3, 'pres') === 'ordre 3 pres' && kl?.kind === 'K' && kl.type === 'TAG' && kl.ordre === 'loin' && kl.res === 'ok'
+        && pl?.type === 'ordre' && pl.ordre === 'pres', 'ordres « loin » et « pres » (tag firmware 4) : commandes et réponses du toit et du portatif');
+    }
   }
   // --- réglages automatiques par l'étalonnage
   {

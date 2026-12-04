@@ -26,7 +26,7 @@ static int64_t voie_ms;                     /* changement de voie : les trames d
 /* ordre en cours, nid diffuse */
 static struct { bool actif; uint8_t tag, num, ordre; int64_t t0; } od;
 static uint8_t num_ordre;
-static const char *NOM_ORDRE[] = { "", "ping", "rech", "fin", "off" };
+static const char *NOM_ORDRE[] = { "", "ping", "rech", "fin", "off", "loin", "pres" };
 static struct { bool actif; int64_t fin; uint8_t ad[31]; int len; } nd;
 static volatile bool ack_recu; static volatile int64_t ack_ms;
 

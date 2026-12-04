@@ -27,7 +27,8 @@ bool tag_lire(const uint8_t *ad, int len, tag_trame_t *t);
 /* tension de la pile en mV */
 static inline int tag_pile_mv(uint8_t p) { return (p + 200) * 10; }
 
-enum { ORDRE_PING = 1, ORDRE_RECH = 2, ORDRE_FIN = 3, ORDRE_OFF = 4 };
+/* loin / pres (tag firmware 4) : trame longue portee une fois sur 2 au lieu d'une sur 10, jusqu'a « pres » ou a l'extinction */
+enum { ORDRE_PING = 1, ORDRE_RECH = 2, ORDRE_FIN = 3, ORDRE_OFF = 4, ORDRE_LOIN = 5, ORDRE_PRES = 6 };
 /* Prepare les donnees d'annonce d'un ordre (31 octets au plus) ; cle = cle du kit (32 octets) ou NULL. Renvoie la longueur. */
 int ordre_annonce(uint8_t *ad, uint8_t tag, uint8_t num, uint8_t ordre, const uint8_t *cle);
 bool ordre_lire(const uint8_t *ad, int len, uint8_t *tag, uint8_t *num, uint8_t *ordre, const uint8_t *cle);

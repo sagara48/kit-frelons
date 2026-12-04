@@ -152,8 +152,8 @@ static void executer(char *l)
 	else if (!strcmp(c, "nexp") && n > 1) { float v = strtof(a[1], NULL); if (v >= 1.5f && v <= 5) { g_cfg.nexp = v; cfg_save(); } }
 	else if (!strcmp(c, "brut")) g_brut = x;
 	else if (!strcmp(c, "ordre") && n > 2) {
-		static const char *O[] = { "", "ping", "rech", "fin", "off" };
-		int o = 0; for (int i = 1; i < 5; i++) if (!strcmp(a[2], O[i])) o = i;
+		static const char *O[] = { "", "ping", "rech", "fin", "off", "loin", "pres" };
+		int o = 0; for (int i = 1; i < 7; i++) if (!strcmp(a[2], O[i])) o = i;
 		if (!o) return;
 		if (ordre_lancer((uint8_t)x, o)) lien_printf("{\"type\":\"ordre\",\"tag\":%d,\"ordre\":\"%s\",\"res\":\"occupe\"}", x, a[2]);
 	}
