@@ -408,6 +408,29 @@ function fauxAppareil(mtu: number) {
         `soleil : coucher ${new Date(c1).toISOString().slice(11, 16)} TU le 4 décembre, ${new Date(c2).toISOString().slice(11, 16)} TU le 21 juin ; soleil bas avant le coucher ; pas de coucher au pôle en été`);
     }
     {
+      // rejeu d'une sortie en voiture : lignes du toit enregistrées → même calcul que l'appli, erreurs par classe avec le vrai nid
+      const RS = await import('../src/calc/rejeuSortie');
+      const KY = 111320, KX = KY * Math.cos((45 * Math.PI) / 180), nid = { lat: 45.0030, lon: 3.9040 };
+      let g = 99; const alea = () => { g = (g * 1103515245 + 12345) % 2147483648; return g / 2147483648; };
+      const gauss = () => Math.sqrt(-2 * Math.log(alea() + 1e-12)) * Math.cos(2 * Math.PI * alea());
+      const lignes: string[] = ['# essai', '1;I;toit connecte'];
+      for (let k = 0; k < 60; k++) {
+        // la voiture fait le tour du nid à 300 m ; bons relèvements (± 6°, décalés de + 4°) puis, 1 sur 4, mauvais (qualité 30, ± 40°)
+        const a = (k / 60) * 2 * Math.PI, lat = nid.lat + (300 * Math.cos(a)) / KY, lon = nid.lon + (300 * Math.sin(a)) / KX;
+        const vrai = ((Math.atan2((nid.lon - lon) * KX, (nid.lat - lat) * KY) * 180) / Math.PI + 360) % 360, mauvais = k % 4 === 3;
+        const abs = (vrai + 4 + (mauvais ? 40 : 6) * gauss() + 720) % 360, etat = k % 2 ? 0x80 | 62 : 62;
+        lignes.push(`${1000000 + k * 20000};T;R,${1764600000 + k * 20},12,${k},-80,-85,-90,-88,-84,${abs.toFixed(1)},${abs.toFixed(1)},${mauvais ? 30 : 75},${lat.toFixed(7)},${lon.toFixed(7)},0.0,30.0,80,${etat},${k % 10 === 0 ? 1 : 0}`);
+        lignes.push(`${1000000 + k * 20000 + 5};P;{"type":"st"}`, `${1000000 + k * 20000 + 7};T;S,1,2,3`);
+      }
+      const l = RS.lireSortie(lignes.join('\n')), r = RS.rejouerSortie(l, 12, nid), fin = r.etapes[r.etapes.length - 1], tous = r.classes.find((c) => c.nom === 'tous')!;
+      const bons = r.classes.find((c) => c.nom === 'qualité 60 à 79')!, ecartes = r.classes.find((c) => c.nom.startsWith('qualité sous 40'))!;
+      chk(l.length === 60 && RS.tagsDe(l).join() === '12' && r.releves === 60 && r.gardes > 20 && !!fin && fin.ecartM !== null && fin.ecartM <= 40 && r.bonDepuisMs !== null && r.bonDepuisMs < 1000000 + 40 * 20000,
+        `sortie rejouée : ${r.gardes} relèvements gardés sur ${r.releves}, estimation finale à ${fin?.ecartM} m du vrai nid (± ${fin?.errM} m), bonne dès le relèvement ${r.bonDepuisMs ? (r.bonDepuisMs - 1000000) / 20000 + 1 : '?'}`);
+      chk(tous.n === 60 && Math.abs(bons.biais - 4) < 2.5 && bons.medianeAbs < 7 && ecartes.n === 15 && ecartes.medianeAbs > 15 && !!r.classes.find((c) => c.nom === 'tag au nid' && c.n === 30) && !!r.classes.find((c) => c.nom === 'longue portée' && c.n === 6)
+        && RS.rejouerSortie(l, 12).classes.length === 0 && RS.rejouerSortie(l, 99).etapes.length === 0,
+        `erreur réelle des relèvements : bons ${bons.biais}° ± ${bons.medianeAbs}° (vrai + 4 ± 6), écartés ± ${ecartes.medianeAbs}° ; classes par état du tag et par format`);
+    }
+    {
       // longue portée renforcée automatique : demandée quand le signal faiblit, arrêtée quand il redevient fort
       const AL = await import('../src/calc/autoLoin');
       const s = AL.suiviLoinVide(), ev: string[] = []; let loin = false, t = 1e6;
