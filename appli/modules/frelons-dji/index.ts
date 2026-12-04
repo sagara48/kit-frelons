@@ -1,5 +1,6 @@
 /** Lecture du drone DJI par le kit DJI Mobile SDK v4 (module Android de l'appli). Absent (web, simulateur,
- *  compilation sans le module) : `dji` vaut null et l'écran de guidage le dit. Aucune commande de vol. */
+ *  compilation sans le module) : `dji` vaut null et l'écran de guidage le dit. Seules commandes : décollage,
+ *  atterrissage, retour au départ et leur annulation. */
 import { requireOptionalNativeModule, requireNativeView } from 'expo';
 import type { ViewProps } from 'react-native';
 import type React from 'react';
@@ -7,11 +8,16 @@ import type React from 'react';
 export type EtatDji = { etat: 'arrete' | 'enregistrement' | 'attente' | 'connecte' | 'erreur'; message: string; modele: string };
 export type TelemetrieDji = {
   t: number; lat: number; lon: number; h: number; cap: number; vn: number; ve: number; vz: number;
-  sats: number; gps: string; vol: boolean; moteurs: boolean; mode: string; batt: number; maisonLat: number; maisonLon: number;
+  sats: number; gps: string; vol: boolean; moteurs: boolean; mode: string; retour: boolean; maisonOk: boolean; batt: number; maisonLat: number; maisonLon: number;
 };
 type ModuleDji = {
   etat(): EtatDji;
   demarrer(): void;
+  /** fonctions du drone lui-même ; la promesse est rejetée avec le message de DJI en cas de refus */
+  decoller(): Promise<void>;
+  atterrir(): Promise<void>;
+  retourDepart(): Promise<void>;
+  annuler(): Promise<void>;
   addListener(ev: 'etat', f: (e: EtatDji) => void): { remove(): void };
   addListener(ev: 'telemetrie', f: (t: TelemetrieDji) => void): { remove(): void };
 };

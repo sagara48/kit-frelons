@@ -48,6 +48,22 @@ function brancherDji() {
   publier({ dji: dji.etat() });
   dji.demarrer();
 }
+/** Décollage, atterrissage, retour au départ, annulation : fonctions du drone lui-même, notées au journal.
+ *  Renvoie null, ou le message de refus (drone ou appli). */
+export async function commandeDrone(quoi: 'decoller' | 'atterrir' | 'retourDepart' | 'annuler'): Promise<string | null> {
+  const nom = { decoller: 'Décollage', atterrir: 'Atterrissage', retourDepart: 'Retour au départ', annuler: 'Annulation' }[quoi];
+  if (!dji) return 'Kit DJI absent de cette version de l\'appli.';
+  try {
+    await dji[quoi]();
+    journaliser('drone', 'etat', `${nom} demandé au drone`);
+    return null;
+  } catch (e) {
+    const m = e instanceof Error ? e.message : String(e);
+    journaliser('drone', 'erreur', `${nom} : ${m}`);
+    return m;
+  }
+}
+
 /** Démarre le kit DJI (clé, puis attente de la radiocommande) sans lancer le guidage : vidéo et télémétrie. */
 export function demarrerDji() { if (!dji) { publier({ message: 'Kit DJI absent de cette version de l\'appli.' }); return; } brancherDji(); }
 

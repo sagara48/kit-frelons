@@ -59,7 +59,9 @@ Ce qui reste :
 - **Appli** : Vols du drone → « Ouvrir le guidage ». Radiocommande branchée au téléphone en USB (l'appli Frelons
   remplace DJI GO 4 pendant la recherche : vidéo du drone dans l'appli). Choisir le tag, « Lancer le guidage » : flèche
   vers le prochain point (par rapport au nez du drone), distance, hauteur conseillée, nid estimé à ± X m, puis « NID
-  CONFIRMÉ ». Module Android : `appli/modules/frelons-dji` (lecture seule, aucune commande de vol), réglages de
+  CONFIRMÉ ». Boutons « glisser pour confirmer » : décoller (GPS ≥ 8 satellites et point de départ enregistré),
+  rentrer au départ, atterrir ici, et annuler (vol stationnaire) — fonctions du drone lui-même ; l'atterrissage est
+  confirmé à 0,3 m sans second geste. Module Android : `appli/modules/frelons-dji`, réglages de
   compilation : `appli/plugins/dji.js`, clé DJI : secret `DJI_APP_KEY` du dépôt Appli-frelon.
 - **Écran de la voiture** (3.2.0) : en mode drone, message « ALLER 45 m au NE, monter à 45 m (nid ± 12 m) », trait
   vert vers le point suivant, cercle du nid estimé (vert quand confirmé).
