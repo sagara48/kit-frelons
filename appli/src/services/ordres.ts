@@ -16,12 +16,13 @@ import { idTag } from '../ui/theme';
 
 export type Relais = 'portatif' | 'toit';
 export type SuiviOrdre = { ordre: OrdreTag; etat: 'envoi' | 'ok' | 'echec' | 'occupe'; t: number; par: Relais; ms?: number };
-export const LIBELLE_ORDRE: Record<OrdreTag, string> = { ping: 'Répond ?', rech: 'Mode recherche 10 min', fin: 'Fin du mode recherche', off: 'Désactivation' };
+export const LIBELLE_ORDRE: Record<OrdreTag, string> = { ping: 'Répond ?', rech: 'Mode recherche 10 min', fin: 'Fin du mode recherche', off: 'Désactivation', loin: 'Longue portée renforcée', pres: 'Fin de la longue portée renforcée' };
 export const RECH_MS = 10 * 60000;
 const DELAI_APPLI_MS = 75000; // le relais abandonne à 60 s ; au-delà, la réponse a été perdue
 
-type Etat = { suivis: Record<number, SuiviOrdre>; rechJusqua: Record<number, number> };
-let etat: Etat = { suivis: {}, rechJusqua: {} };
+/** loin : tags passés en longue portée renforcée (jusqu'à l'ordre « pres », la désactivation ou la recharge) */
+type Etat = { suivis: Record<number, SuiviOrdre>; rechJusqua: Record<number, number>; loin: Record<number, boolean> };
+let etat: Etat = { suivis: {}, rechJusqua: {}, loin: {} };
 const abonnes = new Set<() => void>();
 const publier = (p: Partial<Etat>) => { etat = { ...etat, ...p }; abonnes.forEach((f) => f()); };
 export const useOrdres = () => useSyncExternalStore((f) => { abonnes.add(f); return () => { abonnes.delete(f); }; }, () => etat, () => etat);
@@ -55,7 +56,10 @@ function noter(tag: number, p: Partial<SuiviOrdre> & { ordre: OrdreTag }, par: R
   const rechJusqua = { ...etat.rechJusqua };
   if (s.etat === 'ok' && s.ordre === 'rech') rechJusqua[tag] = Date.now() + RECH_MS; // le tag compte ses 10 min dès la réception
   if (s.etat === 'ok' && (s.ordre === 'fin' || s.ordre === 'off')) delete rechJusqua[tag];
-  publier({ suivis: { ...etat.suivis, [tag]: s }, rechJusqua });
+  const loin = { ...etat.loin };
+  if (s.etat === 'ok' && s.ordre === 'loin') loin[tag] = true;
+  if (s.etat === 'ok' && (s.ordre === 'pres' || s.ordre === 'off')) delete loin[tag];
+  publier({ suivis: { ...etat.suivis, [tag]: s }, rechJusqua, loin });
   if (p.etat === 'ok' || p.etat === 'echec') {
     store.evenement(p.etat === 'ok' ? `Tag ${idTag(tag)} : ${LIBELLE_ORDRE[s.ordre].toLowerCase()} OK` : `Tag ${idTag(tag)} : pas de réponse à « ${LIBELLE_ORDRE[s.ordre].toLowerCase()} »`);
   }
@@ -81,6 +85,13 @@ export function demanderOrdre(tag: number, ordre: OrdreTag) {
   const par = relaisOrdre();
   if (!par) { Alert.alert('Ordre au tag', 'Connectez le portatif (ou le toit de la voiture) : ce sont eux qui transmettent l\'ordre au tag.'); return; }
   const go = () => { envoyerOrdre(tag, ordre).catch(() => {}); };
+  if (ordre === 'loin') {
+    Alert.alert(`Longue portée renforcée pour le tag ${idTag(tag)} ?`,
+      'Le tag envoie sa trame longue portée chaque seconde au lieu d\'une toutes les 5 s : cinq fois plus de mesures quand il est loin (relèvements, drone).\n\n'
+      + 'Sa pile durera environ un tiers de moins (estimation). Il faut un tag au firmware 4, et un toit ou un portatif en 1.6.0 ; sinon l\'ordre reste sans réponse.',
+      [{ text: 'Annuler', style: 'cancel' }, { text: 'Activer', onPress: go }]);
+    return;
+  }
   if (ordre === 'off') {
     Alert.alert(`Désactiver le tag ${idTag(tag)} ?`,
       'Le tag s\'éteint et ne se rallume QUE posé sur le chargeur (la lumière ne le réveille pas). Sur un frelon, il ne sera plus jamais entendu.\n\n'

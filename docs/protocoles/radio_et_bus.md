@@ -33,11 +33,13 @@ Le firmware 3 du tag ajoute :
   Les distances ne dérivent donc pas quand la pile baisse.
 - **Trame longue portée** : la même annonce part aussi en PHY codée S8 (annonce étendue), 10 fois moins souvent que
   l'annonce 1M. La portée est environ 4 fois plus grande. Les récepteurs la reconnaissent au PHY.
+  Ordre « loin » (tag firmware 4) : une fois sur 2 au lieu d'une sur 10, soit une trame longue portée par seconde,
+  jusqu'à l'ordre « pres » ou à l'extinction. Coût estimé : environ un tiers d'autonomie en moins (à mesurer).
 - **Pause la nuit** : après 1 h sans interruption dans le noir, une annonce toutes les 15 s, avec retour au rythme normal dès
   qu'il y a de la lumière.
 - **Fin de vie** : sous 2,4 V (mesurés par paliers de 0,1 V), l'intervalle est multiplié par 3 ; sous 2,1 V, par 10.
 
-## 2. Ordres aux tags (ping, rech, fin, off)
+## 2. Ordres aux tags (ping, rech, fin, off, loin, pres)
 
 L'émetteur (chef du toit ou portatif) diffuse pendant 60 s au plus, toutes les 100 ms, une annonce non connectable :
 
@@ -47,7 +49,7 @@ L'émetteur (chef du toit ou portatif) diffuse pendant 60 s au plus, toutes les 
 | 2-3 | « FO » (« Frelons Ordre ») |
 | 4 | numéro du tag visé |
 | 5 | numéro d'ordre (1 à 255, différent à chaque nouvel ordre) |
-| 6 | ordre : 1 ping, 2 rech, 3 fin, 4 off |
+| 6 | ordre : 1 ping, 2 rech, 3 fin, 4 off, 5 loin, 6 pres (tag firmware 4, toit et portatif 1.6.0) |
 | 7-10 | 4 premiers octets de HMAC-SHA256 (clé du kit, octets 2 à 6) : seul le kit peut éteindre un tag. Avec un appareil sans code, ces 4 octets valent 0 |
 
 Après chaque annonce, le tag écoute 30 ms, toutes les 2 s. Quand il a exécuté un ordre, il en renvoie le numéro dans

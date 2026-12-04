@@ -17,7 +17,7 @@ static void ligne_v(void)
 	lien_printf("V,%s,%d,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u", version_fw(), PROTO_TOIT, g_voie_fw[0], g_voie_fw[1], g_voie_fw[2], g_voie_fw[3],
 		    g_cause_rst, (unsigned)(k_uptime_get() / 1000), g_voie_rst[0], g_voie_rst[1], g_voie_rst[2], g_voie_rst[3]);
 }
-static const char *const ORDRES[] = { [ORDRE_PING] = "ping", [ORDRE_RECH] = "rech", [ORDRE_FIN] = "fin", [ORDRE_OFF] = "off" };
+static const char *const ORDRES[] = { [ORDRE_PING] = "ping", [ORDRE_RECH] = "rech", [ORDRE_FIN] = "fin", [ORDRE_OFF] = "off", [ORDRE_LOIN] = "loin", [ORDRE_PRES] = "pres" };
 
 static void executer(char *l)
 {

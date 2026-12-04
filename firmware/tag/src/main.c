@@ -9,7 +9,9 @@
  *     recepteurs ramenent le niveau a +8 dBm ;
  *   - pause la nuit : apres 1 h sans interruption dans le noir, une trame toutes les 15 s ;
  *   - fin de vie : sous 2,4 V une trame sur 3, sous 2,1 V une sur 10 ;
- *   - trame longue portee : une sur 10 en PHY codee S8 (environ 4 fois la portee), meme contenu. */
+ *   - trame longue portee : une sur 10 en PHY codee S8 (environ 4 fois la portee), meme contenu.
+ * Firmware 4 : ordre « loin » = trame longue portee une fois sur 2 (une par seconde), pour avoir assez de mesures a
+ *   la limite de portee ; coute de la pile (une trame codee = environ 5 trames courtes) ; ordre « pres » pour revenir. */
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/hwinfo.h>
@@ -24,7 +26,7 @@
 #include <string.h>
 #include "tag.h"
 
-#define FW 3
+#define FW 4
 static const struct gpio_dt_spec lum = GPIO_DT_SPEC_GET(DT_NODELABEL(lumiere), gpios);
 static const struct gpio_dt_spec chg = GPIO_DT_SPEC_GET(DT_NODELABEL(chargeur), gpios);
 static const struct device *wdt = DEVICE_DT_GET(DT_NODELABEL(wdt));
@@ -33,11 +35,11 @@ static int canal_wdt = -1;
 static uint8_t id, cle[32]; static bool cle_ok;
 static uint8_t mfr[13] = { 0xFF, 0xFF, 'F', 'R', TAG_FORMAT };
 static uint8_t seq, pile = 70, etat, ack;
-static int sombre, clair; static bool nuit, rech, sur_chargeur;
+static int sombre, clair; static bool nuit, rech, sur_chargeur, mode_loin;
 static int64_t rech_fin, off_ms, noir_depuis = -1;
 static struct bt_data ad[] = { BT_DATA(BT_DATA_MANUFACTURER_DATA, mfr, 11) };
 static struct bt_le_ext_adv *court, *loin;               /* 1M (ancien format) et longue portee (PHY codee) */
-static uint32_t iv_actuel; static int8_t dbm_actuel = 99;
+static uint32_t iv_actuel; static int8_t dbm_actuel = 99; static bool loin_actuel;
 
 static void puissance(struct bt_le_ext_adv *a, int8_t dbm)
 {
@@ -69,9 +71,9 @@ static uint32_t intervalle(void)
 static void regler(void)
 {
 	uint32_t iv = intervalle(); int8_t dbm = dbm_voulu();
-	if (iv == iv_actuel && dbm == dbm_actuel) return;
-	iv_actuel = iv; dbm_actuel = dbm;
-	uint32_t u = iv * 1000 / 625, ul = u * 10;                /* unites de 0,625 ms ; longue portee 10 fois moins souvent */
+	if (iv == iv_actuel && dbm == dbm_actuel && mode_loin == loin_actuel) return;
+	iv_actuel = iv; dbm_actuel = dbm; loin_actuel = mode_loin;
+	uint32_t u = iv * 1000 / 625, ul = u * (mode_loin ? 2 : 10);  /* unites de 0,625 ms ; longue portee 10 fois moins souvent (2 en mode loin) */
 	if (ul > 0xFFFFFF) ul = 0xFFFFFF;
 	struct bt_le_adv_param p = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY, u, u + 16, NULL);
 	struct bt_le_adv_param pl = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_EXT_ADV | BT_LE_ADV_OPT_CODED, ul, ul + 16, NULL);
@@ -127,6 +129,8 @@ static void ordre_recu(const bt_addr_le_t *a, int8_t rssi, uint8_t type, struct 
 	switch (o) {
 	case ORDRE_RECH: rech = true; rech_fin = k_uptime_get() + 10 * 60000; break;
 	case ORDRE_FIN: rech = false; break;
+	case ORDRE_LOIN: mode_loin = true; break;
+	case ORDRE_PRES: mode_loin = false; break;
 	case ORDRE_OFF: off_ms = k_uptime_get() + 5000; break;      /* l'accuse part encore 5 s, puis extinction */
 	default: break;                                           /* ping : l'accuse suffit */
 	}
