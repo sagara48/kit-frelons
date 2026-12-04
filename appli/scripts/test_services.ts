@@ -408,6 +408,14 @@ function fauxAppareil(mtu: number) {
         `soleil : coucher ${new Date(c1).toISOString().slice(11, 16)} TU le 4 décembre, ${new Date(c2).toISOString().slice(11, 16)} TU le 21 juin ; soleil bas avant le coucher ; pas de coucher au pôle en été`);
     }
     {
+      // longue portée renforcée automatique : demandée quand le signal faiblit, arrêtée quand il redevient fort
+      const AL = await import('../src/calc/autoLoin');
+      const s = AL.suiviLoinVide(), ev: string[] = []; let loin = false, t = 1e6;
+      const pas = (niv: number | null, sec: number) => { for (let k = 0; k < sec / 2; k++, t += 2000) { const o = AL.deciderLoin(s, niv, loin, t); if (o) { ev.push(`${o}@${(t - 1e6) / 1000}`); loin = o === 'loin'; } } };
+      pas(-70, 30); pas(-90, 10); pas(-80, 10); pas(-90, 20); pas(null, 60); pas(-95, 600); pas(-60, 100);
+      chk(ev.join() === 'loin@66,pres@790', `ordre « loin » automatique : ${ev.join()} (faible 15 s de suite ; rien quand le tag n'est plus entendu ; « pres » après 60 s fort, 5 min au moins après)`);
+    }
+    {
       // chrono par la caméra : points de peinture reconnus sur des images fabriquées, présences, allers-retours
       const MQ = await import('../src/calc/marques');
       const L = 320, H = 240;

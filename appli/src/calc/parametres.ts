@@ -34,7 +34,7 @@ export const DEFAUTS = {
   // Bluetooth
   nomToit: 'TOIT-Frelons', nomPortatif: 'RX-Frelons',
   // automatismes
-  autoConnexion: true as boolean, autoEssai: true as boolean, autoPied: true as boolean, autoRecherche: true as boolean, autoNidIci: true as boolean, autoFinTag: true as boolean,
+  autoConnexion: true as boolean, autoEssai: true as boolean, autoPied: true as boolean, autoRecherche: true as boolean, autoLoin: true as boolean, autoNidIci: true as boolean, autoFinTag: true as boolean,
   autoRappels: true as boolean, autoAvantDepart: true as boolean, autoMajFirmware: true as boolean, autoPlanVol: true as boolean, autoCompteRendu: true as boolean,
   equipeDirect: true as boolean,
   // sécurité
@@ -79,6 +79,7 @@ export const DEFINITIONS: Section[] = [
     { cle: 'autoConnexion', titre: 'Connexion automatique', aide: 'Se connecte au toit et au portatif dès qu\'ils sont allumés à portée.' },
     { cle: 'autoEssai', titre: 'Enregistrer chaque sortie', aide: 'Toutes les mesures, sans mode brut ; les 10 dernières sorties sont gardées (Menu → Enregistrer un essai).' },
     { cle: 'autoPied', titre: 'Passage voiture → pied', aide: 'Arrêté à moins de 200 m du nid estimé : flèche envoyée au portatif, onglet Portatif ouvert.' },
+    { cle: 'autoLoin', titre: 'Longue portée renforcée du tag', aide: 'Demandée au tag suivi quand son signal faiblit (tag firmware 4), arrêtée quand il redevient fort. Coûte de la pile au tag.' },
     { cle: 'autoRecherche', titre: 'Mode recherche du tag', aide: 'Demandé au tag quand on approche du nid (portatif ou voiture à l\'arrêt), arrêté quand le nid est noté.' },
     { cle: 'autoNidIci', titre: '« Nid trouvé ici ? »', aide: 'Proposé quand le portatif reçoit le tag très fort et que vous ne bougez plus.' },
     { cle: 'autoFinTag', titre: 'Fin de vie du tag', aide: 'Quand le tag conclut « nid mort » : noter le contrôle et désactiver le tag, en une touche.' },
