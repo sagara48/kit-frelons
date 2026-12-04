@@ -11,7 +11,10 @@
  *   niveaux seuls ne distinguent pas un nid d'un lieu de chasse ; mais on sait où le frelon a été marqué : ces lieux
  *   connus sont des sources possibles des trames (avec un poids appris), et le nid n'y est pas (30 m). Un niveau qui
  *   vient du rucher ne tire plus le nid vers lui. Un lieu de chasse inconnu reste traité en mesures aberrantes, et la
- *   vérification finale (croix autour du nid annoncé) écarte un faux nid.
+ *   vérification finale (croix autour du nid annoncé) écarte un faux nid ;
+ * - le tag dit s'il est dans le noir (octet d'état, bit « au nid », calc/activite.ts) : une trame « au nid » vient du
+ *   nid presque à coup sûr (poids fort, presque pas d'aberrantes) ; une trame « dehors » vient d'ailleurs et ne dit
+ *   rien de la position du nid (ignorée). Sans cet octet (tag ancien, état inconnu), tout ce qui précède s'applique.
  *
  * Point suivant : parmi des points autour du drone et vers les endroits probables, celui qui apprend le plus
  * (écart attendu des niveaux prévus par les hypothèses encore possibles, rapporté au bruit) pour le moins de temps
@@ -27,6 +30,8 @@ export type ReglagesRecherche = {
   /** poids de chaque trame (< 1) : les trames successives ne sont pas indépendantes (évanouissements, frelon parti
    *  chasser pendant des minutes) et le modèle est approché ; sans ce poids, la carte devient trop sûre d'elle */
   confiance: number;
+  /** trames « au nid » (octet d'état du tag) : poids et part d'aberrantes (feuillage sombre pris pour le nid) */
+  confianceNid: number; pAberrantNid: number;
   /** part des trames entendues qui viennent d'un lieu de chasse connu quand le frelon y chasse ; a priori « il ne
    *  chasse à aucun des lieux connus » ; hauteur de chasse (devant les ruches) */
   partChasse: number; pSansLieu: number; hauteurChasse: number;
@@ -37,7 +42,7 @@ export type ReglagesRecherche = {
 export const RECHERCHE_DEFAUT: ReglagesRecherche = {
   pasM: 5, rayonM: 180, hauteursNid: [0, 5, 10, 15, 20, 25, 30], p0: [-64, -60, -56, -52, -48, -44, -40],
   sigmaDb: 6, seuilDb: -100, exposant: 2.2,
-  pAbsent: 0.4, pAberrant: 0.2, confiance: 0.35,
+  pAbsent: 0.4, pAberrant: 0.2, confiance: 0.35, confianceNid: 0.6, pAberrantNid: 0.08,
   partChasse: 0.4, pSansLieu: 0.5, hauteurChasse: 1.5,
   hauteurVolM: 40, hauteursVol: [30, 45], vitesse: 5, arretS: 4, rayonFinM: 10,
   brasMinM: 25, brasFacteur: 1.3, tramesParPoint: 6, margeCentreDb: 0.5,
@@ -45,7 +50,7 @@ export const RECHERCHE_DEFAUT: ReglagesRecherche = {
 
 export type Carte = {
   r: ReglagesRecherche; n: number; lp: Float64Array; // log-probabilité de chaque hypothèse (x, y, z, P0)
-  nMesures: number; nEntendu: number;
+  nMesures: number; nEntendu: number; nAuNid: number;
   /** trames entendues (position, hauteur, niveau), 3 000 dernières : vérification au-dessus du nid annoncé */
   entendues: { x: number; y: number; h: number; r: number }[];
   /** lieux de chasse connus (où le frelon a été marqué) : position et probabilité, et « aucun de ces lieux » */
@@ -74,7 +79,7 @@ export function carteInitiale(errM: number, r: ReglagesRecherche = RECHERCHE_DEF
   }
   const sansLieu = chassesConnues.length ? r.pSansLieu : 1;
   const chasses = chassesConnues.map((xy) => ({ xy, p: (1 - sansLieu) / chassesConnues.length }));
-  return { r: rr, n, lp, nMesures: 0, nEntendu: 0, entendues: [], chasses, sansLieu, lmax: 0 };
+  return { r: rr, n, lp, nMesures: 0, nEntendu: 0, nAuNid: 0, entendues: [], chasses, sansLieu, lmax: 0 };
 }
 
 const LN_SQRT2PI = 0.5 * Math.log(2 * Math.PI);
@@ -85,9 +90,12 @@ function phi(z: number) {
   return z > 0 ? 1 - p : p;
 }
 
-/** Une trame de la nacelle : drone en (x, y) local, hauteur h au-dessus du décollage ; rssi null = tag pas entendu. */
-export function mesurer(c: Carte, drone: XY, h: number, rssi: number | null) {
+/** Une trame de la nacelle : drone en (x, y) local, hauteur h au-dessus du décollage ; rssi null = tag pas entendu.
+ *  auNid : bit « dans le noir » de l'octet d'état du tag (true / false), null si inconnu (tag ancien, pas entendu). */
+export function mesurer(c: Carte, drone: XY, h: number, rssi: number | null, auNid: boolean | null = null) {
   const { n, nz, np } = dims(c), r = c.r, lp = c.lp, a = 10 * r.exposant;
+  if (rssi !== null && auNid === false) { c.nMesures++; c.nEntendu++; return; } // frelon dehors : ne situe pas le nid
+  const nid = rssi !== null && auNid === true;
   const U = 1 / 60; // niveau aberrant : n'importe où sur 60 dB
   const dens = (e: number) => Math.exp(-0.5 * e * e - LN_SQRT2PI) / r.sigmaDb;
   // ce que les lieux de chasse connus expliqueraient de ce niveau, pour chaque puissance de tag (« aucun » : aberrant)
@@ -98,7 +106,7 @@ export function mesurer(c: Carte, drone: XY, h: number, rssi: number | null) {
     c.chasses.forEach((q, k) => { H[ip] += q.p * dens((rssi - (r.p0[ip] - Lc[k])) / r.sigmaDb); });
   }
   // sans lieu de chasse connu, rien à expliquer par eux : un poids ici ne ferait que diluer le signal du nid
-  const wc = c.chasses.length ? r.partChasse : 0, k1 = (1 - r.pAberrant) * (1 - r.pAbsent);
+  const wc = c.chasses.length && !nid ? r.partChasse : 0, k1 = (1 - r.pAberrant) * (1 - r.pAbsent);
   let nn = 0, sw = 0, sp = 0, nmax = -Infinity; // niveau prévu par la carte du nid (pour le lieu de chasse), puissance moyenne
   for (let iy = 0; iy < n; iy++) {
     const dy = -r.rayonM + iy * r.pasM - drone.y;
@@ -116,16 +124,17 @@ export function mesurer(c: Carte, drone: XY, h: number, rssi: number | null) {
           else {
             const g = dens((rssi - pred) / r.sigmaDb), w = Math.exp(lp[j] - c.lmax);
             nn += w * g; sw += w; sp += w * r.p0[ip];
-            v = Math.log(k1 * ((1 - wc) * g + wc * H[ip]) + r.pAberrant * U + 1e-12);
+            v = nid ? Math.log((1 - r.pAberrantNid) * g + r.pAberrantNid * U + 1e-12)
+              : Math.log(k1 * ((1 - wc) * g + wc * H[ip]) + r.pAberrant * U + 1e-12);
           }
-          lp[j] += r.confiance * v;
+          lp[j] += (nid ? r.confianceNid : r.confiance) * v;
           if (lp[j] > nmax) nmax = lp[j];
         }
       }
     }
   }
   c.lmax = nmax;
-  if (rssi !== null && sw > 0 && c.chasses.length) {
+  if (rssi !== null && !nid && sw > 0 && c.chasses.length) {
     // poids des lieux de chasse : chacun explique la trame avec la puissance moyenne du tag, le reste vient du nid
     nn /= sw; const p0 = sp / sw;
     let t = 0;
@@ -134,6 +143,7 @@ export function mesurer(c: Carte, drone: XY, h: number, rssi: number | null) {
     c.chasses.forEach((q) => { q.p /= t; }); c.sansLieu /= t;
   }
   c.nMesures++;
+  if (nid) c.nAuNid++;
   if (rssi !== null) { c.nEntendu++; c.entendues.push({ x: drone.x, y: drone.y, h, r: rssi }); if (c.entendues.length > 3000) c.entendues.shift(); }
 }
 
@@ -183,7 +193,7 @@ export type Proposition = { cible: XY; h: number; gain: number; tempsS: number; 
 /** Prochain point à rejoindre depuis la position du drone (x, y local, hauteur h). */
 export function prochainPoint(c: Carte, drone: XY, h: number): Proposition {
   const e = etat(c), r = c.r;
-  if (e.rayon95 <= r.rayonFinM && c.nEntendu >= 15) {
+  if (e.rayon95 <= r.rayonFinM && (c.nEntendu >= 15 || c.nAuNid >= 8)) {
     // vérification : il faut être passé tout près du nid annoncé et y avoir entendu le tag au niveau attendu (un frelon
     // entendu ailleurs pendant qu'il chasse, ou le doute entre hauteur du nid et puissance du tag, peuvent faire croire
     // à un nid sûr au mauvais endroit)

@@ -6,7 +6,7 @@
  * des périodes à chasser immobile devant un rucher à 120-300 m du nid (entendu de là selon le niveau), l'autre moitié
  * en vadrouille (rarement entendu) ; trames de la nacelle 2 fois par seconde, drone à 5 m/s, 15 min de batterie.
  * Variantes : RUCHER_CONNU=1 donne à la recherche la position du rucher (où le frelon a été marqué) ; SANS_RUCHER=1 :
- * pas de chasse immobile ; NID_BAS=1 : nids à 1-4 m ; REGLAGES='{...}' : réglages de calc/recherche.ts.
+ * pas de chasse immobile ; ETAT=1 : le tag envoie son bit « dans le noir » ; NID_BAS=1 : nids à 1-4 m ; REGLAGES='{...}' : réglages de calc/recherche.ts.
  * Mesure : temps jusqu'au nid annoncé (survolé et vérifié pour la recherche guidée, fin du quadrillage sinon), et écart
  * réel entre le nid annoncé et le vrai.
  */
@@ -43,10 +43,16 @@ function presence(cas: Cas) {
     return ou;
   };
 }
-function trame(cas: Cas, ou: Ou, d: XY, h: number): number | null {
+/** bit « dans le noir » du tag (ETAT=1) : vrai 85 % du temps au nid (sinon à l'entrée, en plein jour), et 5 % du temps
+ *  ailleurs (feuillage sombre) ; l'enveloppe du nid coûte 3 dB */
+function etatTag(ou: Ou): boolean | null {
+  if (!process.env.ETAT) return null;
+  return ou.lieu === 'nid' ? alea() < 0.85 : alea() < 0.05;
+}
+function trame(cas: Cas, ou: Ou, d: XY, h: number, noir: boolean | null = null): number | null {
   const src = ou.lieu === 'nid' ? cas.nid : ou.lieu === 'rucher' ? cas.rucher : ou.xy, z = ou.lieu === 'nid' ? cas.z : 1.5;
   const dist = Math.max(1, Math.hypot(d.x - src.x, d.y - src.y, h - z));
-  const r = cas.p0 - 10 * cas.n * Math.log10(dist) + 6 * gauss();
+  const r = cas.p0 - 10 * cas.n * Math.log10(dist) + 6 * gauss() - (noir && ou.lieu === 'nid' ? 3 : 0);
   if (ou.lieu === 'vadrouille' && alea() < 0.9) return null;    // en vol au ras de la végétation : rarement entendu
   return r < -100 ? null : Math.round(r);
 }
@@ -69,7 +75,7 @@ function voler(cas: Cas, plan: (pos: XY, h: number, c: ReturnType<typeof carteIn
     if (Math.abs(cible.h - h) > 0.5) h += Math.sign(cible.h - h) * Math.min(pasH, Math.abs(cible.h - h));
     else if (d > 0) { const s = Math.min(d, 5 * DT); pos = { x: pos.x + (dx / d) * s, y: pos.y + (dy / d) * s }; }
     t += DT;
-    if (h > 10) mesurer(c, pos, h, trame(cas, ou(DT), pos, h));
+    if (h > 10) { const o = ou(DT), noir = etatTag(o), niv = trame(cas, o, pos, h, noir); mesurer(c, pos, h, niv, niv === null ? null : noir); }
   }
   const e = etat(c);
   if (process.env.DEBUG) { const top = [...c.entendues].sort((a, b) => b.r - a.r).slice(0, 8); console.log('  vrai', cas.nid, 'z', cas.z.toFixed(0), 'p0', cas.p0.toFixed(0), 'n', cas.n.toFixed(2), '| annonce', e.map, 'z', e.hauteurNid, 'p0', e.p0, '| plus forts', top.map((m) => `${m.x.toFixed(0)},${m.y.toFixed(0)},${m.h.toFixed(0)}:${m.r}`).join(' ')); }
