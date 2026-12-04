@@ -17,6 +17,11 @@
 #define AIR_SF_RAPIDE 7
 #define AIR_SF_LENT 9
 
+/* cnt : bits 0-5 = nombre de trames du tag entendues dans la periode (63 au plus) ; depuis la nacelle 1.2.0,
+ * bit 6 = octet d'etat du tag connu, bit 7 = tag dans le noir (au nid) a sa derniere trame. Avant : toujours < 64. */
+#define AIR_CNT_NB 0x3F
+#define AIR_CNT_ETAT 0x40
+#define AIR_CNT_NID 0x80
 typedef struct { uint8_t id; int8_t rssi; uint8_t cnt; } air_tag_t;
 typedef struct {
 	uint8_t type, sess;     /* sess : tire au demarrage de la nacelle (redemarrage = nouvelle numerotation) */

@@ -100,7 +100,7 @@ export function demarrerGuidage(tag: number): string | null {
     const h = te ? te.h : null;
     if (h === null || h < 10) return;                          // au sol ou au décollage : rien d'utile
     const niv = tr.tags.find(([id]) => id === tag)?.[1] ?? null;
-    mesurer(carte, pos, h, niv);
+    mesurer(carte, pos, h, niv, niv === null ? null : tr.auNid?.[tag] ?? null);
     publier({ trames: carte.nMesures, entendues: carte.nEntendu, dernierNiveau: niv });
   });
   minuterie = setInterval(calculer, 3000);

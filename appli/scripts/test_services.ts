@@ -375,6 +375,16 @@ function fauxAppareil(mtu: number) {
     const dr = VL.lireLigneD('d,118,45.0484,3.884,631,1,12,100,-96,6,1,7:-78:2;');
     chk(!!dr && dr.rattrapee && dr.seq === 118, 'ligne d (rattrapée)');
     chk(VL.lireLigneD('D,5,0,0,0,3,0,100,-90,5,0,')!.balise && VL.lireLigneD('P,80,3900,1,1') === null, 'balise d\'appât ; ligne P ignorée');
+    {
+      // nacelle 1.2.0 : cnt + 64 = état du tag connu, + 128 = dans le noir (au nid)
+      const e = VL.lireLigneD('D,121,45.0,3.9,630,1,12,100,-95,7,3,7:-80:195;12:-70:66;9:-60:2;')!;
+      chk(e.auNid?.[7] === true && e.auNid?.[12] === false && e.auNid?.[9] === undefined, 'ligne D : tag au nid / dehors / état inconnu');
+      const w = VL.ajouterTrame(VL.volVide(0, 600), e, 0);
+      chk(w.points[0].tags.map((x) => x[0]).join() === '7,9', 'vol : le niveau d\'un frelon dehors n\'est pas gardé pour situer le nid');
+      const RL = await import('../src/calc/releves');
+      chk(RL.qSelonEtat(60, 0) === 60 && RL.qSelonEtat(60, 0x80 | 62) === 85 && RL.qSelonEtat(90, 0x80) === 100 && RL.qSelonEtat(60, 62) === 40 && RL.qSelonEtat(95, 62) === 65 && RL.qSelonEtat(30, 0x80) === 30,
+        'relèvement : qualité + 25 au nid, − 30 dehors, inchangée sans état');
+    }
     chk(VL.heureDeSeq(118, 120, 10000) === 9000 && VL.heureDeSeq(65535, 1, 10000) === 9000, 'heure d\'une trame rattrapée (y compris au passage de 65535 à 0)');
     let v = VL.volVide(0, 600);
     v = VL.ajouterTrame(v, VL.lireLigneD('D,1,45.0,3.9,600,1,10,100,-90,5,0,')!, 0);

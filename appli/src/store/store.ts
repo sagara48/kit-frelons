@@ -9,7 +9,7 @@ import type { VersionAppareil } from '../calc/versions';
 import { ajouterPas, type Pas } from '../calc/traceAPied';
 import { causeAnormale, causeRedemarrage, decoderEtat, noterEtat, type Activite } from '../calc/activite';
 import { journaliser } from '../services/journal';
-import { ajouterReleve, type Ligne } from '../calc/releves';
+import { ajouterReleve, qSelonEtat, type Ligne } from '../calc/releves';
 import { fusionner, sigmaTour, type DirectionOeil, type Fusion, type PointPortatif } from '../calc/fusion';
 import type { FicheTag, Nid, Piege, Rucher } from '../db';
 import { appatActif, chronoVide, lacher, manuel, presencePortatif, sourcesFusion, tic, tramePortatif, trameToit, type Chrono, type Reglages } from '../calc/appat';
@@ -332,7 +332,7 @@ export function recevoirLigneToit(texte: string, tMs: number) {
       }
       case 'R': {
         const t = e.tags[l.tag] ?? tagVide(l.tag);
-        const lignes = ajouterReleve(t.lignes, l.lat, l.lon, l.abs, l.q, tMs);
+        const lignes = ajouterReleve(t.lignes, l.lat, l.lon, l.abs, qSelonEtat(l.q, l.etat), tMs);
         const nt: TagEtat = rejoue && t.dernierMs > tMs
           ? { ...t, nReleves: t.nReleves + 1, lignes } // relevé rejoué plus ancien : il complète les relèvements, sans changer l'état « en direct »
           : { ...t, r: l.r, rel: l.rel, abs: l.abs, q: l.q, pile: l.pile, dernierMs: tMs, nReleves: t.nReleves + 1, lignes };

@@ -7,6 +7,14 @@
 import { D2R, KY, distM, kxOf } from './geo';
 
 export const MAX_LIGNES = 64;
+
+/** Qualité d'un relèvement selon l'octet d'état du tag (calc/activite.ts ; même règle que q_selon_etat() de data.c) :
+ *  tag dans le noir (au nid) → le relèvement vise le nid : + 25 ; tag dehors → il vise le frelon, pas forcément le
+ *  nid : − 30 (40 au moins, pour rester utilisable) ; état inconnu (0) ou qualité sous 40 : inchangée. */
+export function qSelonEtat(q: number, etat: number): number {
+  if (!etat || q < 40) return q;
+  return etat & 0x80 ? Math.min(100, q + 25) : Math.max(40, q - 30);
+}
 export type Ligne = { lat: number; lon: number; absDeg: number; q: number; t: number; ecartee: boolean };
 
 export function ajouterReleve(lignes: Ligne[], lat: number, lon: number, absDeg: number, q: number, t: number): Ligne[] {

@@ -119,6 +119,14 @@ void lines_mark_outliers(tag_t *t)
 		if (!change) break;
 	}
 }
+/* qualite d'un relevement selon l'octet d'etat du tag (meme regle que qSelonEtat() de calc/releves.ts) : tag dans le
+ * noir (au nid) -> le relevement vise le nid : + 25 ; tag dehors -> il vise le frelon : - 30 (40 au moins) */
+static uint8_t q_selon_etat(uint8_t q, uint8_t etat)
+{
+	if (!etat || q < 40) return q;
+	if (etat & 0x80) return q > 75 ? 100 : q + 25;
+	return q < 70 ? 40 : q - 30;
+}
 static void add_line(tag_t *t, double lat, double lon, float abs_deg, uint8_t q)
 {
 	if (abs_deg < 0 || q < 40 || lat == 0) return;
@@ -233,7 +241,12 @@ void data_line(char *line)
 			if (g_nheat == MAX_HEAT) { memmove(g_heat, g_heat + 1, sizeof g_heat[0] * (MAX_HEAT - 1)); g_nheat--; }
 			g_heat[g_nheat++] = (heat_t){ hla, hlo, (uint8_t)id, (int8_t)best };
 		}
-		if (!t->lp && hla != 0) { add_line(t, hla, hlo, t->abs_deg, t->q); nest_estimate(t); pfr_frame((uint8_t)id, hla, hlo, t->abs_deg, t->q, best); g_dirty = true; }
+		if (!t->lp && hla != 0) {
+			uint8_t qe = q_selon_etat(t->q, t->etat); bool dehors = t->etat && !(t->etat & 0x80);
+			add_line(t, hla, hlo, t->abs_deg, qe); nest_estimate(t);
+			pfr_frame((uint8_t)id, hla, hlo, t->abs_deg, qe, dehors ? -128 : best);   /* dehors : le niveau ne dit pas la distance du nid */
+			g_dirty = true;
+		}
 		bait_frame((uint8_t)id, best, t->abs_deg, t->q);
 		if (nouveau) alert_first_tag((uint8_t)id);
 		else if (revu) alert_new_tag((uint8_t)id);
