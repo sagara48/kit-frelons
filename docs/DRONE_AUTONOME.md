@@ -75,6 +75,25 @@ Ce qui reste :
 - **Appât** (`calc/activite.ts`, `calc/appat.ts`) : le séjour au nid est mesuré par le tag pendant chaque aller-retour
   (au lieu du réglage fixe de 55 s) ; la distance vient du temps de vol réel. Appli seulement (pas l'écran).
 
+## Soir, température, photo (appli seulement)
+
+- **Recherche du soir** : soleil bas (moins de 10°, `calc/soleil.ts`), le frelon marqué est rentré et ne bouge plus.
+  Simulation `SOIR=1` (frelon toujours au nid), 20 cas : nid à < 15 m dans 20 cas sur 20, écart médian 3 m, en 4-5 min
+  avec les réglages de jour, 2,6 min avec les réglages du soir (`RECHERCHE_SOIR` : presque pas d'absence, pas de lieu
+  de chasse) — séries de cas différentes, l'écart de durée est indicatif. De jour, les mêmes situations donnent
+  15 / 20. La case « Recherche du soir » du guidage est cochée d'elle-même quand le soleil est bas ; l'heure du
+  coucher est rappelée (vol de nuit interdit en catégorie ouverte : à vérifier selon votre cas).
+- **Température du tag** (`calc/activite.ts`, `tempsAppris`) : médianes dehors / au nid apprises sur le tag lui-même
+  (4 relevés de chaque côté, écart d'au moins 5 °C, sinon rien). Un tag « dans le noir » mais à la température du
+  dehors (feuillage sombre, tombée du jour, tag tombé) ne donne plus le bonus « au nid » au relèvement de la voiture.
+  Affiché dans la liste des tags (« Dehors 13 °C · au nid 29 °C »). Pas encore dans la chaîne du drone : la nacelle ne
+  relaie que deux bits, et on ne sait pas encore ce que lit le tag sur un frelon en vol (le thorax chauffe) — les
+  premiers relevés réels diront si l'écart existe.
+- **Photo du nid** (`modules/frelons-dji` `photoNid`, `services/photoDrone.ts`) : à « NID CONFIRMÉ » avec le drone à
+  moins de 15 m du nid (une fois), ou au bouton « Photo du nid » : caméra vers le bas, image de la vidéo gardée sur le
+  téléphone et rangée dans la fiche du nid (créée au besoin), photo pleine définition sur la carte du drone, puis la
+  caméra revient où elle était. Ne touche pas au vol.
+
 ## Guidage (étape 2)
 
 - **Appli** : Vols du drone → « Ouvrir le guidage ». Radiocommande branchée au téléphone en USB (l'appli Frelons
