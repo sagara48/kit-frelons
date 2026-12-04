@@ -132,7 +132,7 @@ export default function Guidage() {
             {p ? ` · nid estimé à ± ${Math.round(p.etat.rayon95)} m` : ''}
           </Text>
           <Text style={[s.discret, { marginTop: 6 }]}>
-            Indications aussi sur l'écran de la voiture. Vous gardez les manches : l'appli ne commande pas le drone.
+            Indications aussi sur l'écran de la voiture. Vous gardez les manches : l'appli ne commande pas le drone. Le vol est enregistré (Menu → Essais) pour être rejoué.
           </Text>
           {!!G.message && <Text style={[s.discret, { marginTop: 6 }]}>{G.message}</Text>}
           <View style={[s.ligne, { marginTop: 10, gap: 10 }]}>

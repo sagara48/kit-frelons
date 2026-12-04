@@ -94,6 +94,24 @@ Ce qui reste :
   téléphone et rangée dans la fiche du nid (créée au besoin), photo pleine définition sur la carte du drone, puis la
   caméra revient où elle était. Ne touche pas au vol.
 
+## Boîte noire et rejeu (`appli/src/calc/rejeu.ts`)
+
+Pendant le guidage, tout ce que le calcul reçoit est écrit dans l'enregistrement de la sortie (Menu → Essais, fichier
+`sortie_…txt`, lignes de source `V`) : départ, chaque trame (position du drone en mètres autour du départ, hauteur,
+niveau, état du tag), chaque proposition, fin. À partager après un vol.
+
+    npx tsx scripts/rejouer_vol.ts sortie_20261205_1630.txt 45.04213,3.88158 12
+
+(fichier, puis position du vrai nid et sa hauteur si on les connaît.) Le rejeu refait le calcul, donne l'écart au vrai
+nid et le modèle réel du terrain : exposant (avec sa plage plausible), niveau à 1 m, bruit, part des trames entendues.
+L'ajustement tient compte du seuil du récepteur (loin du nid, seules les trames fortes passent). Un seul vol donne une
+plage d'exposants encore large : ne changer les réglages de `calc/recherche.ts` qu'après plusieurs vols concordants.
+L'a priori du terrain n'est pas enregistré (seulement le fait qu'il a été appliqué).
+
+**Alerte « rentré au nid »** (Sons et alertes) : tag au nid depuis 10 min, entendu depuis moins de 3 min, soleil sous
+15° et pas encore couché → « bon moment pour la recherche du soir », une fois par jour et par tag. Il faut qu'un
+récepteur (toit ou portatif) entende le tag à ce moment-là.
+
 ## Guidage (étape 2)
 
 - **Appli** : Vols du drone → « Ouvrir le guidage ». Radiocommande branchée au téléphone en USB (l'appli Frelons

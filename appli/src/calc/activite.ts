@@ -88,6 +88,17 @@ export function noirMaisFroid(a: Activite | null | undefined, e: EtatTag | null)
 }
 export const texteTemps = (t: TempsTag | null) => (t ? `Dehors ${t.dehorsC} °C · au nid ${t.nidC} °C` : null);
 
+/** « Il est rentré » : en fin de journée (soleil sous 15°, avant son coucher), le tag est au nid depuis 10 min au moins
+ *  et vient d'être entendu (3 min) : c'est le moment de la recherche du soir au drone. Renvoie les minutes de jour qui
+ *  restent, ou null. `hauteurSoleilDeg` et `coucherMs` : calc/soleil.ts à l'endroit du nid estimé. */
+export function rentrePourLeSoir(a: Activite | null | undefined, maintenant: number, hauteurSoleilDeg: number, coucherMs: number | null): number | null {
+  if (!a || !a.nid || coucherMs === null) return null;
+  if (maintenant - a.vuMs > 3 * 60000 || maintenant - a.depuisMs < 10 * 60000) return null;
+  const reste = Math.round((coucherMs - maintenant) / 60000);
+  if (hauteurSoleilDeg >= 15 || reste <= 0 || reste > 180) return null;
+  return reste;
+}
+
 export type BilanActivite = { sortiesJour: number; dureeMedianeMin: number | null; derniereMin: number | null; enCours: boolean };
 /** Sorties du jour (depuis minuit), durée médiane des sorties terminées, durée de la dernière. */
 export function bilanActivite(a: Activite | null | undefined, maintenant: number): BilanActivite | null {

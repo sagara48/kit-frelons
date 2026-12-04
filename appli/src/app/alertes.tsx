@@ -29,6 +29,7 @@ export default function Alertes() {
         <Interrupteur titre="Tag perdu" detail={`Plus rien reçu depuis ${P.tagPerduS} s`} valeur={a.tagPerdu} onChange={(v) => set({ tagPerdu: v })} />
         <Interrupteur titre="Pile du tag faible" detail={`Sous ${P.pileFaiblePct} %`} valeur={a.pileFaible} onChange={(v) => set({ pileFaible: v })} />
         <Interrupteur titre="Frelon revenu à l'appât" detail="Fin d'un aller-retour au chrono" valeur={a.retourAppat} onChange={(v) => set({ retourAppat: v })} />
+        <Interrupteur titre="Frelon rentré au nid le soir" detail="Bon moment pour la recherche du soir au drone" valeur={a.rentreSoir} onChange={(v) => set({ rentreSoir: v })} />
         <Interrupteur titre="Nid localisé" detail={`Estimation à moins de ${P.nidLocaliseM} m`} valeur={a.nidLocalise} onChange={(v) => set({ nidLocalise: v })} />
         <Interrupteur titre="Approche d'un nid connu" detail={`Écran rouge et vibration à moins de ${P.zoneNidM} m`} valeur={a.approcheNid} onChange={(v) => set({ approcheNid: v })} />
         <Interrupteur titre="Batterie du toit ou du portatif" detail={`Sous ${P.battFaiblePct} %`} valeur={a.batterie} onChange={(v) => set({ batterie: v })} />
