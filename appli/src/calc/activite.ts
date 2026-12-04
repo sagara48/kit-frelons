@@ -14,7 +14,10 @@ export function decoderEtat(b: number | null | undefined): EtatTag | null {
 export type Sortie = { debut: number; fin: number | null };
 /** Relevé espacé (5 min, ou à chaque changement) : sert au contrôle d'un traitement par le tag. */
 export type ReleveT = { t: number; c: number | null; nid: boolean };
-export type Activite = { nid: boolean; depuisMs: number; vuMs: number; tempC: number | null; sorties: Sortie[]; releves?: ReleveT[] };
+/** Séjour au nid : première trame dans le noir → départ ; inc = incertitude totale sur sa durée (ms), -1 = inconnue. */
+export type Sejour = { debut: number; fin: number | null; inc: number };
+export type Activite = { nid: boolean; depuisMs: number; vuMs: number; tempC: number | null; sorties: Sortie[]; releves?: ReleveT[]; sejours?: Sejour[] };
+const MAX_SEJOURS = 20;
 const MAX_RELEVES = 600; // ~2 jours à 5 min
 function ajouterReleveT(l: ReleveT[] | undefined, e: EtatTag, t: number): ReleveT[] | undefined {
   const der = l?.[l.length - 1];
@@ -31,7 +34,7 @@ export function noterEtat(a: Activite | null | undefined, e: EtatTag, t: number)
   if (t < a.vuMs) return a; // trame plus ancienne (deux sources)
   const trou = t - a.vuMs > TROU_MS;
   if (e.nid === a.nid) {
-    if (e.tempC === a.tempC && t - a.vuMs < 10000) return a; // pas de nouveau à moins de 10 s près
+    if (e.tempC === a.tempC && t - a.vuMs < 3000) return a; // pas de nouveau à moins de 3 s près (précision des passages nid ↔ dehors)
     return { ...a, vuMs: t, tempC: e.tempC ?? a.tempC, releves: ajouterReleveT(a.releves, e, t) };
   }
   let sorties = a.sorties;
@@ -40,7 +43,26 @@ export function noterEtat(a: Activite | null | undefined, e: EtatTag, t: number)
     const der = sorties[sorties.length - 1];
     if (der && der.fin === null) sorties = [...sorties.slice(0, -1), trou ? { ...der, fin: -1 } : { ...der, fin: t }]; // retour (-1 = durée inconnue)
   }
-  return { nid: e.nid, depuisMs: t, vuMs: t, tempC: e.tempC ?? a.tempC, sorties, releves: ajouterReleveT(a.releves, e, t) };
+  // séjours au nid (pour le temps de vol réel d'un aller-retour à l'appât, sejourAuNid) ; le retour est vu avec un retard
+  // de 0 à (t − vuMs) : on prend le milieu, comme pour le départ
+  let sejours = a.sejours ?? [];
+  const demi = Math.round((t - a.vuMs) / 2);
+  if (e.nid) sejours = [...sejours, { debut: t - demi, fin: null, inc: trou ? -1 : demi }].slice(-MAX_SEJOURS);
+  else {
+    const der = sejours[sejours.length - 1];
+    if (der && der.fin === null) sejours = [...sejours.slice(0, -1), { ...der, fin: t - demi, inc: trou || der.inc < 0 ? -1 : der.inc + demi }];
+  }
+  return { nid: e.nid, depuisMs: t, vuMs: t, tempC: e.tempC ?? a.tempC, sorties, releves: ajouterReleveT(a.releves, e, t), sejours };
+}
+
+/** Séjour au nid observé pendant un aller-retour à l'appât ]t0, t1[, en secondes. null s'il n'a pas été observé en
+ *  entier et à ± 10 s près (tag pas entendu au nid, deux séjours, silence autour d'un passage). Sert à calculer le
+ *  temps de vol réel (calc/appat.ts). */
+export function sejourAuNid(a: Activite | null | undefined, t0: number, t1: number): number | null {
+  const l = (a?.sejours ?? []).filter((x) => x.debut > t0 && x.fin !== null && x.fin < t1);
+  if (l.length !== 1 || l[0].inc < 0 || l[0].inc > 10000) return null;
+  const s = ((l[0].fin as number) - l[0].debut) / 1000;
+  return s >= 5 && s < (t1 - t0) / 1000 - 10 ? Math.round(s) : null;
 }
 
 export type BilanActivite = { sortiesJour: number; dureeMedianeMin: number | null; derniereMin: number | null; enCours: boolean };

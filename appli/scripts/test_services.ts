@@ -385,6 +385,25 @@ function fauxAppareil(mtu: number) {
       chk(RL.qSelonEtat(60, 0) === 60 && RL.qSelonEtat(60, 0x80 | 62) === 85 && RL.qSelonEtat(90, 0x80) === 100 && RL.qSelonEtat(60, 62) === 40 && RL.qSelonEtat(95, 62) === 65 && RL.qSelonEtat(30, 0x80) === 30,
         'relèvement : qualité + 25 au nid, − 30 dehors, inchangée sans état');
     }
+    {
+      // temps de vol réel : séjour au nid mesuré par le tag pendant un aller-retour à l'appât
+      const AP = await import('../src/calc/appat');
+      const e = (nid: boolean) => ({ nid, tempC: 20 });
+      let a = AC.noterEtat(null, e(false), 0);                 // à l'appât, dehors
+      for (let t = 2000; t <= 60000; t += 2000) a = AC.noterEtat(a, e(false), t); // vol aller
+      for (let t = 62000; t <= 100000; t += 2000) a = AC.noterEtat(a, e(true), t); // au nid 62 s → 102 s
+      for (let t = 102000; t <= 160000; t += 2000) a = AC.noterEtat(a, e(false), t); // vol retour
+      const sj = AC.sejourAuNid(a, 0, 160000);
+      chk(sj !== null && Math.abs(sj - 40) <= 2, `séjour au nid mesuré pendant un trajet (${sj} s pour 40)`);
+      chk(AC.sejourAuNid(a, 0, 90000) === null && AC.sejourAuNid(null, 0, 1) === null, 'séjour non mesuré si le départ du nid n\'est pas dans le trajet');
+      const c = AP.chronoVide(); const ap = AP.lacher(c, 7, 45, 3.9, 'main', 0)!;
+      ap.trajets.push({ dureeS: 160, capDep: null, capRet: null, finMs: 160000 });
+      const sans = AP.rtAppat(c, ap);
+      ap.trajets[0].auNidS = 40;
+      const avec = AP.rtAppat(c, ap);
+      chk(sans.mesures === 0 && avec.mesures === 1 && Math.abs(avec.r - (3.4 * 120) / 2) < 1 && avec.sig < sans.sig && /40 s au nid/.test(AP.messageRetour(c, ap)),
+        `distance par le temps de vol mesuré : ${Math.round(avec.r)} m ± ${Math.round(avec.sig)} (réglage fixe : ${Math.round(sans.r)} ± ${Math.round(sans.sig)})`);
+    }
     chk(VL.heureDeSeq(118, 120, 10000) === 9000 && VL.heureDeSeq(65535, 1, 10000) === 9000, 'heure d\'une trame rattrapée (y compris au passage de 65535 à 0)');
     let v = VL.volVide(0, 600);
     v = VL.ajouterTrame(v, VL.lireLigneD('D,1,45.0,3.9,600,1,10,100,-90,5,0,')!, 0);

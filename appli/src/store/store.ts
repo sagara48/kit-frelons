@@ -7,12 +7,12 @@ import { parseToit, type LigneC, type LigneK, type LigneS } from '../proto/toit'
 import { parsePortatif, type PortatifEst, type PortatifEtal, type PortatifSt, type PortatifSw, type PortatifTag, type PortatifTour } from '../proto/portatif';
 import type { VersionAppareil } from '../calc/versions';
 import { ajouterPas, type Pas } from '../calc/traceAPied';
-import { causeAnormale, causeRedemarrage, decoderEtat, noterEtat, type Activite } from '../calc/activite';
+import { causeAnormale, causeRedemarrage, decoderEtat, noterEtat, sejourAuNid, type Activite } from '../calc/activite';
 import { journaliser } from '../services/journal';
 import { ajouterReleve, qSelonEtat, type Ligne } from '../calc/releves';
 import { fusionner, sigmaTour, type DirectionOeil, type Fusion, type PointPortatif } from '../calc/fusion';
 import type { FicheTag, Nid, Piege, Rucher } from '../db';
-import { appatActif, chronoVide, lacher, manuel, presencePortatif, sourcesFusion, tic, tramePortatif, trameToit, type Chrono, type Reglages } from '../calc/appat';
+import { appatActif, chronoVide, lacher, manuel, messageRetour, presencePortatif, sourcesFusion, tic, tramePortatif, trameToit, type Chrono, type Reglages } from '../calc/appat';
 
 export type TagEtat = {
   id: number;
@@ -209,6 +209,14 @@ export function brancherPersistance(p: Persistance) {
   }
 }
 function publierChrono(e: Etat, tags: number[]): Etat {
+  // séjour au nid mesuré par le tag pendant le dernier trajet (bit « dans le noir ») : temps de vol réel
+  for (const id of new Set(tags)) {
+    const a = appatActif(chrono, id), t = a?.trajets[a.trajets.length - 1];
+    if (a && t && t.auNidS === undefined) {
+      t.auNidS = sejourAuNid(e.activites[id], t.finMs - t.dureeS * 1000, t.finMs);
+      if (t.auNidS !== null) chrono.message = messageRetour(chrono, a);
+    }
+  }
   sauverChrono();
   const n = { ...e, chrono: copieChrono(), tags: { ...e.tags } };
   for (const id of new Set(tags)) { const t = n.tags[id] ?? tagVide(id); n.tags[id] = { ...t, fusion: fus(t) }; }
