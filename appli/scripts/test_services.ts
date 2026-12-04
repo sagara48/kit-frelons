@@ -386,6 +386,28 @@ function fauxAppareil(mtu: number) {
         'relèvement : qualité + 25 au nid, − 30 dehors, inchangée sans état');
     }
     {
+      // température apprise sur le tag : dehors / au nid ; « dans le noir mais froid » ne donne pas de bonus au relèvement
+      const RL = await import('../src/calc/releves');
+      let a = AC.noterEtat(null, { nid: false, tempC: 12 }, 0);
+      for (let k = 1; k <= 12; k++) {                          // 12 demi-heures : dehors 12-14 °C, au nid 28-30 °C
+        const nid = k % 2 === 1, t0 = k * 30 * 60000;
+        a = AC.noterEtat(a, { nid, tempC: nid ? 16 : 24 }, t0); // au passage : pas encore à la température du lieu
+        for (let m = 6; m <= 24; m += 6) a = AC.noterEtat(a, { nid, tempC: (nid ? 28 : 12) + (k % 3) }, t0 + m * 60000);
+      }
+      const tp = AC.tempsAppris(a);
+      chk(!!tp && Math.abs(tp.dehorsC - 13) <= 1 && Math.abs(tp.nidC - 29) <= 1 && AC.texteTemps(tp) === `Dehors ${tp.dehorsC} °C · au nid ${tp.nidC} °C`, `températures apprises : ${AC.texteTemps(tp)}`);
+      chk(AC.noirMaisFroid(a, AC.decoderEtat(0x80 | (13 + 40))) && !AC.noirMaisFroid(a, AC.decoderEtat(0x80 | (29 + 40))) && !AC.noirMaisFroid(a, AC.decoderEtat(13 + 40)) && !AC.noirMaisFroid(a, AC.decoderEtat(0x80))
+        && !AC.noirMaisFroid(null, AC.decoderEtat(0x80 | 53)) && AC.tempsAppris(AC.noterEtat(null, { nid: true, tempC: 20 }, 0)) === null, 'dans le noir mais froid : douteux ; chaud, au jour, sans température ou rien d\'appris : non');
+      chk(RL.qSelonEtat(60, 0x80 | 53, true) === 60 && RL.qSelonEtat(60, 0x80 | 69, false) === 85 && RL.qSelonEtat(60, 53, true) === 40, 'relèvement : pas de bonus « au nid » quand le tag est froid');
+      // soleil : Le Puy-en-Velay, 4 décembre 2026 (coucher vers 17 h 03, heure de Paris) et 21 juin (vers 21 h 35)
+      const SO = await import('../src/calc/soleil');
+      const c1 = SO.coucherSoleil(45.04, 3.88, Date.parse('2026-12-04T12:00:00Z'))!, c2 = SO.coucherSoleil(45.04, 3.88, Date.parse('2026-06-21T12:00:00Z'))!;
+      chk(Math.abs(c1 - Date.parse('2026-12-04T16:03:00Z')) < 4 * 60000 && Math.abs(c2 - Date.parse('2026-06-21T19:35:00Z')) < 4 * 60000
+        && Math.abs(SO.hauteurSoleil(45.04, 3.88, Date.parse('2026-06-21T11:46:00Z')) - 68.4) < 0.5 && Math.abs(SO.hauteurSoleil(45.04, 3.88, c1)) < 1.5
+        && SO.soleilBas(45.04, 3.88, c1 - 30 * 60000) && !SO.soleilBas(45.04, 3.88, Date.parse('2026-06-21T12:00:00Z')) && SO.coucherSoleil(80, 0, Date.parse('2026-06-21T12:00:00Z')) === null,
+        `soleil : coucher ${new Date(c1).toISOString().slice(11, 16)} TU le 4 décembre, ${new Date(c2).toISOString().slice(11, 16)} TU le 21 juin ; soleil bas avant le coucher ; pas de coucher au pôle en été`);
+    }
+    {
       // plusieurs frelons marqués : même nid → mesures en commun ; nids éloignés → signalés distincts
       const GR = await import('../src/calc/groupes');
       const KY = 111320, KX = KY * Math.cos((45 * Math.PI) / 180);

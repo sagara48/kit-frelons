@@ -65,6 +65,29 @@ export function sejourAuNid(a: Activite | null | undefined, t0: number, t1: numb
   return s >= 5 && s < (t1 - t0) / 1000 - 10 ? Math.round(s) : null;
 }
 
+/** Températures du tag apprises sur lui-même : médiane dehors (au jour) et médiane au nid (dans le noir), d'après ses
+ *  relevés espacés. Le premier relevé après un passage est écarté (le tag n'a pas encore pris la température du lieu).
+ *  null tant qu'il n'y a pas 4 relevés de chaque côté ou que l'écart est sous 5 °C (température alors sans valeur :
+ *  été chaud, ou tag qui reste tiède sur le frelon). */
+export type TempsTag = { dehorsC: number; nidC: number; seuilC: number; n: number };
+export function tempsAppris(a: Activite | null | undefined): TempsTag | null {
+  const r = a?.releves ?? [], d: number[] = [], n: number[] = [];
+  for (let i = 1; i < r.length; i++) { const x = r[i]; if (x.c === null || r[i - 1].nid !== x.nid) continue; (x.nid ? n : d).push(x.c); }
+  if (d.length < 4 || n.length < 4) return null;
+  const med = (v: number[]) => { const t = [...v].sort((x, y) => x - y), m = t.length >> 1; return t.length % 2 ? t[m] : (t[m - 1] + t[m]) / 2; };
+  const md = med(d), mn = med(n);
+  if (mn - md < 5) return null;
+  return { dehorsC: Math.round(md), nidC: Math.round(mn), seuilC: (md + mn) / 2, n: d.length + n.length };
+}
+/** Le tag est dans le noir mais froid comme dehors (feuillage sombre, tombée du jour, tag tombé) : « au nid » douteux.
+ *  false tant que rien n'est appris. */
+export function noirMaisFroid(a: Activite | null | undefined, e: EtatTag | null): boolean {
+  if (!e || !e.nid || e.tempC === null) return false;
+  const t = tempsAppris(a);
+  return !!t && e.tempC < t.seuilC - 1;
+}
+export const texteTemps = (t: TempsTag | null) => (t ? `Dehors ${t.dehorsC} °C · au nid ${t.nidC} °C` : null);
+
 export type BilanActivite = { sortiesJour: number; dureeMedianeMin: number | null; derniereMin: number | null; enCours: boolean };
 /** Sorties du jour (depuis minuit), durée médiane des sorties terminées, durée de la dernière. */
 export function bilanActivite(a: Activite | null | undefined, maintenant: number): BilanActivite | null {

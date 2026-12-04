@@ -1,8 +1,14 @@
 package fr.frelons.dji
 
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import dji.common.camera.SettingsDefinitions
 import dji.common.error.DJIError
 import dji.common.error.DJISDKError
 import dji.common.flightcontroller.FlightControllerState
+import dji.common.gimbal.Rotation
+import dji.common.gimbal.RotationMode
 import dji.common.util.CommonCallbacks
 import dji.sdk.base.BaseComponent
 import dji.sdk.base.BaseProduct
@@ -12,12 +18,15 @@ import dji.sdk.sdkmanager.DJISDKManager
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.File
+import java.io.FileOutputStream
 
 /**
  * Lecture du drone DJI (Phantom 4 Pro, kit DJI Mobile SDK v4) : enregistrement de la cle de l'appli, connexion a la
  * radiocommande par USB, position / hauteur / cap / vitesses / GPS / batterie 5 fois par seconde, et video (VideoDji).
  * Seules commandes : decollage, atterrissage, retour au point de depart, et leur annulation (fonctions du drone lui-meme,
  * confirmees dans l'appli par un geste). Le pilote garde la main (manches, interrupteur de mode de vol).
+ * Photo du nid : camera pointee vers le bas, image de la video gardee sur le telephone, photo sur la carte du drone.
  */
 class FrelonsDjiModule : Module() {
   @Volatile private var demarre = false
@@ -29,6 +38,8 @@ class FrelonsDjiModule : Module() {
   private var branche: Aircraft? = null
   @Volatile private var dernier: FlightControllerState? = null
   @Volatile private var atterrissageDemande = false
+  @Volatile private var tangage: Float? = null   // inclinaison de la caméra (degrés), pour la remettre après la photo
+  @Volatile private var photoEnCours = false
 
   override fun definition() = ModuleDefinition {
     Name("FrelonsDji")
@@ -53,6 +64,8 @@ class FrelonsDjiModule : Module() {
       val s = dernier
       if (s?.isGoingHome == true) fc.cancelGoHome(fin(p, "Annulation du retour")) else fc.cancelLanding(fin(p, "Annulation de l'atterrissage"))
     }
+
+    AsyncFunction("photoNid") { chemin: String, p: Promise -> photoNid(chemin, p) }
 
     View(VideoDji::class) {}
   }
@@ -104,6 +117,56 @@ class FrelonsDjiModule : Module() {
     }
   }
 
+  private fun rappel(f: (DJIError?) -> Unit) = object : CommonCallbacks.CompletionCallback<DJIError> {
+    override fun onResult(e: DJIError?) { f(e) }
+  }
+  private fun tourner(a: Aircraft, degres: Float) {
+    try {
+      a.gimbal?.rotate(Rotation.Builder().mode(RotationMode.ABSOLUTE_ANGLE).pitch(degres).roll(Rotation.NO_ROTATION).yaw(Rotation.NO_ROTATION).time(1.0).build(), rappel { })
+    } catch (_: Throwable) {}
+  }
+
+  /** Caméra vers le bas, image de la vidéo écrite dans `chemin` (téléphone), photo sur la carte du drone, puis la
+   *  caméra revient où elle était. Répond { fichier, carte, erreur } ; rien de tout cela ne touche au vol. */
+  private fun photoNid(chemin: String, p: Promise) {
+    val a = branche ?: return p.reject("DJI", "Drone pas connecté", null)
+    if (photoEnCours) return p.reject("DJI", "Photo déjà en cours", null)
+    photoEnCours = true
+    val fil = Handler(Looper.getMainLooper())
+    val avant = tangage
+    tourner(a, -90f)
+    fil.postDelayed({
+      var fichier: String? = null
+      try {
+        val image = VideoDji.derniere?.get()?.image()
+        if (image != null) {
+          FileOutputStream(File(chemin)).use { image.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+          fichier = chemin
+        }
+      } catch (_: Throwable) {}
+      var fait = false
+      val finir = { carte: Boolean, erreur: String? ->
+        if (!fait) {
+          fait = true
+          if (avant != null) tourner(a, avant)
+          photoEnCours = false
+          p.resolve(mapOf("fichier" to fichier, "carte" to carte, "erreur" to erreur))
+        }
+      }
+      val cam = a.camera
+      if (cam == null) finir(false, "caméra absente")
+      else try {
+        cam.setMode(SettingsDefinitions.CameraMode.SHOOT_PHOTO, rappel { e1 ->
+          if (e1 != null) finir(false, e1.description)
+          else fil.postDelayed({
+            try { cam.startShootPhoto(rappel { e2 -> finir(e2 == null, e2?.description) }) } catch (t: Throwable) { finir(false, t.message) }
+          }, 600)
+        })
+        fil.postDelayed({ finir(false, "le drone n'a pas répondu") }, 8000)
+      } catch (t: Throwable) { finir(false, t.message) }
+    }, 2500)
+  }
+
   private fun decoller(p: Promise) {
     val fc = branche?.flightController ?: return p.reject("DJI", "Drone pas connecté", null)
     val s = dernier ?: return p.reject("DJI", "Pas encore de nouvelles du drone", null)
@@ -121,6 +184,7 @@ class FrelonsDjiModule : Module() {
     branche = a
     modele = a.model?.displayName ?: "drone DJI"
     a.battery?.setStateCallback { b -> batterie = b.chargeRemainingInPercent }
+    try { a.gimbal?.setStateCallback { g -> tangage = g.attitudeInDegrees.pitch } } catch (_: Throwable) {}
     fc.setStateCallback { s ->
       dernier = s
       // à 0,3 m du sol, le drone demande de confirmer l'atterrissage : déjà confirmé par le geste dans l'appli

@@ -5,7 +5,7 @@ import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native'
 import { Bouton, Carte, EnTete, Puces, Vide, s, useMaintenant } from '@/ui/composants';
 import { C, fmtAge, fmtDist, idTag, police } from '@/ui/theme';
 import { ageS, agePortatif, maintenant, meilleurePosition, store, useEtat } from '@/store/store';
-import { bilanActivite, diagnosticImmobile, texteActivite, type Activite } from '@/calc/activite';
+import { bilanActivite, diagnosticImmobile, tempsAppris, texteActivite, texteTemps, type Activite } from '@/calc/activite';
 import { envoyerCible } from '@/services/cible';
 import { etalonner, useEtalonnages } from '@/services/etalonnage';
 import { distM, niveauPct } from '@/calc/geo';
@@ -120,6 +120,7 @@ export default function Tags() {
               {v.appat !== null && <Text style={s.discret}>Appât <Text style={{ color: C.encre, fontWeight: '700' }}>{v.appat}</Text></Text>}
               <Text style={[s.discret, { fontWeight: '700' }]}>{ETATS[v.etat]}</Text>
             </View>
+            {!!texteTemps(tempsAppris(v.act)) && <Text style={[s.discret, { marginTop: 4 }]}>Températures apprises : {texteTemps(tempsAppris(v.act))}</Text>}
             {(() => {
               const tx = texteActivite(v.act, maintenant()), b = bilanActivite(v.act, maintenant());
               if (!tx || !b) return null;

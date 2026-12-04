@@ -5,7 +5,8 @@ import { Alert, Animated, PanResponder, Pressable, ScrollView, Text, View } from
 import { Bouton, Carte, EnTete, s } from '@/ui/composants';
 import { C, idTag, police } from '@/ui/theme';
 import { useEtat } from '@/store/store';
-import { arreterGuidage, commandeDrone, demarrerDji, demarrerGuidage, useGuidage } from '@/services/guidage';
+import { arreterGuidage, commandeDrone, demarrerDji, demarrerGuidage, photoDuNid, useGuidage } from '@/services/guidage';
+import { coucherSoleil, soleilBas } from '@/calc/soleil';
 import { connecterDrone, useVols } from '@/services/vols';
 import { VideoDji } from '../../modules/frelons-dji';
 
@@ -57,10 +58,23 @@ export default function Guidage() {
     commandeDrone(q).then((err) => { if (err) Alert.alert('Drone', err); }).catch(() => {});
   };
 
+  // recherche du soir : proposée d'elle-même quand le soleil est bas à l'endroit du nid estimé (frelon rentré)
+  const lieuTxt = useEtat((e) => { const f = t !== null ? e.tags[t]?.fusion : null; return f?.ok ? `${f.lat.toFixed(3)},${f.lon.toFixed(3)}` : ''; });
+  const [soir, setSoir] = React.useState<boolean | null>(null);
+  const minute = Math.floor(maintenant / 60000);
+  const soleil = React.useMemo(() => {
+    if (!lieuTxt || !minute) return null;
+    const [la, lo] = lieuTxt.split(',').map(Number), c = coucherSoleil(la, lo, minute * 60000);
+    return { bas: soleilBas(la, lo, minute * 60000), coucher: c ? new Date(c).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : null };
+  }, [lieuTxt, minute]);
+  const soirChoisi = soir ?? soleil?.bas ?? false;
+  const [photo, setPhoto] = React.useState(false);
+  const photographier = () => { setPhoto(true); photoDuNid().then((m) => Alert.alert('Photo du nid', m)).catch(() => {}).finally(() => setPhoto(false)); };
+
   const lancer = () => {
     if (t === null) return;
     if (V.connexion !== 'connecte') connecterDrone().catch(() => {});
-    const err = demarrerGuidage(t);
+    const err = demarrerGuidage(t, soirChoisi);
     if (err) Alert.alert('Guidage', err);
   };
 
@@ -120,7 +134,11 @@ export default function Guidage() {
           <Text style={[s.discret, { marginTop: 6 }]}>
             Indications aussi sur l'écran de la voiture. Vous gardez les manches : l'appli ne commande pas le drone.
           </Text>
-          <View style={[s.ligne, { marginTop: 10 }]}><Bouton titre="Arrêter le guidage" onPress={arreterGuidage} /></View>
+          {!!G.message && <Text style={[s.discret, { marginTop: 6 }]}>{G.message}</Text>}
+          <View style={[s.ligne, { marginTop: 10, gap: 10 }]}>
+            <Bouton titre="Arrêter le guidage" onPress={arreterGuidage} />
+            {!!p && G.dji.etat === 'connecte' && <Bouton titre={photo ? 'Photo…' : 'Photo du nid'} desactive={photo} onPress={photographier} />}
+          </View>
         </Carte>
       ) : (
         <Carte>
@@ -136,6 +154,12 @@ export default function Guidage() {
           <Text style={[s.discret, { marginTop: 8 }]}>
             Dos de l'écran : {V.connexion === 'connecte' ? 'connecté' : 'pas connecté (il le sera au lancement)'} · Drone : {G.dji.message || G.dji.etat}
           </Text>
+          <Pressable onPress={() => setSoir(!soirChoisi)} style={[s.ligne, { marginTop: 10, gap: 8 }]}>
+            <View style={{ width: 22, height: 22, borderRadius: 5, borderWidth: 2, borderColor: C.encre, backgroundColor: soirChoisi ? C.encre : 'transparent' }} />
+            <Text style={{ color: C.encre, flex: 1 }}>
+              Recherche du soir (frelon rentré au nid){soleil?.bas ? ' — soleil bas, proposée' : ''}{soleil?.coucher ? ` · coucher du soleil à ${soleil.coucher}` : ''}
+            </Text>
+          </Pressable>
           <View style={[s.ligne, { marginTop: 10 }]}><Bouton titre="Lancer le guidage" plein desactive={t === null} onPress={lancer} /></View>
         </Carte>
       )}
