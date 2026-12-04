@@ -10,10 +10,13 @@ export const MAX_LIGNES = 64;
 
 /** Qualité d'un relèvement selon l'octet d'état du tag (calc/activite.ts ; même règle que q_selon_etat() de data.c) :
  *  tag dans le noir (au nid) → le relèvement vise le nid : + 25 ; tag dehors → il vise le frelon, pas forcément le
- *  nid : − 30 (40 au moins, pour rester utilisable) ; état inconnu (0) ou qualité sous 40 : inchangée. */
-export function qSelonEtat(q: number, etat: number): number {
+ *  nid : − 30 (40 au moins, pour rester utilisable) ; état inconnu (0) ou qualité sous 40 : inchangée.
+ *  `noirFroid` (appli seulement) : dans le noir mais à la température du dehors apprise sur ce tag → « au nid »
+ *  douteux, qualité inchangée. */
+export function qSelonEtat(q: number, etat: number, noirFroid = false): number {
   if (!etat || q < 40) return q;
-  return etat & 0x80 ? Math.min(100, q + 25) : Math.max(40, q - 30);
+  if (etat & 0x80) return noirFroid ? q : Math.min(100, q + 25);
+  return Math.max(40, q - 30);
 }
 export type Ligne = { lat: number; lon: number; absDeg: number; q: number; t: number; ecartee: boolean };
 

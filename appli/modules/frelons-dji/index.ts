@@ -1,6 +1,6 @@
 /** Lecture du drone DJI par le kit DJI Mobile SDK v4 (module Android de l'appli). Absent (web, simulateur,
  *  compilation sans le module) : `dji` vaut null et l'écran de guidage le dit. Seules commandes : décollage,
- *  atterrissage, retour au départ et leur annulation. */
+ *  atterrissage, retour au départ et leur annulation ; photo du nid (caméra vers le bas). */
 import { requireOptionalNativeModule, requireNativeView } from 'expo';
 import type { ViewProps } from 'react-native';
 import type React from 'react';
@@ -18,6 +18,8 @@ type ModuleDji = {
   atterrir(): Promise<void>;
   retourDepart(): Promise<void>;
   annuler(): Promise<void>;
+  /** caméra vers le bas, image de la vidéo écrite dans `chemin` (téléphone), photo sur la carte du drone */
+  photoNid(chemin: string): Promise<{ fichier: string | null; carte: boolean; erreur: string | null }>;
   addListener(ev: 'etat', f: (e: EtatDji) => void): { remove(): void };
   addListener(ev: 'telemetrie', f: (t: TelemetrieDji) => void): { remove(): void };
 };

@@ -6,16 +6,16 @@
  * des périodes à chasser immobile devant un rucher à 120-300 m du nid (entendu de là selon le niveau), l'autre moitié
  * en vadrouille (rarement entendu) ; trames de la nacelle 2 fois par seconde, drone à 5 m/s, 15 min de batterie.
  * Variantes : RUCHER_CONNU=1 donne à la recherche la position du rucher (où le frelon a été marqué) ; SANS_RUCHER=1 :
- * pas de chasse immobile ; TERRAIN=1 : terrain tiré au sort (bois, bâtiments ; nid dans un bois 75 %, sur un bâtiment 10 %,
+ * pas de chasse immobile ; SOIR=1 : frelon rentré au nid pour la nuit (réglages du soir : REGLAGES=soir) ; TERRAIN=1 : terrain tiré au sort (bois, bâtiments ; nid dans un bois 75 %, sur un bâtiment 10 %,
  * dans un arbre absent de la carte 15 %) et donné à la recherche comme a priori (SANS_APRIORI=1 : même terrain, pas donné) ; ETAT=1 : le tag envoie son bit « dans le noir » ; NID_BAS=1 : nids à 1-4 m ; REGLAGES='{...}' : réglages de calc/recherche.ts.
  * Mesure : temps jusqu'au nid annoncé (survolé et vérifié pour la recherche guidée, fin du quadrillage sinon), et écart
  * réel entre le nid annoncé et le vrai.
  */
-import { appliquerApriori, carteInitiale, etat, mesurer, prochainPoint, RECHERCHE_DEFAUT, type XY } from '../src/calc/recherche';
+import { appliquerApriori, carteInitiale, etat, mesurer, prochainPoint, RECHERCHE_DEFAUT, RECHERCHE_SOIR, type XY } from '../src/calc/recherche';
 import { ARBRE, BATI, poidsApriori, tramer, type Forme } from '../src/calc/apriori';
 
 // réglages modifiables pour les essais : REGLAGES='{"partChasse":0}'
-const REGLAGES = { ...RECHERCHE_DEFAUT, ...JSON.parse(process.env.REGLAGES ?? '{}') };
+const REGLAGES = process.env.REGLAGES === 'soir' ? RECHERCHE_SOIR : { ...RECHERCHE_DEFAUT, ...JSON.parse(process.env.REGLAGES ?? '{}') };
 
 let g = 12345;
 const alea = () => { g = (g * 1103515245 + 12345) % 2147483648; return g / 2147483648; };
@@ -50,8 +50,8 @@ function avecTerrain(c: Cas, i: number): Cas {
 /** frelon au nid, à chasser devant le rucher, ou en vadrouille (périodes de 30 à 120 s) */
 type Ou = { lieu: 'nid' } | { lieu: 'rucher' } | { lieu: 'vadrouille'; xy: XY };
 function presence(cas: Cas) {
-  const pr = process.env.SANS_RUCHER ? 0 : 0.5;
-  const tire = (): Ou => alea() < 0.6 ? { lieu: 'nid' } : alea() < pr ? { lieu: 'rucher' } : { lieu: 'vadrouille', xy: cas.nid };
+  const pr = process.env.SANS_RUCHER ? 0 : 0.5, auNid = process.env.SOIR ? 1 : 0.6; // SOIR=1 : frelon rentré, il ne bouge plus
+  const tire = (): Ou => alea() < auNid ? { lieu: 'nid' } : alea() < pr ? { lieu: 'rucher' } : { lieu: 'vadrouille', xy: cas.nid };
   let ou = tire(), reste = 30 + 90 * alea();
   return (dt: number): Ou => {
     reste -= dt;

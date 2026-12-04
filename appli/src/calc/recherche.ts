@@ -48,6 +48,10 @@ export const RECHERCHE_DEFAUT: ReglagesRecherche = {
   brasMinM: 25, brasFacteur: 1.3, tramesParPoint: 6, margeCentreDb: 0.5,
 };
 
+/** Le soir (ou à l'aube) : le frelon est rentré et ne bouge plus. Toutes les trames viennent du nid : presque pas
+ *  d'absence, pas de lieu de chasse, moins d'aberrantes, chaque trame compte davantage. */
+export const RECHERCHE_SOIR: ReglagesRecherche = { ...RECHERCHE_DEFAUT, pAbsent: 0.1, pAberrant: 0.1, partChasse: 0, confiance: 0.5 };
+
 export type Carte = {
   r: ReglagesRecherche; n: number; lp: Float64Array; // log-probabilité de chaque hypothèse (x, y, z, P0)
   nMesures: number; nEntendu: number; nAuNid: number;

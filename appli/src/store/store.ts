@@ -7,7 +7,7 @@ import { parseToit, type LigneC, type LigneK, type LigneS } from '../proto/toit'
 import { parsePortatif, type PortatifEst, type PortatifEtal, type PortatifSt, type PortatifSw, type PortatifTag, type PortatifTour } from '../proto/portatif';
 import type { VersionAppareil } from '../calc/versions';
 import { ajouterPas, type Pas } from '../calc/traceAPied';
-import { causeAnormale, causeRedemarrage, decoderEtat, noterEtat, sejourAuNid, type Activite } from '../calc/activite';
+import { causeAnormale, causeRedemarrage, decoderEtat, noirMaisFroid, noterEtat, sejourAuNid, type Activite } from '../calc/activite';
 import { journaliser } from '../services/journal';
 import { ajouterReleve, qSelonEtat, type Ligne } from '../calc/releves';
 import { fusionner, sigmaTour, type DirectionOeil, type Fusion, type PointPortatif, type Sources } from '../calc/fusion';
@@ -352,7 +352,7 @@ export function recevoirLigneToit(texte: string, tMs: number) {
       }
       case 'R': {
         const t = e.tags[l.tag] ?? tagVide(l.tag);
-        const lignes = ajouterReleve(t.lignes, l.lat, l.lon, l.abs, qSelonEtat(l.q, l.etat), tMs);
+        const lignes = ajouterReleve(t.lignes, l.lat, l.lon, l.abs, qSelonEtat(l.q, l.etat, noirMaisFroid(e.activites[l.tag], decoderEtat(l.etat))), tMs);
         const nt: TagEtat = rejoue && t.dernierMs > tMs
           ? { ...t, nReleves: t.nReleves + 1, lignes } // relevé rejoué plus ancien : il complète les relèvements, sans changer l'état « en direct »
           : { ...t, r: l.r, rel: l.rel, abs: l.abs, q: l.q, pile: l.pile, dernierMs: tMs, nReleves: t.nReleves + 1, lignes };

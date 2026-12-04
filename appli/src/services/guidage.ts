@@ -6,9 +6,10 @@
  * et ligne « G » envoyée au dos de l'écran, qui la relaie à l'écran de la voiture.
  */
 import { useSyncExternalStore } from 'react';
-import { appliquerApriori, carteInitiale, mesurer, prochainPoint, type Carte, type Proposition, type XY } from '../calc/recherche';
+import { appliquerApriori, carteInitiale, mesurer, prochainPoint, RECHERCHE_SOIR, type Carte, type Proposition, type XY } from '../calc/recherche';
 import { poidsApriori, texteTrame, tramer } from '../calc/apriori';
 import { terrainAutour } from './terrainOsm';
+import { photographierNid } from './photoDrone';
 import { distM } from '../calc/geo';
 import { dji, type EtatDji, type TelemetrieDji } from '../../modules/frelons-dji';
 import { groupesTags, store } from '../store/store';
@@ -90,7 +91,8 @@ function lieuxDeChasse(tags: number[]): XY[] {
 }
 
 /** Lance le guidage pour un tag, à partir de son nid estimé (voiture, portatif…). Renvoie un message d'erreur ou null. */
-export function demarrerGuidage(tag: number): string | null {
+/** `soir` : frelon rentré au nid (soleil bas) — toutes les trames viennent du nid (réglages RECHERCHE_SOIR). */
+export function demarrerGuidage(tag: number, soir = false): string | null {
   const e0 = store.get(), seul = e0.tags[tag]?.fusion;
   if (!seul?.ok) return `Pas encore d'estimation du nid pour le tag ${tag} : rouler ou marcher d'abord pour en avoir une.`;
   // d'autres frelons marqués rentrent au même nid : départ sur l'estimation commune, et leurs trames « au nid » comptent
@@ -99,8 +101,9 @@ export function demarrerGuidage(tag: number): string | null {
   const amis = g ? g.tags.filter((x) => x !== tag) : [];
   arreterGuidage();
   etat = { ...etat, lat0: fus.lat, lon0: fus.lon };
-  const c0 = carte = carteInitiale(Math.max(20, fus.errM), undefined, lieuxDeChasse([tag, ...amis]));
-  const depart = `Recherche du nid du tag ${tag}${amis.length ? ` (même nid que ${amis.join(', ')})` : ''} (départ : ± ${Math.round(fus.errM)} m)`;
+  const c0 = carte = carteInitiale(Math.max(20, fus.errM), soir ? RECHERCHE_SOIR : undefined, lieuxDeChasse([tag, ...amis]));
+  photoFaite = false;
+  const depart = `Recherche ${soir ? 'du soir ' : ''}du nid du tag ${tag}${amis.length ? ` (même nid que ${amis.join(', ')})` : ''} (départ : ± ${Math.round(fus.errM)} m)`;
   publier({ actif: true, tag, proposition: null, trames: 0, entendues: 0, dernierNiveau: null, message: depart });
   // a priori du terrain : arrive quand la carte répond (ou jamais, sans réseau) ; ne s'applique qu'à la carte de ce vol
   if (APRIORI_TERRAIN) terrainAutour(fus.lat, fus.lon, c0.r.rayonM).then((formes) => {
@@ -141,9 +144,21 @@ function calculer() {
   const verif = !p.fini && p.etat.rayon95 <= carte.r.rayonFinM;
   publier({ proposition: prop });
   if (p.fini && etat.proposition && !etat.proposition.fini) journaliser('drone', 'etat', `Nid confirmé (tag ${etat.tag}) à ± ${Math.round(p.etat.rayon95)} m`);
+  // nid confirmé et drone au-dessus (15 m) : photo du nid, une fois
+  if (p.fini && !photoFaite && distM(te.lat, te.lon, n.lat, n.lon) < 15) { photoFaite = true; photoDuNid().catch(() => {}); }
   // relais vers l'écran de la voiture (voir firmware/sol et ecran_voiture/main/drone.c)
   const f = (v: number, k = 6) => v.toFixed(k);
   envoyerAuDos(`G,${etat.tag},${f(c.lat)},${f(c.lon)},${Math.round(p.h)},${Math.round(p.etat.rayon95)},${p.fini ? 2 : verif ? 1 : 0},${f(n.lat)},${f(n.lon)}`).catch(() => {});
+}
+
+let photoFaite = false;
+/** Photo du nid estimé (bouton, ou d'elle-même à la confirmation) : services/photoDrone.ts. */
+export async function photoDuNid(): Promise<string> {
+  const tag = etat.tag, p = etat.proposition;
+  if (tag === null || !p) return 'Lancer le guidage d\'abord.';
+  const r = await photographierNid(tag, { lat: p.nidLat, lon: p.nidLon, errM: p.etat.rayon95 });
+  publier({ message: r.message });
+  return r.message;
 }
 
 export function arreterGuidage() {
