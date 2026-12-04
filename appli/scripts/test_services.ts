@@ -408,6 +408,65 @@ function fauxAppareil(mtu: number) {
         `soleil : coucher ${new Date(c1).toISOString().slice(11, 16)} TU le 4 décembre, ${new Date(c2).toISOString().slice(11, 16)} TU le 21 juin ; soleil bas avant le coucher ; pas de coucher au pôle en été`);
     }
     {
+      // chrono par la caméra : points de peinture reconnus sur des images fabriquées, présences, allers-retours
+      const MQ = await import('../src/calc/marques');
+      const L = 320, H = 240;
+      type Frelon = { x: number; y: number; point?: [number, number, number] };
+      const image = (frelons: Frelon[], lumiere = 1) => {
+        const rgba = new Uint8Array(L * H * 4);
+        const met = (x: number, y: number, c: [number, number, number]) => { if (x < 0 || y < 0 || x >= L || y >= H) return; const k = (y * L + x) * 4; rgba[k] = Math.min(255, c[0] * lumiere); rgba[k + 1] = Math.min(255, c[1] * lumiere); rgba[k + 2] = Math.min(255, c[2] * lumiere); rgba[k + 3] = 255; };
+        for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) met(x, y, Math.hypot(x - 160, y - 120) < 100 ? [150, 110, 60] : [205, 200, 190]); // appât brun dans une soucoupe claire
+        for (let y = 60; y < 66; y++) for (let x = 150; x < 157; x++) met(x, y, [252, 252, 250]);          // reflet fixe sur l'appât (blanc, entouré de sombre ?) non : de brun
+        for (let y = 150; y < 190; y++) for (let x = 100; x < 104; x++) met(x, y, [20, 20, 20]);            // cuillère sombre posée là
+        for (let y = 166; y < 172; y++) for (let x = 104; x < 110; x++) met(x, y, [250, 250, 250]);         // et son reflet, collé au sombre : fixe, donc au fond
+        for (const f of frelons) {
+          for (let dy = -9; dy <= 9; dy++) for (let dx = -28; dx <= 28; dx++) if ((dx / 28) ** 2 + (dy / 9) ** 2 <= 1) met(f.x + dx, f.y + dy, dx > 12 && dx < 19 ? [225, 140, 30] : [35, 28, 22]); // corps sombre, bande orangée
+          if (f.point) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (dx * dx + dy * dy <= 16) met(f.x - 8 + dx, f.y + dy, f.point);
+        }
+        return { l: L, h: H, rgba };
+      };
+      const BLEU: [number, number, number] = [40, 90, 230], ROSE: [number, number, number] = [240, 60, 170], JAUNE: [number, number, number] = [245, 235, 40], BLANC: [number, number, number] = [250, 250, 248];
+      let fond: ReturnType<typeof MQ.chercherMarques>['fond'] | null = null;
+      const voir = (fr: Frelon[], lum = 1) => { const r = MQ.chercherMarques(image(fr, lum), fond); fond = r.fond; return r.taches.map((t) => t.couleur).sort().join(); };
+      for (let k = 0; k < 5; k++) voir([]);
+      chk(voir([]) === '' && voir([{ x: 200, y: 100 }]) === '' , 'caméra : appât vide, reflets fixes, frelon sans marque (bande orangée) : rien');
+      chk(voir([{ x: 200, y: 100, point: BLEU }]) === 'bleu' && voir([{ x: 120, y: 90, point: ROSE }, { x: 210, y: 150, point: JAUNE }]) === 'jaune,rose' && voir([{ x: 170, y: 130, point: BLANC }]) === 'blanc',
+        'caméra : points bleu, rose, jaune et blanc reconnus sur le thorax');
+      for (let k = 0; k < 40; k++) voir([{ x: 200, y: 100, point: BLEU }]);
+      chk(voir([{ x: 200, y: 100, point: BLEU }]) === 'bleu' && voir([{ x: 200, y: 100, point: BLEU }], 0.8) === 'bleu', 'caméra : frelon immobile 40 images, toujours vu (le fond ne l\'absorbe pas) ; lumière qui baisse');
+      { // tache de couleur sans frelon autour (pétale, étiquette) : rien
+        const im = image([]); for (let y = 100; y < 108; y++) for (let x = 250; x < 258; x++) { const k = (y * L + x) * 4; im.rgba[k] = 40; im.rgba[k + 1] = 90; im.rgba[k + 2] = 230; }
+        const r = MQ.chercherMarques(im, fond); fond = r.fond;
+        chk(r.taches.length === 0, 'caméra : tache bleue sans corps sombre autour : rien');
+      }
+      // présences et passages
+      const sv = MQ.suiviVide(), ev: string[] = [], pas = (t: number, c: ('blanc' | 'jaune' | 'bleu' | 'rose')[]) => { for (const e of MQ.suivre(sv, t, c)) ev.push(`${e.couleur} ${e.quoi} ${e.t / 1000}`); };
+      pas(0, []); pas(1000, ['bleu']); pas(2000, []); pas(3000, ['bleu']); pas(4000, ['bleu', 'rose']); // rose vu une seule fois : pas compté
+      for (let t = 5000; t <= 30000; t += 1000) pas(t, t % 5000 === 0 ? [] : ['bleu']);                  // quelques images ratées
+      for (let t = 31000; t <= 45000; t += 1000) pas(t, []);
+      pas(200000, ['bleu']); pas(201000, ['bleu']);
+      chk(ev.join(' | ') === 'bleu arrive 1 | bleu parti 29 | bleu arrive 200', `caméra : passages ${ev.join(' | ')}`);
+      chk(MQ.estMarque(903) && !MQ.estMarque(12) && MQ.couleurDe(904) === 'rose' && MQ.couleurDe(7) === null, 'faux numéros de tag des couleurs');
+      // lecture d'une image PNG (celle que rend le téléphone) : fabriquée ici avec les filtres 0 à 4
+      const { zlibSync } = await import('fflate');
+      const src = image([{ x: 200, y: 100, point: ROSE }]), ligne = L * 3, brut = new Uint8Array((ligne + 1) * H), px = (x: number, y: number, c: number) => (x < 0 || y < 0 ? 0 : src.rgba[(y * L + x) * 4 + c]);
+      for (let y = 0; y < H; y++) {
+        const f = y % 5; brut[y * (ligne + 1)] = f;
+        for (let x = 0; x < L; x++) for (let c = 0; c < 3; c++) {
+          const a = px(x - 1, y, c), b = px(x, y - 1, c), d = px(x - 1, y - 1, c), q = a + b - d, pa = Math.abs(q - a), pb = Math.abs(q - b), pc = Math.abs(q - d);
+          const pr = f === 0 ? 0 : f === 1 ? a : f === 2 ? b : f === 3 ? (a + b) >> 1 : pa <= pb && pa <= pc ? a : pb <= pc ? b : d;
+          brut[y * (ligne + 1) + 1 + x * 3 + c] = (px(x, y, c) - pr) & 255;
+        }
+      }
+      const morceau = (type: string, d: Uint8Array) => { const o = new Uint8Array(12 + d.length); new DataView(o.buffer).setUint32(0, d.length); for (let i = 0; i < 4; i++) o[4 + i] = type.charCodeAt(i); o.set(d, 8); return o; };
+      const ihdr = new Uint8Array(13); new DataView(ihdr.buffer).setUint32(0, L); new DataView(ihdr.buffer).setUint32(4, H); ihdr[8] = 8; ihdr[9] = 2;
+      const z = zlibSync(brut), parts = [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), morceau('IHDR', ihdr), morceau('IDAT', z.subarray(0, 500)), morceau('IDAT', z.subarray(500)), morceau('IEND', new Uint8Array(0))];
+      const png = new Uint8Array(parts.reduce((a, x) => a + x.length, 0)); { let o = 0; for (const x of parts) { png.set(x, o); o += x.length; } }
+      const b64 = btoa(Array.from(png, (c) => String.fromCharCode(c)).join('')), lu = MQ.lirePng(MQ.octetsDeBase64(b64));
+      chk(!!lu && lu.l === L && lu.h === H && lu.rgba.every((v, i) => v === src.rgba[i]) && MQ.lirePng(new Uint8Array(40)) === null && MQ.octetsDeBase64('AQID/w==').join() === '1,2,3,255',
+        'image PNG (5 filtres, 2 morceaux) relue point pour point ; base64 ; fichier invalide refusé');
+    }
+    {
       // boîte noire : un vol écrit comme le fait le guidage, relu et rejoué, redonne le même calcul ; modèle du terrain retrouvé
       const RJ = await import('../src/calc/rejeu');
       const RC = await import('../src/calc/recherche');

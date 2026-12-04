@@ -47,6 +47,7 @@ export default function Chrono() {
   return (
     <ScrollView style={s.ecran} contentContainerStyle={s.contenu}>
       <MicroVoix />
+      <Bouton titre="Chrono par la caméra (frelons marqués à la peinture, sans tag)" onPress={() => router.navigate('/chrono-camera')} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         <Text style={[s.discret, { alignSelf: 'center' }]}>TAG</Text>
         {ids.map((id) => (

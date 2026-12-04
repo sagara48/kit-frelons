@@ -9,6 +9,7 @@ import { controleTraitement, diagnosticImmobile, rentrePourLeSoir } from '../cal
 import { coucherSoleil, hauteurSoleil } from '../calc/soleil';
 import { interventionsDe } from '../calc/intervention';
 import { annoncer, vibrer } from './sons';
+import { estMarque } from '../calc/marques';
 import { param } from './parametres';
 import { facteurEstimations } from './terrain';
 
@@ -37,7 +38,7 @@ function verifier() {
   const pos0 = meilleurePosition(e);
   // tags
   const entendus = new Map<number, number>(); // id → âge (s)
-  for (const t of Object.values(e.tags)) entendus.set(t.id, ageS(e, t));
+  for (const t of Object.values(e.tags)) if (!estMarque(t.id)) entendus.set(t.id, ageS(e, t)); // frelons marqués à la peinture : pas des tags
   const p = e.portatif.connexion === 'connecte' ? e.portatif.st : null;
   if (p && p.tag >= 0 && p.age < 600) entendus.set(p.tag, Math.min(entendus.get(p.tag) ?? 1e9, agePortatif(e)));
   for (const t of Object.values(e.portatif.autres)) if (t.age < 600) entendus.set(t.id, Math.min(entendus.get(t.id) ?? 1e9, t.age + (Date.now() - e.portatif.recuMs) / 1000));

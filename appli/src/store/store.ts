@@ -539,10 +539,11 @@ export function chronoLacher(tag: number, lat: number, lon: number, source: 'voi
     return n;
   });
 }
-export function chronoManuel(tag: number, quoi: 'parti' | 'revenu', cap: number | null) {
+/** tMs : heure du passage quand elle est connue (chrono par la caméra : dernière image où le frelon a été vu). */
+export function chronoManuel(tag: number, quoi: 'parti' | 'revenu', cap: number | null, tMs?: number) {
   maj((e) => {
     const avant = chrono.message;
-    manuel(chrono, tag, quoi, maintenant(), cap);
+    manuel(chrono, tag, quoi, tMs ?? maintenant(), cap);
     const n = publierChrono(e, [tag]);
     if (chrono.message !== avant) n.evenements = [chrono.message, ...e.evenements].slice(0, 50);
     return n;

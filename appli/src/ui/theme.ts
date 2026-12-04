@@ -1,3 +1,4 @@
+import { couleurDe } from '../calc/marques';
 /** Couleurs et tailles de la maquette validée. */
 export const C = {
   encre: '#14202E',
@@ -35,4 +36,5 @@ export const fmtAge = (s: number) => (s < 60 ? `${Math.round(s)} s` : s < 3600 ?
 export const fmtDist = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 2 : 1).replace('.', ',')} km`);
 export const fmtCoord = (lat: number, lon: number) =>
   `${Math.abs(lat).toFixed(5).replace('.', ',')} ${lat >= 0 ? 'N' : 'S'} · ${Math.abs(lon).toFixed(5).replace('.', ',')} ${lon >= 0 ? 'E' : 'O'}`;
-export const idTag = (id: number) => String(id).padStart(3, '0');
+/** Numéro de tag sur 3 chiffres ; frelon marqué à la peinture (chrono par la caméra) : sa couleur. */
+export const idTag = (id: number) => couleurDe(id) ?? String(id).padStart(3, '0');
