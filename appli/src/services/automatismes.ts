@@ -4,11 +4,13 @@
  *  - mode recherche du tag (firmware 7) : demandé quand on approche du nid, renouvelé tant qu'on cherche, arrêté
  *    quand le nid est noté ;
  *  - « Nid trouvé ici ? » : portatif qui reçoit le tag très fort, et vous immobile depuis 20 s ;
+ *  - longue portée renforcée (tag firmware 4) : demandée quand le signal du tag suivi faiblit, arrêtée quand il
+ *    redevient fort (calc/autoLoin.ts) ;
  *  - fin de vie du tag : le contrôle par le tag conclut « nid mort » → noter le contrôle, désactiver le tag.
  *  Vérification toutes les 2 s. */
 import { Alert, AppState } from 'react-native';
 import { router } from 'expo-router';
-import { ecouterLignes, store, type Etat } from '../store/store';
+import { ageS, ecouterLignes, store, type Etat } from '../store/store';
 import { ficheTag, majTag, nouveauNid } from './carnet';
 import { distM } from '../calc/geo';
 import { controleTraitement } from '../calc/activite';
@@ -21,6 +23,8 @@ import { param } from './parametres';
 import { envoyerOrdre, etatOrdres, relaisOrdre } from './ordres';
 import { lireEtalonnagesTags } from './etalonnage';
 import { annoncer, vibrer } from './sons';
+import { deciderLoin, suiviLoinVide, type SuiviLoin } from '../calc/autoLoin';
+import { estMarque } from '../calc/marques';
 
 const PIED_M = 200, RECH_M = 150, VITESSE_ARRET = 3;
 const portatifPret = (e: Etat) => e.portatif.connexion === 'connecte' && e.portatif.source === 'ble';
@@ -94,6 +98,25 @@ function rechercheAuto(e: Etat) {
   if (pres) demanderRecherche(st.tag);
 }
 const dernierEchecVu = new Map<number, number>();
+
+/* ---------- longue portée renforcée automatique (calc/autoLoin.ts) ---------- */
+const suivisLoin = new Map<number, SuiviLoin>();
+function loinAuto(e: Etat) {
+  if (!param().autoLoin || !relaisOrdre()) return;
+  const o = etatOrdres(), t = Date.now();
+  // tags concernés : celui que suit le portatif, et le tag choisi dans l'appli (entendu par le toit)
+  const niveaux = new Map<number, number | null>();
+  const tc = e.tagChoisi !== null ? e.tags[e.tagChoisi] : null;
+  if (tc && !estMarque(tc.id)) niveaux.set(tc.id, e.source === 'toit' && e.connexion === 'connecte' && ageS(e, tc) < 10 ? Math.max(...tc.r) : null);
+  const st = portatifPret(e) ? e.portatif.st : null;
+  if (st && st.tag >= 0) niveaux.set(st.tag, st.age < 10 ? Math.max(st.rssi, niveaux.get(st.tag) ?? -128) : niveaux.get(st.tag) ?? null);
+  for (const [tag, niv] of niveaux) {
+    if (o.suivis[tag]?.etat === 'envoi' || nidNote(e, tag)) continue;
+    let s = suivisLoin.get(tag); if (!s) { s = suiviLoinVide(); suivisLoin.set(tag, s); }
+    const ordre = deciderLoin(s, niv !== null && niv > -128 ? niv : null, !!o.loin[tag], t);
+    if (ordre) { envoyerOrdre(tag, ordre).catch(() => {}); store.evenement(`Tag ${idTag(tag)} : ${ordre === 'loin' ? 'signal faible, longue portée renforcée demandée' : 'signal fort, retour à la portée normale demandé'} (automatique)`); }
+  }
+}
 
 /* ---------- « Nid trouvé ici ? » ---------- */
 const fort: { t: number; v: boolean }[] = [];
@@ -182,5 +205,5 @@ function finDeVie(e: Etat) {
 setInterval(() => {
   const e = store.get();
   if (e.source === 'simulation') return;
-  try { voiturePied(e); rechercheAuto(e); nidIci(e); finDeVie(e); } catch { /* jamais bloquant */ }
+  try { voiturePied(e); rechercheAuto(e); loinAuto(e); nidIci(e); finDeVie(e); } catch { /* jamais bloquant */ }
 }, 2000);

@@ -6,6 +6,9 @@
  * 6 à 10 points). Un point de peinture = petite tache de la bonne couleur, entourée de sombre (le thorax du frelon),
  * à un endroit qui a changé par rapport au fond (appât vide appris au fil des images) — un reflet fixe sur l'appât ne
  * compte donc pas.
+ * Dix frelons distincts : un point (4 couleurs) ou deux points de couleurs différentes côte à côte (6 paires). On dit
+ * à l'appli quelles marques sont en jeu ; un seul point vu d'une paire en jeu (l'autre caché) désigne cette paire si
+ * aucune autre marque en jeu n'a cette couleur.
  * Les seuils de couleur sont à régler sur de vraies images (bouton « Garder des images » de l'écran).
  * Sans dépendance au téléphone (testé).
  */
@@ -13,10 +16,14 @@ import { unzlibSync } from 'fflate';
 
 export const COULEURS = ['blanc', 'jaune', 'bleu', 'rose'] as const;
 export type Couleur = (typeof COULEURS)[number];
-/** Faux numéros de tag des frelons marqués (le chrono et la carte les traitent comme des tags jamais entendus). */
-export const TAG_MARQUE: Record<Couleur, number> = { blanc: 901, jaune: 902, bleu: 903, rose: 904 };
-export const estMarque = (tag: number) => tag >= 901 && tag <= 904;
-export const couleurDe = (tag: number): Couleur | null => COULEURS.find((c) => TAG_MARQUE[c] === tag) ?? null;
+/** Marque d'un frelon : une couleur, ou deux couleurs différentes (« bleu+rose », dans l'ordre de COULEURS). */
+export type Marque = string;
+export const MARQUES: Marque[] = [...COULEURS, ...COULEURS.flatMap((a, i) => COULEURS.slice(i + 1).map((b) => `${a}+${b}`))];
+export const couleursDe = (m: Marque) => m.split('+') as Couleur[];
+/** Faux numéros de tag des frelons marqués, 901 à 910 (le chrono et la carte les traitent comme des tags jamais entendus). */
+export const TAG_MARQUE: Record<Marque, number> = Object.fromEntries(MARQUES.map((m, i) => [m, 901 + i]));
+export const estMarque = (tag: number) => tag >= 901 && tag < 901 + MARQUES.length;
+export const couleurDe = (tag: number): Marque | null => (estMarque(tag) ? MARQUES[tag - 901] : null);
 
 export type Image = { l: number; h: number; rgba: Uint8Array };
 
@@ -147,24 +154,50 @@ export function chercherMarques(im: Image, fond: Fond | null, R: ReglagesMarques
   return { taches: fond.n <= 3 ? [] : taches, fond };
 }
 
-/** Suivi des présences : une couleur est « à l'appât » après 2 images en 4 s, « partie » après `absentS` sans la voir
+/** Taches → marques vues. Deux taches de couleurs différentes à moins de `ecartMax` points (34 pour une image de 320)
+ *  forment une paire. `enJeu` (marques posées sur des frelons) lève les doutes : une paire qui n'est pas en jeu est lue
+ *  comme deux frelons à un point ; un point seul dont la couleur n'est pas en jeu seule désigne la paire en jeu qui la
+ *  contient, s'il n'y en a qu'une. Sans `enJeu`, tout est permis. */
+export function identifier(taches: Tache[], enJeu: Marque[] | null = null, largeur = 320): Marque[] {
+  const ecartMax = 34 * (largeur / 320), permis = (m: Marque) => !enJeu || !enJeu.length || enJeu.includes(m);
+  const pris = new Array<boolean>(taches.length).fill(false), vues = new Set<Marque>();
+  // paires : les plus serrées d'abord
+  const cand: { i: number; j: number; d: number; m: Marque }[] = [];
+  for (let i = 0; i < taches.length; i++) for (let j = i + 1; j < taches.length; j++) {
+    const a = taches[i], b = taches[j];
+    if (a.couleur === b.couleur) continue;
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (d > ecartMax) continue;
+    const [u, v] = COULEURS.indexOf(a.couleur) < COULEURS.indexOf(b.couleur) ? [a.couleur, b.couleur] : [b.couleur, a.couleur];
+    if (permis(`${u}+${v}`)) cand.push({ i, j, d, m: `${u}+${v}` });
+  }
+  for (const c of cand.sort((x, y) => x.d - y.d)) if (!pris[c.i] && !pris[c.j]) { pris[c.i] = pris[c.j] = true; vues.add(c.m); }
+  taches.forEach((t, i) => {
+    if (pris[i]) return;
+    if (permis(t.couleur)) { vues.add(t.couleur); return; }
+    const paires = (enJeu ?? []).filter((m) => m.includes('+') && couleursDe(m).includes(t.couleur));
+    if (paires.length === 1) vues.add(paires[0]);
+  });
+  return [...vues];
+}
+
+/** Suivi des présences : une marque est « à l'appât » après 2 images en 4 s, « partie » après `absentS` sans la voir
  *  (heure du départ = dernière image où elle a été vue). */
 export type Presence = { present: boolean; premiereMs: number; derniereMs: number; vues: number };
-export type Suivi = Record<Couleur, Presence>;
-export type Passage = { couleur: Couleur; quoi: 'arrive' | 'parti'; t: number };
-export const suiviVide = (): Suivi => ({ blanc: { present: false, premiereMs: 0, derniereMs: 0, vues: 0 }, jaune: { present: false, premiereMs: 0, derniereMs: 0, vues: 0 },
-  bleu: { present: false, premiereMs: 0, derniereMs: 0, vues: 0 }, rose: { present: false, premiereMs: 0, derniereMs: 0, vues: 0 } });
-export function suivre(s: Suivi, t: number, vues: Couleur[], absentS = 8): Passage[] {
+export type Suivi = Record<Marque, Presence>;
+export type Passage = { marque: Marque; quoi: 'arrive' | 'parti'; t: number };
+export const suiviVide = (): Suivi => Object.fromEntries(MARQUES.map((m) => [m, { present: false, premiereMs: 0, derniereMs: 0, vues: 0 }]));
+export function suivre(s: Suivi, t: number, vues: Marque[], absentS = 8): Passage[] {
   const ev: Passage[] = [];
-  for (const c of COULEURS) {
+  for (const c of MARQUES) {
     const p = s[c], la = vues.includes(c);
     if (la) {
       if (!p.present) {
-        if (p.vues && t - p.derniereMs <= 4000) { p.present = true; ev.push({ couleur: c, quoi: 'arrive', t: p.premiereMs }); }
+        if (p.vues && t - p.derniereMs <= 4000) { p.present = true; ev.push({ marque: c, quoi: 'arrive', t: p.premiereMs }); }
         else { p.premiereMs = t; p.vues = 0; }
       }
       p.vues++; p.derniereMs = t;
-    } else if (p.present && t - p.derniereMs >= absentS * 1000) { p.present = false; p.vues = 0; ev.push({ couleur: c, quoi: 'parti', t: p.derniereMs }); }
+    } else if (p.present && t - p.derniereMs >= absentS * 1000) { p.present = false; p.vues = 0; ev.push({ marque: c, quoi: 'parti', t: p.derniereMs }); }
     else if (!p.present && p.vues && t - p.derniereMs > 4000) p.vues = 0;
   }
   return ev;

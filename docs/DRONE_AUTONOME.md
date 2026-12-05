@@ -108,6 +108,24 @@ L'ajustement tient compte du seuil du récepteur (loin du nid, seules les trames
 plage d'exposants encore large : ne changer les réglages de `calc/recherche.ts` qu'après plusieurs vols concordants.
 L'a priori du terrain n'est pas enregistré (seulement le fait qu'il a été appliqué).
 
+**Rejeu d'une sortie en voiture** (`appli/src/calc/rejeuSortie.ts`) : même principe pour les relèvements du toit.
+
+    npx tsx scripts/rejouer_sortie.ts sortie_20270905_1630.txt [tag] [lat,lon du vrai nid]
+
+L'estimation au fil des relèvements, le moment où elle est devenue bonne, et l'erreur réelle des relèvements par
+classe (qualité, tag au nid / dehors, longue portée / format court) : de quoi régler les poids sur des mesures.
+
+**Terrain et estimation en voiture** (`calc/apriori.ts` `affinerParTerrain`, `services/terrainEstimation.ts`) : sous
+« Nid estimé », « D'après la carte : plutôt dans les arbres à 35 m au NE de ce point », avec envoi possible au
+portatif. Indication seulement : l'estimation n'est pas modifiée ; rien sans arbre cartographié ni sans réseau.
+
+**Longue portée renforcée automatique** (`calc/autoLoin.ts`, Paramètres → Automatismes) : ordre « loin » envoyé au tag
+suivi quand son meilleur niveau reste sous −86 dBm 15 s (il entend encore l'ordre), « pres » après 60 s au-dessus de
+−72 dBm ; un ordre par tag toutes les 5 min au plus.
+
+**Photo du nid à pied** : bouton de l'onglet Portatif ; la photo du téléphone va dans la fiche du nid du tag suivi
+(créée sur place au besoin), comme celle du drone (`services/photoNid.ts`).
+
 **Alerte « rentré au nid »** (Sons et alertes) : tag au nid depuis 10 min, entendu depuis moins de 3 min, soleil sous
 15° et pas encore couché → « bon moment pour la recherche du soir », une fois par jour et par tag. Il faut qu'un
 récepteur (toit ou portatif) entende le tag à ce moment-là.

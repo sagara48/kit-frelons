@@ -17,6 +17,7 @@ import { suivreAuSon } from '@/services/sons';
 import { MicroVoix } from '@/ui/MicroVoix';
 import { retourVoiture, useVoiture } from '@/services/voiture';
 import { demanderOrdre, texteOrdre, useOrdres } from '@/services/ordres';
+import { photographierNidAPied } from '@/services/photoNid';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { distanceRssi, texteDistance } from '@/calc/distance';
 import { modeleDistance, useParametres } from '@/services/parametres';
@@ -155,6 +156,14 @@ export default function Portatif() {
             (ordres.rechJusqua[st.tag] ?? 0) > maintenant()
               ? <Bouton titre="Arrêter le mode recherche" onPress={() => demanderOrdre(st.tag, 'fin')} />
               : <Bouton titre="Tag : mode recherche" onPress={() => demanderOrdre(st.tag, 'rech')} />
+          )}
+          {st.tag >= 0 && st.fix && (
+            <Bouton titre="Photo du nid" onPress={() => {
+              // au pied du nid, portatif en main : photo du téléphone rangée dans la fiche du nid de ce tag (créée ici au besoin)
+              photographierNidAPied(st.tag, { lat: st.lat, lon: st.lon, errM: 10 })
+                .then((r) => { if (typeof r === 'string') Alert.alert('Photo du nid', r); else if (r) Alert.alert('Photo du nid', `${r.texte[0].toUpperCase()}${r.texte.slice(1)}.`, [{ text: 'OK' }, { text: 'Ouvrir la fiche', onPress: () => router.push({ pathname: '/nid/[id]', params: { id: String(r.nidId) } }) }]); })
+                .catch(() => {});
+            }} />
           )}
           {voiture && <Bouton titre={`Retour à la voiture (${fmtDist(distM(st.lat, st.lon, voiture.lat, voiture.lon))})`} onPress={() => { retourVoiture().catch(() => {}); }} />}
         </View>

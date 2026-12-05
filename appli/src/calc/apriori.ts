@@ -125,3 +125,42 @@ export function texteTrame(t: Trame): string {
   const p = (cl: number) => Math.round((100 * t.classes.reduce((a, c) => a + (c === cl ? 1 : 0), 0)) / t.classes.length);
   return `Terrain (OpenStreetMap) : arbres ${p(ARBRE)} %, bâtiments ${p(BATI)} %, eau ${p(EAU)} % du secteur`;
 }
+
+/** Le terrain appliqué à une estimation faite en voiture ou à pied (point et incertitude) : où sont les arbres (ou un
+ *  bâtiment) les plus probables dans la zone d'incertitude ? `formes` en mètres autour de `centre` (qui peut être à
+ *  côté de l'estimation : même demande à la carte tant qu'on reste dans le secteur) ; `est` : estimation dans ce repère,
+ *  errM = 2 σ. null s'il n'y a rien à dire : pas d'arbre cartographié dans la zone, ou l'endroit le plus probable est
+ *  déjà à moins de 10 m de l'estimation. L'estimation elle-même n'est pas modifiée : c'est une indication en plus. */
+export type IndicationTerrain = { x: number; y: number; deplaceM: number; capDeg: number; classe: Classe; part: number };
+export function affinerParTerrain(est: { x: number; y: number; errM: number }, formes: Forme[]): IndicationTerrain | null {
+  const rayon = Math.min(300, Math.max(60, 2 * est.errM)), pas = rayon > 150 ? 10 : 5, sig = Math.max(10, est.errM / 2);
+  const local = formes.map((f) => ({ ...f, poly: f.poly?.map((p) => ({ x: p.x - est.x, y: p.y - est.y })), ligne: f.ligne?.map((p) => ({ x: p.x - est.x, y: p.y - est.y })), point: f.point ? { x: f.point.x - est.x, y: f.point.y - est.y } : undefined }));
+  const t = tramer(local, rayon, pas), n = t.n;
+  if (!t.classes.some((c) => c === ARBRE)) return null;
+  const P = [Math.log(0.3), 0, Math.log(0.6), Math.log(0.05)]; // nu, arbre, bâtiment, eau
+  const w = new Float64Array(n * n); let total = 0;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = -rayon + i * pas, y = -rayon + j * pas, d2 = x * x + y * y;
+    if (d2 > rayon * rayon) continue;
+    w[j * n + i] = Math.exp(-d2 / (2 * sig * sig) + P[t.classes[j * n + i]]); total += w[j * n + i];
+  }
+  if (!(total > 0)) return null;
+  // endroit le plus probable : meilleur total sur 15 m autour d'une case, puis centre de gravité des 25 m autour
+  const k = Math.max(1, Math.round(15 / pas)); let best = -1, bi = 0, bj = 0;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    if (!w[j * n + i]) continue;
+    let sum = 0;
+    for (let b = Math.max(0, j - k); b <= Math.min(n - 1, j + k); b++) for (let a = Math.max(0, i - k); a <= Math.min(n - 1, i + k); a++) sum += w[b * n + a];
+    if (sum > best) { best = sum; bi = i; bj = j; }
+  }
+  const cx = -rayon + bi * pas, cy = -rayon + bj * pas; let sx = 0, sy = 0, sw = 0, s30 = 0;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = -rayon + i * pas, y = -rayon + j * pas, d = Math.hypot(x - cx, y - cy);
+    if (d <= 25) { sx += w[j * n + i] * x; sy += w[j * n + i] * y; sw += w[j * n + i]; }
+    if (d <= 30) s30 += w[j * n + i];
+  }
+  const x = sx / sw, y = sy / sw, dep = Math.hypot(x, y);
+  if (dep < 10) return null;
+  const classe = t.classes[Math.round((y + rayon) / pas) * n + Math.round((x + rayon) / pas)] as Classe;
+  return { x: est.x + x, y: est.y + y, deplaceM: Math.round(dep), capDeg: Math.round(((Math.atan2(x, y) * 180) / Math.PI + 360) % 360), classe, part: Math.round((100 * s30) / total) / 100 };
+}

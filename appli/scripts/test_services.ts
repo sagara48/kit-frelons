@@ -408,6 +408,37 @@ function fauxAppareil(mtu: number) {
         `soleil : coucher ${new Date(c1).toISOString().slice(11, 16)} TU le 4 décembre, ${new Date(c2).toISOString().slice(11, 16)} TU le 21 juin ; soleil bas avant le coucher ; pas de coucher au pôle en été`);
     }
     {
+      // rejeu d'une sortie en voiture : lignes du toit enregistrées → même calcul que l'appli, erreurs par classe avec le vrai nid
+      const RS = await import('../src/calc/rejeuSortie');
+      const KY = 111320, KX = KY * Math.cos((45 * Math.PI) / 180), nid = { lat: 45.0030, lon: 3.9040 };
+      let g = 99; const alea = () => { g = (g * 1103515245 + 12345) % 2147483648; return g / 2147483648; };
+      const gauss = () => Math.sqrt(-2 * Math.log(alea() + 1e-12)) * Math.cos(2 * Math.PI * alea());
+      const lignes: string[] = ['# essai', '1;I;toit connecte'];
+      for (let k = 0; k < 60; k++) {
+        // la voiture fait le tour du nid à 300 m ; bons relèvements (± 6°, décalés de + 4°) puis, 1 sur 4, mauvais (qualité 30, ± 40°)
+        const a = (k / 60) * 2 * Math.PI, lat = nid.lat + (300 * Math.cos(a)) / KY, lon = nid.lon + (300 * Math.sin(a)) / KX;
+        const vrai = ((Math.atan2((nid.lon - lon) * KX, (nid.lat - lat) * KY) * 180) / Math.PI + 360) % 360, mauvais = k % 4 === 3;
+        const abs = (vrai + 4 + (mauvais ? 40 : 6) * gauss() + 720) % 360, etat = k % 2 ? 0x80 | 62 : 62;
+        lignes.push(`${1000000 + k * 20000};T;R,${1764600000 + k * 20},12,${k},-80,-85,-90,-88,-84,${abs.toFixed(1)},${abs.toFixed(1)},${mauvais ? 30 : 75},${lat.toFixed(7)},${lon.toFixed(7)},0.0,30.0,80,${etat},${k % 10 === 0 ? 1 : 0}`);
+        lignes.push(`${1000000 + k * 20000 + 5};P;{"type":"st"}`, `${1000000 + k * 20000 + 7};T;S,1,2,3`);
+      }
+      const l = RS.lireSortie(lignes.join('\n')), r = RS.rejouerSortie(l, 12, nid), fin = r.etapes[r.etapes.length - 1], tous = r.classes.find((c) => c.nom === 'tous')!;
+      const bons = r.classes.find((c) => c.nom === 'qualité 60 à 79')!, ecartes = r.classes.find((c) => c.nom.startsWith('qualité sous 40'))!;
+      chk(l.length === 60 && RS.tagsDe(l).join() === '12' && r.releves === 60 && r.gardes > 20 && !!fin && fin.ecartM !== null && fin.ecartM <= 40 && r.bonDepuisMs !== null && r.bonDepuisMs < 1000000 + 40 * 20000,
+        `sortie rejouée : ${r.gardes} relèvements gardés sur ${r.releves}, estimation finale à ${fin?.ecartM} m du vrai nid (± ${fin?.errM} m), bonne dès le relèvement ${r.bonDepuisMs ? (r.bonDepuisMs - 1000000) / 20000 + 1 : '?'}`);
+      chk(tous.n === 60 && Math.abs(bons.biais - 4) < 2.5 && bons.medianeAbs < 7 && ecartes.n === 15 && ecartes.medianeAbs > 15 && !!r.classes.find((c) => c.nom === 'tag au nid' && c.n === 30) && !!r.classes.find((c) => c.nom === 'longue portée' && c.n === 6)
+        && RS.rejouerSortie(l, 12).classes.length === 0 && RS.rejouerSortie(l, 99).etapes.length === 0,
+        `erreur réelle des relèvements : bons ${bons.biais}° ± ${bons.medianeAbs}° (vrai + 4 ± 6), écartés ± ${ecartes.medianeAbs}° ; classes par état du tag et par format`);
+    }
+    {
+      // longue portée renforcée automatique : demandée quand le signal faiblit, arrêtée quand il redevient fort
+      const AL = await import('../src/calc/autoLoin');
+      const s = AL.suiviLoinVide(), ev: string[] = []; let loin = false, t = 1e6;
+      const pas = (niv: number | null, sec: number) => { for (let k = 0; k < sec / 2; k++, t += 2000) { const o = AL.deciderLoin(s, niv, loin, t); if (o) { ev.push(`${o}@${(t - 1e6) / 1000}`); loin = o === 'loin'; } } };
+      pas(-70, 30); pas(-90, 10); pas(-80, 10); pas(-90, 20); pas(null, 60); pas(-95, 600); pas(-60, 100);
+      chk(ev.join() === 'loin@66,pres@790', `ordre « loin » automatique : ${ev.join()} (faible 15 s de suite ; rien quand le tag n'est plus entendu ; « pres » après 60 s fort, 5 min au moins après)`);
+    }
+    {
       // chrono par la caméra : points de peinture reconnus sur des images fabriquées, présences, allers-retours
       const MQ = await import('../src/calc/marques');
       const L = 320, H = 240;
@@ -440,13 +471,28 @@ function fauxAppareil(mtu: number) {
         chk(r.taches.length === 0, 'caméra : tache bleue sans corps sombre autour : rien');
       }
       // présences et passages
-      const sv = MQ.suiviVide(), ev: string[] = [], pas = (t: number, c: ('blanc' | 'jaune' | 'bleu' | 'rose')[]) => { for (const e of MQ.suivre(sv, t, c)) ev.push(`${e.couleur} ${e.quoi} ${e.t / 1000}`); };
+      const sv = MQ.suiviVide(), ev: string[] = [], pas = (t: number, c: string[]) => { for (const e of MQ.suivre(sv, t, c)) ev.push(`${e.marque} ${e.quoi} ${e.t / 1000}`); };
       pas(0, []); pas(1000, ['bleu']); pas(2000, []); pas(3000, ['bleu']); pas(4000, ['bleu', 'rose']); // rose vu une seule fois : pas compté
       for (let t = 5000; t <= 30000; t += 1000) pas(t, t % 5000 === 0 ? [] : ['bleu']);                  // quelques images ratées
       for (let t = 31000; t <= 45000; t += 1000) pas(t, []);
       pas(200000, ['bleu']); pas(201000, ['bleu']);
       chk(ev.join(' | ') === 'bleu arrive 1 | bleu parti 29 | bleu arrive 200', `caméra : passages ${ev.join(' | ')}`);
-      chk(MQ.estMarque(903) && !MQ.estMarque(12) && MQ.couleurDe(904) === 'rose' && MQ.couleurDe(7) === null, 'faux numéros de tag des couleurs');
+      chk(MQ.estMarque(903) && MQ.estMarque(910) && !MQ.estMarque(911) && !MQ.estMarque(12) && MQ.couleurDe(904) === 'rose' && MQ.couleurDe(910) === 'bleu+rose' && MQ.couleurDe(7) === null && MQ.MARQUES.length === 10 && MQ.TAG_MARQUE['blanc+jaune'] === 905, 'faux numéros de tag des dix marques');
+      // deux points par frelon : paire reconnue, un point caché, marques en jeu
+      const T = (couleur: 'blanc' | 'jaune' | 'bleu' | 'rose', x: number, y: number) => ({ couleur, x, y, aire: 40 });
+      const id = (t: ReturnType<typeof T>[], j: string[] | null = null) => MQ.identifier(t, j).sort().join();
+      chk(id([T('bleu', 100, 100), T('rose', 112, 104)]) === 'bleu+rose' && id([T('rose', 100, 100), T('bleu', 112, 104), T('jaune', 250, 60)]) === 'bleu+rose,jaune'
+        && id([T('bleu', 100, 100), T('rose', 200, 100)]) === 'bleu,rose' && id([T('bleu', 100, 100), T('bleu', 110, 100)]) === 'bleu', 'deux points côte à côte : une paire ; éloignés : deux frelons ; même couleur : un seul');
+      chk(id([T('bleu', 100, 100)], ['bleu+rose', 'jaune']) === 'bleu+rose' && id([T('bleu', 100, 100)], ['bleu+rose', 'blanc+bleu']) === '' && id([T('bleu', 100, 100)], ['bleu', 'bleu+rose']) === 'bleu'
+        && id([T('bleu', 100, 100), T('rose', 112, 104)], ['bleu', 'rose']) === 'bleu,rose' && id([T('blanc', 50, 50), T('jaune', 60, 55), T('bleu', 200, 100), T('rose', 215, 95)], ['blanc+jaune', 'bleu+rose']) === 'blanc+jaune,bleu+rose',
+        'marques en jeu : point caché d\'une paire retrouvé ; doute entre deux paires : rien ; paire pas en jeu : deux frelons');
+      {
+        // image fabriquée : un frelon à deux points (bleu et rose), un autre à un point jaune
+        const im = image([{ x: 200, y: 100, point: BLEU }, { x: 110, y: 170, point: JAUNE }]);
+        for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (dx * dx + dy * dy <= 16) { const k = ((100 + dy) * L + 204 + dx) * 4; im.rgba[k] = 240; im.rgba[k + 1] = 60; im.rgba[k + 2] = 170; }
+        const r = MQ.chercherMarques(im, fond); fond = r.fond;
+        chk(MQ.identifier(r.taches, ['bleu+rose', 'jaune'], L).sort().join() === 'bleu+rose,jaune', `caméra : frelon à deux points et frelon à un point sur la même image (${MQ.identifier(r.taches, ['bleu+rose', 'jaune'], L).sort().join()})`);
+      }
       // lecture d'une image PNG (celle que rend le téléphone) : fabriquée ici avec les filtres 0 à 4
       const { zlibSync } = await import('fflate');
       const src = image([{ x: 200, y: 100, point: ROSE }]), ligne = L * 3, brut = new Uint8Array((ligne + 1) * H), px = (x: number, y: number, c: number) => (x < 0 || y < 0 ? 0 : src.rgba[(y * L + x) * 4 + c]);
@@ -554,6 +600,15 @@ function fauxAppareil(mtu: number) {
         && cl(-80, 75) === AP.ARBRE && cl(0, -20) === AP.NU && cl(0, 0) === AP.NU, `terrain : bois, bâtiment, arbre, haie, eau (berges exclues), forêt en morceaux → classes (${AP.texteTrame(tr)})`);
       chk(AP.poidsApriori(AP.NU, 15, false) === 0 && AP.poidsApriori(AP.NU, 15, true) < AP.poidsApriori(AP.NU, 0, true) && AP.poidsApriori(AP.BATI, 20, true) < AP.poidsApriori(AP.BATI, 5, true) && AP.poidsApriori(AP.EAU, 5, true) < AP.poidsApriori(AP.NU, 15, true),
         'a priori doux : rien sans arbre cartographié ; nu < arbre ; bâtiment plutôt bas ; eau presque exclue');
+      // terrain appliqué à une estimation en voiture : bois à 40 m à l'est d'une estimation à ± 60 m, en plein champ
+      const bois: (import('../src/calc/apriori').Forme & { poly: { x: number; y: number }[] })[] = [{ classe: AP.ARBRE, poly: [{ x: 25, y: -30 }, { x: 85, y: -30 }, { x: 85, y: 30 }, { x: 25, y: 30 }, { x: 25, y: -30 }], margeM: 5 }];
+      const ind = AP.affinerParTerrain({ x: 0, y: 0, errM: 60 }, bois)!;
+      chk(!!ind && ind.classe === AP.ARBRE && ind.x > 20 && ind.x < 50 && Math.abs(ind.y) < 12 && Math.abs(ind.capDeg - 90) < 20 && ind.deplaceM >= 20 && ind.part > 0.1,
+        `terrain et estimation : arbres les plus probables à ${ind?.deplaceM} m, cap ${ind?.capDeg}° (bois à l'est)`);
+      const decale = AP.affinerParTerrain({ x: 100, y: 200, errM: 60 }, bois.map((f) => ({ ...f, poly: f.poly.map((p) => ({ x: p.x + 100, y: p.y + 200 })) })))!;
+      chk(AP.affinerParTerrain({ x: 0, y: 0, errM: 60 }, []) === null && AP.affinerParTerrain({ x: 55, y: 0, errM: 40 }, bois) === null && AP.affinerParTerrain({ x: 0, y: 0, errM: 30 }, [{ classe: AP.BATI, poly: bois[0].poly, margeM: 4 } as import('../src/calc/apriori').Forme]) === null
+        && !!decale && Math.abs(decale.x - 100 - ind.x) < 0.01 && Math.abs(decale.y - 200 - ind.y) < 0.01,
+        'terrain et estimation : rien sans arbre cartographié, rien si l\'estimation est déjà dans le bois ; repère décalé');
       const c = RC.carteInitiale(33); // rayon 100 m
       const avant = RC.etat(c).poids, i = (x: number, y: number) => Math.round((y + 100) / 5) * c.n + Math.round((x + 100) / 5);
       const fait = RC.appliquerApriori(c, tr.classes, (k, hz) => AP.poidsApriori(k, hz, tr.nArbres > 0)), apres = RC.etat(c).poids;

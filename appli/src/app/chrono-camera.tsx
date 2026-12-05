@@ -6,12 +6,12 @@ import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as Sharing from 'expo-sharing';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Platform, ScrollView, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Bouton, Carte, EnTete, Titre, s } from '@/ui/composants';
 import { C, fmtDist, police } from '@/ui/theme';
 import { appatActif, resume } from '@/calc/appat';
 import { distM } from '@/calc/geo';
-import { chercherMarques, COULEURS, lirePng, octetsDeBase64, suivre, suiviVide, TAG_MARQUE, type Couleur, type Fond, type Suivi } from '@/calc/marques';
+import { chercherMarques, COULEURS, couleursDe, identifier, lirePng, MARQUES, octetsDeBase64, suivre, suiviVide, TAG_MARQUE, type Couleur, type Fond, type Marque, type Suivi } from '@/calc/marques';
 import { chronoLacher, chronoManuel, meilleurePosition, store, useEtat } from '@/store/store';
 
 const TEINTE: Record<Couleur, string> = { blanc: '#ffffff', jaune: '#f5e628', bleu: '#285ae6', rose: '#f03caa' };
@@ -26,6 +26,10 @@ export default function ChronoCamera() {
   const [maintenant, setMaintenant] = useState(0);
   const suivi = useRef<Suivi>(suiviVide());
   const [pres, setPres] = useState<Suivi>(suiviVide()); // copie affichée du suivi
+  // marques posées sur des frelons : au départ un point par frelon (4) ; les paires s'ajoutent au doigt
+  const [enJeu, setEnJeu] = useState<Marque[]>([...COULEURS]);
+  const enJeuRef = useRef(enJeu);
+  useEffect(() => { enJeuRef.current = enJeu; }, [enJeu]);
   const fond = useRef<Fond | null>(null);
   const occupe = useRef(false);
   const garder = useRef(false);
@@ -51,17 +55,17 @@ export default function ChronoCamera() {
       if (!im) { setInfo((i) => ({ ...i, erreur: 'image illisible' })); return; }
       const r = chercherMarques(im, fond.current);
       fond.current = r.fond;
-      const vues = [...new Set(r.taches.map((x) => x.couleur))];
+      const vues = identifier(r.taches, enJeuRef.current, im.l);
       const pos = meilleurePosition();
       for (const ev of suivre(suivi.current, t0, vues)) {
-        const tag = TAG_MARQUE[ev.couleur], a = appatActif(store.get().chrono, tag);
+        const tag = TAG_MARQUE[ev.marque], a = appatActif(store.get().chrono, tag);
         if (ev.quoi === 'parti') { if (a) chronoManuel(tag, 'parti', null, ev.t); continue; }
         const ici = a && pos ? distM(a.lat, a.lon, pos.lat, pos.lon) < 30 : !!a;
         if (a && ici && a.etat === 2) chronoManuel(tag, 'revenu', null, ev.t);
         else if (pos) chronoLacher(tag, pos.lat, pos.lon, 'main');       // première visite ici : l'appât de cette couleur s'ouvre
         else setInfo((i) => ({ ...i, erreur: 'pas de position GPS : l\'appât ne peut pas être ouvert' }));
       }
-      setPres({ blanc: { ...suivi.current.blanc }, jaune: { ...suivi.current.jaune }, bleu: { ...suivi.current.bleu }, rose: { ...suivi.current.rose } });
+      setPres(Object.fromEntries(MARQUES.map((m) => [m, { ...suivi.current[m] }])));
       setInfo((i) => ({ images: i.images + 1, ms: Date.now() - t0, vues: vues.join(', '), erreur: pos ? '' : i.erreur }));
     } catch (e) {
       setInfo((i) => ({ ...i, erreur: e instanceof Error ? e.message : String(e) }));
@@ -102,14 +106,28 @@ export default function ChronoCamera() {
           </Carte>
           <Carte>
             <Titre>Frelons marqués</Titre>
-            {COULEURS.map((c) => {
+            <View style={[s.ligne, { flexWrap: 'wrap', gap: 6, marginTop: 6 }]}>
+              {MARQUES.map((m) => {
+                const on = enJeu.includes(m);
+                return (
+                  <Pressable key={m} onPress={() => setEnJeu(on ? enJeu.filter((x) => x !== m) : [...enJeu, m])}
+                    style={[s.ligne, { gap: 3, paddingVertical: 5, paddingHorizontal: 8, borderRadius: 14, borderWidth: 2, borderColor: on ? C.encre : '#ccc', opacity: on ? 1 : 0.55 }]}>
+                    {couleursDe(m).map((c) => <View key={c} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: TEINTE[c], borderWidth: 1, borderColor: C.encre }} />)}
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={[s.discret, { fontSize: police.mini, marginTop: 4 }]}>Touchez les marques posées sur vos frelons (un point, ou deux points de couleurs différentes côte à côte).</Text>
+            {MARQUES.filter((m) => enJeu.includes(m) || !!appatActif(chrono, TAG_MARQUE[m])).map((c) => {
               const a = appatActif(chrono, TAG_MARQUE[c]), p = pres[c], r = a ? resume(chrono, a) : null;
               const etat = actif && p.present ? `à l'appât depuis ${duree(p.premiereMs)}` : a?.etat === 2 ? `parti depuis ${duree(a.depart)}` : a ? 'pas vu' : 'jamais vu';
               return (
                 <View key={c} style={[s.ligne, { gap: 10, marginTop: 8 }]}>
-                  <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: TEINTE[c], borderWidth: 2, borderColor: C.encre }} />
+                  <View style={[s.ligne, { gap: 2, width: 46 }]}>
+                    {couleursDe(c).map((k) => <View key={k} style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: TEINTE[k], borderWidth: 2, borderColor: C.encre }} />)}
+                  </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: C.encre, fontWeight: '700' }}>{c} · {etat}</Text>
+                    <Text style={{ color: C.encre, fontWeight: '700' }}>{c.replace('+', ' + ')} · {etat}</Text>
                     {!!a && <Text style={s.discret}>{a.trajets.length} aller{a.trajets.length > 1 ? 's' : ''}-retour{a.trajets.length > 1 ? 's' : ''}{r?.rt.ok ? ` · nid à ${fmtDist(r.rt.r)} ± ${Math.round(r.rt.sig)} m` : ''}</Text>}
                   </View>
                 </View>
@@ -117,7 +135,7 @@ export default function ChronoCamera() {
             })}
           </Carte>
           <Text style={[s.discret, { fontSize: police.mini }]}>
-            Téléphone à plat à 15-20 cm au-dessus de l'appât, sur un pied, à l'ombre : une soucoupe doit remplir l'image. Un point de peinture sur le thorax, une couleur par frelon (bleu et rose se reconnaissent le mieux ; le blanc craint les reflets, le jaune ressemble au frelon). GPS du téléphone allumé pour situer l'appât. Les résultats sont aussi dans l'onglet Chrono et sur la carte. Reconnaissance à régler sur de vraies images : « Partager une image » m'en envoie une.
+            Téléphone à plat à 15-20 cm au-dessus de l'appât, sur un pied, à l'ombre : une soucoupe doit remplir l'image. Un point de peinture sur le thorax, une couleur par frelon, ou deux points de couleurs différentes côte à côte pour en suivre jusqu'à dix (bleu et rose se reconnaissent le mieux ; le blanc craint les reflets, le jaune ressemble au frelon). GPS du téléphone allumé pour situer l'appât. Les résultats sont aussi dans l'onglet Chrono et sur la carte. Reconnaissance à régler sur de vraies images : « Partager une image » m'en envoie une.
           </Text>
         </>
       )}
