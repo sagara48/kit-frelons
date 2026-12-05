@@ -35,7 +35,7 @@ vérifier au moment de commander. Les essais eux-mêmes : `ESSAI_BANDE_ETROITE.m
 | Article | Vendeur, référence | Prix | Remarque |
 |---|---|---|---|
 | Parabole grillagée 2,4 GHz, 24 dBi, aluminium, 90 × 70 cm | WiMo `18686.24` | 79,90 € | prise N femelle, support orientable pour mât fourni, en stock |
-| Câble N mâle vers SMA mâle, 1 m | WiMo, « Câble coaxial Fiche SMA / Fiche N » | 15 à 25 € | le plus court possible ; type H-155 |
+| Câble N mâle vers SMA mâle, 1 m | WiMo `40331`, « Coaxial Cable SMA plug / N plug » | à partir de 22,30 € | type H-155 ; prendre la plus courte des longueurs proposées |
 | Pied avec tube pour serrer le support | à choisir | 30 à 40 € | prix estimé, non cherché ; vérifier le diamètre accepté par le support |
 
 - Prendre l'aluminium et non un modèle en acier : la boussole du portatif est à côté.
