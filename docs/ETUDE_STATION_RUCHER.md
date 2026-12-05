@@ -3,6 +3,10 @@
 Question (5 décembre 2026) : une station pour les ruchers, avec éventuellement plus de caméras ou une autre
 technologie ? Cette étude prolonge `docs/ETUDE_STEREO.md` (principe des deux caméras, portée, étalonnage).
 
+**Suite : `docs/DOSSIER_STATION_RUCHER.md`** reprend en détail le solaire, le plateau tournant, la 4G, le logiciel et
+le budget. Il corrige deux chiffres donnés ici dans une première version : le solaire (100 W et 30 Ah, et non 50 W et
+20 Ah) et le coût de la station autonome (≈ 1 230 €, et non 800 €).
+
 Réponse courte :
 
 - **Ne pas braquer les caméras sur les ruches.** Le ciel d'un rucher est plein d'abeilles ; un frelon qui s'en va y est
@@ -12,9 +16,10 @@ Réponse courte :
   longue focale) qui suit les vols en 3D, et une caméra couleur sur l'appât qui dit qui est qui.
 - **Les autres technologies qui valent le coup** sont déjà presque là : le récepteur de tags du kit (il donne les
   durées de trajet, donc la distance), un plateau tournant (plusieurs nids, pointage sans personne), un panneau
-  solaire. Le micro devant les ruches est une piste sérieuse pour compter les frelons en chasse. Radar, lidar, caméra
-  thermique et caméra à événements : non, pour ce prix et cette portée.
-- **Coût** : environ 600 € la station, 800 € autonome (solaire, 4G).
+  solaire, la 4G. Micro, radar, lidar, caméra thermique et caméra à événements : non, ils ne donnent ni la direction
+  ni la distance du nid pour ce prix et cette portée.
+- **Coût** : environ 500 € la table d'essai, 735 € avec le mât tournant, 1 230 € autonome (solaire, 4G). Détail dans
+  le dossier.
 
 **Rien n'a été essayé sur du matériel**, et plusieurs prix sont des estimations (signalées).
 
@@ -36,8 +41,7 @@ Réponse courte :
 - La parade est celle de la méthode à la main et de VespAI (université d'Exeter) : **un appât** à l'écart. Un vol qui
   commence ou finit à l'appât est un frelon ; les abeilles ne viennent pas à la viande ni au poisson.
 
-Les caméras sur les ruches gardent un intérêt pour compter la pression de chasse. Le micro fait la même chose pour
-moins cher (§ 7).
+Les caméras sur les ruches gardent un intérêt pour compter la pression de chasse, pas pour trouver les nids.
 
 ## 3. Le mât
 
@@ -79,11 +83,14 @@ en une image de 5120 × 800 points, 45 fois par seconde. La deuxième prise rest
   le fait l'appli (`appli/src/proto/portatif.ts`, sans rien changer au protocole). Pour chaque frelon tagué, le chrono
   du tag (firmware 5) donne la durée de l'aller et du retour : `distance = vitesse mesurée × durée`. Le portatif suit
   un tag à la fois ; pour plusieurs tags il faudra une variante du firmware.
-- **Plateau tournant** : un moteur pas à pas et une courroie sous le mât. Il sert à chercher les couloirs (six
-  secteurs de 60°, dix minutes chacun), à centrer la barre sur chacun, puis à passer de l'un à l'autre toute la
-  journée. L'azimut vient du comptage des pas après l'étalonnage sur le drone.
-- **Énergie** : environ 10 W le jour, arrêt la nuit. Batterie de 12 V 20 Ah et panneau de 50 W (estimation).
-- **Liaison** : Wi-Fi quand le téléphone est là, comme l'écran de la voiture ; clé 4G en option pour les alertes.
+- **Plateau tournant** : un moteur pas à pas à réducteur dans la tête du mât. Il tourne la barre vers le couloir du
+  frelon qui se sert (reconnu à son point de peinture ou à son tag), cherche les couloirs des frelons sans marque
+  (six secteurs de 60°) et passe d'un nid à l'autre toute la journée. L'azimut vient du comptage des pas et du
+  recalage des caméras sur le paysage, après l'étalonnage sur le drone. Simulation et mécanique : dossier, § 4.
+- **Énergie** : environ 10 W le jour, moins de 0,4 W la nuit. Panneau de 100 W et batterie LiFePO4 de 30 Ah
+  (simulation sur 300 saisons : dossier, § 3). Avec 50 W et 20 Ah, la station perdrait un quart de novembre.
+- **Liaison** : Wi-Fi quand le téléphone est là, comme l'écran de la voiture ; modem 4G pour les alertes et les
+  résultats, 4 à 12 Mo par mois (dossier, § 5).
 
 ## 4. Matériel et prix
 
@@ -96,16 +103,14 @@ Prix relevés le 5 décembre 2026, TTC ; « est. » = estimation de ma part, non
 | 2 objectifs M12 de 12 mm et leurs porte-objectifs | ≈ 40 € (est.) | les porte-objectifs fournis sont sans doute trop courts |
 | 4 nappes de 500 mm | ≈ 20 € (est.) | le kit fournit 150 mm |
 | Caméra USB couleur pour l'appât | ≈ 30 € (est.) | ou Camera Module 3 à 29,95 € si la nappe est assez longue |
-| Plateau tournant : moteur, pilote, courroie, roulement | ≈ 60 € (est.) | pièces à imprimer ou à usiner |
-| Mât, barre, boîtier, carte mémoire, visserie | ≈ 60 € (est.) | |
 | Récepteur de tags | — | carte E73 du kit |
-| **Station** | **≈ 600 €** | |
-| Batterie 12 V 20 Ah, panneau 50 W, régulateur, convertisseur | ≈ 180 € (est.) | |
-| Clé 4G | ≈ 40 € (est.) | plus l'abonnement |
-| **Station autonome** | **≈ 800 €** | |
+| **Table d'essai** (avec refroidisseur, pile d'horloge, carte mémoire) | **≈ 500 €** | |
+| Mât tournant : motoréducteur, pilote, roulement, mât, boîtier, capteurs | ≈ 235 € | détail dans le dossier, § 9 |
+| Autonomie : panneau 100 W, batterie 30 Ah, régulateur, câbles, ancrages, modem 4G, carte SIM | ≈ 495 € | détail dans le dossier, § 9 |
+| **Station autonome** | **≈ 1 230 €** | |
 
-En deux temps : d'abord Raspberry, kit de 4 caméras, objectifs de 12 mm et caméra d'appât sur une barre fixe pointée
-à la main (≈ 480 €) ; tout ce qui se mesure se mesure déjà. Le plateau et le solaire viennent ensuite.
+En trois temps : d'abord Raspberry, kit de 4 caméras, objectifs de 12 mm et caméra d'appât sur une barre fixe pointée
+à la main (≈ 500 €) ; tout ce qui se mesure se mesure déjà. Le plateau, puis le solaire et la 4G viennent ensuite.
 
 Par rapport aux deux caméras Global Shutter de la première étude : même budget de caméras (deux caméras et quatre
 objectifs coûtaient 292 €), mais quatre caméras au lieu de deux, déjà synchronisées, sans soudure et sans changer
@@ -149,9 +154,10 @@ par nid) ou un deuxième emplacement.
 ## 6. Une journée de la station
 
 1. **Pose** : mât d'aplomb, appât garni, étalonnage sur le drone (3 à 5 minutes de vol, voir `ETUDE_STEREO.md` § 6).
-2. **Recherche des couloirs** : la barre fait le tour en six secteurs. Un frelon qui fait la navette toutes les trois
-   ou quatre minutes passe plusieurs fois dans les dix minutes d'un secteur.
-3. **Mesure** : la barre se centre sur chaque couloir jusqu'à une vingtaine de vols, puis passe au suivant.
+2. **Recherche des couloirs** : pour un frelon marqué, la barre essaie un secteur à chacune de ses visites (six au
+   plus) ; pour les autres elle fait le tour en six secteurs entre deux repas.
+3. **Mesure** : la barre se tourne vers le couloir du frelon qui se sert, avant son départ, jusqu'à une vingtaine de
+   vols par nid (2 à 5 heures pour un à trois nids d'après la simulation du dossier, § 4.2).
 4. **En continu** : la caméra d'appât note les visites et les frelons marqués ; le récepteur note les tags.
 5. **Résultat sur la carte de l'appli** : un relèvement et un anneau de distance par nid, versés dans l'estimation
    unique avec leur précision ; la zone sert d'a priori à la recherche guidée du drone.
@@ -164,9 +170,10 @@ Deux emplacements du mât donnent alors la position par croisement.
 | Technologie | Pour quoi faire | Avis |
 |---|---|---|
 | Récepteur de tags du kit | durée des trajets, donc distance | oui, c'est le complément naturel des caméras |
-| Plateau tournant | plusieurs nids, pointage sans personne | oui, en deuxième temps |
+| Plateau tournant | plusieurs nids, pointage sans personne | oui, en deuxième temps (dossier, § 4) |
+| Panneau solaire, 4G | tourner seule, prévenir | oui, en troisième temps (dossier, § 3 et 5) |
 | Reconnaissance d'espèce par l'image (comme VespAI) | alerte, frelon asiatique ou européen | oui, sur la caméra d'appât ; modèle à entraîner |
-| Micro sur la planche d'envol | compter les frelons en vol stationnaire devant la ruche | piste sérieuse : le vol stationnaire du frelon sonne à 100-120 Hz, l'abeille à 200-250 Hz ; une étude pilote de 2025 annonce 98,7 % de bonnes réponses, avec des fausses alertes dues aux voitures et aux voix. À essayer à part |
+| Micro sur la planche d'envol | compter les frelons en vol stationnaire devant la ruche | non retenu : il ne dit rien de la direction ni de la distance du nid. Pour mémoire, une étude pilote de 2025 distingue le frelon (100-120 Hz) de l'abeille (200-250 Hz) dans 98,7 % des cas, avec des fausses alertes dues aux voitures et aux voix |
 | Second kit de 4 caméras | deux couloirs à la fois, sans plateau | possible (prise libre), mais le plateau coûte cinq fois moins |
 | Radar harmonique | suivi à 500 m | non : matériel de laboratoire, et il faut un transpondeur |
 | Petit radar (24 ou 60 GHz) | voir un insecte en vol | non : quelques mètres de portée sur un frelon (mon estimation) |
@@ -188,6 +195,8 @@ Deux emplacements du mât donnent alors la position par croisement.
 - Pluie, vol, vandalisme : boîtier étanche, visières ; la station reste un objet posé dans un champ.
 
 ## 9. Étapes proposées
+
+Version détaillée, avec un critère par essai : dossier, § 11.
 
 1. **Sur table, cet hiver** : Raspberry Pi 5 et kit de 4 caméras. Pilote, 45 images par seconde, nappes de 500 mm,
    netteté des 12 mm, bille noire de 25 mm devant un mur clair.
