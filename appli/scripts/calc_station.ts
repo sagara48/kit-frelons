@@ -5,7 +5,7 @@
  * boîtier, volume de données 4G, portée de la caméra de veille, mât pas d'aplomb. Rien n'est mesuré : chaque ligne dit
  * ce qu'il faudra vérifier sur table.   HYP='{"vent":[80,110]}' pour changer une hypothèse.
  */
-import { CAPTEUR_OV9281, SURFACE_FRELON, champDeg, optique, portee } from '../src/calc/stereo';
+import { CAPTEUR_OV9281, SURFACE_FRELON, angleParPoint, champDeg, contraste, optique, portee, precision } from '../src/calc/stereo';
 
 const HYP = {
   // consommation en marche, côté 5 V (W)
@@ -31,6 +31,9 @@ const HYP = {
   // caméra de veille : fish-eye de 5 Mpx (points de 1,4 µm, focale 1 mm) ou caméra du kit (OV9281) avec un fish-eye de 0,9 mm
   veille: { '5 Mpx, 1,0 mm': [1.4, 1.0], 'OV9281, 0,9 mm': [3, 0.9] } as Record<string, number[]>,
   aplombDeg: [0.2, 1], siteDeg: 15,
+  // résolution : frelon de 28 mm de long, vitesse en travers 5 m/s, point de peinture de 3 mm
+  frelonMm: 28, traversMs: 5, pointMm: 3, distancesM: [5, 10, 20, 50, 100],
+  appat: { largeurPx: 4608, champDeg: 66, distancesM: [0.2, 0.3, 0.5] },   // Camera Module 3, objectif standard
   ...JSON.parse(process.env.HYP ?? '{}'),
 };
 const R = Math.PI / 180, f1 = (x: number) => x.toFixed(1), f2 = (x: number) => x.toFixed(2);
@@ -100,5 +103,17 @@ console.log(`  rappel de la barre : grand champ ${f1(champDeg(large).l)}° → $
 
 titre("8. Mât pas d'aplomb");
 for (const a of HYP.aplombDeg) console.log(`  axe penché de ${a}° : jusqu'à ${f2(a * Math.tan(HYP.siteDeg * R))}° d'erreur de cap pour un frelon vu à ${HYP.siteDeg}° au-dessus de l'horizon`);
+
+titre('9. Résolution des caméras');
+for (const [nom, focale, base] of [['grand champ 2,8 mm', 2.8, 0.5], ['longue focale 12 mm', 12, 0.9]] as [string, number, number][]) {
+  const o = optique(focale, CAPTEUR_OV9281), k = angleParPoint(o), banc = { opt: o, baseM: base, azimutDeg: 0, siteDeg: 0 };
+  console.log(`  ${nom} : ${f2(k * 1000)} mrad par point, champ ${f1(champDeg(o).l)}° × ${f1(champDeg(o).h)}°, frelon repéré jusqu'à ${Math.round(portee(o, SURFACE_FRELON.face))} m (de dos) à ${Math.round(portee(o, SURFACE_FRELON.profil))} m (de profil)`);
+  for (const d of HYP.distancesM) {
+    const pied = k * d * 1000;
+    console.log(`    à ${String(d).padStart(3)} m : un point couvre ${f1(pied)} mm, le frelon fait ${f1(HYP.frelonMm / pied)} points de long, contraste ${Math.round(100 * contraste(o, d, SURFACE_FRELON.face))} à ${Math.round(100 * contraste(o, d, SURFACE_FRELON.profil))} %, profondeur à ${f2(precision(banc, d, 0.3).profondeurM)} m près, pose de ${f2(pied / HYP.traversMs)} ms pour un point de filé`);
+  }
+}
+const { largeurPx, champDeg: champAppat, distancesM: dAppat } = HYP.appat;
+for (const d of dAppat) { const pxMm = largeurPx / (2 * d * 1000 * Math.tan((champAppat / 2) * R)); console.log(`  caméra d'appât à ${d * 100} cm : ${f1(pxMm)} points par mm, point de peinture de ${HYP.pointMm} mm sur ${Math.round(pxMm * HYP.pointMm)} points, frelon sur ${Math.round(pxMm * HYP.frelonMm)} points`); }
 
 console.log('\nhypothèses : ' + JSON.stringify(HYP));

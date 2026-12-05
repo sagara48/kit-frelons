@@ -79,6 +79,37 @@ Trois ensembles :
 Seuls **deux fils** (le 12 V) passent de la partie fixe à la partie tournante. Une boucle de câble souple et des
 butées à ± 190° suffisent : pas de collecteur tournant, pas de signal fragile dans l'axe.
 
+### Résolution et qualité d'image
+
+`npx tsx scripts/calc_station.ts`, § 9. Un frelon de 28 mm vu par les caméras de la barre (1280 × 800 points) :
+
+| Distance | Grand champ, 2,8 mm | Longue focale, 12 mm |
+|---|---|---|
+| 5 m | 5 points de long | 22 points |
+| 10 m | 2,6 points | 11 points |
+| 20 m | 1,3 point | 5,6 points |
+| 50 m | moins d'un point | 2,2 points |
+| 100 m | — | 1,1 point |
+
+- **C'est assez pour ce qu'on leur demande** : repérer un point sombre sur le ciel et le placer en 3D. Repérage
+  jusqu'à 16-27 m en grand champ et 69-118 m en longue focale (modèle de contraste de `ETUDE_STEREO.md`, § 5) ;
+  profondeur à 9 cm près à 10 m en grand champ, à 29 cm à 50 m et 1,2 m à 100 m en longue focale.
+- **Ce n'est pas assez pour reconnaître l'insecte** au-delà de quelques mètres : un point ou deux n'ont pas de forme.
+  Le tri se fait par la taille réelle (la stéréo donne la distance), par la trajectoire (elle part de l'appât ou y
+  arrive, à 4-7 m/s) et par la caméra d'appât.
+- **La caméra d'appât a de la marge** : à 30 cm, 12 points par millimètre ; un point de peinture de 3 mm couvre
+  35 points, le frelon 330.
+- **Plus de points n'apporterait presque rien** : la direction du nid est limitée par la dispersion des vols (6° d'un
+  vol à l'autre), pas par l'image ; passer de 12 à 16 mm ne fait gagner que 0,3° dans la simulation. Et des points de
+  3 µm derrière un objectif M12 ouvert à F2 sont déjà près de ce que l'optique sépare.
+- **Ce qui compte plus que le nombre de points** : l'obturateur global et la prise au même instant (un frelon avance
+  de 11 cm entre deux images) ; un capteur noir et blanc (pas de filtre de couleur, donc plus de lumière) ; une pose
+  courte (1 ms au plus pour un point de filé à 20 m en longue focale).
+- **Trois points de qualité à vérifier sur table** : la netteté réelle des objectifs M12 à 15 € ; l'absence de filtre
+  infrarouge sur les objectifs d'origine (au-dessus de l'herbe, l'infrarouge peut éclaircir le dessous du frelon et
+  réduire le contraste : essayer avec et sans filtre) ; la tenue de la mise au point au chaud (porte-objectifs en
+  métal de préférence).
+
 ## 3. Énergie
 
 ### 3.1 Ce que consomme la station
@@ -533,7 +564,7 @@ Depuis `appli/` :
 |---|---|
 | `npx tsx scripts/sim_station_energie.ts 300` | part des heures de vol observées selon le panneau, la batterie et la règle de marche |
 | `npx tsx scripts/sim_station_plateau.ts 300` | délai pour trouver et mesurer les nids selon la politique du plateau |
-| `npx tsx scripts/calc_station.ts` | consommation, plateau, vent, câble, chaleur, données, caméra de veille, aplomb |
+| `npx tsx scripts/calc_station.ts` | consommation, plateau, vent, câble, chaleur, données, caméra de veille, aplomb, résolution des caméras |
 | `npx tsx scripts/sim_stereo.ts 300 400` | précision de la direction et de la distance (première étude) |
 
 Chaque programme affiche ses hypothèses à la fin ; `HYP='{"…":…}'` en change une. Les plus fragiles : la
