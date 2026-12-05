@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       carte:
-        description: "Firmware a publier (toit = chef + voies, portatif, drone = nacelle + dos de l'ecran, ecran = ecran de la voiture)"
+        description: "Firmware a publier (toit = chef + voies, portatif, drone = nacelle + dos de l'ecran, ecran = ecran de la voiture, tag = tags, au J-Link)"
         type: choice
-        options: [toit, portatif, drone, ecran]
+        options: [toit, portatif, drone, ecran, tag]
 permissions:
   contents: read
 jobs:
@@ -30,7 +30,7 @@ jobs:
         env:
           CARTE: ${{ inputs.carte }}
         run: |
-          case "$CARTE" in toit) d=chef ;; portatif) d=rx_v2 ;; drone) d=nacelle ;; ecran) d=ecran_voiture ;; *) exit 1 ;; esac
+          case "$CARTE" in toit) d=chef ;; portatif) d=rx_v2 ;; drone) d=nacelle ;; ecran) d=ecran_voiture ;; tag) d=tag ;; *) exit 1 ;; esac
           if [ "$CARTE" = ecran ]; then v=$(tr -d ' \r\n' < firmware/ecran_voiture/version.txt); f=firmware/ecran_voiture/version.txt
           else v=$(awk -F' = ' '/MAJOR/{a=$2}/MINOR/{b=$2}/PATCHLEVEL/{c=$2}END{print a"."b"."c}' firmware/$d/VERSION); f=firmware/$d/VERSION; fi
           t="$CARTE-v$v"

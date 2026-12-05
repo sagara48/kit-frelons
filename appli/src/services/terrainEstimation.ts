@@ -1,7 +1,7 @@
 /** Indication du terrain pour le nid estimé (voiture, portatif) : « plutôt dans les arbres à 35 m au nord-est ».
  *  La carte (OpenStreetMap) est demandée une fois par secteur (450 m autour), au plus une fois par minute ; sans
  *  réseau, pas d'indication. L'estimation elle-même n'est pas modifiée (calc/apriori.ts, affinerParTerrain). */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { affinerParTerrain, ARBRE, BATI, type Forme, type IndicationTerrain } from '../calc/apriori';
 import { distM, pointCardinal } from '../calc/geo';
 import { terrainAutour } from './terrainOsm';
@@ -22,7 +22,7 @@ function calculer(f: { lat: number; lon: number; errM: number }): IndicationNid 
 }
 /** Indication pour une estimation (± 20 à 200 m) ; null tant que la carte n'a pas répondu ou s'il n'y a rien à dire. */
 export function useIndicationTerrain(f: { lat: number; lon: number; errM: number } | null): IndicationNid | null {
-  const [, setTic] = useState(0);
+  const [tic, setTic] = useState(0);
   const cle = f ? `${f.lat.toFixed(4)},${f.lon.toFixed(4)},${Math.round(f.errM / 10)}` : '';
   useEffect(() => {
     if (!f || f.errM < 20 || f.errM > 200) return;
@@ -33,6 +33,7 @@ export function useIndicationTerrain(f: { lat: number; lon: number; errM: number
     terrainAutour(lat, lon, RAYON).then((formes) => { secteur = { lat, lon, formes }; setTic((n) => n + 1); }).catch(() => {}).finally(() => { enCours = false; });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cle]);
-  if (!f || f.errM < 20 || f.errM > 200 || !secteur || distM(secteur.lat, secteur.lon, f.lat, f.lon) + 2 * f.errM > RAYON * 1.5) return null;
-  return calculer(f);
+  // recalcul seulement quand l'estimation bouge (de 10 m environ) ou que la carte vient de répondre
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => (!f || f.errM < 20 || f.errM > 200 || !secteur || distM(secteur.lat, secteur.lon, f.lat, f.lon) + 2 * f.errM > RAYON * 1.5 ? null : calculer(f)), [cle, tic]);
 }

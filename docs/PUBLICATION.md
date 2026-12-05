@@ -61,3 +61,8 @@ relevés et la sortie en cours sont sur la carte SD : ils restent.
 
 Le jeton est un secret au même titre que les clés : ne jamais le copier ailleurs que dans les secrets des deux dépôts.
 En cas de doute, le révoquer (même page) et en créer un autre.
+
+## Tags
+
+Les tags n'ont pas de mise à jour par Bluetooth : ils se programment au J-Link. Le bouton « Publier un firmware », choix
+**tag**, publie une version `tag-vX.Y.Z` contenant `tag_X.Y.Z.hex` et `programmer.py` (numéro lu dans `firmware/tag/VERSION`).

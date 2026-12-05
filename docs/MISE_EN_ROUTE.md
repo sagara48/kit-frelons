@@ -187,7 +187,7 @@ au-dessus de -110 dBm. Les coupures sont rattrapées : des lignes `d` arrivent a
 Programmation avec la platine (pointes VDD, GND, SWDIO, SWDCLK) :
 
 ```
-python3 programmer.py tag_3.0.0.hex 12        # numéro 12 ; le code du kit est demandé au clavier
+python3 programmer.py tag_5.0.1.hex 12        # numéro 12 ; le code du kit est demandé au clavier
 ```
 
 Brochage V4.2 vérifié sur la table Nordic : capteur de lumière sur P0.00 (bille C7), contact du chargeur sur P0.01 (bille D7).

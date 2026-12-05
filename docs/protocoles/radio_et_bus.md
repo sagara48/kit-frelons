@@ -36,7 +36,7 @@ Le firmware 3 du tag ajoute :
 - **Trame longue portée** : la même annonce part aussi en PHY codée S8 (annonce étendue), 10 fois moins souvent que
   l'annonce 1M. La portée est environ 4 fois plus grande. Les récepteurs la reconnaissent au PHY.
   Ordre « loin » (tag firmware 4) : une fois sur 2 au lieu d'une sur 10, soit une trame longue portée par seconde,
-  jusqu'à l'ordre « pres » ou à l'extinction. Coût estimé : environ un tiers d'autonomie en moins (à mesurer).
+  jusqu'à l'ordre « pres », à l'extinction, ou au bout de 2 h (firmware 5). Coût estimé : environ un tiers d'autonomie en moins (à mesurer).
 - **Écoute « loin »** (toit et portatif 1.6.0, voies 2.1.0, nacelle 1.2.0 ; `firmware/commun/include/ecoute.h`) : à deux
   formats, la radio d'un récepteur partage son temps et manque environ une trame longue portée sur deux. Après 10 s sans
   aucune trame 1M d'un tag, le récepteur n'écoute plus que la PHY codée. Retour à l'écoute double sur une trame codée

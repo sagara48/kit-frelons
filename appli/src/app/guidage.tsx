@@ -77,6 +77,7 @@ export default function Guidage() {
   const M = useMesuresDrone();
   const [viseeOn, setViseeOn] = React.useState(false);
   const [taille, setTaille] = React.useState({ l: 0, h: 0 });
+  React.useEffect(() => () => { arreterTour(); }, []);        // un tour en cours ne continue pas hors de l'écran
   const dirTour = React.useMemo(() => (M.tour.res ? directionDuTour() : null), [M.tour.res]);
 
   const lancer = () => {

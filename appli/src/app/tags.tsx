@@ -168,7 +168,7 @@ export default function Tags() {
                 {!!texteOrdre(v.id, now) && <Text style={{ color: C.encre, fontWeight: '700', marginBottom: 6 }}>{texteOrdre(v.id, now)}</Text>}
                 {relais !== null && (
                   <View style={[s.ligne, { gap: 6, flexWrap: 'wrap' }]}>
-                    {([['ping', 'Répond ?'], (ordres.rechJusqua[v.id] ?? 0) > now ? ['fin', 'Arrêter la recherche'] : ['rech', 'Recherche 10 min'], ordres.loin[v.id] ? ['pres', 'Portée normale'] : ['loin', 'Longue portée +'], ['off', 'Désactiver']] as [OrdreTag, string][]).map(([o, t]) => (
+                    {([['ping', 'Répond ?'], (ordres.rechJusqua[v.id] ?? 0) > now ? ['fin', 'Arrêter la recherche'] : ['rech', 'Recherche 10 min'], (ordres.loin[v.id] ?? 0) > now ? ['pres', 'Portée normale'] : ['loin', 'Longue portée +'], ['off', 'Désactiver']] as [OrdreTag, string][]).map(([o, t]) => (
                       <Pressable key={o} onPress={() => demanderOrdre(v.id, o)} disabled={ordres.suivis[v.id]?.etat === 'envoi'}
                         style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: o === 'off' ? C.alerte : C.encre, opacity: ordres.suivis[v.id]?.etat === 'envoi' ? 0.4 : 1 }}>
                         <Text style={{ color: o === 'off' ? C.alerte : C.encre, fontWeight: '700', fontSize: police.mini }}>{t}</Text>

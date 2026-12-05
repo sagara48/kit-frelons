@@ -11,7 +11,8 @@
  *   - fin de vie : sous 2,4 V une trame sur 3, sous 2,1 V une sur 10 ;
  *   - trame longue portee : une sur 10 en PHY codee S8 (environ 4 fois la portee), meme contenu.
  * Firmware 4 : ordre « loin » = trame longue portee une fois sur 2 (une par seconde), pour avoir assez de mesures a
- *   la limite de portee ; coute de la pile (une trame codee = environ 5 trames courtes) ; ordre « pres » pour revenir.
+ *   la limite de portee ; coute de la pile (une trame codee = environ 5 trames courtes) ; ordre « pres » pour revenir,
+ *   et retour de lui-meme apres 2 h.
  *   Ecoute des ordres aussi en PHY codee, 60 ms toutes les 8 s (toit et portatif 1.7.0 les diffusent dans ce format) :
  *   un ordre porte aussi loin que les trames longue portee.
  * Firmware 5 : chrono du tag (octets 11 et 12, tag.h) : duree dans l'etat actuel (noir ou jour) et duree de la periode
@@ -40,7 +41,7 @@ static uint8_t id, cle[32]; static bool cle_ok;
 static uint8_t mfr[13] = { 0xFF, 0xFF, 'F', 'R', TAG_FORMAT };
 static uint8_t seq, pile = 70, etat, ack;
 static int sombre, clair; static bool nuit, rech, sur_chargeur, mode_loin;
-static int64_t rech_fin, off_ms, noir_depuis = -1;
+static int64_t rech_fin, loin_fin, off_ms, noir_depuis = -1;
 static struct bt_data ad[] = { BT_DATA(BT_DATA_MANUFACTURER_DATA, mfr, 13) };
 static int64_t chg_ms = -1;                              /* dernier passage noir <-> jour (-1 : pas encore vu) */
 static uint8_t prec_code;                                /* duree codee de la periode precedente (0 : inconnue) */
@@ -141,7 +142,7 @@ static void ordre_recu(const bt_addr_le_t *a, int8_t rssi, uint8_t type, struct 
 	switch (o) {
 	case ORDRE_RECH: rech = true; rech_fin = k_uptime_get() + 10 * 60000; break;
 	case ORDRE_FIN: rech = false; break;
-	case ORDRE_LOIN: mode_loin = true; break;
+	case ORDRE_LOIN: mode_loin = true; loin_fin = k_uptime_get() + 2 * 3600000LL; break;   /* 2 h au plus : un ordre « pres » perdu ne vide pas la pile */
 	case ORDRE_PRES: mode_loin = false; break;
 	case ORDRE_OFF: off_ms = k_uptime_get() + 5000; break;      /* l'accuse part encore 5 s, puis extinction */
 	default: break;                                           /* ping : l'accuse suffit */
@@ -202,6 +203,7 @@ int main(void)
 			if (!bt_le_scan_start(&sp_lp, ordre_recu)) { k_msleep(60); bt_le_scan_stop(); }
 		}
 		if (rech && k_uptime_get() > rech_fin) rech = false;
+		if (mode_loin && k_uptime_get() > loin_fin) mode_loin = false;
 		if (off_ms && k_uptime_get() > off_ms && !sur_chargeur) eteindre();
 		if (off_ms && sur_chargeur) off_ms = 0;               /* sur le chargeur : reste allume */
 		if (canal_wdt >= 0) wdt_feed(wdt, canal_wdt);

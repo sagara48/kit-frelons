@@ -72,7 +72,7 @@ Liaison LoRa : `docs/protocoles/radio_et_bus.md`, section 5.
 On programme chaque tag au J-Link par les pastilles SWDIO / SWDCLK / GND / VDD (platine de programmation) :
 
 ```
-python3 firmware/tag/programmer.py tag_3.0.0.hex 12      # numéro 12 ; le script demande le code du kit
+python3 firmware/tag/programmer.py tag_5.0.1.hex 12      # numéro 12 ; le script demande le code du kit
 ```
 
 - **Numéro et clé :** le numéro et la clé du kit vont dans l'UICR du tag. La clé se calcule depuis le code tapé au moment de la programmation et n'est écrite nulle part ailleurs.
