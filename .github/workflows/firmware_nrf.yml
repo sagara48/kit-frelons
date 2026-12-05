@@ -7,10 +7,10 @@ name: Firmwares nRF
 on:
   push:
     branches: ['**']   # sans cette ligne, la seule presence de « tags » limite le declenchement aux etiquettes
-    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/tag_essai/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
     tags: ['toit-v*', 'portatif-v*', 'drone-v*', 'tag-v*']
   pull_request:
-    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**']
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/tag_essai/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**']
   workflow_dispatch:
 permissions:
   contents: write
@@ -138,6 +138,10 @@ jobs:
           case "$GITHUB_REF_NAME" in tag-v*) if [ "${GITHUB_REF_NAME#tag-v}" != "$vt" ]; then echo "::error::etiquette $GITHUB_REF_NAME mais firmware/tag/VERSION = $vt"; exit 1; fi ;; esac
           cp build_tag/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/tag_${vt}.hex
           cp $GITHUB_WORKSPACE/kit/firmware/tag/programmer.py $GITHUB_WORKSPACE/sortie/
+          # tag d'essai (radio pilotee directement, pour les essais sur pile et l'ecoute a bande etroite) : jamais publie
+          # avec une etiquette (son nom ne commence pas par « tag_ »), seulement joint a la compilation
+          west build -b frelons_tag/nrf52820 -d build_tag_essai $GITHUB_WORKSPACE/kit/firmware/tag_essai --no-sysbuild -- -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware
+          cp build_tag_essai/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/essai_tag_$(lire tag_essai).hex
           ZEPHYR_SDK_INSTALL_DIR=$RUNNER_TEMP/zephyr-sdk-0.17.1 west build -b frelons_chargeur -d build_chg $GITHUB_WORKSPACE/kit/firmware/chargeur --no-sysbuild -- \
             -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware -DZEPHYR_EXTRA_MODULES=$PWD/modules/hal/wch
           cp build_chg/zephyr/zephyr.bin $GITHUB_WORKSPACE/sortie/chargeur_${vc}.bin

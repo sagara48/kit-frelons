@@ -1,0 +1,19 @@
+# Outils sur ordinateur : ecoute a bande etroite (outils/bande_etroite), essayee sur des signaux de synthese
+name: Outils
+on:
+  push:
+    branches: ['**']
+    paths: ['outils/bande_etroite/**', '.github/workflows/outils.yml']
+  pull_request:
+    paths: ['outils/bande_etroite/**']
+  workflow_dispatch:
+jobs:
+  bande_etroite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: numpy (celui de la distribution, comme sur un Raspberry Pi)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-numpy
+      - name: Essais du detecteur
+        working-directory: outils/bande_etroite
+        run: python3 test_detecteur.py

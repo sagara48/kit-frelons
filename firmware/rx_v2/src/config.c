@@ -24,5 +24,6 @@ void cfg_init(void)
 	for (int i = 0; i < 3; i++) if (!(g_cfg.rf_gain[i] > -40 && g_cfg.rf_gain[i] < 40)) g_cfg.rf_gain[i] = 0;
 	if (g_cfg.lna_mode > 3) g_cfg.lna_mode = 0;
 	if (g_cfg.tag < -1 || g_cfg.tag > 255) g_cfg.tag = -1;
+	if (g_cfg.antenne > 1) g_cfg.antenne = 0;
 }
 void cfg_save(void) { k_work_reschedule(&w, K_SECONDS(5)); }

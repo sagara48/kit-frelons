@@ -37,30 +37,38 @@ static uint32_t graine = GRAINE;
 static const double LA = 45.05, LO = 3.88;
 static double KX, KY = 110540;
 static void placer(double x, double y) { g_gps.lat = LA + y / KY; g_gps.lon = LO + x / KX; g_gps.fix = true; g_gps.hdop = 1.2f; g_gps.vu_ms = essai_ms; }
+static bool parabole;                                       /* antenne simulee : la directive d'origine, ou une parabole */
 /* niveau recu (dBm) a la position (x, y) antenne vers « cap », tag en (tx, ty) */
 static double niveau(double x, double y, double cap, double tx, double ty, double bruit)
 {
 	double d = hypot(tx - x, ty - y); if (d < 1) d = 1;
 	double b = atan2(tx - x, ty - y) * 180 / M_PI, e = fmod(cap - b + 540, 360) - 180;
 	double ant = -3 * pow(2 * e / 60, 2); if (ant < -15) ant = -15;   /* Yagi : 60 deg a -3 dB, 15 dB avant/arriere */
+	if (parabole) {                                           /* parabole grillagee de 24 dBi : lobe de 12 deg, lobes secondaires ondules vers -24 dB */
+		double lat = -24 + 4 * cos(e * M_PI / 9) - 4 * fabs(e) / 180;
+		ant = -3 * pow(2 * e / 12, 2); if (ant < lat) ant = lat;
+	}
 	return P1M - 25 * log10(d) + ant + bruit * gauss(&graine);
 }
 
-/* un tour complet en 30 s a la position (x, y) ; renvoie l'erreur de direction */
-static double un_tour(double x, double y, double tx, double ty)
+/* un tour complet a la position (x, y), a `vitesse` deg/s ; renvoie l'erreur de direction */
+static double un_tour_a(double x, double y, double tx, double ty, double vitesse)
 {
 	placer(x, y);
-	tour_debut();
 	double cap0 = alea01(&graine) * 360;
-	for (int i = 0; i < 600 && g_tour.actif; i++) {           /* 10 Hz pendant 60 s au plus */
+	g_cap = (float)cap0;                                      /* boussole en marche avant de commencer */
+	tour_debut();
+	for (int i = 0; i < 1800 && g_tour.actif; i++) {          /* 10 Hz, jusqu'a la fin du tour ou a son delai */
 		essai_ms += 100; placer(x, y);
-		g_cap = (float)fmod(cap0 + i * 1.2 + 2 * gauss(&graine) + 720, 360);   /* 12 deg/s, boussole a +-2 deg */
+		g_cap = (float)fmod(cap0 + i * vitesse / 10 + 2 * gauss(&graine) + 7200, 360);   /* boussole a +-2 deg */
 		if (i % 5 == 0 && alea01(&graine) > 0.1) tour_trame((float)niveau(x, y, g_cap, tx, ty, 3));   /* trame toutes les 500 ms, 10 % perdues */
 		tour_tick();
 	}
 	double vrai = atan2(tx - x, ty - y) * 180 / M_PI;
 	return fabs(fmod(g_tour.brg - vrai + 540, 360) - 180);
 }
+/* un tour complet en 30 s (12 deg/s) */
+static double un_tour(double x, double y, double tx, double ty) { return un_tour_a(x, y, tx, ty, 12); }
 
 static void essai_tours(void)
 {
@@ -151,6 +159,39 @@ static void essai_marche(void)
 	VERIF(!g_est.ok || hypot(dx, dy) < 60, "validee a tort (%.0f m)", hypot(dx, dy));
 }
 
+/* Parabole de 24 dBi sur le portatif : NP tours d'une minute (6 deg/s), nid a 300 m dans une direction quelconque.
+ * Avec le reglage « parabole », la direction doit etre nettement meilleure qu'avec l'antenne directive ; avec l'ancien
+ * reglage (lobe de 60 deg ajuste sur un lobe de 12 deg), elle est mauvaise : c'est ce que le reglage corrige.
+ * La boussole de la simulation est parfaite : sur le terrain, c'est elle qui limitera la precision. */
+#define NP 200
+static int cmpd(const void *a, const void *b);
+static void essai_parabole(void)
+{
+	static double e[2][NP], d[NP];
+	parabole = true;
+	for (int reglage = 1; reglage >= 0; reglage--) {
+		g_cfg.antenne = (uint8_t)reglage;
+		for (int k = 0; k < NP; k++) {
+			double a = alea01(&graine) * 2 * M_PI;
+			e[reglage][k] = un_tour_a(0, 0, 300 * sin(a), 300 * cos(a), 6);
+			VERIF(g_tour.ok, "tour %d pas abouti (reglage %d)", k, reglage);
+		}
+		qsort(e[reglage], NP, sizeof e[0][0], cmpd);
+	}
+	printf("  parabole 24 dBi, %d tours d'une minute : erreur mediane %.1f deg, 9 sur 10 sous %.1f, pire %.1f avec le reglage parabole ;\n"
+	       "    %.1f deg, %.1f et %.1f sans\n", NP, e[1][NP / 2], e[1][NP * 9 / 10], e[1][NP - 1], e[0][NP / 2], e[0][NP * 9 / 10], e[0][NP - 1]);
+	VERIF(e[1][NP / 2] < 2 && e[1][NP * 9 / 10] < 5 && e[1][NP - 1] < 15, "parabole : erreur mediane %.1f deg, pire %.1f", e[1][NP / 2], e[1][NP - 1]);
+	VERIF(e[0][NP / 2] > 2 * e[1][NP / 2], "le reglage parabole n'apporte rien (%.1f contre %.1f deg)", e[1][NP / 2], e[0][NP / 2]);
+	VERIF(g_tour.ctr > 15, "contraste d'une parabole : %.1f dB", g_tour.ctr);
+	parabole = false; g_cfg.antenne = 0;
+	/* l'antenne directive d'origine reste aussi precise qu'avant */
+	for (int k = 0; k < NP; k++) { double a = alea01(&graine) * 2 * M_PI; d[k] = un_tour(0, 0, 150 * sin(a), 150 * cos(a)); }
+	qsort(d, NP, sizeof d[0], cmpd);
+	printf("  antenne directive, %d tours de 30 s : erreur mediane %.1f deg, 9 sur 10 sous %.1f, pire %.1f\n", NP, d[NP / 2], d[NP * 9 / 10], d[NP - 1]);
+	VERIF(d[NP / 2] < 4 && d[NP * 9 / 10] < 8 && d[NP - 1] < 20, "antenne directive : erreur mediane %.1f deg, pire %.1f", d[NP / 2], d[NP - 1]);
+	tour_effacer();
+}
+
 static void essai_geo(void)
 {
 	float d = distance_m(45.0, 3.0, 45.009, 3.0);
@@ -166,5 +207,6 @@ int main(void)
 	essai_geo();
 	essai_tours();
 	essai_marche();
+	essai_parabole();
 	return BILAN("portatif");
 }

@@ -29,13 +29,16 @@ const HYP = {
   avant: 0.5, montee: 0.14, entreCanaux: 0.35, attenteAux: 1.0, apres: 0.3, retournement: 0.15, fenetreApres: 0.25,
   // firmware 5.0.1 : rythmes (s)
   fw5: { trame: 0.5, codeeTous: 10, ecoute: [0.03, 2], ecouteCodee: [0.06, 8] },
-  // proposition : une trame = un canal, les canaux à tour de rôle ; écoute juste après une trame sur `ecouteTous`
-  prop: { trame: 0.25, ecouteTous: 4, rafaleMs: 0.25, rafalesParS: 2 },
+  // firmware d'essai (firmware/tag_essai) : par cycle de 500 ms, 3 trames d'un seul canal et 1 rafale de porteuse
+  prop: { tramesParS: 6, rafaleMs: 0.25, rafalesParS: 2 },
   heuresNuit: 11, nuitS: 15,
   // portée
   sens: { '1M': -95, codee: -103 },   // dBm, fiche technique de la puce
   preampliDb: 3,                      // SUPPOSÉ : ce que le préampli des récepteurs gagne sur ces chiffres
-  etroite: { bruitDb: 4, seuilDb: 13, pertesDb: 2, rafalesMs: [0.25, 0.5, 1, 2], cumuls: [1, 4, 20] },
+  // Seuils de l'écoute à bande étroite : mesurés sur des signaux de synthèse par outils/bande_etroite/simuler.py
+  // (9 rafales de 0,25 ms sur 10 retrouvées, récepteur de 4 dB de facteur de bruit) : -117 dBm pour une rafale seule,
+  // -122 dBm quand 6 rafales concordantes en 6 s confirment le tag. bruitDb : facteur de bruit du récepteur visé.
+  etroite: { bruitDb: 4, simuleDbm: { seule: -117, cumul: -122 }, rafalesMs: [0.25, 0.5, 1, 2] },
   antennes: { 'antenne directive actuelle (60° d\'ouverture, supposé)': 10, 'parabole grillagée': 24 } as Record<string, number>,
   exposants: { 'vue dégagée': 2, bocage: 2.5, bois: 3.3 } as Record<string, number>,   // ceux de l'appli
   ref1mDbm: -23,                      // niveau à 1 m réglé par défaut pour le portatif dans l'appli
@@ -125,46 +128,44 @@ function moyenneFw5(m: 0 | 1, dbm: number) {
 }
 function moyenneProp(m: 0 | 1, dbm: number, rafales: boolean) {
   const q = (x: Parameters<typeof evenement>[2]) => charge(evenement(m, dbm, x));
-  const parTrame = q('court1') + (q('court1ecoute') - q('court1')) / HYP.prop.ecouteTous;
-  const jour = HYP.veilleUa + parTrame / HYP.prop.trame + (rafales ? q('rafale') * HYP.prop.rafalesParS : 0);
-  const nuit = HYP.veilleUa + parTrame / HYP.nuitS;
-  return { jour, nuit };
+  const parS = q('court1') * HYP.prop.tramesParS + (rafales ? q('rafale') * HYP.prop.rafalesParS : 0);
+  return { jour: HYP.veilleUa + parS, nuit: HYP.veilleUa + parS * 0.5 / HYP.nuitS };   // la nuit : un cycle toutes les 15 s
 }
 const autonomie = (x: { jour: number; nuit: number }) => 1000 * HYP.pile.mAh / ((x.jour * (24 - HYP.heuresNuit) + x.nuit * HYP.heuresNuit) / 24);
 const ligne = (nom: string, x: { jour: number; nuit: number }) => console.log(pad(nom, 70) + padG(`${f(x.jour, 0)} µA`, 8) + padG(`${f(x.nuit, 0)} µA`, 8) + padG(`${f(autonomie(x), 0)} h`, 7) + padG(`${f(1000 * HYP.pile.mAh / x.jour, 0)} h`, 8));
 console.log(pad('', 70) + padG('jour', 8) + padG('nuit', 8) + padG('24 h', 7) + padG('en vol', 8) + '     (24 h : dont 11 h de nuit au nid)');
 ligne('firmware 5.0.1 tel qu\'écrit, +8 dBm (si la tension tenait)', moyenneFw5(0, 8));
 ligne('  dont les seules trames courtes, 2 par seconde sur 3 canaux', { jour: HYP.veilleUa + charge(evenement(0, 8, 'court3')) / HYP.fw5.trame, nuit: HYP.veilleUa + charge(evenement(0, 8, 'court3')) / HYP.nuitS });
-console.log(`proposition : 1 canal par trame, ${f(1 / HYP.prop.trame, 0)} trames par seconde, écoute brève après 1 trame sur ${HYP.prop.ecouteTous}`);
-for (const dbm of [8, 4, 0]) ligne(`  proposition à ${dbm > 0 ? '+' : ''}${dbm} dBm`, moyenneProp(0, dbm, false));
-ligne(`  proposition à +8 dBm, avec ${HYP.prop.rafalesParS} rafales de bande étroite par seconde`, moyenneProp(0, 8, true));
-ligne('  tag V5 avec le convertisseur de la puce : proposition à +8 dBm', moyenneProp(1, 8, false));
-ligne('  tag V5 avec le convertisseur : proposition à +8 dBm, avec rafales', moyenneProp(1, 8, true));
+console.log(`firmware d'essai (tag_essai) : ${HYP.prop.tramesParS} trames d'un seul canal et ${HYP.prop.rafalesParS} rafales de porteuse par seconde, sans écoute`);
+for (const dbm of [8, 4, 0]) ligne(`  firmware d'essai à ${dbm > 0 ? '+' : ''}${dbm} dBm`, moyenneProp(0, dbm, true));
+ligne(`  firmware d'essai à +8 dBm, sans les rafales`, moyenneProp(0, 8, false));
+ligne('  même rythme sur un tag V5 avec le convertisseur de la puce, +8 dBm', moyenneProp(1, 8, true));
 console.log(`\n« en vol » : pile pleine, tag toujours au jour. Estimation de l'appli jusqu'ici (calc/autonomie.ts) : trame ${CONSO_ESTIMEE.trameUc} µC, ${f(autonomieH(CONSO_ESTIMEE), 0)} h.`);
 console.log(`Trame courte calculée ici : ${f(charge(evenement(0, 8, 'court3')), 0)} µC sans convertisseur, ${f(charge(evenement(1, 8, 'court3')), 0)} µC avec.`);
 
 /* ---------- 3. portée ---------- */
 titre('3. Portée : ce que gagne chaque levier');
 const E = HYP.etroite;
-const seuilEtroit = (ms: number, n: number) => -174 + E.bruitDb + 10 * Math.log10(1000 / ms) + E.seuilDb + E.pertesDb - 10 * Math.log10(Math.sqrt(n));
+/** Seuil (dBm) pour une rafale de `ms` : valeur simulée à 0,25 ms et 4 dB de bruit, ramenée à la durée et au récepteur. */
+const seuilEtroit = (ms: number, mode: 'seule' | 'cumul') => E.simuleDbm[mode] + (E.bruitDb - 4) - 10 * Math.log10(ms / 0.25);
 const base = HYP.sens['1M'] - HYP.preampliDb;
 console.log(`Référence : trame courte reçue par un récepteur du kit avec préampli, ${base} dBm (fiche ${HYP.sens['1M']} dBm, préampli ${HYP.preampliDb} dB supposé).`);
 console.log(`PHY codée : ${HYP.sens.codee} dBm sur la fiche, soit ${HYP.sens['1M'] - HYP.sens.codee} dB de mieux (le tag V4.2 ne peut pas l'émettre, voir 1).`);
-console.log(`\nSeuil de détection d'une rafale de porteuse (dBm) : bruit du récepteur ${E.bruitDb} dB, ${E.seuilDb} dB au-dessus du bruit, ${E.pertesDb} dB de pertes.`);
-console.log(pad('durée de la rafale', 22) + E.cumuls.map((n) => padG(n === 1 ? '1 rafale' : `${n} cumulées`, 14)).join(''));
-for (const ms of E.rafalesMs) console.log(pad(`${f(ms, 2)} ms (${f(1 / ms, 1)} kHz)`, 22) + E.cumuls.map((n) => padG(f(seuilEtroit(ms, n), 0), 14)).join(''));
+console.log(`\nSeuil de l'écoute à bande étroite (dBm), récepteur de ${E.bruitDb} dB de facteur de bruit : simulé pour 0,25 ms (outils/bande_etroite/simuler.py), calculé pour les autres durées.`);
+console.log(pad('durée de la rafale', 22) + padG('rafale seule', 14) + padG('6 en 6 s', 14));
+for (const ms of E.rafalesMs) console.log(pad(`${f(ms, 2)} ms (${f(1 / ms, 1)} kHz)`, 22) + padG(f(seuilEtroit(ms, 'seule'), 0), 14) + padG(f(seuilEtroit(ms, 'cumul'), 0), 14));
 const leviers: [string, number][] = [
   [`PHY codée (pour mémoire)`, HYP.sens['1M'] - HYP.sens.codee],
-  [`bande étroite, 1 rafale de ${f(HYP.prop.rafaleMs, 2)} ms`, base - seuilEtroit(HYP.prop.rafaleMs, 1)],
-  [`bande étroite, ${E.cumuls[E.cumuls.length - 1]} rafales cumulées`, base - seuilEtroit(HYP.prop.rafaleMs, E.cumuls[E.cumuls.length - 1])],
+  [`bande étroite, une rafale de ${f(HYP.prop.rafaleMs, 2)} ms`, base - seuilEtroit(HYP.prop.rafaleMs, 'seule')],
+  [`bande étroite, tag confirmé par 6 rafales en 6 s`, base - seuilEtroit(HYP.prop.rafaleMs, 'cumul')],
   [`parabole grillagée de 24 dBi à la place de l'antenne directive`, HYP.antennes['parabole grillagée'] - Object.values(HYP.antennes)[0]],
-  [`parabole + bande étroite (1 rafale)`, HYP.antennes['parabole grillagée'] - Object.values(HYP.antennes)[0] + base - seuilEtroit(HYP.prop.rafaleMs, 1)],
+  [`parabole + bande étroite (une rafale)`, HYP.antennes['parabole grillagée'] - Object.values(HYP.antennes)[0] + base - seuilEtroit(HYP.prop.rafaleMs, 'seule')],
 ];
 console.log(`\nGain et portée multipliée (portée × 10^(gain / (10 × exposant)), exposants de l'appli) :`);
 console.log(pad('', 62) + padG('gain', 8) + Object.keys(HYP.exposants).map((k) => padG(k, 13)).join(''));
 for (const [nom, g] of leviers) console.log(pad(nom, 62) + padG(`${f(g, 0)} dB`, 8) + Object.values(HYP.exposants).map((n) => padG(`× ${f(10 ** (g / (10 * n)), 1)}`, 13)).join(''));
 console.log(`\nPortée du modèle de l'appli (${HYP.ref1mDbm} dBm à 1 m pour le portatif, jamais vérifié sur le terrain) :`);
 console.log(pad('', 40) + Object.keys(HYP.exposants).map((k) => padG(k, 13)).join(''));
-for (const [nom, s] of [['trame courte', base], [`bande étroite, 1 rafale`, seuilEtroit(HYP.prop.rafaleMs, 1)]] as [string, number][])
+for (const [nom, s] of [['trame courte', base], [`bande étroite, une rafale`, seuilEtroit(HYP.prop.rafaleMs, 'seule')]] as [string, number][])
   console.log(pad(`${nom} (${f(s, 0)} dBm)`, 40) + Object.values(HYP.exposants).map((n) => padG(`${f(10 ** ((HYP.ref1mDbm - s) / (10 * n)), 0)} m`, 13)).join(''));
 console.log('En vue dégagée le modèle n\'a plus de sens au-delà de quelques kilomètres (relief, horizon) : retenir les rapports, pas les distances.');

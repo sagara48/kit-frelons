@@ -1,5 +1,8 @@
 /* Tour sur soi-meme : on tourne lentement, antenne a l'horizontale ; le niveau du tag suivi est range par cap (36 cases
- * de 10 deg). Meilleure direction = sommet lisse ; contraste = sommet - moyenne du secteur oppose.
+ * de 10 deg) pour suivre l'avancement et le contraste (sommet lisse - moyenne du secteur oppose). La direction vient de
+ * l'ajustement du lobe de l'antenne sur toutes les trames du tour, chacune avec son cap exact.
+ * Deux antennes (reglage « antenne », menu ou commande « ant ») : la directive d'origine (60 deg a -3 dB, plancher
+ * -15 dB) et une parabole grillagee de 24 dBi (12 deg, plancher -22 dB), qui demande un tour en une minute environ.
  * « Ajouter le point » garde (position, direction) ; a partir de 2 points, les directions sont croisees (moindres carres). */
 #include "porta.h"
 #include <math.h>
@@ -8,15 +11,36 @@
 #define NB 36
 #define NFIX 16
 #define NTOURS 20
+#define NE 720                              /* trames gardees pour l'ajustement : 3 minutes a 4 trames par seconde */
 tour_t g_tour;
 static float somme[NB]; static uint8_t nb[NB];
+static uint16_t e_cap[NE]; static int16_t e_niv[NE]; static int ne;   /* cap en dixiemes de degre, niveau en dixiemes de dB */
+static int e_pas = 1, e_saut;               /* memoire pleine : on garde une trame sur deux, puis sur quatre... */
+/* lobe de l'antenne : largeur a -3 dB (deg), plancher (dB), duree maximale du tour (ms) */
+static float lobe_deg(void) { return g_cfg.antenne ? 12.f : 60.f; }
+static float lobe_plancher(void) { return g_cfg.antenne ? 22.f : 15.f; }
+static int64_t tour_max_ms(void) { return g_cfg.antenne ? 150000 : 60000; }
 static int64_t t0, dern_sw;
 typedef struct { double lat, lon; float brg, sig; } fix_t;
 static fix_t F[NFIX]; static int nf;
 typedef struct { uint8_t tag; float brg, ctr; int n; bool fix; double lat, lon; int64_t utc; bool envoye; } tourmem_t;
 static tourmem_t T[NTOURS]; static int nt;
 
-static float sigma(float ctr) { if (!(ctr >= 4)) return -1; float s = 28 - 1.8f * ctr; return s < 8 ? 8 : s > 20 ? 20 : s; }   /* calc/fusion.ts */
+/* precision d'un tour d'apres son contraste (deg). Directive : comme calc/fusion.ts. Parabole : lobe cinq fois plus fin,
+ * precision tenue a 3 deg au mieux (boussole, calage du portatif sur la parabole). */
+static float sigma(float ctr)
+{
+	if (!(ctr >= 4)) return -1;
+	if (g_cfg.antenne) { float s = 12 - 0.5f * ctr; return s < 3 ? 3 : s > 8 ? 8 : s; }
+	float s = 28 - 1.8f * ctr; return s < 8 ? 8 : s > 20 ? 20 : s;
+}
+
+/* choix de l'antenne branchee sur le portatif (garde en memoire) : 0 = directive d'origine, 1 = parabole de 24 dBi */
+void antenne_choisir(int a)
+{
+	g_cfg.antenne = a ? 1 : 0; cfg_save();
+	ui_message(g_cfg.antenne ? "Antenne : parabole 24 dBi\n(tour en 1 minute)" : "Antenne : directive", 2500);
+}
 
 int tour_nfix(void) { return nf; }
 static void ligne_sw(void)
@@ -35,11 +59,12 @@ void tour_debut(void)
 {
 	if (g_cfg.tag < 0) { ui_message("Choisir d'abord un tag", 2000); return; }
 	if (g_cap < 0) { ui_message("Boussole absente", 2000); return; }
-	memset(somme, 0, sizeof somme); memset(nb, 0, sizeof nb);
+	memset(somme, 0, sizeof somme); memset(nb, 0, sizeof nb); ne = 0; e_pas = 1; e_saut = 0;
 	g_tour = (tour_t){ .actif = true };
 	t0 = k_uptime_get();
 	g_page = PAGE_TOUR;
 	bip(1800, 60);
+	if (g_cfg.antenne) ui_message("Parabole : tournez tres\nlentement (1 tour par minute)", 2500);
 	ligne_sw();
 }
 
@@ -47,7 +72,28 @@ void tour_trame(float niveau)
 {
 	if (!g_tour.actif || g_cap < 0 || g_cmp == 1) return;
 	int b = (int)(g_cap / 10) % NB;
-	somme[b] += niveau; nb[b]++;
+	somme[b] += niveau; if (nb[b] < 255) nb[b]++;
+	if (++e_saut < e_pas) return;
+	e_saut = 0;
+	if (ne == NE) {                                           /* tour tres lent : une trame sur deux suffit, sur tout le tour */
+		for (int i = 0; i < NE / 2; i++) { e_cap[i] = e_cap[2 * i]; e_niv[i] = e_niv[2 * i]; }
+		ne = NE / 2; e_pas *= 2;
+	}
+	e_cap[ne] = (uint16_t)(g_cap * 10); e_niv[ne] = (int16_t)(niveau * 10); ne++;
+}
+
+/* ecart quadratique entre les trames du tour et le lobe de l'antenne pointe vers `th` (le niveau au sommet est libre).
+ * Une seule passe : somme des carres moins carre de la somme, sur des niveaux recentres (`ref`) pour garder la
+ * precision en simple precision. */
+static float residu(float th, float ouv, float plancher, float ref)
+{
+	float k = 2 / ouv, s = 0, s2 = 0;
+	for (int i = 0; i < ne; i++) {
+		float x = k * ecart_deg(th, e_cap[i] * 0.1f), q = -3 * x * x;
+		float d = e_niv[i] * 0.1f - ref - (q < -plancher ? -plancher : q);
+		s += d; s2 += d * d;
+	}
+	return s2 - s * s / ne;
 }
 
 static void terminer(void)
@@ -65,20 +111,15 @@ static void terminer(void)
 	for (int i = 0; i < NB; i++) if (!isnan(l[i]) && (m < 0 || l[i] > l[m])) m = i;
 	g_tour.n = n;
 	if (m < 0 || n < 24) { g_tour.ok = false; ui_message("Tour incomplet :\ntournez plus lentement", 2500); ligne_sw(); return; }
-	/* direction : ajustement du lobe de l'antenne (60 deg a -3 dB, plancher -15 dB) sur toutes les cases, au degre pres ;
-	 * plus sur qu'un simple sommet quand il n'y a qu'une trame par case */
-	float best = 1e30f, bth = 0;
-	for (int th = 0; th < 360; th++) {
-		float sa = 0, sw = 0, p[NB];
-		for (int i = 0; i < NB; i++) if (nb[i]) {
-			float e = fabsf(ecart_deg(th, i * 10 + 5.f)), x = 2 * e / 60, q = -3 * x * x;
-			p[i] = q < -15 ? -15 : q; sa += nb[i] * (v[i] - p[i]); sw += nb[i];
-		}
-		float A = sa / sw, r = 0;
-		for (int i = 0; i < NB; i++) if (nb[i]) { float d = v[i] - A - p[i]; r += nb[i] * d * d; }
-		if (r < best) { best = r; bth = th; }
-	}
-	g_tour.brg = bth;
+	/* direction : ajustement du lobe de l'antenne sur toutes les trames, tous les 2 deg puis au quart de degre ;
+	 * plus sur qu'un simple sommet quand il n'y a qu'une ou deux trames dans le lobe */
+	float ouv = lobe_deg(), plancher = lobe_plancher(), best = 1e30f, bth = 0, ref = 0;
+	for (int i = 0; i < ne; i++) ref += e_niv[i] * 0.1f;
+	ref = ne ? ref / ne : 0;
+	for (int th = 0; th < 360; th += 2) { float r = residu(th, ouv, plancher, ref); if (r < best) { best = r; bth = th; } }
+	float fin = bth;
+	for (int q = -8; q <= 8; q++) { float th = bth + q * 0.25f, r = residu(th, ouv, plancher, ref); if (r < best) { best = r; fin = th; } }
+	g_tour.brg = fin < 0 ? fin + 360 : fin >= 360 ? fin - 360 : fin;
 	float so = 0; int no = 0;
 	for (int k = 12; k <= 24; k++) { float x = l[(m + k) % NB]; if (!isnan(x)) { so += x; no++; } }
 	g_tour.ctr = no ? l[m] - so / no : 0;
@@ -96,7 +137,7 @@ void tour_tick(void)
 	if (!g_tour.actif) return;
 	int c = 0; for (int i = 0; i < NB; i++) c += nb[i] > 0;
 	g_tour.pct = c * 100 / NB;
-	if (c >= 34 || k_uptime_get() - t0 > 60000) terminer();
+	if (c >= 34 || k_uptime_get() - t0 > tour_max_ms()) terminer();
 	else if (k_uptime_get() - dern_sw > 1000) { dern_sw = k_uptime_get(); ligne_sw(); }
 }
 

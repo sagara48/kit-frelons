@@ -23,6 +23,7 @@ typedef struct {
 	uint8_t cle[32]; bool cle_ok;
 	double voit_lat, voit_lon;       /* voiture garee (0 : inconnue) */
 	uint32_t voit_utc;               /* heure ou elle a ete notee (s UTC, 0 inconnue) */
+	uint8_t antenne;                 /* 0 : antenne directive d'origine ; 1 : parabole grillagee de 24 dBi (tour.c) */
 } cfg_t;
 extern cfg_t g_cfg;
 void cfg_init(void);
@@ -89,6 +90,7 @@ void tour_tick(void);             /* 10 Hz */
 void tour_trame(float niveau);
 int tour_fixer(void);             /* garde le releve (position + direction) ; -1 si impossible */
 void tour_effacer(void);
+void antenne_choisir(int a);      /* 0 : antenne directive d'origine ; 1 : parabole grillagee de 24 dBi */
 void tour_renvoyer(void);
 int tour_nfix(void);
 bool tour_nid(double *lat, double *lon, float *err);
