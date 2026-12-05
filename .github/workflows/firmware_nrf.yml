@@ -140,6 +140,12 @@ jobs:
           case "$GITHUB_REF_NAME" in tag-v*) if [ "${GITHUB_REF_NAME#tag-v}" != "$vt" ]; then echo "::error::etiquette $GITHUB_REF_NAME mais firmware/tag/VERSION = $vt"; exit 1; fi ;; esac
           cp build_tag/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/tag_${vt}.hex
           cp $GITHUB_WORKSPACE/kit/firmware/tag/programmer.py $GITHUB_WORKSPACE/sortie/
+          # Le tag pilote lui-meme sa radio, son horloge et ses mesures : rien dans Zephyr ne doit tirer du courant a un
+          # moment qu'il ne choisit pas (pile de 600 ohms). Affiche pour controle, et refuse si un pilote revient.
+          grep -E '^CONFIG_(BT|SERIAL|SENSOR|TEMP_NRF5|CLOCK_CONTROL_NRF_K32SRC_RC|CLOCK_CONTROL_NRF_K32SRC_RC_CALIBRATION|CLOCK_CONTROL_NRF_DRIVER_CALIBRATION|SYS_CLOCK_TICKS_PER_SEC|PM)=' build_tag/zephyr/.config || true
+          if grep -qE '^CONFIG_(BT|SERIAL|SENSOR|TEMP_NRF5|CLOCK_CONTROL_NRF_DRIVER_CALIBRATION)=y' build_tag/zephyr/.config; then
+            echo "::error::firmware du tag : un pilote de Zephyr (Bluetooth, serie, capteur, calibrage de l'horloge) est revenu dans la compilation"; exit 1
+          fi
           # variante d'essai : le meme firmware avec la rafale de porteuse de l'ecoute a bande etroite (rafale.conf).
           # Jamais publiee avec une etiquette (son nom ne commence pas par « tag_ »), seulement jointe a la compilation.
           west build -b frelons_tag/nrf52820 -d build_tag_essai $GITHUB_WORKSPACE/kit/firmware/tag --no-sysbuild -- -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware \

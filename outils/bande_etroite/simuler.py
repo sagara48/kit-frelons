@@ -111,7 +111,8 @@ def tableau(rapide: bool, bruit_db: float, seuil_db: float, seuil_cumul_db: floa
     _, _, f1, _, f2, _ = mesurer(d / 2, seuil_db, seuil_cumul_db, il_faut, tol_s, fe=fe, tag=False, graine=8, brouilleurs_par_s=30, raie_db=10)
     print(f"Sans tag, {d / 2:g} s avec 30 bouffées larges par seconde (+20 dB) et une raie fixe : {f1} fausse(s) rafale(s), {f2} fausse(s) piste(s)")
     if not rapide:
-        # ce qui peut gêner : porteuse, convertisseur, brouilleurs, et l'horloge du tag (oscillateur RC recalé toutes les 4 s)
+        # ce qui peut gêner : porteuse, convertisseur, brouilleurs, et l'horloge du tag (oscillateur RC que le firmware
+        # recale toutes les 4 s, firmware/tag/src/logique.h)
         for nom, dbm, kw in [("porteuse qui glisse de 3 kHz pendant la rafale", -118, dict(glisse_hz=3e3)), ("convertisseur 8 bits", -118, dict(bits=8)),
                              ("brouilleurs larges, 30 par seconde", -118, dict(brouilleurs_par_s=30)),
                              ("horloge régulière", -120, dict()),

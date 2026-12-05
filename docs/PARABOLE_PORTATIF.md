@@ -78,7 +78,8 @@ bâtiment ou une falaise, un tag qui se déplace pendant le tour.
 1. Menu du portatif → « Antenne : directive / parabole » → « parabole ».
 2. Choisir le tag, lancer le tour.
 3. Tourner **très lentement : un tour par minute**. À 2 trames par seconde, le faisceau de 12° n'en reçoit que quatre
-   à chaque passage.
+   à chaque passage. Si l'ordre passe, mettre le tag en mode recherche : il envoie alors deux fois plus de trames
+   (tag au firmware 6).
 4. Aller au bout du tour complet, même si le tag n'est entendu que quelques secondes. Le tour s'arrête de lui-même.
 5. Si le terrain monte ou descend fort vers le tag : le faisceau fait aussi 12° en hauteur. Refaire un tour en
    inclinant la parabole de 5 à 10°.

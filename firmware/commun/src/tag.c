@@ -37,6 +37,13 @@ int ordre_annonce(uint8_t *ad, uint8_t tag, uint8_t num, uint8_t ordre, const ui
 	signe(tag, num, ordre, cle, ad + i); i += 4;
 	return i;
 }
+bool ordre_entete(const uint8_t *ad, int len, uint8_t *tag, uint8_t *num, uint8_t *ordre)
+{
+	int l; const uint8_t *m = champ_fab(ad, len, &l);
+	if (!m || l < 11 || m[0] != 0xFF || m[1] != 0xFF || m[2] != 'F' || m[3] != 'O') return false;
+	*tag = m[4]; *num = m[5]; *ordre = m[6];
+	return true;
+}
 bool ordre_lire(const uint8_t *ad, int len, uint8_t *tag, uint8_t *num, uint8_t *ordre, const uint8_t *cle)
 {
 	int l; const uint8_t *m = champ_fab(ad, len, &l);

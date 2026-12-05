@@ -6,7 +6,8 @@
  *   - une emission = un seul paquet sur un seul canal ; cycle de 500 ms en 6 pas de 83 ms (logique.h) ;
  *   - les trois trames d'un cycle (canaux 37, 38, 39) portent le meme compteur : meme format qu'avant (section 1 de
  *     docs/protocoles/radio_et_bus.md), les recepteurs ne changent pas ;
- *   - la puissance suit le creux de tension : le comparateur d'alimentation surveille VDD pendant chaque emission ;
+ *   - la puissance suit le creux de tension : le comparateur d'alimentation surveille VDD pendant chaque emission
+ *     (il ne fonctionne que si l'horloge rapide tourne : processeur eveille, ou quartz en marche) ;
  *   - le processeur dort pendant que la radio emet ou ecoute (interruption de la radio) ;
  *   - ordres (ping, recherche, fin, extinction) : une fenetre d'ecoute toutes les 2 s, qui part de 0,5 ms et
  *     s'allonge jusqu'a 1,5 ms tant que la tension tient ; signature par la cle du kit comme avant ;
@@ -14,7 +15,10 @@
  *   - mode recherche : 4 trames par seconde sur chaque canal pendant 10 min (le firmware 5 en annoncait 10, que la
  *     pile ne peut pas payer) ;
  *   - sur le chargeur : un cycle toutes les 5 s a 0 dBm, pour que la pile se remplisse ;
- *   - au reveil, si la tension est basse, la puce se rendort deux secondes (chien de garde), cinq fois au plus ;
+ *   - l'horloge lente est calibree a un moment choisi du cycle, loin des emissions (logique.h), et non par Zephyr ;
+ *   - au reveil, si la tension est basse, la puce se rendort deux secondes (chien de garde), une fois ;
+ *   - apres une coupure d'alimentation, le tag repart au plus bas : 0 dBm, pas d'ecoute ni de calibrage la premiere
+ *     minute, puis il remonte tant que la tension tient ;
  *   - sous 2,0 V au repos deux minutes de suite, le tag s'eteint ; le chargeur le rallume.
  * Variante d'essai (rafale.conf, CONFIG_TAG_RAFALE) : une rafale de porteuse pure de 0,25 ms par cycle, pour l'ecoute
  * a bande etroite (docs/ESSAI_BANDE_ETROITE.md).
@@ -40,6 +44,12 @@
 #define SEUIL_REVEIL 10            /* comparateur d'alimentation : 2,3 V (code 4 = 1,7 V, pas de 0,1 V) */
 #define SEUIL_GARDE 6              /* 1,9 V : VDD ne doit pas passer dessous pendant une emission */
 #define SEUIL_ECOUTE 8             /* 2,1 V : alerte pendant une ecoute (evenement plus long, marge plus large) */
+#define SEUIL_CALIBRAGE 10         /* 2,3 V : alerte pendant un calibrage de l'horloge (15 ms : marge plus large encore) */
+
+/* Le calibrage de l'horloge lente et la mesure de temperature sont faits ici, a un moment choisi : les pilotes de
+ * Zephyr qui les feraient de leur cote (un calibrage toutes les 4 s, n'importe quand) ne doivent pas etre compiles. */
+BUILD_ASSERT(!IS_ENABLED(CONFIG_CLOCK_CONTROL_NRF_K32SRC_RC_CALIBRATION), "prj.conf : CONFIG_CLOCK_CONTROL_NRF_K32SRC_RC_CALIBRATION=n");
+BUILD_ASSERT(!IS_ENABLED(CONFIG_TEMP_NRF5), "le capteur de temperature est lu directement : pas de pilote Zephyr");
 #define CYCLE_TICS (CONFIG_SYS_CLOCK_TICKS_PER_SEC / 2)
 
 static const struct gpio_dt_spec lum = GPIO_DT_SPEC_GET(DT_NODELABEL(lumiere), gpios);
@@ -56,14 +66,18 @@ static int64_t chg_ms = -1;                              /* dernier passage noir
 static uint8_t prec_code;                                /* duree codee de la periode precedente (0 : inconnue) */
 static puis_t puis;
 static ecoute_tag_t ec;
+static cal_t calib;
 static ordres_t od;
+static uint32_t raison;                                  /* causes du redemarrage (RESETREAS), lues au tout debut */
 
 static int repos_mv(void) { return pile ? tag_pile_mv(pile) : 2000; }
 /* sur le chargeur la puissance est tenue au plus bas (la pile doit se remplir), sauf en mode recherche */
 static bool au_ralenti(void) { return sur_chargeur && !od.rech; }
 static int dbm_emis(void) { return au_ralenti() ? 0 : puis_dbm(&puis); }
 
-/* ---------- tension ---------- */
+/* ---------- tension ----------
+ * Le comparateur d'alimentation ne fonctionne que si l'horloge rapide tourne : processeur eveille (les mesures
+ * ci-dessous) ou quartz en marche (les gardes : le quartz est demande avant, rendu apres). */
 /* VDD est-il sous le seuil s du comparateur d'alimentation ? (4 = 1,7 V ... 15 = 2,8 V) */
 static bool vdd_sous(uint32_t s)
 {
@@ -91,15 +105,15 @@ static bool garde_lire(void)
 
 /* Tout debut du demarrage, avant le noyau : si VDD est sous 2,3 V (condensateurs pas encore recharges apres une
  * coupure, pile faible), on arme le chien de garde a 2 s et on dort. La puce redemarre alors, condensateurs recharges
- * par la pile. Cinq attentes de suite au plus (compteur dans GPREGRET, garde d'un redemarrage a l'autre) : une pile
- * entre 2,0 et 2,3 V demarre quand meme, a puissance et rythme reduits, et un comparateur qui se tromperait ne
- * bloque pas le tag. */
-#define ATTENTES_MAX 5
+ * par la pile. Une seule attente : apres un redemarrage par le chien de garde, on demarre quoi qu'il arrive. Une pile
+ * entre 2,0 et 2,3 V demarre donc quand meme, a puissance et rythme reduits, et un comparateur qui se tromperait ne
+ * bloque pas le tag. Le temoin est RESETREAS, que ce redemarrage conserve (GPREGRET, lui, est remis a zero par le
+ * chien de garde : un compteur d'attentes n'y survivrait pas). */
 static int attendre_la_tension(void)
 {
-	uint32_t n = NRF_POWER->GPREGRET & 0xFF;
-	if (n >= ATTENTES_MAX || !vdd_sous(SEUIL_REVEIL)) { NRF_POWER->GPREGRET = 0; return 0; }
-	NRF_POWER->GPREGRET = n + 1;
+	raison = NRF_POWER->RESETREAS;
+	NRF_POWER->RESETREAS = raison;                            /* ecrire 1 efface : le temoin ne vaut que pour ce demarrage */
+	if ((raison & POWER_RESETREAS_DOG_Msk) || !vdd_sous(SEUIL_REVEIL)) return 0;
 	NRF_WDT->CONFIG = WDT_CONFIG_SLEEP_Run << WDT_CONFIG_SLEEP_Pos;
 	NRF_WDT->CRV = 2 * 32768 - 1;
 	NRF_WDT->RREN = WDT_RREN_RR0_Msk;
@@ -108,6 +122,12 @@ static int attendre_la_tension(void)
 	return 0;
 }
 SYS_INIT(attendre_la_tension, PRE_KERNEL_1, 0);
+/* Redemarrage sans cause connue de la puce (ni J-Link, ni reveil par le chargeur) : c'est une mise sous tension ou
+ * une coupure pour tension trop basse, ou le chien de garde. On repart alors au plus bas (main). */
+static bool depart_prudent(void)
+{
+	return !(raison & (POWER_RESETREAS_RESETPIN_Msk | POWER_RESETREAS_SREQ_Msk | POWER_RESETREAS_OFF_Msk | POWER_RESETREAS_DIF_Msk));
+}
 
 static void mesurer_pile(void)
 {
@@ -152,7 +172,8 @@ static void radio_isr(const void *arg)
 	ARG_UNUSED(arg);
 	if (NRF_RADIO->EVENTS_END && (NRF_RADIO->INTENSET & RADIO_INTENSET_END_Msk)) {             /* ecoute : un paquet vient d'arriver */
 		NRF_RADIO->EVENTS_END = 0; (void)NRF_RADIO->EVENTS_END;
-		if ((NRF_RADIO->CRCSTATUS & 1) && n_recu < NRX && pdu_candidat(rxbuf)) { memcpy(recu[n_recu], rxbuf, sizeof rxbuf); n_recu++; }
+		/* on ne garde qu'un ordre pour ce tag, pas encore accuse : sa signature sera verifiee apres l'ecoute */
+		if ((NRF_RADIO->CRCSTATUS & 1) && n_recu < NRX && pdu_a_verifier(rxbuf, id, od.ack)) { memcpy(recu[n_recu], rxbuf, sizeof rxbuf); n_recu++; }
 		NRF_RADIO->TASKS_START = 1;                                                       /* et on continue d'ecouter */
 	}
 	if (NRF_RADIO->EVENTS_DISABLED && (NRF_RADIO->INTENSET & RADIO_INTENSET_DISABLED_Msk)) {   /* emission terminee */
@@ -180,9 +201,10 @@ static void radio_regler(void)
 	IRQ_CONNECT(RADIO_IRQn, 1, radio_isr, NULL, 0);
 	irq_enable(RADIO_IRQn);
 }
-static bool attendre(volatile uint32_t *evenement)        /* attente active, 4 ms au plus */
+/* attente active, bornee au plus juste : le processeur eveille tire 4 mA, que la pile ne fournit pas longtemps */
+static bool attendre(volatile uint32_t *evenement, int us_max)
 {
-	for (int i = 0; i < 400 && !*evenement; i++) nrfx_coredep_delay_us(10);
+	for (int us = 0; us < us_max && !*evenement; us += 10) nrfx_coredep_delay_us(10);
 	return *evenement != 0;
 }
 /* arret de la radio, quoi qu'il se soit passe */
@@ -190,16 +212,17 @@ static void radio_couper(void)
 {
 	NRF_RADIO->INTENCLR = RADIO_INTENCLR_END_Msk | RADIO_INTENCLR_DISABLED_Msk;
 	NRF_RADIO->SHORTS = 0;
-	if (!NRF_RADIO->EVENTS_DISABLED) { NRF_RADIO->TASKS_DISABLE = 1; attendre(&NRF_RADIO->EVENTS_DISABLED); }
+	if (!NRF_RADIO->EVENTS_DISABLED) { NRF_RADIO->TASKS_DISABLE = 1; attendre(&NRF_RADIO->EVENTS_DISABLED, 200); }
 }
 
 /* Une trame sur un canal d'annonce (37 a 39). Le processeur dort pendant l'emission. */
 static void emettre_trame(int canal)
 {
-	if (!quartz_marche()) return;
+	/* la trame est refaite a chaque emission : un accuse d'ordre part des la trame suivante */
 	trame_remplir(mfr, id, seq, pile, nuit, temp40, od.ack, sur_chargeur, od.rech, dbm_emis(), FW, prec_code,
 		      chg_ms >= 0 ? tag_duree_code((uint32_t)((k_uptime_get() - chg_ms) / 1000)) : 0);
 	trame_pdu(pdu, adr, mfr);
+	if (!quartz_marche()) return;
 	garde_armer(SEUIL_GARDE);
 	NRF_RADIO->TXPOWER = (uint32_t)(uint8_t)dbm_emis();
 	NRF_RADIO->FREQUENCY = (uint32_t)(canal_mhz(canal) - 2400);
@@ -227,10 +250,10 @@ static void emettre_rafale(int mhz)
 	NRF_RADIO->SHORTS = 0;                                    /* pas de paquet : la radio reste sur sa porteuse */
 	NRF_RADIO->EVENTS_READY = 0; NRF_RADIO->EVENTS_DISABLED = 0;
 	NRF_RADIO->TASKS_TXEN = 1;
-	attendre(&NRF_RADIO->EVENTS_READY);
+	attendre(&NRF_RADIO->EVENTS_READY, 300);
 	nrfx_coredep_delay_us(RAFALE_US);
 	NRF_RADIO->TASKS_DISABLE = 1;
-	attendre(&NRF_RADIO->EVENTS_DISABLED);
+	attendre(&NRF_RADIO->EVENTS_DISABLED, 200);
 	radio_couper();
 	bool creux = garde_lire();
 	quartz_arret();
@@ -238,7 +261,7 @@ static void emettre_rafale(int mhz)
 }
 
 /* Ecoute des ordres : une fenetre de 0,5 a 1,5 ms sur un canal d'annonce (logique.h). Le processeur dort ;
- * l'interruption range les paquets qui portent la marque d'un ordre du kit. La signature est verifiee apres, radio coupee. */
+ * l'interruption garde les ordres adresses a ce tag. La signature est verifiee apres, radio coupee. */
 static void ecouter(int canal)
 {
 	if (!quartz_marche()) return;
@@ -256,6 +279,10 @@ static void ecouter(int canal)
 	bool alerte = garde_lire();
 	quartz_arret();
 	ecoute_suite(&ec, alerte, repos_mv());
+	if (!n_recu) return;
+	/* Verifier une signature, c'est une demi-milliseconde de calcul : elle attend 40 ms, que la pile ait recharge les
+	 * condensateurs (le pas suivant du cycle est a 83 ms de l'ecoute). */
+	k_sleep(K_MSEC(40));
 	for (int i = 0; i < n_recu; i++) {
 		uint8_t t, num, o;
 		if (!pdu_ordre(recu[i], cle_ok ? cle : NULL, &t, &num, &o)) continue;
@@ -263,17 +290,36 @@ static void ecouter(int canal)
 	}
 }
 
+/* ---------- horloge lente ----------
+ * Calibrage de l'oscillateur a 32 kHz sur le quartz (logique.h) : une quinzaine de millisecondes, processeur endormi.
+ * Renvoie true si VDD est passe sous 2,3 V pendant ce temps (ou si le quartz n'a pas demarre). */
+static bool calibrer_horloge(void)
+{
+	if (!quartz_marche()) return true;
+	garde_armer(SEUIL_CALIBRAGE);
+	NRF_CLOCK->EVENTS_DONE = 0;
+	NRF_CLOCK->TASKS_CAL = 1;
+	k_sleep(K_MSEC(6));                                       /* le processeur dort ; le quartz reste en marche */
+	for (int i = 0; i < 20 && !NRF_CLOCK->EVENTS_DONE; i++) k_sleep(K_MSEC(1));   /* fini des que la puce le dit ; 26 ms au plus */
+	NRF_CLOCK->EVENTS_DONE = 0;
+	bool alerte = garde_lire();
+	quartz_arret();
+	return alerte;
+}
+
 /* ---------- mesures ---------- */
 static int temperature(void)
 {
 	NRF_TEMP->EVENTS_DATARDY = 0;
 	NRF_TEMP->TASKS_START = 1;
-	attendre(&NRF_TEMP->EVENTS_DATARDY);
+	attendre(&NRF_TEMP->EVENTS_DATARDY, 200);                 /* 36 us */
 	int t = (int32_t)NRF_TEMP->TEMP / 4;
 	NRF_TEMP->TASKS_STOP = 1;
 	return t;
 }
-static void mesurer(void)                                    /* toutes les 2 s, 83 ms apres la derniere emission */
+/* Toutes les 2 s, 83 ms apres la derniere emission. Renvoie true quand la pile vient d'etre mesuree (une fois par
+ * minute) : pres d'une demi-milliseconde de processeur, apres laquelle il ne faut pas emettre tout de suite. */
+static bool mesurer(void)
 {
 	static int n;
 	bool l = gpio_pin_get_dt(&lum) == 1;
@@ -291,11 +337,11 @@ static void mesurer(void)                                    /* toutes les 2 s, 
 	bool pose = gpio_pin_get_dt(&chg) == 1;
 	if (sur_chargeur && !pose) { puis_depart(&puis, repos_mv()); ecoute_depart(&ec); }   /* retire du chargeur : pile fraiche */
 	sur_chargeur = pose;
-	if (n++ % 30 == 0) {                                      /* toutes les minutes */
-		int e = temperature() + 40; if (e < 1) e = 1; if (e > 127) e = 127;
-		temp40 = (uint8_t)e;
-		mesurer_pile();
-	}
+	if (n++ % 30) return false;
+	int e = temperature() + 40; if (e < 1) e = 1; if (e > 127) e = 127;      /* toutes les minutes */
+	temp40 = (uint8_t)e;
+	mesurer_pile();
+	return true;
 }
 
 static void eteindre(void)
@@ -323,11 +369,12 @@ int main(void)
 	numero_et_cle();
 	hf = z_nrf_clock_control_get_onoff(CLOCK_CONTROL_NRF_SUBSYS_HF);
 	radio_regler();
+	/* chien de garde de 10 s, nourri toutes les 2 s ; il compte aussi pendant le sommeil (le tag dort presque tout le temps) */
 	struct wdt_timeout_cfg wc = { .window = { 0, 10000 }, .flags = WDT_FLAG_RESET_SOC };
-	if (device_is_ready(wdt) && (canal_wdt = wdt_install_timeout(wdt, &wc)) >= 0) wdt_setup(wdt, WDT_OPT_PAUSE_HALTED_BY_DBG | WDT_OPT_PAUSE_IN_SLEEP);
+	if (device_is_ready(wdt) && (canal_wdt = wdt_install_timeout(wdt, &wc)) >= 0) wdt_setup(wdt, WDT_OPT_PAUSE_HALTED_BY_DBG);
 	mesurer();
-	puis_depart(&puis, repos_mv());
-	ecoute_depart(&ec);
+	if (depart_prudent()) { puis_prudent(&puis); ecoute_suspendre(&ec); calib.pause = CAL_PAUSE_DEPART; }
+	else { puis_depart(&puis, repos_mv()); ecoute_depart(&ec); }
 
 	int64_t debut = k_uptime_ticks() + CYCLE_TICS / PAS_PAR_CYCLE;
 	for (uint32_t n = 0; ; n++, debut += CYCLE_TICS) {
@@ -340,11 +387,12 @@ int main(void)
 		plan_faire(&plan, &s);
 		for (int pas = 0; pas < PAS_PAR_CYCLE; pas++) {
 			int canal = 0, action = plan_pas(&plan, n, pas, &canal);
-			bool mesures = pas == 5 && n % 4 == 0;
-			if (action == PAS_RIEN && !mesures) continue;
+			bool mesures = mesures_prevues(n, pas);
+			bool calibrage = plan_calibrage(&plan, n, pas, action) && cal_permis(&calib, repos_mv());
+			if (action == PAS_RIEN && !mesures && !calibrage) continue;
 			k_sleep(K_TIMEOUT_ABS_TICKS(debut + pas_tics(pas, CYCLE_TICS)));
 			if (mesures) {                                    /* au repos, avant l'emission eventuelle de ce pas */
-				mesurer();
+				if (mesurer()) action = PAS_RIEN;             /* pile mesuree : la trame de ce pas (mode recherche) saute */
 				if (ec.cran == ECOUTE_SUSPENDUE) ecoute_sautee(&ec);
 				if (canal_wdt >= 0) wdt_feed(wdt, canal_wdt);
 			}
@@ -352,6 +400,7 @@ int main(void)
 			if (action == PAS_TRAME) emettre_trame(canal);
 			else if (action == PAS_RAFALE) emettre_rafale(rafale_mhz(id));
 			else if (action == PAS_ECOUTE) ecouter(canal);
+			if (calibrage) cal_suite(&calib, calibrer_horloge());
 		}
 		if (ordres_temps(&od, sur_chargeur, k_uptime_get())) eteindre();      /* ordre d'extinction, 5 s apres son accuse */
 		if (a_plat && !sur_chargeur) eteindre();                              /* sous 2,0 V au repos : ne pas vider la pile davantage */

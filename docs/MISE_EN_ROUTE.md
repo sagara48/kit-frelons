@@ -184,30 +184,37 @@ au-dessus de -110 dBm. Les coupures sont rattrapées : des lignes `d` arrivent a
 
 ## Tags
 
-> ⚠ **Avant de souder les piles : lire `docs/ETUDE_RADIO_TAG.md` (§ 1).** D'après le calcul, le firmware 5.0.1 demande à la
-> pile ML414H (600 Ω) plus qu'elle ne peut donner : l'écoute des ordres (30 ms) et la trame longue portée vident les
-> condensateurs en quelques millisecondes et le tag redémarre en boucle. Sur la platine ou sur une alimentation de
-> laboratoire, on ne le voit pas. Un firmware corrigé est à faire avant de programmer la série.
->
-> **Pour les premiers essais sur pile : le firmware d'essai** `essai_tag_0.1.0.hex` (`firmware/tag_essai`). Il émet les
-> mêmes trames, un seul paquet à la fois, et n'écoute aucun ordre : `python3 programmer.py essai_tag_0.1.0.hex 12 --sans-code`.
-> Il n'a jamais tourné sur une carte : ses vérifications sont dans `docs/ESSAI_BANDE_ETROITE.md` (§ 5).
+> ⚠ **Programmer le firmware 6.0.0, pas le 5.0.1.** D'après le calcul (`docs/ETUDE_RADIO_TAG.md`, § 1), le 5.0.1 demande
+> à la pile ML414H (600 Ω) plus qu'elle ne peut donner : il redémarrerait en boucle une fois sur pile, et ne se
+> chargerait pas sur le chargeur. Le firmware 6.0.0 émet un paquet à la fois et règle sa puissance et son écoute sur
+> la tension. **Il n'a jamais tourné sur une carte** : faire les vérifications ci-dessous sur 2 ou 3 tags avant de
+> programmer la série, et l'« essai avec la pile reproduite » en premier.
 
 Programmation avec la platine (pointes VDD, GND, SWDIO, SWDCLK) :
 
 ```
-python3 programmer.py tag_5.0.1.hex 12        # numéro 12 ; le code du kit est demandé au clavier
+python3 programmer.py tag_6.0.0.hex 12        # numéro 12 ; le code du kit est demandé au clavier
 ```
+
+Le fichier `tag_6.0.0.hex` est joint à chaque compilation (GitHub → Actions → « Firmwares nRF » → `tag_chargeur`), avec
+`essai_tag_6.0.0.hex`, le même firmware plus la rafale de l'essai à bande étroite (`docs/ESSAI_BANDE_ETROITE.md`).
 
 Brochage V4.2 vérifié sur la table Nordic : capteur de lumière sur P0.00 (bille C7), contact du chargeur sur P0.01 (bille D7).
 
 | Vérification | Attendu | Sinon |
 |---|---|---|
-| Annonce | le portatif ou le toit voit le tag 12 dans les 2 s | rien : vérifier que la programmation a abouti ; quartz 32 MHz |
+| Annonce | le portatif ou le toit voit le tag 12 dans les 2 s, firmware 6 ; sans eux : l'appli nRF Connect montre un appareil sans nom, données de fabricant `FFFF 46 52 02…` | rien : vérifier que la programmation a abouti ; quartz 32 MHz ; pile sous 2,3 V (le tag attend alors 2 s avant de démarrer) |
 | Pile | 2,5 à 3,0 V (au-dessus de 2,8 V, la valeur affichée est 2,95 V) | 0 : le comparateur de tension (POFCON) ne répond pas comme prévu |
 | Nid | tag caché dans la main : « au nid » au bout de 4 s, « en chasse » 4 s après l'avoir découvert (c'est aussi le test de la Recette des cartes) | toujours « nid » ou jamais : capteur LS1 mal soudé ou à l'envers (collecteur = pastille du haut, côté VDD) |
-| Chargeur | tag posé : drapeau « chargeur » (ligne `chg` du portatif) | contact du tag ou pointe P3 du chargeur |
-| Ordres | `ordre 12 ping` depuis l'appli : réponse `ok` en moins de 10 s | `echec` : le code du kit diffère entre l'appli et le tag (reprogrammer le tag) |
+| Chargeur | tag posé : drapeau « chargeur » (ligne `chg` du portatif) dans les 10 s ; le tag passe au ralenti (une trame toutes les 5 s, 0 dBm) | contact du tag ou pointe P3 du chargeur |
+| Ordres | `ordre 12 ping` depuis l'appli, avec un toit ou un portatif en 1.9.0 : réponse `ok` en 5 à 30 s | `echec` : le code du kit diffère entre l'appli et le tag (reprogrammer le tag) ; récepteur d'avant le 1.9.0 ; ou tension trop basse pour l'écoute (voir « Essai avec la pile reproduite ») |
+| Puissance | pile pleine : le tag annonce +8 dBm | +4 ou 0 dBm sur une pile pleine : la tension chute trop pendant l'émission, condensateurs plus petits que prévu |
+
+**Départ prudent.** Quand l'alimentation vient d'être branchée (ou après une coupure), le tag repart au plus bas : 0 dBm
+et pas d'écoute des ordres la première minute, +4 dBm ensuite, +8 dBm au bout de deux minutes, et l'écoute retrouve sa
+pleine fenêtre en cinq minutes environ. C'est voulu : après une coupure de tension, il ne recommence pas ce qui l'a
+causée. Après une programmation au J-Link ou un réveil par le chargeur, il démarre normalement. Pour les vérifications
+ci-dessus, attendre donc trois minutes si l'alimentation vient d'être branchée.
 
 ### Consommation du tag
 
@@ -218,18 +225,29 @@ Brochage V4.2 vérifié sur la table Nordic : capteur de lumière sur P0.00 (bil
 
 | Situation | Ordre de grandeur attendu (calcul de `appli/scripts/calc_tag_radio.ts`, à confirmer) | Remarque |
 |---|---|---|
-| Jour, firmware 5.0.1 | environ 330 µA, dont 220 µA pour les écoutes des ordres | les « 10 à 30 µA » écrits ici auparavant étaient faux |
-| Nuit (tag dans le noir depuis 1 h), firmware 5.0.1 | environ 230 µA (les écoutes continuent) | |
-| Jour, firmware d'essai 0.1.0 (un paquet à la fois, rafale de porteuse, pas d'écoute) | 60 à 100 µA selon la puissance (98 µA à +8 dBm) | 74 µA à +8 dBm sans la rafale |
-| Sur le chargeur | peu importe | le chargeur donne 3,0 V par 2,2 kΩ : il ne soutient pas la tension pendant une trame |
+| Jour, firmware 6.0.0 | 85 µA à +8 dBm, 68 µA à +4 dBm, 54 µA à 0 dBm | dont 9 µA pour l'écoute des ordres et 3 µA pour le calibrage de l'horloge ; 109 µA avec la rafale de la variante d'essai |
+| Nuit (tag dans le noir depuis 1 h) | environ 9 µA | une trame toutes les 15 s, une écoute toutes les 4 s |
+| Mode recherche | environ 150 µA | 10 minutes au plus |
+| Contact du chargeur relié au 3,0 V (ralenti) | environ 15 µA | sur le chargeur, la pile se stabilise alors vers 2,97 V |
+| Pour mémoire, firmware 5.0.1 | 330 µA de jour, 230 µA de nuit | les « 10 à 30 µA » écrits ici auparavant étaient faux |
 
-3. Noter les valeurs ici : `_____ µA jour`, `_____ µA nuit`. Avec une ML414H (1 mAh sur la fiche, pour 5 µA), 100 µA de
-   moyenne donnent au mieux 10 h.
+3. Noter les valeurs ici : `_____ µA jour`, `_____ µA nuit`. Avec une ML414H (1 mAh sur la fiche, pour 5 µA), 85 µA de
+   moyenne donnent au mieux 12 h.
 4. **Essai avec la pile reproduite** : même montage, avec une **résistance de 560 à 620 Ω en série** dans le fil du
-   3,0 V (c'est la résistance interne de la pile). Le tag doit continuer d'annoncer : son compteur de trames, visible
-   sur le portatif ou l'appli, repart de 0 à chaque redémarrage. À l'oscilloscope, VDD ne doit pas descendre sous
-   1,9 V pendant une trame. (Un multimètre sur le calibre µA ajoute déjà 100 Ω à 1 kΩ : avec lui, le tag peut
-   redémarrer dès l'essai 1.)
+   3,0 V (c'est la résistance interne de la pile). À regarder pendant dix minutes :
+   - le compteur de trames, sur le portatif ou l'appli : il ne doit jamais repartir du début (un retour = la puce a
+     redémarré) ;
+   - la puissance annoncée : +8 dBm attendu, deux minutes après le branchement (départ prudent). Si elle n'y monte
+     pas, ou redescend, les condensateurs sont plus petits que prévu ;
+   - un ordre « ping » : s'il ne passe jamais alors que les trames arrivent, la tension ne tient pas la fenêtre
+     d'écoute (`docs/ETUDE_RADIO_TAG.md`, § 1.4, tableau des capacités) ;
+   - à l'oscilloscope, VDD pendant une trame : 2,7 à 2,8 V attendus avec des condensateurs à leur valeur, 2,5 V s'ils
+     en ont perdu la moitié. Le creux donne la capacité réelle (creux = charge / capacité, 12 µC par trame à +8 dBm) ;
+   - à l'oscilloscope encore, toutes les 4 s, 83 ms après une trame : un creux plus long, d'une quinzaine de
+     millisecondes. C'est le calibrage de l'horloge. Attendu : 0,16 V avec des condensateurs à leur valeur. Ni sa durée
+     ni son courant ne sont dans la fiche de la puce (17 ms et 0,6 mA supposés) : les noter.
+
+   Un multimètre sur le calibre µA ajoute déjà 100 Ω à 1 kΩ : avec lui, le tag peut baisser sa puissance dès l'essai 1.
 
 ## Chargeur
 

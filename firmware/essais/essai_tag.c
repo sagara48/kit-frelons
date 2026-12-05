@@ -147,6 +147,15 @@ static void essai_puissance(void)
 	puis_suite(&p, true, 2950);
 	for (int i = 0; i < PUIS_CALME - 10; i++) puis_suite(&p, false, 2950);
 	VERIF(puis_dbm(&p) == 0, "deux creux rapproches : 0 dBm tant que le calme n'est pas revenu");
+	/* depart prudent (apres une coupure d'alimentation) : au plus bas, puis un cran par minute calme */
+	puis_prudent(&p); VERIF(puis_dbm(&p) == 0 && !p.a_bout, "depart prudent : 0 dBm");
+	for (int i = 0; i < PUIS_CALME - 1; i++) puis_suite(&p, false, 2950);
+	VERIF(puis_dbm(&p) == 0, "depart prudent : pas de remontee avant une minute");
+	puis_suite(&p, false, 2950); VERIF(puis_dbm(&p) == 4, "puis +4 dBm");
+	for (int i = 0; i < PUIS_CALME; i++) puis_suite(&p, false, 2950);
+	VERIF(puis_dbm(&p) == 8, "puis +8 dBm");
+	puis_prudent(&p); for (int i = 0; i < 3 * PUIS_CALME; i++) puis_suite(&p, false, 2500);
+	VERIF(puis_dbm(&p) == 0, "depart prudent, pile basse : on reste a 0 dBm");
 }
 
 /* ---------- fenetre d'ecoute ---------- */
@@ -177,6 +186,12 @@ static void essai_ecoute(void)
 	ecoute_sautee(&e); VERIF(e.cran == 0 && e.calme == 0 && e.prudent, "puis nouvel essai, a la sonde, en restant prudent");
 	ecoute_depart(&e); ecoute_sautee(&e); VERIF(e.cran == 0 && e.calme == 0 && !e.prudent, "nouveau depart : la prudence est oubliee");
 	VERIF(ecoute_plafond(2950) == 4 && ecoute_plafond(2750) == 4 && ecoute_plafond(2650) == 2, "plafond de la fenetre selon la pile");
+	/* depart prudent : une minute sans ecoute, puis la sonde, et une montee lente */
+	ecoute_suspendre(&e); VERIF(e.cran == ECOUTE_SUSPENDUE && e.prudent, "depart prudent : ecoute suspendue");
+	for (int i = 0; i < ECOUTE_CALME; i++) ecoute_sautee(&e);
+	VERIF(e.cran == 0 && e.prudent, "reprise a la sonde au bout d'une minute");
+	for (int i = 0; i < ECOUTE_MONTEE; i++) ecoute_suite(&e, false, 2950);
+	VERIF(ecoute_us(&e) == 500, "et montee lente : trois ecoutes calmes ne suffisent plus");
 }
 
 /* ---------- ordres ---------- */
@@ -211,6 +226,17 @@ static void essai_ordres(void)
 		VERIF(!pdu_ordre(pdu, cle, &t, &num, &o), "paquet quelconque pris pour un ordre");
 	}
 
+	/* tri avant la verification de la signature : seulement un ordre pour ce tag, pas encore accuse */
+	paquet_ordre(pdu, 12, 3, ORDRE_RECH, cle);
+	VERIF(pdu_a_verifier(pdu, 12, 0) && pdu_a_verifier(pdu, 12, 2), "ordre nouveau pour ce tag : a verifier");
+	VERIF(!pdu_a_verifier(pdu, 13, 0), "ordre pour un autre tag : pas de calcul");
+	VERIF(!pdu_a_verifier(pdu, 12, 3), "ordre deja accuse, rediffuse : pas de calcul");
+	paquet_ordre(pdu, 12, 0, ORDRE_RECH, cle); VERIF(!pdu_a_verifier(pdu, 12, 5), "numero 0 : pas de calcul");
+	paquet_ordre(pdu, 12, 3, ORDRE_RECH, autre); VERIF(pdu_a_verifier(pdu, 12, 0) && !pdu_ordre(pdu, cle, &t, &num, &o), "un faux ordre passe le tri mais pas la signature");
+	{ uint8_t tg, nm, od_; uint8_t ad[31]; int l = ordre_annonce(ad, 42, 7, ORDRE_OFF, cle);
+	  VERIF(ordre_entete(ad, l, &tg, &nm, &od_) && tg == 42 && nm == 7 && od_ == ORDRE_OFF, "en-tete d'un ordre lu sans la cle");
+	  VERIF(!ordre_entete(ad, l - 5, &tg, &nm, &od_), "ordre tronque : en-tete refuse"); }
+
 	ordres_t od = { 0 };
 	int64_t ms = 100000;
 	VERIF(ordre_appliquer(&od, 12, 13, 1, ORDRE_PING, ms) == EFFET_AUCUN && od.ack == 0, "ordre pour un autre tag : ignore");
@@ -234,12 +260,21 @@ static void essai_ordres(void)
 
 /* ---------- pile simulee ----------
  * Meme modele que appli/scripts/calc_tag_radio.ts : la pile (f.e.m., resistance interne) recharge les condensateurs ;
- * un evenement radio est une suite de (duree, courant). Le plan des evenements est celui du firmware (plan_pas), et la
- * boucle est fermee : un creux sous 1,9 V est rapporte a puis_suite() / ecoute_suite(), la tension au repos est
- * mesuree par paliers de 0,1 V comme le comparateur d'alimentation. */
+ * un evenement est une suite de (duree, courant). Le plan des evenements est celui du firmware (plan_pas, cal_prevu),
+ * et la boucle est fermee : un creux sous 1,9 V est rapporte a puis_suite(), une alerte a ecoute_suite() ou a
+ * cal_suite(), la tension au repos est mesuree par paliers de 0,1 V comme le comparateur d'alimentation.
+ * Tout ce qui tire du courant y est : trames, rafales, ecoutes, mesures toutes les 2 s, mesure de la pile chaque
+ * minute, calibrage de l'horloge toutes les 8 s, verification de la signature d'un ordre recu. */
 typedef struct { double fem, r, c_uf, v, vmin, charge_uc; int creux, coupures; } pile_t;
 #define I_CPU 4.0
-#define I_VEILLE 0.003
+/* veille : 1,7 uA (fiche : 1,2 uA horloge lente en marche, plus la memoire conservee et le chien de garde).
+ * Le calibrage de l'horloge est simule a part : 0,5 ms de demarrage du quartz et 17 ms a 0,6 mA toutes les 4 s, soit
+ * 2,7 uA de jour (appli/scripts/calc_tag_radio.ts fait le meme compte). */
+#define I_VEILLE 0.0017
+#define I_QUARTZ 0.8                                         /* mA, demarrage du quartz (fiche : 0,36 a 0,79 mA) */
+#define I_CAL 0.6                                            /* mA pendant un calibrage : ordre de grandeur, pas dans la fiche */
+#define CAL_MS 17.0
+#define SIGNATURE_MS 0.8                                     /* verification d'une signature : 0,5 ms attendue, 0,8 simulee */
 static const double I_TX[3] = { 30.0, 20.4, 10.4 };          /* mA a +8, +4, 0 dBm, sans convertisseur */
 static double seg(pile_t *b, double ms, double ma)           /* renvoie la tension la plus basse du segment */
 {
@@ -249,6 +284,8 @@ static double seg(pile_t *b, double ms, double ma)           /* renvoie la tensi
 		if (b->v < bas) bas = b->v;
 	}
 	b->charge_uc += ms * ma;
+	if (bas < b->vmin) b->vmin = bas;
+	if (bas < 1.7) b->coupures++;
 	return bas;
 }
 static void repos(pile_t *b, double ms)
@@ -257,86 +294,202 @@ static void repos(pile_t *b, double ms)
 	b->v = cible + (b->v - cible) * exp(-ms / tau);
 	b->charge_uc += ms * I_VEILLE;
 }
+static double plus_bas(double a, double b) { return a < b ? a : b; }
 /* un evenement radio ; renvoie la tension la plus basse atteinte */
 static double evenement(pile_t *b, int action, int dbm, int ecoute_us_)
 {
-	double bas = seg(b, 0.5, I_CPU), x;
-	if (action == PAS_ECOUTE) { x = seg(b, 0.14, 6.8); if (x < bas) bas = x; x = seg(b, ecoute_us_ / 1000.0, 9.8); }
-	else { x = seg(b, 0.14, 9.0); if (x < bas) bas = x; x = seg(b, 0.248, I_TX[dbm >= 8 ? 0 : dbm >= 4 ? 1 : 2]); }
-	if (x < bas) bas = x;
-	x = seg(b, 0.3, I_CPU); if (x < bas) bas = x;
-	if (bas < b->vmin) b->vmin = bas;
-	if (bas < 1.7) b->coupures++;
-	return bas;
+	double bas = seg(b, 0.5, I_CPU);
+	if (action == PAS_ECOUTE) { bas = plus_bas(bas, seg(b, 0.14, 6.8)); bas = plus_bas(bas, seg(b, ecoute_us_ / 1000.0, 9.8)); }
+	else { bas = plus_bas(bas, seg(b, 0.14, 9.0)); bas = plus_bas(bas, seg(b, 0.248, I_TX[dbm >= 8 ? 0 : dbm >= 4 ? 1 : 2])); }
+	return plus_bas(bas, seg(b, 0.3, I_CPU));
 }
 /* tension au repos telle que le firmware la lit (mesurer_pile) : palier de 0,1 V, + 50 mV ; au-dessus de 2,8 V : 2,95 V */
 static int lire_repos_mv(double v) { int palier = (int)floor(v * 10 + 1e-9) * 100; return palier >= 2800 ? 2950 : palier < 1700 ? 2000 : palier + 50; }
-typedef struct { double ua, vmin; int creux, alertes, coupures, dbm_fin, ecoute_fin; bool a_bout; } res_pile_t;
-static res_pile_t simuler(double fem, double r, double c_uf, bool rech, bool rafale, bool chargeur, int secondes)
+typedef struct {
+	double fem, r, c_uf;
+	double fem_fin, r_fin; /* decharge : la f.e.m. et la resistance glissent jusqu'a ces valeurs pendant l'essai (0 : fixes) */
+	bool rech, rafale, chargeur, nuit;
+	bool prudent;        /* demarrage apres une coupure d'alimentation */
+	bool ordres;         /* un ordre pour ce tag arrive a chaque ecoute : signature verifiee 40 ms apres */
+	double i_cal;        /* mA pendant un calibrage (0 : I_CAL) */
+	bool cal_sur;        /* des calibrages sont deja passes sans alerte (pile plus haute, auparavant) */
+	int secondes;
+} sim_t;
+typedef struct { double ua, vmin; int creux, alertes, coupures, dbm_fin, ecoute_fin, calibrages, cal_alertes, dbm_1min, ecoutes_1min, ecoutes_fin, cal_fin; bool a_bout; } res_pile_t;
+static res_pile_t simuler(const sim_t *q)
 {
-	pile_t b = { .fem = fem, .r = r, .c_uf = c_uf, .v = fem, .vmin = fem };
-	puis_t pu; ecoute_tag_t ec; int repos_mv = lire_repos_mv(fem), alertes = 0;
-	puis_depart(&pu, repos_mv); ecoute_depart(&ec);
-	double t = 0;                                             /* ms */
-	for (int n = 0; n < secondes * 2; n++) {
-		situation_t s = { .rech = rech, .chargeur = chargeur, .a_bout = pu.a_bout, .rafale = rafale, .repos_mv = repos_mv, .cran_ecoute = ec.cran };
+	pile_t b = { .fem = q->fem, .r = q->r, .c_uf = q->c_uf, .v = q->fem, .vmin = q->fem };
+	puis_t pu; ecoute_tag_t ec; cal_t cal = { .sur = q->cal_sur }; int repos_mv = lire_repos_mv(q->fem);
+	res_pile_t res = { 0 };
+	if (q->prudent) { puis_prudent(&pu); ecoute_suspendre(&ec); cal.pause = CAL_PAUSE_DEPART; }
+	else { puis_depart(&pu, repos_mv); ecoute_depart(&ec); }
+	double t = 0, i_cal = q->i_cal > 0 ? q->i_cal : I_CAL;      /* ms */
+	int appels = 1;                                            /* de mesurer() : le premier a lieu au demarrage, avant la boucle */
+	for (int n = 0; n < q->secondes * 2; n++) {
+		situation_t s = { .rech = q->rech, .chargeur = q->chargeur, .pause_nuit = q->nuit, .a_bout = pu.a_bout, .rafale = q->rafale, .repos_mv = repos_mv, .cran_ecoute = ec.cran };
 		plan_t p; plan_faire(&p, &s);
+		double part = (double)n / (q->secondes * 2);
+		if (q->fem_fin > 0) b.fem = q->fem + (q->fem_fin - q->fem) * part;
+		if (q->r_fin > 0) b.r = q->r + (q->r_fin - q->r) * part;
+		if (n == 119) res.dbm_1min = puis_dbm(&pu);
 		for (int pas = 0; pas < PAS_PAR_CYCLE; pas++) {
 			int c = 0, a = plan_pas(&p, (uint32_t)n, pas, &c);
-			bool mesures = pas == 5 && n % 4 == 0;
-			if (a == PAS_RIEN && !mesures) continue;
+			bool mesures = mesures_prevues((uint32_t)n, pas);
+			bool calibrage = plan_calibrage(&p, (uint32_t)n, pas, a) && cal_permis(&cal, repos_mv);
+			if (a == PAS_RIEN && !mesures && !calibrage) continue;
 			double quand = (n * 16384.0 + pas_tics(pas, 16384)) * 1000 / 32768;
 			repos(&b, quand - t); t = quand;
-			if (mesures) { if (n % 120 == 0) repos_mv = lire_repos_mv(b.v); if (ec.cran == ECOUTE_SUSPENDUE) ecoute_sautee(&ec); }
-			if (a == PAS_RIEN) continue;
-			bool ralenti = chargeur && !rech;
-			int dbm = ralenti ? 0 : puis_dbm(&pu);
-			double bas = evenement(&b, a, dbm, ecoute_us(&ec));
-			t += a == PAS_ECOUTE ? 0.94 + ecoute_us(&ec) / 1000.0 : 1.188;
-			if (a == PAS_ECOUTE) { if (bas < 2.1) alertes++; ecoute_suite(&ec, bas < 2.1, repos_mv); }      /* alerte du comparateur a 2,1 V */
-			else { if (bas < 1.9) b.creux++; if (!ralenti) puis_suite(&pu, bas < 1.9, repos_mv); }           /* garde a 1,9 V */
+			if (mesures) {
+				seg(&b, 0.05, I_CPU); t += 0.05;                                                   /* lumiere, chargeur */
+				if (appels++ % 30 == 0) { repos_mv = lire_repos_mv(b.v); seg(&b, 0.4, I_CPU); t += 0.4; a = PAS_RIEN; }   /* pile et temperature : pas de trame a ce pas */
+				if (ec.cran == ECOUTE_SUSPENDUE) ecoute_sautee(&ec);
+			}
+			if (a != PAS_RIEN) {
+				bool ralenti = q->chargeur && !q->rech;
+				int dbm = ralenti ? 0 : puis_dbm(&pu);
+				double bas = evenement(&b, a, dbm, ecoute_us(&ec));
+				t += a == PAS_ECOUTE ? 0.94 + ecoute_us(&ec) / 1000.0 : 1.188;
+				if (a == PAS_ECOUTE) {
+					if (n < 120) res.ecoutes_1min++;
+					if (n >= q->secondes * 2 - 120) res.ecoutes_fin++;                         /* dans la derniere minute */
+					if (bas < 2.1) res.alertes++;
+					ecoute_suite(&ec, bas < 2.1, repos_mv);                                   /* alerte du comparateur a 2,1 V */
+					if (q->ordres) { repos(&b, 40); seg(&b, SIGNATURE_MS, I_CPU); t += 40 + SIGNATURE_MS; }
+				} else { if (bas < 1.9) b.creux++; if (!ralenti) puis_suite(&pu, bas < 1.9, repos_mv); }      /* garde a 1,9 V */
+			}
+			if (calibrage) {
+				double bas = plus_bas(seg(&b, 0.5, I_QUARTZ), seg(&b, CAL_MS, i_cal));
+				t += 0.5 + CAL_MS;
+				res.calibrages++; if (bas < 2.3) res.cal_alertes++;
+				if (n >= q->secondes * 2 - 120) res.cal_fin++;
+				cal_suite(&cal, bas < 2.3);                                                       /* alerte a 2,3 V */
+			}
 		}
 	}
-	return (res_pile_t){ b.charge_uc / (secondes * 1000.0) * 1000, b.vmin, b.creux, alertes, b.coupures, puis_dbm(&pu),
-			     ec.cran == ECOUTE_SUSPENDUE ? 0 : ecoute_us(&ec), pu.a_bout };
+	res.ua = b.charge_uc / (q->secondes * 1000.0) * 1000; res.vmin = b.vmin; res.creux = b.creux; res.coupures = b.coupures;
+	res.dbm_fin = puis_dbm(&pu); res.ecoute_fin = ec.cran == ECOUTE_SUSPENDUE ? 0 : ecoute_us(&ec); res.a_bout = pu.a_bout;
+	return res;
 }
 static void essai_pile(void)
 {
 	const double NOMINAL = 51.7;                               /* uF : 47 + 4,7 a leur valeur marquee */
-	res_pile_t r = simuler(3.0, 600, NOMINAL, false, false, false, 120);
+	sim_t q = { .fem = 3.0, .r = 600, .c_uf = NOMINAL, .secondes = 120 };
+	res_pile_t r = simuler(&q);
 	printf("  pile pleine, condensateurs a leur valeur : %.0f uA de jour, tension la plus basse %.2f V\n", r.ua, r.vmin);
 	VERIF(r.creux == 0 && r.alertes == 0 && r.coupures == 0 && r.dbm_fin == 8 && r.ecoute_fin == 1500, "pile pleine : +%d dBm, fenetre %d us, %d creux, %d alertes", r.dbm_fin, r.ecoute_fin, r.creux, r.alertes);
 	VERIF(r.ua > 60 && r.ua < 100, "consommation de jour %.0f uA (calcul : environ 85)", r.ua);
-	r = simuler(3.0, 600, NOMINAL, false, true, false, 120);
+	VERIF(r.calibrages == 30 && r.cal_alertes == 0, "pile pleine : un calibrage de l'horloge toutes les 4 s (%d en 2 min), %d alerte", r.calibrages, r.cal_alertes);
+	q.rafale = true; r = simuler(&q); q.rafale = false;
 	printf("  variante d'essai (rafale) : %.0f uA, tension la plus basse %.2f V\n", r.ua, r.vmin);
 	VERIF(r.creux == 0 && r.ua > 80 && r.ua < 125, "variante d'essai : %.0f uA, %d creux", r.ua, r.creux);
-	r = simuler(3.0, 600, NOMINAL, true, false, false, 120);
+	q.rech = true; r = simuler(&q); q.rech = false;
 	printf("  mode recherche : %.0f uA, tension la plus basse %.2f V\n", r.ua, r.vmin);
 	VERIF(r.creux == 0 && r.coupures == 0 && r.dbm_fin == 8 && r.ua < 200, "recherche, pile pleine : %.0f uA, +%d dBm, %d creux", r.ua, r.dbm_fin, r.creux);
-	r = simuler(3.0, 600, NOMINAL, false, false, true, 120);
+	VERIF(r.calibrages == 0, "recherche a cadence double : pas de calibrage, le pas 5 porte une trame (%d)", r.calibrages);
+	q.chargeur = true; r = simuler(&q); q.chargeur = false;
 	printf("  sur le chargeur : %.0f uA (le chargeur en donne %.0f a 2,95 V)\n", r.ua, (3.0 - 2.95) / 2200 * 1e6);
-	VERIF(r.ua < 20, "sur le chargeur : %.0f uA, la pile doit pouvoir se remplir", r.ua);
+	VERIF(r.ua < 20 && r.calibrages == 0, "sur le chargeur : %.0f uA, la pile doit pouvoir se remplir (%d calibrage)", r.ua, r.calibrages);
+	q.nuit = true; q.secondes = 600; r = simuler(&q); q.nuit = false; q.secondes = 120;
+	printf("  au nid depuis une heure : %.0f uA\n", r.ua);
+	VERIF(r.ua < 12 && r.calibrages == 0 && r.coupures == 0, "au nid la nuit : %.0f uA, pas de calibrage (%d)", r.ua, r.calibrages);
+	/* un ordre recu a chaque ecoute : la verification de sa signature, 40 ms apres, ne coute presque rien */
+	q.ordres = true; r = simuler(&q); q.ordres = false;
+	VERIF(r.creux == 0 && r.alertes == 0 && r.coupures == 0 && r.dbm_fin == 8 && r.ecoute_fin == 1500, "ordres recus sans arret : %d creux, %d alertes, fenetre %d us", r.creux, r.alertes, r.ecoute_fin);
+
+	/* demarrage apres une coupure d'alimentation : au plus bas la premiere minute, puis remontee */
+	q.prudent = true; q.secondes = 400; r = simuler(&q); q.prudent = false; q.secondes = 120;
+	VERIF(r.dbm_1min == 0 && r.ecoutes_1min == 0, "depart prudent : %d dBm et %d ecoute la premiere minute", r.dbm_1min, r.ecoutes_1min);
+	VERIF(r.dbm_fin == 8 && r.ecoute_fin == 1500 && r.calibrages > 60 && r.coupures == 0, "depart prudent, pile pleine : tout est remonte en 7 min (+%d dBm, %d us, %d calibrages)", r.dbm_fin, r.ecoute_fin, r.calibrages);
 
 	/* La capacite reelle sous 3 V n'est pas connue (un 47 uF en boitier 0603 peut en perdre les deux tiers), la
-	 * resistance de la pile monte au froid : aucune coupure ne doit arriver de 12 a 52 uF et de 600 a 1500 ohms, a
-	 * toute tension de pile, de jour comme en mode recherche. On note aussi jusqu'ou l'ecoute des ordres reste utile. */
+	 * resistance de la pile monte au froid, le courant d'un calibrage n'est pas dans la fiche : aucune coupure ne doit
+	 * arriver de 12 a 52 uF, de 600 a 1500 ohms, de 0,6 a 1,0 mA de calibrage, a toute tension de pile, de jour comme
+	 * en mode recherche, depart normal ou prudent, ordres recus ou non. On note jusqu'ou l'ecoute des ordres et le
+	 * calibrage restent en service. */
 	static const double C[] = { 12, 15, 18, 22.1, 30, 51.7 }, R[] = { 600, 1000, 1500 };
-	printf("  selon la capacite reelle et la resistance de la pile : tension de pile ou l'ecoute des ordres tient, tension la plus basse vue\n");
+	printf("  selon la capacite reelle et la resistance de la pile : tension de pile jusqu'ou l'ecoute des ordres et le calibrage tiennent, tension la plus basse vue\n");
 	for (int ir = 0; ir < 3; ir++) for (int ic = 0; ic < 6; ic++) {
-		double pire = 9, utile = 9; int coupures = 0;
-		for (int rech = 0; rech <= 1; rech++) for (int mv = 3000; mv >= 2300; mv -= 50) {
-			r = simuler(mv / 1000.0, R[ir], C[ic], rech, false, false, 150);
+		double pire = 9, utile = 9, cal_utile = 9; int coupures = 0;
+		for (int variante = 0; variante < 6; variante++) for (int mv = 3000; mv >= 2300; mv -= 50) {
+			sim_t g = { .fem = mv / 1000.0, .r = R[ir], .c_uf = C[ic], .secondes = 150,
+				    .rech = variante == 1, .i_cal = variante == 2 ? 1.0 : 0, .ordres = variante == 3 || variante == 5, .prudent = variante >= 4 };
+			if (variante >= 4) { g.secondes = 420; g.i_cal = 1.0; }
+			r = simuler(&g);
 			if (r.vmin < pire) pire = r.vmin;
 			coupures += r.coupures;
-			if (!rech && r.ecoute_fin >= 1000 && mv / 1000.0 < utile) utile = mv / 1000.0;
+			if (r.coupures && getenv("DETAIL")) printf("      coupure : variante %d, pile a %.2f V, tension la plus basse %.2f V, %d calibrages, %d alertes\n", variante, g.fem, r.vmin, r.calibrages, r.cal_alertes);
+			if (variante == 0 && r.ecoute_fin >= 1000 && g.fem < utile) utile = g.fem;
+			if (variante != 0) continue;
+			g.cal_sur = true; r = simuler(&g);                 /* la pile a ete plus haute : des calibrages sont deja passes */
+			if (r.vmin < pire) pire = r.vmin;
+			coupures += r.coupures;
+			if (r.calibrages >= 30 && r.cal_alertes == 0 && g.fem < cal_utile) cal_utile = g.fem;
 		}
-		char u[16]; if (utile > 8) snprintf(u, sizeof u, "jamais"); else snprintf(u, sizeof u, "%.2f V", utile);
-		printf("    %4.0f ohms, %4.1f uF : ecoute de 1,0 ms tenue a partir de %-7s  tension la plus basse %.2f V\n", R[ir], C[ic], u, pire);
+		char u[16], k[16];
+		if (utile > 8) snprintf(u, sizeof u, "jamais"); else snprintf(u, sizeof u, "%.2f V", utile);
+		if (cal_utile > 8) snprintf(k, sizeof k, "jamais"); else snprintf(k, sizeof k, "%.2f V", cal_utile);
+		printf("    %4.0f ohms, %4.1f uF : ecoute de 1,0 ms jusqu'a %-7s calibrage jusqu'a %-7s tension la plus basse %.2f V\n", R[ir], C[ic], u, k, pire);
 		VERIF(coupures == 0, "%.0f ohms, %.1f uF : %d coupure(s), tension la plus basse %.2f V", R[ir], C[ic], coupures, pire);
 	}
+	/* Une decharge entiere, de 3,0 a 2,3 V en 40 min, la resistance de la pile montant de 600 a 1500 ohms : puissance,
+	 * ecoute et calibrage doivent se retirer d'eux-memes, sans une coupure, quels que soient les condensateurs et le
+	 * courant du calibrage. */
+	for (int ic = 0; ic < 6; ic++) for (int k = 0; k < 4; k++) {
+		sim_t d = { .fem = 3.0, .fem_fin = 2.3, .r = 600, .r_fin = 1500, .c_uf = C[ic], .secondes = 2400, .i_cal = k & 1 ? 1.0 : 0.6, .ordres = k >= 2 };
+		r = simuler(&d);
+		VERIF(r.coupures == 0, "decharge, %.1f uF, calibrage a %.1f mA : %d coupure(s), tension la plus basse %.2f V", C[ic], d.i_cal, r.coupures, r.vmin);
+		VERIF(r.ecoutes_fin == 0 && r.cal_fin == 0, "decharge, %.1f uF : a 2,3 V, plus d'ecoute (%d) ni de calibrage (%d)", C[ic], r.ecoutes_fin, r.cal_fin);
+		VERIF(r.calibrages >= 20, "decharge, %.1f uF : l'horloge a ete calibree tant que la pile etait haute (%d fois)", C[ic], r.calibrages);
+		if (k == 0) printf("    decharge de 3,0 a 2,3 V, %4.1f uF : %3d calibrages (%d alerte), %d creux, %d alertes d'ecoute, +%d dBm a la fin, tension la plus basse %.2f V\n", C[ic], r.calibrages, r.cal_alertes, r.creux, r.alertes, r.dbm_fin, r.vmin);
+	}
 	/* la boucle sert a quelque chose : avec 12 uF, les creux et les alertes font baisser la puissance ou l'ecoute */
-	r = simuler(2.75, 1500, 12.0, false, false, false, 180);
+	sim_t dur = { .fem = 2.75, .r = 1500, .c_uf = 12.0, .secondes = 180 };
+	r = simuler(&dur);
 	VERIF(r.creux + r.alertes > 0 && (r.dbm_fin < 8 || r.ecoute_fin < 1500) && r.coupures == 0, "12 uF, 1500 ohms : la boucle doit reagir sans coupure (%d creux, %d alertes, +%d dBm, %d us, %d coupures)", r.creux, r.alertes, r.dbm_fin, r.ecoute_fin, r.coupures);
+	/* et le calibrage : une alerte, puis cinq minutes de pause, puis plus rien tant que la pile n'est pas haute */
+	dur.i_cal = 1.0; dur.secondes = 900; r = simuler(&dur);
+	VERIF(r.cal_alertes >= 1 && r.calibrages <= 3 && r.coupures == 0, "12 uF, 1500 ohms, calibrage a 1 mA : %d calibrages en 15 min, %d alertes, %d coupures", r.calibrages, r.cal_alertes, r.coupures);
+}
+
+/* ---------- calibrage de l'horloge ---------- */
+static void essai_calibrage(void)
+{
+	int prevus = 0, au_pas5 = 0;
+	int mesures = 0;
+	for (uint32_t n = 0; n < 960; n++) for (int pas = 0; pas < PAS_PAR_CYCLE; pas++) {
+		if (mesures_prevues(n, pas)) { mesures++; VERIF(pas == 5 && n % 2 == 1, "mesures au pas 5 d'un cycle impair (%u)", n); }
+		if (!cal_prevu(n, pas)) continue;
+		prevus++; au_pas5 += pas == 5;
+		VERIF(n % 2 == 1 && !mesures_prevues(n, pas), "calibrage : cycle impair, sans ecoute ni mesures (%u)", n);
+	}
+	VERIF(mesures == 240, "mesures toutes les 2 s (%d en 8 min)", mesures);
+	VERIF(prevus == 120 && au_pas5 == 120, "un calibrage prevu toutes les 4 s, au pas 5 (%d en 8 min)", prevus);
+	/* le pas 5 ne porte une trame qu'en recherche a cadence double : c'est le seul cas ou le calibrage saute */
+	situation_t s = { .repos_mv = 2950 }; plan_t p; int c;
+	plan_faire(&p, &s); VERIF(plan_pas(&p, 1, 5, &c) == PAS_RIEN && plan_calibrage(&p, 1, 5, PAS_RIEN), "de jour, le pas 5 est libre : calibrage");
+	VERIF(!plan_calibrage(&p, 1, 4, PAS_RIEN) && !plan_calibrage(&p, 2, 5, PAS_RIEN) && !plan_calibrage(&p, 1, 5, PAS_TRAME), "ni a un autre pas, ni a un autre cycle, ni sur une trame");
+	for (uint32_t n = 0; n < 64; n++) VERIF(plan_pas(&p, n, 3, &c) != PAS_ECOUTE || (!cal_prevu(n, 5) && !mesures_prevues(n, 5)), "pas d'ecoute dans un cycle de mesures ou de calibrage (%u)", n);
+	s.pause_nuit = true; plan_faire(&p, &s);
+	for (uint32_t n = 0; n < 64; n++) VERIF(plan_pas(&p, n, 3, &c) != PAS_ECOUTE || (!cal_prevu(n, 5) && !mesures_prevues(n, 5)), "au nid non plus (%u)", n);
+	VERIF(!plan_calibrage(&p, 1, 5, PAS_RIEN), "au nid depuis une heure : pas de calibrage");
+	s.pause_nuit = false; s.chargeur = true; plan_faire(&p, &s); VERIF(!plan_calibrage(&p, 1, 5, PAS_RIEN), "sur le chargeur : pas de calibrage");
+	s.chargeur = false; s.rech = true; plan_faire(&p, &s); VERIF(plan_pas(&p, 1, 5, &c) == PAS_TRAME, "en recherche, le pas 5 porte une trame");
+	VERIF(!plan_calibrage(&p, 1, 5, plan_pas(&p, 1, 5, &c)), "donc pas de calibrage en recherche a cadence double");
+	s.repos_mv = 2350; plan_faire(&p, &s); VERIF(plan_calibrage(&p, 1, 5, plan_pas(&p, 1, 5, &c)), "recherche a cadence simple : le pas 5 est libre (la tension decide ensuite)");
+	s.repos_mv = 2950;
+	for (uint32_t n = 0; n < 64; n++) VERIF(plan_pas(&p, n, 3, &c) != PAS_ECOUTE || (!cal_prevu(n, 5) && !mesures_prevues(n, 5)), "ni en recherche (%u)", n);
+	/* dans le pas : 83 ms avant la trame suivante, le calibrage en prend 17 */
+	VERIF((pas_tics(6, 16384) - pas_tics(5, 16384)) * 1000.0 / 32768 - 0.5 - CAL_MS > 60, "au moins 60 ms entre la fin d'un calibrage et la trame suivante");
+
+	cal_t k = { 0 };
+	VERIF(!cal_permis(&k, 2650) && cal_permis(&k, 2750), "premier calibrage : seulement pile haute");
+	cal_suite(&k, false);
+	VERIF(k.sur && cal_permis(&k, 2550) && !cal_permis(&k, 2450), "apres un calibrage sans alerte : jusqu'a 2,5 V");
+	cal_suite(&k, true);
+	int sautes = 0; while (!cal_permis(&k, 2950) && sautes < 1000) sautes++;
+	VERIF(sautes == CAL_PAUSE && !k.sur, "apres une alerte : %d calibrages sautes (cinq minutes)", sautes);
+	VERIF(!cal_permis(&k, 2650), "et il faut de nouveau une pile haute");
+	VERIF(CAL_PAUSE * CAL_CYCLES / 2 == 300 && CAL_PAUSE_DEPART * CAL_CYCLES / 2 == 60 && CAL_CYCLES % 4 == 0, "pauses : cinq minutes, et une minute au depart prudent");
 }
 
 /* ---------- un ordre arrive-t-il ? ----------
@@ -399,6 +552,7 @@ int main(void)
 	essai_puissance();
 	essai_ecoute();
 	essai_ordres();
+	essai_calibrage();
 	essai_pile();
 	essai_arrivee();
 	return BILAN("tag");

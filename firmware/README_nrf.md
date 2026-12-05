@@ -2,13 +2,16 @@
 
 | Dossier | Appareil | Version | Paquet (appli) | Nom Bluetooth |
 |---|---|---|---|---|
-| `chef/` | toit, carte principale | 1.5.0 | `chef` → toit | TOIT-Frelons |
-| `voie/` | toit, 4 voies directives | 2.0.0 | `voie` | VOIE-AV/DR/AR/GA-MAJ (mise à jour) |
-| `rx_v2/` | récepteur portatif (le nom du dossier est celui que l'appli attend dans le paquet) | 1.5.0 | `rx_v2` → portatif | RX-Frelons |
-| `nacelle/` | nacelle du drone | 1.0.0 | `nacelle` | NACELLE-MAJ (bouton tenu 5 s à l'allumage) |
-| `sol/` | dos de l'écran (station au sol) | 1.0.0 | `sol` | SOL-Frelons, SOL-MAJ (commande `maj`) |
-| `tag/` | tag V4.2 (nRF52820) | 3.0.0 | J-Link seulement | aucun (annonce sans nom) |
+| `chef/` | toit, carte principale | 1.9.0 | `chef` → toit | TOIT-Frelons |
+| `voie/` | toit, 4 voies directives | 2.3.0 | `voie` | VOIE-AV/DR/AR/GA-MAJ (mise à jour) |
+| `rx_v2/` | récepteur portatif (le nom du dossier est celui que l'appli attend dans le paquet) | 1.9.0 | `rx_v2` → portatif | RX-Frelons |
+| `nacelle/` | nacelle du drone | 1.3.0 | `nacelle` | NACELLE-MAJ (bouton tenu 5 s à l'allumage) |
+| `sol/` | dos de l'écran (station au sol) | 1.2.0 | `sol` | SOL-Frelons, SOL-MAJ (commande `maj`) |
+| `tag/` | tag V4.2 (nRF52820) | 6.0.0 | J-Link seulement | aucun (annonce sans nom) |
 | `chargeur/` | chargeur 6 places (CH32V003) | 1.0.0 | WCH-LinkE seulement | — |
+
+Versions du dépôt au 6 décembre 2026 ; celles qui sont publiées sont dans les versions GitHub (`docs/PUBLICATION.md`).
+Toit 1.9.0, voies 2.3.0, portatif 1.9.0, nacelle 1.3.0 et tag 6.0.0 ne sont pas publiés.
 
 Code commun : `commun/` (trames des tags, ordres, SHA-256/HMAC, liaison Bluetooth sécurisée `lien.c`). Carte : `boards/frelons/frelons_e73`.
 Protocoles : `docs/protocoles/radio_et_bus.md` et `appli/src/proto/toit.ts` (référence).
@@ -26,11 +29,11 @@ La clé MCUboot n'est jamais versionnée : en CI elle vient du secret `MCUBOOT_K
 
 ```
 nrfjprog --recover            # efface tout (les anciennes images signées avec l'ancienne clé ne démarreraient plus)
-nrfjprog --program chef_1.5.0_complet_jlink.hex --verify --reset
+nrfjprog --program chef_x.y.z_complet_jlink.hex --verify --reset
 ```
 
 Ensuite, les mises à jour passent par l'appli en Bluetooth (`*_maj.zip`). Pour les voies : programmer chaque voie
-au J-Link avec `voie_2.0.0_complet_jlink.hex` (l'identité AV/DR/AR/GA vient des ponts de soudure ID0–ID2).
+au J-Link avec `voie_x.y.z_complet_jlink.hex` (l'identité AV/DR/AR/GA vient des ponts de soudure ID0–ID2).
 
 ## Portatif : boutons et pages
 
@@ -46,6 +49,9 @@ au J-Link avec `voie_2.0.0_complet_jlink.hex` (l'identité AV/DR/AR/GA vient des
 - **Écran** : contrôleur ST7789V 240 × 320 supposé (module 2" à 8 broches). Couleurs inversées ou image décalée : régler `mdac` / `inversion-off` / `x-offset` dans `rx_v2/app.overlay`.
 - **GPS** : pas de commande d'alimentation sur la carte ; il reste alimenté quand le portatif est éteint (couper l'accu pour un long stockage).
 - **Voies RF** : `rfcal` depuis l'appli, tag posé à 2-3 m, pour mesurer le gain réel du préampli et de l'atténuateur.
+- **Ordres aux tags (1.9.0, non publié)** : diffusés aussi sur 4 jeux d'annonce à 20 ms, pour les fenêtres d'écoute
+  courtes du tag au firmware 6. Le portatif n'écoute plus la PHY codée (`ECOUTE_CODEE` dans
+  `firmware/commun/include/ecoute.h`).
 - **Antenne (1.9.0, non publié)** : menu → « Antenne : directive / parabole », ou commande `ant parabole`. Le tour sur
   place ajuste alors un lobe de 12° au lieu de 60° et dure jusqu'à 150 s. Depuis la 1.9.0, un tag entendu dans une
   partie du tour seulement (limite de portée) donne quand même une direction. Montage : `docs/PARABOLE_PORTATIF.md`.
@@ -72,24 +78,31 @@ Liaison LoRa : `docs/protocoles/radio_et_bus.md`, section 5.
 
 ## Tags
 
-> ⚠ **Firmware 5.0.1 : ne pas programmer la série avant correction.** L'étude `docs/ETUDE_RADIO_TAG.md` (§ 1) montre par le
-> calcul que les fenêtres d'écoute des ordres (30 et 60 ms) et la trame en PHY codée dépassent ce que la pile ML414H
-> (600 Ω) et ses condensateurs peuvent fournir : le tag redémarrerait en boucle une fois sur pile.
-
-**Tag d'essai (`firmware/tag_essai`, 0.1.0, jamais essayé sur carte).** Pour les premiers essais sur pile et pour
-l'écoute à bande étroite (`docs/ESSAI_BANDE_ETROITE.md`). La radio est pilotée directement, sans pile Bluetooth :
-- un seul paquet par émission, 83 ms entre deux émissions ; mêmes trames que le firmware 5, numéro de firmware 6 ;
-- une rafale de porteuse pure de 0,25 ms par cycle, sur 2476 MHz + (numéro du tag modulo 3) ;
+**Firmware 6.0.0 (`firmware/tag`, jamais essayé sur carte).** Le firmware 5.0.1 passait par la pile Bluetooth de Zephyr
+et demandait à la pile ML414H (600 Ω) plus qu'elle ne peut donner (`docs/ETUDE_RADIO_TAG.md`, § 1). Le 6.0.0 pilote la
+radio directement :
+- un seul paquet par émission, 83 ms entre deux événements radio ; mêmes trames qu'avant, numéro de firmware 6 ;
 - puissance réglée sur le creux de tension mesuré pendant l'émission ; attente de la tension au démarrage ;
-- aucune écoute : ni ordres, ni extinction par radio. Sous 2,0 V le tag s'éteint, le chargeur le rallume.
+- rien ne tire sur la pile à un moment que le firmware n'a pas choisi : mesures et calibrage de l'horloge ont leur
+  place dans le cycle, les pilotes de Zephyr qui les feraient de leur côté ne sont pas compilés (`prj.conf`, vérifié à
+  la compilation) ;
+- après une coupure d'alimentation (ou une mise sous tension), le tag repart au plus bas : 0 dBm, sans écoute ni
+  calibrage la première minute, puis +4 et +8 dBm à une minute d'intervalle si la tension tient. Après une
+  programmation au J-Link ou un réveil par le chargeur, il démarre normalement ;
+- ordres (ping, recherche, fin, extinction) : une fenêtre d'écoute de 0,5 à 1,5 ms toutes les 2 s. Il faut un toit ou
+  un portatif en 1.9.0, qui diffusent l'ordre assez serré. « loin » et « pres » n'existent plus ;
+- mode recherche : 4 trames par seconde sur chaque canal ; sur le chargeur : une trame toutes les 5 s, à 0 dBm ;
+- sous 2,0 V au repos, le tag s'éteint ; le chargeur le rallume.
 
-Le fichier `essai_tag_0.1.0.hex` est joint à chaque compilation (Actions → « Firmwares nRF » → `tag_chargeur`). Il n'est
-jamais publié avec une étiquette `tag-v*`. Programmation : `python3 programmer.py essai_tag_0.1.0.hex 12 --sans-code`.
+La logique est dans `firmware/tag/src/logique.h`, essayée sur ordinateur avec une pile simulée
+(`firmware/essais/essai_tag.c`). **Variante d'essai** : `rafale.conf` ajoute la rafale de porteuse de l'écoute à bande
+étroite (`docs/ESSAI_BANDE_ETROITE.md`). Chaque compilation joint `tag_6.0.0.hex` et `essai_tag_6.0.0.hex`
+(Actions → « Firmwares nRF » → `tag_chargeur`) ; seule une étiquette `tag-v*` publie le premier.
 
 On programme chaque tag au J-Link par les pastilles SWDIO / SWDCLK / GND / VDD (platine de programmation) :
 
 ```
-python3 firmware/tag/programmer.py tag_5.0.1.hex 12      # numéro 12 ; le script demande le code du kit
+python3 firmware/tag/programmer.py tag_6.0.0.hex 12      # numéro 12 ; le script demande le code du kit
 ```
 
 - **Numéro et clé :** le numéro et la clé du kit vont dans l'UICR du tag. La clé se calcule depuis le code tapé au moment de la programmation et n'est écrite nulle part ailleurs.
@@ -97,11 +110,11 @@ python3 firmware/tag/programmer.py tag_5.0.1.hex 12      # numéro 12 ; le scrip
 - **Pile :** il n'y a pas de convertisseur analogique sur le nRF52820. La tension est lue par seuils de 0,1 V jusqu'à 2,8 V ; au-dessus, elle s'affiche « ≥ 2,9 V ».
 - **Au nid :** le bit « dans le noir » passe à 1 après 4 s d'obscurité (l'appli compte elle-même les sorties).
 - **Ordre « off » :** le tag s'éteint ; le poser sur le chargeur le rallume.
-- **Économies (firmware 3) :**
-  - puissance selon la pile ;
-  - pause la nuit (une annonce toutes les 15 s après 1 h dans le noir) ;
-  - fin de vie (annonces 3 puis 10 fois plus espacées sous 2,4 V puis 2,1 V) ;
-  - trame longue portée une fois sur dix.
+- **Économies :**
+  - puissance selon la tension pendant l'émission ;
+  - pause la nuit (un cycle toutes les 15 s après 1 h dans le noir) ;
+  - fin de vie (cycles 3 puis 10 fois plus espacés sous 2,4 V puis 2,1 V, extinction sous 2,0 V) ;
+  - ralenti sur le chargeur.
 - **À vérifier au premier tag :** les billes D7 et C7 sont supposées être P0.00 (capteur de lumière) et P0.01 (chargeur). Le tag doit afficher « nid » dans le noir et « sur chargeur » une fois posé.
 
 ## Chargeur
