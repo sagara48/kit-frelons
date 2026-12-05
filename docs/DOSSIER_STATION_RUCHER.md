@@ -110,6 +110,29 @@ butées à ± 190° suffisent : pas de collecteur tournant, pas de signal fragil
   réduire le contraste : essayer avec et sans filtre) ; la tenue de la mise au point au chaud (porte-objectifs en
   métal de préférence).
 
+### Ce qui améliorerait encore l'image
+
+`calc_station.ts`, § 10. Aucune technologie ne règle tout. Trois leviers réels, du moins cher au plus cher :
+
+| Levier | Ce qu'il apporte | Limite | Coût |
+|---|---|---|---|
+| **Accumulation des images** le long de la trajectoire prévue (logiciel) | portée × 1,4 à 2 avec les mêmes caméras (4 à 16 images) | il faut bien prédire le vol ; à écrire | rien |
+| **Poursuite au téléobjectif** : la barre suit le frelon (un axe de site en plus du plateau) et les longues focales s'allongent | repérage jusqu'à 144-246 m avec des 25 mm sur les caméras du kit ; 176-299 m avec 35 mm et 251-427 m avec 50 mm sur caméra Global Shutter | il faut voir le frelon : à 8 m de haut il passe sous 2,5° d'horizon dès 175 m, et les arbres ou le relief coupent avant | ≈ 50 à 300 € (est.) |
+| **Marque rétro-réfléchissante et éclair infrarouge** à côté de chaque objectif | seul le frelon marqué brille : plus de confusion avec une mouche ou un oiseau, et suivi possible devant des arbres | courte portée : 10-23 m en grand champ, 20-54 m en longue focale selon la marque ; elle doit être visible d'en dessous | ≈ 50 € (est.) |
+
+- **La marque rétro-réfléchissante est une technique publiée.** Avec une caméra à obturateur global, des flashs et une
+  bande de tissu réfléchissant de 8 × 4 mm (5 mg) collée sur des bourdons, Smith et al. (2021) détectent la marque
+  jusqu'à 35 m en plein jour ; mon calcul donne 36 m pour la même bande. Le suivi « Fast Lock-On » (Vo-Doan et al.,
+  2024) garde un capteur braqué sur une pastille de 3 mm éclairée en infrarouge, et l'a embarqué sous un drone pour
+  suivre une abeille : c'est du matériel de laboratoire. Les caméras du kit s'y prêtent (capteur sensible au proche
+  infrarouge, commande d'éclair intégrée, objectifs d'origine sans filtre infrarouge).
+- **Pour le nid lui-même**, une caméra thermique le voit dans certains cas à 30 m, surtout avant le lever du soleil
+  et sans feuillage devant (Lioy et al., 2021) : utile pour les derniers mètres, pas pour la station.
+- **Sans intérêt ici** : la caméra à événements (elle ne voit pas mieux un point pâle plus petit qu'un point
+  d'image), le radar et le lidar (prix, portée ou sécurité), et davantage de points sur le capteur (§ précédent).
+- **Conséquence pour la construction** : prévoir dès le dessin de la tête la place d'un axe de site et d'un éclairage
+  à côté de chaque objectif ; rien à changer dans la commande.
+
 ## 3. Énergie
 
 ### 3.1 Ce que consomme la station
@@ -564,7 +587,7 @@ Depuis `appli/` :
 |---|---|
 | `npx tsx scripts/sim_station_energie.ts 300` | part des heures de vol observées selon le panneau, la batterie et la règle de marche |
 | `npx tsx scripts/sim_station_plateau.ts 300` | délai pour trouver et mesurer les nids selon la politique du plateau |
-| `npx tsx scripts/calc_station.ts` | consommation, plateau, vent, câble, chaleur, données, caméra de veille, aplomb, résolution des caméras |
+| `npx tsx scripts/calc_station.ts` | consommation, plateau, vent, câble, chaleur, données, caméra de veille, aplomb, résolution des caméras, pistes d'amélioration |
 | `npx tsx scripts/sim_stereo.ts 300 400` | précision de la direction et de la distance (première étude) |
 
 Chaque programme affiche ses hypothèses à la fin ; `HYP='{"…":…}'` en change une. Les plus fragiles : la
@@ -590,6 +613,11 @@ par la caméra d'appât (95 %).
 - ntfy : https://docs.ntfy.sh/publish ; https://docs.ntfy.sh/faq/
 - CNIL, caméras des particuliers : https://cnil.fr/fr/la-videosurveillance-videoprotection-chez-soi
 - Activité des ouvrières de frelon asiatique au fil de la journée (puces RFID) : https://pmc.ncbi.nlm.nih.gov/articles/PMC6106190/
+- Marques rétro-réfléchissantes : Smith, Livingstone et Comont, 2021, *Methods in Ecology and Evolution*,
+  https://eprints.whiterose.ac.uk/177556/ ; Vo-Doan et al., 2024, *Science Robotics*,
+  https://www.biorxiv.org/content/10.1101/2023.12.20.572558.full.pdf ; capteur OV9281 :
+  https://www.ovt.com/wp-content/uploads/2022/01/OV9281-OV9282-PB-v1.3-WEB.pdf
+- Nids vus en thermique : Lioy et al., 2021, *Insect Science*, https://www.pubmed.gov/32011804/
 - Vitesses de vol, kit de caméras, caméras Raspberry Pi : voir `ETUDE_STEREO.md` et `ETUDE_STATION_RUCHER.md`.
 - Panneau, régulateur et motoréducteur : prix relevés le 5 décembre 2026 dans des boutiques en ligne françaises, à
   reconfirmer à la commande.

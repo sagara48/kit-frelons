@@ -174,6 +174,7 @@ Deux emplacements du mât donnent alors la position par croisement.
 | Panneau solaire, 4G | tourner seule, prévenir | oui, en troisième temps (dossier, § 3 et 5) |
 | Reconnaissance d'espèce par l'image (comme VespAI) | alerte, frelon asiatique ou européen | oui, sur la caméra d'appât ; modèle à entraîner |
 | Micro sur la planche d'envol | compter les frelons en vol stationnaire devant la ruche | non retenu : il ne dit rien de la direction ni de la distance du nid. Pour mémoire, une étude pilote de 2025 distingue le frelon (100-120 Hz) de l'abeille (200-250 Hz) dans 98,7 % des cas, avec des fausses alertes dues aux voitures et aux voix |
+| Accumulation d'images, poursuite au téléobjectif, marque rétro-réfléchissante éclairée en infrarouge | voir plus loin, ne plus confondre le frelon marqué avec un autre insecte | trois leviers à ajouter ensuite, chiffrés dans le dossier (§ 2, « Ce qui améliorerait encore l'image ») |
 | Second kit de 4 caméras | deux couloirs à la fois, sans plateau | possible (prise libre), mais le plateau coûte cinq fois moins |
 | Radar harmonique | suivi à 500 m | non : matériel de laboratoire, et il faut un transpondeur |
 | Petit radar (24 ou 60 GHz) | voir un insecte en vol | non : quelques mètres de portée sur un frelon (mon estimation) |

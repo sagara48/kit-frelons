@@ -5,7 +5,7 @@
  * boîtier, volume de données 4G, portée de la caméra de veille, mât pas d'aplomb. Rien n'est mesuré : chaque ligne dit
  * ce qu'il faudra vérifier sur table.   HYP='{"vent":[80,110]}' pour changer une hypothèse.
  */
-import { CAPTEUR_OV9281, SURFACE_FRELON, angleParPoint, champDeg, contraste, optique, portee, precision } from '../src/calc/stereo';
+import { CAPTEUR_GS, CAPTEUR_OV9281, SURFACE_FRELON, angleParPoint, champDeg, contraste, optique, portee, precision } from '../src/calc/stereo';
 
 const HYP = {
   // consommation en marche, côté 5 V (W)
@@ -34,6 +34,11 @@ const HYP = {
   // résolution : frelon de 28 mm de long, vitesse en travers 5 m/s, point de peinture de 3 mm
   frelonMm: 28, traversMs: 5, pointMm: 3, distancesM: [5, 10, 20, 50, 100],
   appat: { largeurPx: 4608, champDeg: 66, distancesM: [0.2, 0.3, 0.5] },   // Camera Module 3, objectif standard
+  // pistes d'amélioration : marque rétro-réfléchissante éclairée par un éclair infrarouge à 850 nm, à côté de l'objectif
+  retro: { ledW: 3, demiAngleDeg: 10, poseMs: 0.2, bandeNm: 40, transmission: 0.7, qe: 0.2, lectureE: 8, seuil: 6,
+    coefficients: { 'tissu à billes': 100, 'film à microprismes': 500 } as Record<string, number>,          // W/sr par W/m² et par m²
+    marquesMm2: { 'pastille de 3 mm': 7.07, 'bande de 8 × 4 mm': 32 } as Record<string, number>,
+    fonds: { 'ciel clair': 0.01, 'feuillage au soleil': 0.1 } as Record<string, number> },                  // W/m²/sr/nm à 850 nm
   ...JSON.parse(process.env.HYP ?? '{}'),
 };
 const R = Math.PI / 180, f1 = (x: number) => x.toFixed(1), f2 = (x: number) => x.toFixed(2);
@@ -115,5 +120,24 @@ for (const [nom, focale, base] of [['grand champ 2,8 mm', 2.8, 0.5], ['longue fo
 }
 const { largeurPx, champDeg: champAppat, distancesM: dAppat } = HYP.appat;
 for (const d of dAppat) { const pxMm = largeurPx / (2 * d * 1000 * Math.tan((champAppat / 2) * R)); console.log(`  caméra d'appât à ${d * 100} cm : ${f1(pxMm)} points par mm, point de peinture de ${HYP.pointMm} mm sur ${Math.round(pxMm * HYP.pointMm)} points, frelon sur ${Math.round(pxMm * HYP.frelonMm)} points`); }
+
+titre("10. Pistes d'amélioration");
+console.log('  a) téléobjectif sur caméra Global Shutter (points de 3,45 µm), barre qui suit le frelon :');
+for (const f of [16, 35, 50]) {
+  const o = optique(f, CAPTEUR_GS), banc = { opt: o, baseM: 0.9, azimutDeg: 0, siteDeg: 0 };
+  console.log(`     ${f} mm : champ ${f1(champDeg(o).l)}° × ${f1(champDeg(o).h)}°, frelon repéré jusqu'à ${Math.round(portee(o, SURFACE_FRELON.face))} à ${Math.round(portee(o, SURFACE_FRELON.profil))} m, profondeur à ${f1(precision(banc, 200, 0.3).profondeurM)} m près à 200 m ; à 100 m un frelon à ${HYP.traversMs} m/s en travers défile à ${f1((HYP.traversMs / 100) / R)} °/s`);
+}
+console.log("  b) accumulation de N images le long de la trajectoire prévue (bruit ÷ √N, donc portée × N^¼) :");
+console.log('     ' + [4, 9, 16].map((n) => `${n} images → portée × ${f2(n ** 0.25)}`).join(' ; '));
+console.log('  c) marque rétro-réfléchissante et éclair infrarouge : distance où la marque sort du bruit');
+const rt = HYP.retro, photon = 6.626e-34 * 3e8 / 850e-9, intensite = rt.ledW / (2 * Math.PI * (1 - Math.cos(rt.demiAngleDeg * R)));
+for (const [nomObj, focale, ouverture] of [['longue focale 12 mm F2', 12, 2], ['grand champ 2,8 mm F2,8', 2.8, 2.8]] as [string, number, number][]) {
+  const o = optique(focale, CAPTEUR_OV9281), surfObj = Math.PI * (focale / ouverture / 2000) ** 2, gain = surfObj * rt.transmission * rt.poseMs / 1000 * rt.qe / photon;
+  for (const [nomFond, lum] of Object.entries(rt.fonds) as [string, number][]) {
+    const fond = lum * rt.bandeNm * angleParPoint(o) ** 2 * gain, bruit = Math.sqrt(4 * 2 * (fond + rt.lectureE ** 2));
+    const lignes = (Object.entries(rt.marquesMm2) as [string, number][]).flatMap(([nomM, mm2]) => (Object.entries(rt.coefficients) as [string, number][]).map(([nomC, ra]) => `${nomM} en ${nomC} ${Math.round((intensite * ra * mm2 * 1e-6 * gain / (rt.seuil * bruit)) ** 0.25)} m`));
+    console.log(`     ${nomObj}, ${nomFond} (fond ${Math.round(fond)} électrons par point) : ${lignes.join(' ; ')}`);
+  }
+}
 
 console.log('\nhypothèses : ' + JSON.stringify(HYP));
