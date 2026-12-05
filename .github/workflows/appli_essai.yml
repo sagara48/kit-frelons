@@ -1,10 +1,9 @@
 # Essai de compilation de l'appli depuis une branche de travail (avant de reporter le projet dans Appli-frelon) :
 # APK signee avec la cle de debogage, gardee 7 jours dans « Artifacts », jamais publiee (l'appli ne la proposera pas).
 name: Appli (essai de compilation)
+# A la demande seulement (bouton « Run workflow ») : 45 minutes par essai, comptees sur le forfait GitHub Actions de ce
+# depot prive. La compilation dans Appli-frelon (depot public) ne compte pas.
 on:
-  push:
-    branches-ignore: [main]
-    paths: ['appli/**', '.github/workflows/appli_essai.yml']
   workflow_dispatch:
 concurrency:
   group: appli-essai-${{ github.ref }}
