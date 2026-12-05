@@ -54,6 +54,7 @@ void voies_info(void);
 int voies_maj(void);
 void voies_reset(void);
 void voies_ecoute(bool loin);                 /* ecoute de la PHY codee seule (voies de protocole 3 au moins) */
+bool voies_canal(uint8_t canal);             /* les voies sur un seul canal d'annonce (protocole 4), 0 = les trois */
 bool voies_ecoute_possible(void);            /* toutes les voies presentes savent changer d'ecoute */
 
 /* ---------- radio du chef : voie omni et ordres aux tags (omni.c) ---------- */

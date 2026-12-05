@@ -1,5 +1,6 @@
 /* Radio du chef : mesure des tags sur l'antenne omni (indice 4), ordres aux tags, diffusion des nids au portatif,
  * nids annonces par le portatif (relayes en ligne N). Formats : docs/protocoles/radio_et_bus.md. */
+#include <bluetooth/hci_vs_sdc.h>
 #include "chef.h"
 #include <zephyr/bluetooth/bluetooth.h>
 #include <zephyr/bluetooth/gap.h>
@@ -8,6 +9,7 @@
 static rapport_t cours[2];
 static struct k_spinlock verrou;
 static struct bt_le_ext_adv *diff;                 /* ordres et nids (non connectable) */
+static struct bt_le_ext_adv *diff_lp;                    /* ordres en longue portee (PHY codee) */
 
 /* ordre en cours */
 static struct { bool actif; uint8_t tag, num, ordre; int64_t t0; } od;
@@ -67,9 +69,12 @@ static struct bt_le_scan_cb scb = { .recv = recu };
 
 ecoute_t g_ecoute;
 static struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_CODED, .interval = 0x0060, .window = 0x0050 };
+static uint8_t canal;                                    /* canal d'ecoute commun a l'omni et aux voies (0 : les trois) */
 void omni_ecoute(bool loin)
 {
 	bt_le_scan_stop();
+	sdc_hci_cmd_vs_scan_channel_map_set_t cm = { .channel_map = { 0xFF, 0xFF, 0xFF, 0xFF, canal ? (uint8_t)(0x1F | BIT(canal - 32)) : 0xFF } };
+	hci_vs_sdc_scan_channel_map_set(&cm);
 	sp.options = BT_LE_SCAN_OPT_CODED | (loin ? BT_LE_SCAN_OPT_NO_1M : 0);
 	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_CODED; if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); } }
 }
@@ -77,8 +82,16 @@ void omni_ecoute(bool loin)
  * (une voie redemarree repart en ecoute double) */
 void ecoute_chef_tick(void)
 {
-	static uint8_t n;
+	static uint8_t n, tour;
 	bool change = ecoute_tick(&g_ecoute, k_uptime_get_32());
+	/* toutes les secondes (5 fenetres), l'omni et les 4 voies passent ensemble au canal d'annonce suivant : dans une
+	 * meme seconde, toutes les antennes mesurent la meme copie de chaque trame, sur la meme frequence */
+	if (++tour >= 5) {
+		tour = 0;
+		uint8_t suivant = canal >= 37 && canal < 39 ? canal + 1 : 37;
+		uint8_t nouveau = voies_canal(suivant) ? suivant : 0;
+		if (nouveau != canal) { canal = nouveau; change = true; }
+	}
 	if (change) omni_ecoute(g_ecoute.loin);
 	if (change || ++n >= 10) { n = 0; voies_ecoute(g_ecoute.loin); }
 }
@@ -89,6 +102,8 @@ void omni_init(void)
 	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }
 	struct bt_le_adv_param p = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY, 0xA0, 0xA0, NULL);   /* 100 ms */
 	bt_le_ext_adv_create(&p, NULL, &diff);
+	struct bt_le_adv_param pl = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_EXT_ADV | BT_LE_ADV_OPT_CODED, 0x50, 0x50, NULL);   /* 50 ms */
+	if (bt_le_ext_adv_create(&pl, NULL, &diff_lp)) diff_lp = NULL;
 }
 void omni_fenetre(rapport_t *r, rapport_t *lp)
 {
@@ -98,6 +113,17 @@ void omni_fenetre(rapport_t *r, rapport_t *lp)
 	k_spin_unlock(&verrou, k);
 }
 
+/* Les ordres partent aussi en longue portee (PHY codee, toutes les 50 ms) : le tag (firmware 4) ecoute ce format 60 ms
+ * toutes les 8 s, et entend donc un ordre aussi loin que ses propres trames longue portee sont recues. */
+static void diffuser_lp(const uint8_t *ad, int len)
+{
+	if (!diff_lp) return;
+	struct bt_data d[2]; int n = 0, i = 0;
+	while (i < len && n < 2) { d[n].type = ad[i + 1]; d[n].data_len = ad[i] - 1; d[n].data = ad + i + 2; i += ad[i] + 1; n++; }
+	bt_le_ext_adv_stop(diff_lp);
+	bt_le_ext_adv_set_data(diff_lp, d, n, NULL, 0);
+	bt_le_ext_adv_start(diff_lp, BT_LE_EXT_ADV_START_DEFAULT);
+}
 static void diffuser(const uint8_t *ad, int len)
 {
 	if (!diff) return;
@@ -114,6 +140,7 @@ int ordre_lancer(uint8_t tag, uint8_t ordre)
 	od = (__typeof__(od)){ true, tag, num_ordre, ordre, k_uptime_get() };
 	uint8_t ad[31]; int len = ordre_annonce(ad, tag, num_ordre, ordre, g_cfg.cle_ok ? g_cfg.cle : NULL);
 	diffuser(ad, len);
+	diffuser_lp(ad, len);
 	lien_printf("K,TAG,%u,%s,go", tag, NOM_ORDRE[ordre]);
 	return 0;
 }
@@ -137,6 +164,6 @@ void ordre_tick(void)
 		if (nd.actif) diffuser(nd.ad, nd.len); else bt_le_ext_adv_stop(diff);
 	} else if (!od.actif && nd.actif && now > nd.fin) { nd.actif = false; bt_le_ext_adv_stop(diff); }
 	static bool od_avant;
-	if (od_avant && !od.actif) { if (nd.actif) diffuser(nd.ad, nd.len); else bt_le_ext_adv_stop(diff); }
+	if (od_avant && !od.actif) { if (diff_lp) bt_le_ext_adv_stop(diff_lp); if (nd.actif) diffuser(nd.ad, nd.len); else bt_le_ext_adv_stop(diff); }
 	od_avant = od.actif;
 }
