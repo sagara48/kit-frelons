@@ -34,6 +34,12 @@ static void essai_tags(void)
 	VERIF(tag_pile_mv(t.pile) == 2950 && tag_pile_pct(t.pile) == 90, "pile %d mV %d %%", tag_pile_mv(t.pile), tag_pile_pct(t.pile));
 	ad[6] = 1; VERIF(!tag_lire(ad, sizeof ad, &t), "ancien format accepte");
 	ad[6] = 2; ad[7] = 0; VERIF(!tag_lire(ad, sizeof ad, &t), "tag 0 accepte");
+	VERIF(t.prec == 0 && t.cours == 0, "chrono invente pour un tag sans chrono");
+	{
+		uint8_t a5[] = { 14, 0xFF, 0xFF, 0xFF, 'F', 'R', 2, 17, 201, 95, 62, 9, 0x50, 55, 171 };   /* tag firmware 5 : 2 octets de plus */
+		tag_trame_t t5;
+		VERIF(tag_lire(a5, sizeof a5, &t5) && t5.id == 17 && t5.prec == 55 && t5.cours == 171 && tag_duree_s(t5.cours) == 360, "chrono du tag non lu");
+	}
 	uint8_t court[] = { 6, 0xFF, 0xFF, 0xFF, 'F', 'R', 2 };
 	VERIF(!tag_lire(court, sizeof court, &t), "annonce tronquee acceptee");
 

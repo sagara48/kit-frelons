@@ -7,7 +7,8 @@ import { parseToit, type LigneC, type LigneK, type LigneS } from '../proto/toit'
 import { parsePortatif, type PortatifEst, type PortatifEtal, type PortatifSt, type PortatifSw, type PortatifTag, type PortatifTour } from '../proto/portatif';
 import type { VersionAppareil } from '../calc/versions';
 import { ajouterPas, type Pas } from '../calc/traceAPied';
-import { causeAnormale, causeRedemarrage, decoderEtat, noirMaisFroid, noterEtat, sejourAuNid, type Activite } from '../calc/activite';
+import { causeAnormale, causeRedemarrage, decoderEtat, dureeTag, noirMaisFroid, noterEtat, sejourAuNid, sejourDuTag, type Activite, type ChronoTag } from '../calc/activite';
+import { mouvement, noterNiveau, type Niveaux } from '../calc/stabilite';
 import { journaliser } from '../services/journal';
 import { ajouterReleve, qSelonEtat, type Ligne } from '../calc/releves';
 import { fusionner, sigmaTour, type DirectionOeil, type Fusion, type PointPortatif, type Sources } from '../calc/fusion';
@@ -220,6 +221,24 @@ export function brancherPersistance(p: Persistance) {
       reprise: { t: so.t, toit: so.toit, portatif: so.portatif, nTags: so.tags.length } }));
   }
 }
+/** Chrono des tags (firmware 5) et niveaux récents : mémoire de travail, pas dans l'état affiché ni sur le disque. */
+const chronosTags = new Map<number, ChronoTag>();
+const niveauxTags = new Map<number, Niveaux>();
+/** Frelon posé ou en vol d'après la stabilité du signal (calc/stabilite.ts) ; null : on ne sait pas. */
+export const mouvementTag = (tag: number) => mouvement(niveauxTags.get(tag), maintenant());
+function noterChronoTag(tag: number, prec: number | undefined, cours: number | undefined, octet: number | undefined, tMs: number) {
+  if (!cours) return;                                           // tag plus ancien, ou pas entendu par l'antenne centrale
+  chronosTags.set(tag, { precS: dureeTag(prec ?? 0), coursS: dureeTag(cours), nid: !!((octet ?? 0) & 0x80), tMs });
+  // le dernier aller-retour à l'appât attend peut-être ce renseignement (le tag vient de revenir)
+  const a = appatActif(chrono, tag), t = a?.trajets[a.trajets.length - 1];
+  if (!a || !t || t.auNidS != null) return;
+  const s = sejourDuTag(chronosTags.get(tag), t.finMs - t.dureeS * 1000, t.finMs);
+  if (!s || t.dureeS - s.auNidS < 10) return;
+  t.auNidS = s.auNidS; t.allerS = s.allerS; t.retourS = s.retourS;
+  chrono.message = messageRetour(chrono, a);
+  chronoComplete = true;
+}
+let chronoComplete = false;
 function publierChrono(e: Etat, tags: number[]): Etat {
   // séjour au nid mesuré par le tag pendant le dernier trajet (bit « dans le noir ») : temps de vol réel
   for (const id of new Set(tags)) {
@@ -360,6 +379,9 @@ export function recevoirLigneToit(texte: string, tMs: number) {
         n.tags = { ...e.tags, [l.tag]: nt };
         if (rejoue) { if (n.tagChoisi === null) n.tagChoisi = l.tag; break; } // pas de chrono sur des relevés anciens
         noterActivite(n, l.tag, l.etat, tMs);
+        noterChronoTag(l.tag, l.prec, l.cours, l.etat, Date.now());
+        if (chronoComplete) { chronoComplete = false; sauverChrono(); n.chrono = copieChrono(); }
+        niveauxTags.set(l.tag, noterNiveau(niveauxTags.get(l.tag), Date.now(), Math.max(...l.r), l.vitesse < 1.5));
         if (n.tagChoisi === null) n.tagChoisi = l.tag;
         const toitPos = n.toit && n.toit.lat ? { lat: n.toit.lat, lon: n.toit.lon } : null;
         const avantMsg = chrono.message;
@@ -453,7 +475,7 @@ export function recevoirLignePortatif(texte: string) {
     switch (l.type) {
       case 'st':
         p.st = l;
-        if (l.tag >= 0 && l.age < 5) noterActivite(n, l.tag, l.etat, Date.now());
+        if (l.tag >= 0 && l.age < 5) { noterActivite(n, l.tag, l.etat, Date.now()); noterChronoTag(l.tag, l.prec, l.cours, l.etat, Date.now()); if (chronoComplete) { chronoComplete = false; sauverChrono(); n.chrono = copieChrono(); } }
         if (l.tag >= 0 && l.age < 2 && l.fix) {
           const av = e.pas[l.tag], ap = ajouterPas(av, { lat: l.lat, lon: l.lon, rssi: l.rssi, t: Date.now() });
           if (ap !== av) n.pas = { ...e.pas, [l.tag]: ap };

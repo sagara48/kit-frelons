@@ -15,6 +15,8 @@ export type LigneR = {
   kind: 'R'; utc: number; tag: number; seq: number; r: number[]; rel: number; abs: number; q: number;
   lat: number; lon: number; cap: number; vitesse: number; pile: number;
   etat: number; // octet d'état du tag (firmware 4) : au nid / température ; 0 = inconnu
+  /** chrono du tag (tag firmware 5, toit 1.8.0), durées codées (calc/activite.ts dureeTag) ; 0 = pas entendu ou tag plus ancien */
+  prec: number; cours: number;
   lp: boolean; // trame longue portée (PHY codée) : détection ; relèvement seulement quand le toit (1.6.0) n'écoute que ce format (rel et abs ≥ 0, qualité 60 au plus), sinon rel = abs = -1
 };
 export type LigneC = { kind: 'C'; fwd: number; beam: number; gains: number[]; vmin: number };
@@ -56,6 +58,7 @@ export function parseToit(ligne: string): LigneToit | null {
         kind: 'R', utc: num(f[1]), tag: num(f[2]), seq: num(f[3]), r: [4, 5, 6, 7, 8].map((i) => num(f[i])),
         rel: num(f[9]), abs: num(f[10]), q: num(f[11]), lat: num(f[12]), lon: num(f[13]), cap: num(f[14]),
         vitesse: num(f[15]), pile: num(f[16]), etat: f.length > 17 ? num(f[17]) || 0 : 0, lp: f.length > 18 && f[18] === '1',
+        prec: f.length > 20 ? num(f[19]) || 0 : 0, cours: f.length > 20 ? num(f[20]) || 0 : 0,
       };
     case 'C':
       if (f.length < 8) return null;

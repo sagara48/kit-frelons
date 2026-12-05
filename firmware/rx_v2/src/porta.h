@@ -52,6 +52,7 @@ void rtc_regler(int64_t utc);
 /* ---------- radio (radio.c) : reception des tags, voie RF ---------- */
 typedef struct {
 	uint8_t id, seq, etat, pile, drap;
+	uint8_t prec, cours;          /* chrono du tag (firmware 5), durees codees (tag.h) ; 0 = inconnu */
 	int8_t brut;                  /* dernier niveau recu (dBm) */
 	float lisse;                  /* niveau corrige de la voie RF, lisse */
 	float tendance;               /* dB/s */

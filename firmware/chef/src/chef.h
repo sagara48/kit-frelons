@@ -42,7 +42,7 @@ bool imu_presente(void);
 float cap_voiture(int *source);              /* deg, -1 inconnu ; source : 0 GPS, 1 gyroscope, 2 marche arriere */
 
 /* ---------- voies (voies.c) ---------- */
-typedef struct { uint8_t tag; int8_t max, moy; uint8_t n, seq, etat, pile; } mes_t;
+typedef struct { uint8_t tag; int8_t max, moy; uint8_t n, seq, etat, pile; uint8_t prec, cours; /* chrono du tag, entendu par l'omni seulement (le bus des voies ne le porte pas) */ } mes_t;
 typedef struct { uint8_t n; mes_t m[12]; } rapport_t;
 extern uint8_t g_voies_ok;                   /* masque des voies qui repondent */
 extern uint8_t g_voie_fw[NV], g_voie_proto[NV];

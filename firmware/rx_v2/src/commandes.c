@@ -44,9 +44,9 @@ void ligne_st(void)
 	tagv_t *t = g_cfg.tag >= 0 ? tag_trouver(g_cfg.tag) : NULL;
 	bool f = gps_frais();
 	lien_printf("{\"type\":\"st\",\"tag\":%d,\"rssi\":%d,\"raw\":%d,\"trend\":%.1f,\"age\":%.1f,\"hdg\":%d,\"fix\":%d,\"lat\":%.7f,\"lon\":%.7f,"
-		    "\"sats\":%d,\"bat\":%d,\"lna\":%u,\"etat\":%u,\"poche\":%d,\"cmp\":%u}",
+		    "\"sats\":%d,\"bat\":%d,\"lna\":%u,\"etat\":%u,\"poche\":%d,\"cmp\":%u,\"prec\":%u,\"cours\":%u}",
 		    g_cfg.tag, t ? (int)lrintf(t->lisse) : -128, t ? t->brut : -128, (double)(t ? t->tendance : 0), (double)(t ? fminf(tag_age(t), 999) : 999),
-		    g_cap < 0 ? -1 : (int)g_cap, f, f ? g_gps.lat : 0, f ? g_gps.lon : 0, g_gps.sats, g_bat, g_voie, t ? t->etat : 0, g_poche, g_cmp);
+		    g_cap < 0 ? -1 : (int)g_cap, f, f ? g_gps.lat : 0, f ? g_gps.lon : 0, g_gps.sats, g_bat, g_voie, t ? t->etat : 0, g_poche, g_cmp, t ? t->prec : 0, t ? t->cours : 0);
 	/* autres tags entendus depuis 5 s ; tags poses sur le chargeur */
 	for (int i = 0; i < NT; i++) {
 		tagv_t *o = &g_tags[i];

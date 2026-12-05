@@ -17,7 +17,8 @@ const CAP_FENETRE_S = 60, PRES_M = 30, HIST = 128;
 
 type Releve = { t: number; deg: number; q: number };
 /** auNidS : séjour au nid mesuré pendant ce trajet par le bit « dans le noir » du tag (calc/activite.ts), s'il l'a été. */
-export type Trajet = { dureeS: number; capDep: number | null; capRet: number | null; finMs: number; auNidS?: number | null };
+/** allerS, retourS : durées appât → nid et nid → appât quand le chrono du tag (firmware 5) les donne. */
+export type Trajet = { dureeS: number; capDep: number | null; capRet: number | null; finMs: number; auNidS?: number | null; allerS?: number; retourS?: number };
 export type Appat = {
   id: number; tag: number; lat: number; lon: number; source: 'voiture' | 'main'; creeMs: number;
   trajets: Trajet[]; nDep: number; nRet: number; capDeg: number; // cap moyen (départs + retours)
@@ -90,7 +91,7 @@ export function rtAppat(c: Chrono, a: Appat): RtRes & { mesures: number } {
 export function messageRetour(c: Chrono, a: Appat): string {
   const t = a.trajets[a.trajets.length - 1]; if (!t) return '';
   const rt = rtAppat(c, a), s = t.dureeS;
-  return `Tag ${a.tag} revenu : ${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s` + (t.auNidS != null ? ` dont ${t.auNidS} s au nid (mesuré)` : '') +
+  return `Tag ${a.tag} revenu : ${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s` + (t.auNidS != null ? ` dont ${t.auNidS} s au nid (mesuré)` : '') + (t.allerS !== undefined && t.retourS !== undefined ? `, aller ${t.allerS} s, retour ${t.retourS} s` : '') +
     ` → nid à ~${Math.round(rt.r)} m (± ${Math.round(rt.sig)})` + (rt.tMin < 90 ? ' : NID TOUT PROCHE' : '');
 }
 

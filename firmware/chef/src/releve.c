@@ -12,7 +12,7 @@ bool g_brut;
 uint32_t g_n_releves_session;
 #define D2R 0.017453292f
 
-typedef struct { uint8_t tag, seq, etat, pile; bool lp; int8_t r[NV + 1]; int64_t vu, t_mes; uint8_t fen; } acc_t;
+typedef struct { uint8_t tag, seq, etat, pile; bool lp; int8_t r[NV + 1]; int64_t vu, t_mes; uint8_t fen; uint8_t prec, cours; } acc_t;
 /* reflets : ecart habituel entre la meilleure voie directive et l'omni (appris en continu) */
 static float ecart_omni = -1000;
 static acc_t acc[MAX_TAGS];
@@ -109,10 +109,12 @@ static void emettre(acc_t *a)
 	float ab = rel >= 0 && cap_ok ? fmodf(rel + cap + 360, 360) : -1;
 	char l[200];
 	int64_t u = gps_utc();
-	snprintf(l, sizeof l, "R,%lld,%u,%u,%d,%d,%d,%d,%d,%.1f,%.1f,%.0f,%.7f,%.7f,%.1f,%.1f,%d,%u,%d",
+	/* deux derniers champs (toit 1.8.0) : chrono du tag, durees codees (tag.h) ; 0 = pas entendu dans cette periode */
+	snprintf(l, sizeof l, "R,%lld,%u,%u,%d,%d,%d,%d,%d,%.1f,%.1f,%.0f,%.7f,%.7f,%.1f,%.1f,%d,%u,%d,%u,%u",
 		 u, a->tag, a->seq, a->r[0], a->r[1], a->r[2], a->r[3], a->r[4], (double)rel, (double)ab, (double)q,
 		 pos ? lat : 0.0, pos ? lon : 0.0, (double)(cap_ok ? cap : capg >= 0 ? capg : -1), (double)kmh,
-		 tag_pile_pct(a->pile), a->etat, a->lp ? 1 : 0);
+		 tag_pile_pct(a->pile), a->etat, a->lp ? 1 : 0, a->prec, a->cours);
+	a->prec = 0; a->cours = 0;
 	lien_printf("%s", l);
 	boite_ecrire(l, u);
 	g_n_releves_session++; g_cfg.n_releves++;
@@ -138,6 +140,7 @@ static void ajouter(const rapport_t *r, int voie, bool lp)
 			if (voie < NV) { int best = -128; for (int k = 0; k < NV; k++) if (k != voie && a->r[k] > best) best = a->r[k]; if (m->max >= best) a->t_mes = k_uptime_get() - FENETRE_MS / 2; }
 		}
 		a->seq = m->seq; a->etat = m->etat; a->pile = m->pile; a->vu = k_uptime_get();
+		if (m->cours) { a->prec = m->prec; a->cours = m->cours; }  /* chrono du tag (firmware 5), entendu par l'omni */
 		if (voie < NV) ecoute_trame(&g_ecoute, lp, m->max, k_uptime_get_32());
 	}
 }
