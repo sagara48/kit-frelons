@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <bluetooth/hci_vs_sdc.h>
 #include "tag.h"
+#include "ecoute.h"
 
 #define PROTO 4                                              /* 3 : commandes d'ecoute (codee seule / double) ; 4 : canal d'ecoute */
 #define MAX_TAGS 12
@@ -173,13 +174,14 @@ int main(void)
 	bt_enable(NULL);
 	boot_write_img_confirmed();                              /* image demarree : MCUboot la garde (sinon retour a l'ancienne) */
 	bt_le_scan_cb_register(&scan_cb);
-	struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_CODED,
+	struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = ECOUTE_OPTIONS_DEPART,
 				       .interval = 0x0060, .window = 0x0060 };
 	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }
 
 	bool loin = false; uint8_t canal = 0;
 	for (;;) {
 		wdt_feed(wdt, wdt_canal);
+		if (!ECOUTE_CODEE) veut_loin = false;                  /* 1M seul : la commande « loin » d'un chef plus ancien est ignoree */
 		if (veut_loin != loin || veut_canal != canal) {        /* le chef change l'ecoute des 4 voies en meme temps */
 			loin = veut_loin; canal = veut_canal;
 			bt_le_scan_stop();
@@ -187,8 +189,8 @@ int main(void)
 			 * comparer des niveaux pris sur la meme copie de la trame ; pris en compte au demarrage de l'ecoute */
 			sdc_hci_cmd_vs_scan_channel_map_set_t cm = { .channel_map = { 0xFF, 0xFF, 0xFF, 0xFF, canal ? (uint8_t)(0x1F | BIT(canal - 32)) : 0xFF } };
 			if (hci_vs_sdc_scan_channel_map_set(&cm)) canal = veut_canal = 0;
-			sp.options = BT_LE_SCAN_OPT_CODED | (loin ? BT_LE_SCAN_OPT_NO_1M : 0);
-			if (bt_le_scan_start(&sp, NULL)) { loin = veut_loin = false; sp.options = BT_LE_SCAN_OPT_CODED; if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); } }
+			sp.options = ecoute_options(loin);
+			if (bt_le_scan_start(&sp, NULL)) { loin = veut_loin = false; sp.options = ECOUTE_OPTIONS_DEPART; if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); } }
 		}
 		if (!chef_la()) { veut_loin = false; veut_canal = 0; } /* plus de chef : ecoute double, trois canaux */
 		if (demande_raz) { k_sleep(K_MSEC(5)); sys_reboot(SYS_REBOOT_COLD); }

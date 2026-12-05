@@ -224,7 +224,7 @@ int main(void)
 	if (bt_enable(NULL)) return 0;
 	bt_le_scan_cb_register(&scb);
 	ecoute_init(&ecoute, k_uptime_get_32());
-	struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_CODED, .interval = 0x0060, .window = 0x0050 };
+	struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = ECOUTE_OPTIONS_DEPART, .interval = 0x0060, .window = ECOUTE_FENETRE };
 	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }
 
 	int64_t t = k_uptime_get(), appui = -1;
@@ -234,8 +234,8 @@ int main(void)
 		cycle(t - periode);
 		if (ecoute_tick(&ecoute, k_uptime_get_32())) {
 			bt_le_scan_stop();
-			sp.options = BT_LE_SCAN_OPT_CODED | (ecoute.loin ? BT_LE_SCAN_OPT_NO_1M : 0);
-			if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_CODED; if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); } }
+			sp.options = ecoute_options(ecoute.loin);
+			if (bt_le_scan_start(&sp, NULL)) { sp.options = ECOUTE_OPTIONS_DEPART; if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); } }
 		}
 		while (k_uptime_get() < t) {
 			char l[100];

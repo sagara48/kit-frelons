@@ -7,10 +7,10 @@ name: Firmwares nRF
 on:
   push:
     branches: ['**']   # sans cette ligne, la seule presence de « tags » limite le declenchement aux etiquettes
-    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/tag_essai/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
     tags: ['toit-v*', 'portatif-v*', 'drone-v*', 'tag-v*']
   pull_request:
-    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/tag_essai/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**']
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**']
   workflow_dispatch:
 permissions:
   contents: write
@@ -63,6 +63,8 @@ jobs:
           west build -b frelons_e73/nrf52840 -d build $GITHUB_WORKSPACE/kit/firmware/${{ matrix.appli }} --sysbuild -- \
             -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware
           v=$(awk -F' = ' '/MAJOR/{a=$2}/MINOR/{b=$2}/PATCHLEVEL/{c=$2}END{print a"."b"."c}' $GITHUB_WORKSPACE/kit/firmware/${{ matrix.appli }}/VERSION)
+          # jeux d'annonce : ceux de l'application et ceux du controleur doivent suivre (ordres aux tags : 4 jeux rapides)
+          grep -h -E '^CONFIG_BT_(EXT_ADV_MAX_ADV_SET|CTLR_ADV_SET)=' build/${{ matrix.appli }}/zephyr/.config || true
           mkdir -p $GITHUB_WORKSPACE/sortie
           cp build/dfu_application.zip $GITHUB_WORKSPACE/sortie/${{ matrix.appli }}_${v}_maj.zip
           cp build/merged.hex $GITHUB_WORKSPACE/sortie/${{ matrix.appli }}_${v}_complet_jlink.hex
@@ -138,10 +140,14 @@ jobs:
           case "$GITHUB_REF_NAME" in tag-v*) if [ "${GITHUB_REF_NAME#tag-v}" != "$vt" ]; then echo "::error::etiquette $GITHUB_REF_NAME mais firmware/tag/VERSION = $vt"; exit 1; fi ;; esac
           cp build_tag/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/tag_${vt}.hex
           cp $GITHUB_WORKSPACE/kit/firmware/tag/programmer.py $GITHUB_WORKSPACE/sortie/
-          # tag d'essai (radio pilotee directement, pour les essais sur pile et l'ecoute a bande etroite) : jamais publie
-          # avec une etiquette (son nom ne commence pas par « tag_ »), seulement joint a la compilation
-          west build -b frelons_tag/nrf52820 -d build_tag_essai $GITHUB_WORKSPACE/kit/firmware/tag_essai --no-sysbuild -- -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware
-          cp build_tag_essai/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/essai_tag_$(lire tag_essai).hex
+          # variante d'essai : le meme firmware avec la rafale de porteuse de l'ecoute a bande etroite (rafale.conf).
+          # Jamais publiee avec une etiquette (son nom ne commence pas par « tag_ »), seulement jointe a la compilation.
+          west build -b frelons_tag/nrf52820 -d build_tag_essai $GITHUB_WORKSPACE/kit/firmware/tag --no-sysbuild -- -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware \
+            -DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/kit/firmware/tag/rafale.conf
+          if ! grep -q '^CONFIG_TAG_RAFALE=y' build_tag_essai/zephyr/.config || grep -q '^CONFIG_TAG_RAFALE=y' build_tag/zephyr/.config; then
+            echo "::error::la rafale doit etre dans la variante d'essai, et seulement la"; exit 1
+          fi
+          cp build_tag_essai/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/essai_tag_${vt}.hex
           ZEPHYR_SDK_INSTALL_DIR=$RUNNER_TEMP/zephyr-sdk-0.17.1 west build -b frelons_chargeur -d build_chg $GITHUB_WORKSPACE/kit/firmware/chargeur --no-sysbuild -- \
             -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware -DZEPHYR_EXTRA_MODULES=$PWD/modules/hal/wch
           cp build_chg/zephyr/zephyr.bin $GITHUB_WORKSPACE/sortie/chargeur_${vc}.bin
