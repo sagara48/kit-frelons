@@ -17,8 +17,9 @@ hypothèse change (§ 13), et de prix relevés le 5 décembre 2026. Ce qui est e
   alors moins de 0,4 W.
 - **Plateau : un plateau lent suffit, à condition de savoir où pointer avant que le frelon parte.** Le plus simple
   est de reconnaître le frelon pendant qu'il se sert (point de peinture ou tag) : la barre a tout le repas pour se
-  tourner. Tous les nids sont alors mesurés en 2 à 5 heures, là où une barre fixe ne mesure jamais le deuxième nid.
-  Les frelons sans marque sont servis entre deux repas par des tours de recherche.
+  tourner. Un à trois nids sont alors mesurés en 2 à 5 heures quand les frelons font la navette régulièrement
+  (jusqu'à 8 heures s'ils sont peu assidus), là où une barre fixe ne mesure jamais le deuxième nid. Les frelons sans
+  marque sont servis entre deux repas par des tours de recherche.
 - **4G : 4 à 12 Mo par mois**, donc un forfait à 2 € par mois ou une carte prépayée de 12 € pour dix ans. Alertes
   par un service de notification sans compte ni serveur ; aucune image du paysage n'est gardée ni envoyée.
 - **Les vrais risques ne sont pas là** : la fréquentation de l'appât, le kit de quatre caméras sur Raspberry Pi 5, et
@@ -96,7 +97,8 @@ butées à ± 190° suffisent : pas de collecteur tournant, pas de signal fragil
 | **En marche** | **≈ 10 W** (la simulation prend 11 W) |
 | **À l'arrêt** : régulateur, convertisseur à vide, horloge | **≈ 0,4 W** |
 
-Soit ≈ 137 Wh par jour en été (13 heures de marche), 72 Wh en mars et en novembre.
+Soit ≈ 137 Wh par jour en été pour 13 heures de marche (147 Wh avec les 11 W de la simulation), et 72 Wh en mars et
+en novembre.
 
 **L'arrêt de nuit fait tout.** Un Raspberry Pi 5 « éteint » consomme encore 1 à 2 W avec ses réglages d'origine ;
 avec `POWER_OFF_ON_HALT=1` il tombe vers 0,01 W, et son horloge interne le rallume à l'heure écrite dans
