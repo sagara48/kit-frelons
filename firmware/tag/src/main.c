@@ -11,7 +11,9 @@
  *   - fin de vie : sous 2,4 V une trame sur 3, sous 2,1 V une sur 10 ;
  *   - trame longue portee : une sur 10 en PHY codee S8 (environ 4 fois la portee), meme contenu.
  * Firmware 4 : ordre « loin » = trame longue portee une fois sur 2 (une par seconde), pour avoir assez de mesures a
- *   la limite de portee ; coute de la pile (une trame codee = environ 5 trames courtes) ; ordre « pres » pour revenir. */
+ *   la limite de portee ; coute de la pile (une trame codee = environ 5 trames courtes) ; ordre « pres » pour revenir.
+ *   Ecoute des ordres aussi en PHY codee, 60 ms toutes les 8 s (toit et portatif 1.7.0 les diffusent dans ce format) :
+ *   un ordre porte aussi loin que les trames longue portee. */
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/hwinfo.h>
@@ -167,6 +169,8 @@ int main(void)
 	if (bt_enable(NULL)) return 0;
 	mesurer();
 	struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_NONE, .interval = 48, .window = 48 };
+	struct bt_le_scan_param sp_lp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_CODED | BT_LE_SCAN_OPT_NO_1M, .interval = 96, .window = 96 };
+	int64_t ecoute_lp = 0;
 
 	for (int t = 0; ; t++) {
 		/* trame : numero, compteur, pile, etat, accuse, drapeaux (chargeur, recherche, puissance, firmware) */
@@ -181,6 +185,10 @@ int main(void)
 		if (t % 4 == 0) {                                     /* toutes les 2 s : mesures et ecoute des ordres (30 ms) */
 			mesurer();
 			if (!bt_le_scan_start(&sp, ordre_recu)) { k_msleep(30); bt_le_scan_stop(); }
+		}
+		if (k_uptime_get() - ecoute_lp >= 8000) {             /* toutes les 8 s : ordres en longue portee (60 ms : annonce etendue, donc deux paquets a suivre) */
+			ecoute_lp = k_uptime_get();
+			if (!bt_le_scan_start(&sp_lp, ordre_recu)) { k_msleep(60); bt_le_scan_stop(); }
 		}
 		if (rech && k_uptime_get() > rech_fin) rech = false;
 		if (off_ms && k_uptime_get() > off_ms && !sur_chargeur) eteindre();

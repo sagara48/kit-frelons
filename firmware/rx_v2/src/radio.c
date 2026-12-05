@@ -240,6 +240,18 @@ static void toit_proche(void)
 }
 
 /* ---------- emission : ordres, nid du portatif ---------- */
+/* Les ordres partent aussi en longue portee (PHY codee, toutes les 50 ms) : le tag (firmware 4) ecoute ce format 60 ms
+ * toutes les 8 s, et entend donc un ordre aussi loin que ses propres trames longue portee sont recues. */
+static struct bt_le_ext_adv *diff_lp;
+static void diffuser_lp(const uint8_t *ad, int len)
+{
+	if (!diff_lp) return;
+	struct bt_data d[2]; int n = 0, i = 0;
+	while (i < len && n < 2) { d[n].type = ad[i + 1]; d[n].data_len = ad[i] - 1; d[n].data = ad + i + 2; i += ad[i] + 1; n++; }
+	bt_le_ext_adv_stop(diff_lp);
+	bt_le_ext_adv_set_data(diff_lp, d, n, NULL, 0);
+	bt_le_ext_adv_start(diff_lp, BT_LE_EXT_ADV_START_DEFAULT);
+}
 static void diffuser(const uint8_t *ad, int len)
 {
 	if (!diff) return;
@@ -256,6 +268,7 @@ int ordre_lancer(uint8_t tag, uint8_t ordre)
 	od.tag = tag; od.num = num_ordre; od.ordre = ordre; od.t0 = k_uptime_get(); od.actif = true;
 	uint8_t ad[31]; int len = ordre_annonce(ad, tag, num_ordre, ordre, g_cfg.cle_ok ? g_cfg.cle : NULL);
 	diffuser(ad, len);
+	diffuser_lp(ad, len);
 	lien_printf("{\"type\":\"ordre\",\"tag\":%u,\"ordre\":\"%s\",\"res\":\"go\"}", tag, NOM_ORDRE[ordre]);
 	return 0;
 }
@@ -277,7 +290,7 @@ void ordre_tick(void)
 		lien_printf("{\"type\":\"ordre\",\"tag\":%u,\"ordre\":\"%s\",\"res\":\"echec\"}", od.tag, NOM_ORDRE[od.ordre]);
 	} else if (!od.actif && nd.actif && now > nd.fin) { nd.actif = false; bt_le_ext_adv_stop(diff); }
 	static bool od_avant;
-	if (od_avant && !od.actif) { if (nd.actif) diffuser(nd.ad, nd.len); else bt_le_ext_adv_stop(diff); }
+	if (od_avant && !od.actif) { if (diff_lp) bt_le_ext_adv_stop(diff_lp); if (nd.actif) diffuser(nd.ad, nd.len); else bt_le_ext_adv_stop(diff); }
 	od_avant = od.actif;
 }
 
@@ -292,4 +305,6 @@ void radio_init(void)
 	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }
 	struct bt_le_adv_param p = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY, 0xA0, 0xA0, NULL);
 	bt_le_ext_adv_create(&p, NULL, &diff);
+	struct bt_le_adv_param pl = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_EXT_ADV | BT_LE_ADV_OPT_CODED, 0x50, 0x50, NULL);   /* 50 ms */
+	if (bt_le_ext_adv_create(&pl, NULL, &diff_lp)) diff_lp = NULL;
 }

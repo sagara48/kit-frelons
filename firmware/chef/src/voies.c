@@ -12,7 +12,7 @@ uint16_t g_voie_rst[NV];
 static uint8_t echecs[NV];
 static bool info_lue[NV];
 
-enum { CMD_INFO = 1, CMD_RAPPORT = 2, CMD_RAPPORT_LP = 3, CMD_MAJ = 0x10, CMD_RAZ = 0x11, CMD_ECOUTE_LOIN = 0x12, CMD_ECOUTE_DOUBLE = 0x13 };
+enum { CMD_INFO = 1, CMD_RAPPORT = 2, CMD_RAPPORT_LP = 3, CMD_MAJ = 0x10, CMD_RAZ = 0x11, CMD_ECOUTE_LOIN = 0x12, CMD_ECOUTE_DOUBLE = 0x13, CMD_CANAL_37 = 0x14, CMD_CANAL_TOUS = 0x17 };
 
 void voies_init(void)
 {
@@ -82,6 +82,16 @@ bool voies_ecoute_possible(void)
 void voies_ecoute(bool loin)
 {
 	for (int v = 0; v < NV; v++) { uint8_t c = loin ? CMD_ECOUTE_LOIN : CMD_ECOUTE_DOUBLE; if (g_voies_ok & BIT(v)) i2c_write(bus, &c, 1, 0x30 + v); }
+}
+/* canal d'ecoute des voies (37 a 39, 0 = les trois a tour de role) ; false si une voie presente ne sait pas le faire :
+ * elles restent alors toutes sur les trois canaux */
+bool voies_canal(uint8_t canal)
+{
+	bool ok = g_voies_ok != 0;
+	for (int v = 0; v < NV; v++) if ((g_voies_ok & BIT(v)) && g_voie_proto[v] < 4) ok = false;
+	uint8_t c = ok && canal ? CMD_CANAL_37 + (canal - 37) : CMD_CANAL_TOUS;
+	for (int v = 0; v < NV; v++) if ((g_voies_ok & BIT(v)) && g_voie_proto[v] >= 4) i2c_write(bus, &c, 1, 0x30 + v);
+	return ok && canal;
 }
 void voies_reset(void)
 {
