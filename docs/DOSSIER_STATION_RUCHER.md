@@ -10,7 +10,7 @@ hypothèse change (§ 13), et de prix relevés le 5 décembre 2026. Ce qui est e
 
 ## Réponse courte
 
-- **C'est faisable pour environ 1 230 €** (fourchette 1 150 à 1 300 €), en trois étages : table d'essai ≈ 500 €, mât
+- **C'est faisable pour environ 1 280 €** (fourchette 1 200 à 1 350 €), en trois étages : table d'essai ≈ 550 €, mât
   tournant ≈ 235 €, autonomie ≈ 495 €. Ma première estimation (800 €) était trop basse d'un tiers.
 - **Solaire : panneau de 100 W et batterie LiFePO4 de 30 Ah**, et non 50 W et 20 Ah comme je l'avais écrit : avec
   50 W la station perd un quart de ses heures d'observation en novembre. La station s'arrête la nuit ; elle consomme
@@ -23,7 +23,7 @@ hypothèse change (§ 13), et de prix relevés le 5 décembre 2026. Ce qui est e
 - **4G : 4 à 12 Mo par mois**, donc un forfait à 2 € par mois ou une carte prépayée de 12 € pour dix ans. Alertes
   par un service de notification sans compte ni serveur ; aucune image du paysage n'est gardée ni envoyée.
 - **Les vrais risques ne sont pas là** : la fréquentation de l'appât, le kit de quatre caméras sur Raspberry Pi 5, et
-  mes hypothèses sur le vol du frelon. Les trois se lèvent pour ≈ 500 €, avant d'acheter le reste (§ 11).
+  mes hypothèses sur le vol du frelon. Les trois se lèvent pour ≈ 550 €, avant d'acheter le reste (§ 11).
 
 ## 1. Ce que la station doit faire
 
@@ -441,13 +441,13 @@ Prix TTC relevés le 5 décembre 2026 ; « est. » = estimation de ma part.
 
 | Étage 1 — table d'essai (cet hiver) | Prix | |
 |---|---|---|
-| Raspberry Pi 5, 2 Go | ≈ 90 € | prix public 77,50 $ hors taxes |
-| Refroidisseur, pile d'horloge, carte mémoire | ≈ 30 € | est. |
-| Kit Arducam B0267, 4 caméras synchronisées | 279 à 299 € | relevé |
+| Raspberry Pi 5, 4 Go | 123,90 € | relevé ; le 2 Go (≈ 84 €) est en rupture partout |
+| Refroidisseur, alimentation, pile d'horloge, carte mémoire | ≈ 51 € | relevé |
+| Kit Arducam B0267, 4 caméras synchronisées | 279,00 € | relevé ; ≈ 5 semaines de délai |
 | 2 objectifs M12 de 12 mm et porte-objectifs | ≈ 40 € | est. |
 | 4 nappes de 500 mm | ≈ 20 € | est. |
-| Caméra d'appât (Camera Module 3) | 29,95 € | relevé |
-| **Sous-total** | **≈ 500 €** | |
+| Caméra d'appât (Camera Module 3) et sa nappe | 33,42 € | relevé |
+| **Sous-total** (détail et boutiques : `COMMANDE_TABLE_ESSAI.md`) | **≈ 550 €** | |
 
 | Étage 2 — mât tournant | Prix | |
 |---|---|---|
@@ -472,7 +472,7 @@ Prix TTC relevés le 5 décembre 2026 ; « est. » = estimation de ma part.
 | Carte SIM | 12 € une fois, ou 2 € par mois | relevé |
 | **Sous-total** | **≈ 495 €** | |
 
-**Total : ≈ 1 230 €** (1 150 à 1 300 € selon le panneau, la batterie et le vendeur du kit). Caméra de veille en
+**Total : ≈ 1 280 €** (1 200 à 1 350 € selon le panneau et la batterie). Caméra de veille en
 option : ≈ 30 € (est.). Par saison ensuite : la carte SIM, l'appât, la peinture.
 
 La première estimation (`ETUDE_STATION_RUCHER.md`, 800 €) oubliait le doublement du solaire, le modem au prix réel,
@@ -495,7 +495,7 @@ les ancrages, le coffret et la mécanique du plateau.
 
 ## 11. Essais et calendrier
 
-**Cet hiver, sur table (étage 1, ≈ 500 €)** — chaque essai a un critère :
+**Cet hiver, sur table (étage 1, ≈ 550 €)** — chaque essai a un critère :
 
 | Essai | Critère pour continuer |
 |---|---|

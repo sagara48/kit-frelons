@@ -5,7 +5,7 @@ technologie ? Cette étude prolonge `docs/ETUDE_STEREO.md` (principe des deux ca
 
 **Suite : `docs/DOSSIER_STATION_RUCHER.md`** reprend en détail le solaire, le plateau tournant, la 4G, le logiciel et
 le budget. Il corrige deux chiffres donnés ici dans une première version : le solaire (100 W et 30 Ah, et non 50 W et
-20 Ah) et le coût de la station autonome (≈ 1 230 €, et non 800 €).
+20 Ah) et le coût de la station autonome (≈ 1 280 €, et non 800 €).
 
 Réponse courte :
 
@@ -18,7 +18,7 @@ Réponse courte :
   durées de trajet, donc la distance), un plateau tournant (plusieurs nids, pointage sans personne), un panneau
   solaire, la 4G. Micro, radar, lidar, caméra thermique et caméra à événements : non, ils ne donnent ni la direction
   ni la distance du nid pour ce prix et cette portée.
-- **Coût** : environ 500 € la table d'essai, 735 € avec le mât tournant, 1 230 € autonome (solaire, 4G). Détail dans
+- **Coût** : environ 550 € la table d'essai, 785 € avec le mât tournant, 1 280 € autonome (solaire, 4G). Détail dans
   le dossier.
 
 **Rien n'a été essayé sur du matériel**, et plusieurs prix sont des estimations (signalées).
@@ -98,19 +98,19 @@ Prix relevés le 5 décembre 2026, TTC ; « est. » = estimation de ma part, non
 
 | Pièce | Prix | Remarque |
 |---|---|---|
-| Raspberry Pi 5, 2 Go | ≈ 90 € | prix public 77,50 $ hors taxes |
+| Raspberry Pi 5, 4 Go | 123,90 € | le 2 Go est en rupture partout (voir `COMMANDE_TABLE_ESSAI.md`) |
 | Kit Arducam B0267, 4 caméras OV9281 synchronisées | 279 à 299 € | 244,99 $ chez Arducam ; objectifs de 2,8 mm fournis |
 | 2 objectifs M12 de 12 mm et leurs porte-objectifs | ≈ 40 € (est.) | les porte-objectifs fournis sont sans doute trop courts |
 | 4 nappes de 500 mm | ≈ 20 € (est.) | le kit fournit 150 mm |
 | Caméra USB couleur pour l'appât | ≈ 30 € (est.) | ou Camera Module 3 à 29,95 € si la nappe est assez longue |
 | Récepteur de tags | — | carte E73 du kit |
-| **Table d'essai** (avec refroidisseur, pile d'horloge, carte mémoire) | **≈ 500 €** | |
+| **Table d'essai** (avec refroidisseur, alimentation, pile d'horloge, carte mémoire) | **≈ 550 €** | |
 | Mât tournant : motoréducteur, pilote, roulement, mât, boîtier, capteurs | ≈ 235 € | détail dans le dossier, § 9 |
 | Autonomie : panneau 100 W, batterie 30 Ah, régulateur, câbles, ancrages, modem 4G, carte SIM | ≈ 495 € | détail dans le dossier, § 9 |
-| **Station autonome** | **≈ 1 230 €** | |
+| **Station autonome** | **≈ 1 280 €** | |
 
 En trois temps : d'abord Raspberry, kit de 4 caméras, objectifs de 12 mm et caméra d'appât sur une barre fixe pointée
-à la main (≈ 500 €) ; tout ce qui se mesure se mesure déjà. Le plateau, puis le solaire et la 4G viennent ensuite.
+à la main (≈ 550 €) ; tout ce qui se mesure se mesure déjà. Le plateau, puis le solaire et la 4G viennent ensuite.
 
 Par rapport aux deux caméras Global Shutter de la première étude : même budget de caméras (deux caméras et quatre
 objectifs coûtaient 292 €), mais quatre caméras au lieu de deux, déjà synchronisées, sans soudure et sans changer
