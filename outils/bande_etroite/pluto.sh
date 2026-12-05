@@ -11,7 +11,7 @@ URI="${PLUTO:-ip:192.168.2.1}"; GAIN="${GAIN:-60}"; FE=2500000
 ICI="$(dirname "$0")"
 # la radio est réglée 0,5 MHz au-dessus du tag : sa raie centrale reste hors de la bande cherchée
 OL=$(( MHZ * 1000000 + 500000 ))
-regler() { echo "  $*"; iio_attr -q -u "$URI" "$@" > /dev/null; }
+regler() { echo "  $*"; iio_attr -u "$URI" "$@" > /dev/null; }
 echo "Réglage du Pluto ($URI) : $OL Hz, $FE échantillons par seconde, gain $GAIN dB"
 regler -c ad9361-phy altvoltage0 frequency "$OL"
 regler -i -c ad9361-phy voltage0 sampling_frequency "$FE"

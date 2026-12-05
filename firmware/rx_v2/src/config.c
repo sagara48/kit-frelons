@@ -6,6 +6,10 @@
 cfg_t g_cfg = { .nexp = 2.5f, .son = true, .tag = -1, .rf_gain = { 14, 0, -20 } };
 static struct k_work_delayable w;
 
+/* Les reglages ne sont relus que si leur taille est celle de cfg_t : un champ ajoute doit tenir dans les octets libres
+ * de la fin, sinon etalonnages et code du kit seraient perdus a la mise a jour. */
+BUILD_ASSERT(sizeof(cfg_t) == 352, "taille des reglages gardes changee : ils seraient perdus a la mise a jour");
+
 static int lire(const char *nom, size_t len, settings_read_cb rd, void *arg)
 {
 	if (!strcmp(nom, "cfg") && len == sizeof g_cfg) { static cfg_t c; if (rd(arg, &c, sizeof c) == sizeof c) g_cfg = c; }

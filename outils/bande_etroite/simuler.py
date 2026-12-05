@@ -94,27 +94,31 @@ def mesurer(duree_s: float, seuil_db: float, seuil_cumul_db: float, il_faut: int
     return len(inst), retrouvees, len(simples) - len(vraies), len(pv), len(pistes) - len(pv), (pv[0].t - inst[0] if pv else float('nan'))
 
 
-def tableau(rapide: bool, bruit_db: float, seuil_db: float, seuil_cumul_db: float, il_faut: int):
+def tableau(rapide: bool, bruit_db: float, seuil_db: float, seuil_cumul_db: float, il_faut: int, tol_s: float = 0.0003):
     fe = 2e6
     duree = 20 if rapide else 120
     print(f"Récepteur : facteur de bruit {bruit_db:g} dB, {fe / 1e6:g} Méch/s. Rafales de 0,25 ms toutes les 0,5 s, {duree} s par ligne.")
-    print(f"Seuil d'une rafale seule : {seuil_db:g} dB. Cumul : {il_faut} rafales à {seuil_cumul_db:g} dB, même fréquence, espacées de périodes entières.\n")
+    print(f"Seuil d'une rafale seule : {seuil_db:g} dB. Cumul : {il_faut} rafales à {seuil_cumul_db:g} dB, même fréquence, espacées de périodes entières à {tol_s * 1000:g} ms près.\n")
     print(f"{'niveau reçu':>12} {'rafale seule':>14} {'cumul : tag suivi':>19} {'1re piste':>10}")
     for dbm in ([-116, -120, -124] if rapide else [-112, -114, -116, -118, -120, -122, -124, -126]):
-        n, ok, _, pv, _, delai = mesurer(duree, seuil_db, seuil_cumul_db, il_faut, fe=fe, dbm=dbm, bruit_db=bruit_db, graine=100 - dbm)
+        n, ok, _, pv, _, delai = mesurer(duree, seuil_db, seuil_cumul_db, il_faut, tol_s, fe=fe, dbm=dbm, bruit_db=bruit_db, graine=100 - dbm)
         suivi = min(1.0, pv / max(1, n - il_faut + 1))
         print(f"{dbm:>8} dBm {100 * ok / n:>12.0f} % {100 * suivi:>17.0f} % {delai:>8.1f} s")
     d = 60 if rapide else 600
     t = time.time()
-    _, _, f1, _, f2, _ = mesurer(d, seuil_db, seuil_cumul_db, il_faut, fe=fe, tag=False, graine=7)
+    _, _, f1, _, f2, _ = mesurer(d, seuil_db, seuil_cumul_db, il_faut, tol_s, fe=fe, tag=False, graine=7)
     print(f"\nSans tag, {d} s de bruit seul : {f1} fausse(s) rafale(s), {f2} fausse(s) piste(s)   ({time.time() - t:.0f} s de calcul)")
-    _, _, f1, _, f2, _ = mesurer(d / 2, seuil_db, seuil_cumul_db, il_faut, fe=fe, tag=False, graine=8, brouilleurs_par_s=30, raie_db=10)
+    _, _, f1, _, f2, _ = mesurer(d / 2, seuil_db, seuil_cumul_db, il_faut, tol_s, fe=fe, tag=False, graine=8, brouilleurs_par_s=30, raie_db=10)
     print(f"Sans tag, {d / 2:g} s avec 30 bouffées larges par seconde (+20 dB) et une raie fixe : {f1} fausse(s) rafale(s), {f2} fausse(s) piste(s)")
     if not rapide:
-        for nom, kw in [("porteuse qui glisse de 3 kHz pendant la rafale", dict(glisse_hz=3e3)), ("convertisseur 8 bits", dict(bits=8)),
-                        ("brouilleurs larges, 30 par seconde", dict(brouilleurs_par_s=30))]:
-            n, ok, _, pv, _, _ = mesurer(60, seuil_db, seuil_cumul_db, il_faut, fe=fe, dbm=-118, bruit_db=bruit_db, graine=3, **kw)
-            print(f"À -118 dBm, {nom} : {100 * ok / n:.0f} % des rafales, suivi {100 * min(1.0, pv / max(1, n - il_faut + 1)):.0f} %")
+        # ce qui peut gêner : porteuse, convertisseur, brouilleurs, et l'horloge du tag (oscillateur RC recalé toutes les 4 s)
+        for nom, dbm, kw in [("porteuse qui glisse de 3 kHz pendant la rafale", -118, dict(glisse_hz=3e3)), ("convertisseur 8 bits", -118, dict(bits=8)),
+                             ("brouilleurs larges, 30 par seconde", -118, dict(brouilleurs_par_s=30)),
+                             ("horloge régulière", -120, dict()),
+                             ("horloge recalée toutes les 4 s (170 ppm d'écart type)", -120, dict(saut_ppm=170)),
+                             ("horloge qui glisse de 300 ppm par seconde", -120, dict(saut_ppm=1e-3, derive_ppm_s=300))]:
+            n, ok, _, pv, _, _ = mesurer(60, seuil_db, seuil_cumul_db, il_faut, tol_s, fe=fe, dbm=dbm, bruit_db=bruit_db, graine=3 if dbm == -118 else 11, **kw)
+            print(f"À {dbm} dBm, {nom} : {100 * ok / n:.0f} % des rafales, suivi {100 * min(1.0, pv / max(1, n - il_faut + 1)):.0f} %")
 
 
 def main():
@@ -124,6 +128,7 @@ def main():
     a.add_argument('--seuil', type=float, default=13.5)
     a.add_argument('--seuil-cumul', type=float, default=9.0)
     a.add_argument('--il-faut', type=int, default=6)
+    a.add_argument('--tolerance-ms', type=float, default=0.3, help="écart admis entre une rafale et la grille des autres (cumul)")
     a.add_argument('--fichier', help="écrire une capture de synthèse (format d'après l'extension : .cs8 ou .cs16)")
     a.add_argument('--dbm', type=float, default=-118.0)
     a.add_argument('--duree', type=float, default=10.0)
@@ -141,7 +146,7 @@ def main():
                 f.write(v.tobytes())
         print(f"{o.fichier} : {o.duree:g} s à {o.fe / 1e6:g} Méch/s, tag à {o.dbm:g} dBm, {len(sc.instants)} rafales", file=sys.stderr)
         return
-    tableau(o.rapide, o.bruit_db, o.seuil, o.seuil_cumul, o.il_faut)
+    tableau(o.rapide, o.bruit_db, o.seuil, o.seuil_cumul, o.il_faut, o.tolerance_ms / 1000)
 
 
 if __name__ == '__main__':

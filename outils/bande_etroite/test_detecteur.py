@@ -39,6 +39,12 @@ verif(faux == 0 and pf == 0, f"20 s de brouilleurs larges et raie fixe : {faux} 
 n, ok, faux, pv, pf, delai = mesurer(40, 13.5, 9, 6, fe=FE, dbm=-121, graine=31)
 verif(ok < 0.4 * n and pv > 0.8 * (n - 5) and pf == 0, f"tag à -121 dBm : {ok}/{n} rafales seules, {pv} confirmations par cumul, {pf} fausse")
 
+# 4 bis. horloge du tag recalée toutes les 4 s (hypothèse pessimiste) : le cumul suit encore, mieux avec une tolérance plus large
+n, ok, faux, pv, pf, _ = mesurer(30, 13.5, 9, 6, fe=FE, dbm=-119, graine=33, saut_ppm=170)
+n2, _, _, pv2, pf2, _ = mesurer(30, 13.5, 9, 6, 0.0006, fe=FE, dbm=-119, graine=33, saut_ppm=170)
+verif(pv > 0.6 * (n - 5) and pv2 >= pv and pv2 > 0.85 * (n2 - 5) and pf == 0 and pf2 == 0,
+      f"horloge recalée, tag à -119 dBm : {pv} confirmations sur {n - 5} possibles, {pv2} avec 0,6 ms de tolérance, {pf + pf2} fausse")
+
 # 5. le découpage en blocs ne change rien
 def toutes(taille):
     s = Scene(fe=FE, dbm=-112, graine=41); dd = Detecteur(FE, [0.0]); x = s.bloc(int(FE * 6)); out = []

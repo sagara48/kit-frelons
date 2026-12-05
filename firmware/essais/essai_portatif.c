@@ -38,6 +38,7 @@ static const double LA = 45.05, LO = 3.88;
 static double KX, KY = 110540;
 static void placer(double x, double y) { g_gps.lat = LA + y / KY; g_gps.lon = LO + x / KX; g_gps.fix = true; g_gps.hdop = 1.2f; g_gps.vu_ms = essai_ms; }
 static bool parabole;                                       /* antenne simulee : la directive d'origine, ou une parabole */
+static double sensibilite = -1000;                          /* niveau sous lequel le portatif ne recoit plus la trame (dBm) */
 /* niveau recu (dBm) a la position (x, y) antenne vers « cap », tag en (tx, ty) */
 static double niveau(double x, double y, double cap, double tx, double ty, double bruit)
 {
@@ -61,7 +62,10 @@ static double un_tour_a(double x, double y, double tx, double ty, double vitesse
 	for (int i = 0; i < 1800 && g_tour.actif; i++) {          /* 10 Hz, jusqu'a la fin du tour ou a son delai */
 		essai_ms += 100; placer(x, y);
 		g_cap = (float)fmod(cap0 + i * vitesse / 10 + 2 * gauss(&graine) + 7200, 360);   /* boussole a +-2 deg */
-		if (i % 5 == 0 && alea01(&graine) > 0.1) tour_trame((float)niveau(x, y, g_cap, tx, ty, 3));   /* trame toutes les 500 ms, 10 % perdues */
+		if (i % 5 == 0 && alea01(&graine) > 0.1) {            /* trame toutes les 500 ms, 10 % perdues */
+			double nv = niveau(x, y, g_cap, tx, ty, 3);
+			if (nv >= sensibilite) tour_trame((float)nv);
+		}
 		tour_tick();
 	}
 	double vrai = atan2(tx - x, ty - y) * 180 / M_PI;
@@ -162,7 +166,8 @@ static void essai_marche(void)
 /* Parabole de 24 dBi sur le portatif : NP tours d'une minute (6 deg/s), nid a 300 m dans une direction quelconque.
  * Avec le reglage « parabole », la direction doit etre nettement meilleure qu'avec l'antenne directive ; avec l'ancien
  * reglage (lobe de 60 deg ajuste sur un lobe de 12 deg), elle est mauvaise : c'est ce que le reglage corrige.
- * La boussole de la simulation est parfaite : sur le terrain, c'est elle qui limitera la precision. */
+ * La boussole simulee a 2 deg de bruit et aucun biais : sur le terrain, un biais (metal proche, etalonnage) s'ajoute
+ * tel quel a l'erreur. */
 #define NP 200
 static int cmpd(const void *a, const void *b);
 static void essai_parabole(void)
@@ -192,6 +197,46 @@ static void essai_parabole(void)
 	tour_effacer();
 }
 
+/* Limite de portee : le tag n'est recu que lorsque l'antenne pointe a peu pres vers lui (le sommet du lobe depasse la
+ * sensibilite de 8 dB, tout le reste du tour est muet). Le tour doit aboutir quand meme, des que tous les caps ont ete
+ * explores, et donner la direction avec une precision annoncee honnete. */
+static void essai_secteur(void)
+{
+	static double e[NP];
+	for (int ant = 1; ant >= 0; ant--) {
+		parabole = ant; g_cfg.antenne = (uint8_t)ant;
+		double dist = ant ? 2000 : 600, sommet = P1M - 25 * log10(dist);
+		sensibilite = sommet - 8;
+		int aboutis = 0, dans3 = 0; double ctr_min = 1e9, sig_moy = 0;
+		for (int k = 0; k < NP; k++) {
+			double a = alea01(&graine) * 2 * M_PI;
+			e[k] = un_tour_a(0, 0, dist * sin(a), dist * cos(a), ant ? 6 : 12);
+			if (!g_tour.ok) { e[k] = 180; continue; }
+			aboutis++; sig_moy += g_tour.sig;
+			if (e[k] <= 3 * g_tour.sig) dans3++;
+			if (g_tour.ctr < ctr_min) ctr_min = g_tour.ctr;
+		}
+		qsort(e, NP, sizeof e[0], cmpd);
+		printf("  limite de portee, %s : %d tours sur %d aboutis, erreur mediane %.1f deg, 9 sur 10 sous %.1f, pire %.1f ; precision annoncee %.1f deg\n",
+		       ant ? "parabole" : "antenne directive", aboutis, NP, e[NP / 2], e[NP * 9 / 10], e[NP - 1], sig_moy / (aboutis ? aboutis : 1));
+		VERIF(aboutis >= NP * 95 / 100, "limite de portee (%s) : %d tours aboutis sur %d", ant ? "parabole" : "directive", aboutis, NP);
+		VERIF(e[NP / 2] < (ant ? 3 : 12) && e[NP * 9 / 10] < (ant ? 8 : 30), "limite de portee : erreur mediane %.1f deg, 9 sur 10 sous %.1f", e[NP / 2], e[NP * 9 / 10]);
+		VERIF(dans3 >= aboutis * 95 / 100, "precision annoncee trop optimiste : %d tours sur %d dans 3 sigma", dans3, aboutis);
+		VERIF(ctr_min >= 4, "contraste envoye a l'appli sous 4 dB (%.1f) : elle rejetterait le tour", ctr_min);
+	}
+	/* tour bacle : la moitie des caps seulement, rien d'entendu ailleurs -> refuse */
+	parabole = true; g_cfg.antenne = 1; sensibilite = P1M - 25 * log10(2000.0) - 8;
+	placer(0, 0); g_cap = 10; tour_debut();
+	for (int i = 0; i < 1600 && g_tour.actif; i++) {
+		essai_ms += 100; g_cap = (float)fmod(10 + (i % 300) * 0.6, 360);   /* va-et-vient sur 180 deg, tag au nord */
+		if (i % 5 == 0) { double nv = niveau(0, 0, g_cap, 0, 2000, 3); if (nv >= sensibilite) tour_trame((float)nv); }
+		tour_tick();
+	}
+	VERIF(!g_tour.actif && !g_tour.ok, "un demi-tour ne doit pas donner de direction (ok=%d)", g_tour.ok);
+	parabole = false; g_cfg.antenne = 0; sensibilite = -1000;
+	tour_effacer();
+}
+
 static void essai_geo(void)
 {
 	float d = distance_m(45.0, 3.0, 45.009, 3.0);
@@ -207,6 +252,6 @@ int main(void)
 	essai_geo();
 	essai_tours();
 	essai_marche();
-	essai_parabole();
+	essai_parabole(); essai_secteur();
 	return BILAN("portatif");
 }

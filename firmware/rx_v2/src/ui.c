@@ -245,7 +245,7 @@ static void maj_tour(void)
 		texte(t_aide, "Tournez lentement sur vous-meme\nantenne a l'horizontale (20 a 30 s)");
 	} else if (g_tour.ok) {
 		texte(t_txt, "");
-		texte(t_res, "%d %s  (%d dB)", (int)lrintf(g_tour.brg), cardinal(g_tour.brg), (int)lrintf(g_tour.ctr));
+		texte(t_res, "%d %s  (%d dB)", (int)lrintf(g_tour.brg) % 360, cardinal(g_tour.brg), (int)lrintf(g_tour.ctr));
 		lv_obj_set_style_text_color(t_res, g_tour.ctr >= 4 ? VERT : ORANGE, 0);
 		texte(t_aide, "SW2 : ajouter le point (%d)\nla fleche montre la direction", tour_nfix());
 	} else {

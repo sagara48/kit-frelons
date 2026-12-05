@@ -17,17 +17,19 @@ tout le reste.
    - Trame longue portée (PHY codée) : 190 µC. **Même effet**, à toutes les puissances.
    - Trame courte sur 3 canaux : elle passe si le condensateur de 47 µF garde sa valeur, pas s'il en perd plus de la
      moitié sous 3 V, ce qui est courant pour cette taille. À vérifier.
-   - Autonomie : de l'ordre de 15 à 30 heures une fois corrigé, pas les 2 jours que l'appli estime.
+   - Autonomie : de l'ordre de 10 à 30 heures une fois corrigé, selon la puissance, pas les 2 jours que l'appli estime.
 
    Sur une alimentation de laboratoire ou sur la platine de programmation, tout marcherait : le défaut n'apparaît
    qu'avec la pile. La carte V4.2 n'est pas à refaire. C'est le firmware qui doit changer (§ 1.4).
 2. **La piste radio qui vaut un essai : l'écoute à bande étroite.** Le tag ajoute à ses trames une rafale de porteuse
    pure d'un quart de milliseconde ; un récepteur de radio logicielle la cherche dans une bande de quelques
-   kilohertz au lieu d'un mégahertz. Gain calculé : de l'ordre de 20 dB, soit une portée multipliée par 4 dans les
-   bois, 7 dans le bocage, 11 en vue dégagée. La rafale coûte autant qu'une trame courte et convient à la pile, à
-   l'inverse de la PHY codée. À confirmer par un essai sur table (§ 2.2).
+   kilohertz au lieu d'un mégahertz. Gain simulé avec le programme d'écoute : 19 dB pour une rafale seule, 24 dB
+   quand six rafales confirment le tag, soit une portée multipliée par 4 à 5 dans les bois et 6 à 9 dans le bocage.
+   La rafale coûte autant qu'une trame courte et convient à la pile, à l'inverse de la PHY codée. Le firmware d'essai
+   du tag et le programme d'écoute sont écrits ; il reste l'essai sur le terrain (§ 2.2, `ESSAI_BANDE_ETROITE.md`).
 3. **Le gain immédiat : une antenne à grand gain.** Une parabole grillagée de 24 dBi à la place de l'antenne
-   directive du portatif : + 14 dB, portée × 2,7 à × 5, sans rien développer (§ 2.3).
+   directive du portatif : + 14 dB, portée × 2,7 à × 5. Le « tour sur place » du portatif a dû être adapté à son
+   faisceau étroit (§ 2.3, `PARABOLE_PORTATIF.md`).
 4. **Pour un tag V5** : câbler le convertisseur de la puce (deux inductances). Les courants de la radio sont divisés
    par deux, l'autonomie doublée (§ 3).
 5. **Côté caméras et station** : rien de nouveau à ajouter avant la première saison (§ 5).
@@ -116,13 +118,17 @@ que le firmware choisit à cette tension.
 
 | Point | Aujourd'hui (5.0.1) | Proposition |
 |---|---|---|
-| Trame courte | les 3 canaux à la suite, toutes les 500 ms | **un seul canal par trame**, 4 trames par seconde |
-| Canal | 3 canaux, alors qu'un récepteur n'en écoute qu'un à la fois : 2 paquets sur 3 sont perdus | un canal fixe (ou deux), le même pour le tag et les récepteurs : chaque paquet émis est écouté |
+| Trame courte | les 3 canaux à la suite, toutes les 500 ms | **un seul canal par émission** : les 3 canaux à 167 ms d'intervalle, même compteur ; les récepteurs voient la même chose qu'avant |
+| Canal | 3 canaux, alors qu'un récepteur n'en écoute qu'un à la fois : 2 paquets sur 3 sont perdus | plus tard : un canal fixe, le même pour le tag et les récepteurs, pour que chaque paquet émis soit écouté (demande de changer les récepteurs) |
 | Puissance | selon la tension au repos | selon la tension **pendant** l'émission : le comparateur de la puce (déjà utilisé pour lire la pile) signale un creux, le tag baisse d'un cran |
 | Longue portée | PHY codée | supprimée sur ce tag ; remplacée par la bande étroite si l'essai est concluant (§ 2.2) |
-| Écoute des ordres | fenêtres de 30 et 60 ms | une écoute de 0,25 ms **juste après** une trame sur quatre : le récepteur répond dans la foulée |
-| Entre deux événements radio | — | au moins 100 ms, le temps que la pile recharge les condensateurs (constante de temps 31 ms) |
+| Écoute des ordres | fenêtres de 30 et 60 ms | une écoute de 0,25 ms **juste après** une trame : le récepteur répond dans la foulée |
+| Entre deux événements radio | — | au moins 80 ms, le temps que la pile recharge les condensateurs (constante de temps 31 ms) |
 | Réveil | la radio démarre tout de suite | attendre, processeur endormi, que la tension soit remontée (le comparateur de la puce le dit) avant de lancer la radio |
+
+**Fait** (`firmware/tag_essai`, version 0.1.0, compilé mais non essayé sur carte) : trames sur un canal à la fois,
+puissance réglée sur le creux de tension, réveil différé, rafale de porteuse, arrêt sous 2,0 V. Pas d'écoute, donc
+aucun ordre. C'est le firmware à mettre sur les premiers tags pour les essais sur pile.
 
 Ce qui reste à décider, et qui demande les cartes pour être validé :
 - **Comment l'ordre arrive pendant ces 0,25 ms.** Deux voies : (a) le tag envoie une annonce qui accepte une
@@ -144,15 +150,16 @@ Ce qui reste à décider, et qui demande les cartes pour être validé :
 |---|---|---|---|---|
 | Firmware 5.0.1 tel qu'écrit, +8 dBm (si la tension tenait) | 328 µA | 230 µA | 4 h | 3 h |
 | … dont les seules trames courtes, 2 par seconde sur 3 canaux | 67 µA | 5 µA | 26 h | 15 h |
-| Proposition à +8 dBm : 1 canal, 4 trames/s, écoute après 1 sur 4 | 54 µA | 4 µA | 32 h | 18 h |
-| Proposition à +4 dBm | 45 µA | 4 µA | 39 h | 22 h |
-| Proposition à 0 dBm | 35 µA | 4 µA | 49 h | 29 h |
-| Proposition à +8 dBm, avec 2 rafales de bande étroite par seconde | 78 µA | 4 µA | 23 h | 13 h |
-| Tag V5 avec le convertisseur : proposition à +8 dBm | 27 µA | 3 µA | 61 h | 36 h |
-| Tag V5 avec le convertisseur, avec rafales | 39 µA | 3 µA | 44 h | 26 h |
+| Firmware d'essai à +8 dBm : 6 trames d'un canal et 2 rafales par seconde | 98 µA | 6 µA | 18 h | 10 h |
+| Firmware d'essai à +4 dBm | 79 µA | 6 µA | 22 h | 13 h |
+| Firmware d'essai à 0 dBm | 59 µA | 5 µA | 29 h | 17 h |
+| Firmware d'essai à +8 dBm, sans les rafales | 74 µA | 5 µA | 23 h | 13 h |
+| Même rythme sur un tag V5 avec le convertisseur, +8 dBm | 49 µA | 5 µA | 35 h | 21 h |
 
-- Ces durées supposent 1 mAh. La fiche donne cette capacité pour 5 µA ; à 50 µA la pile en rendra moins. **Compter
-  plutôt 15 à 30 heures**, à mesurer.
+- Ces durées supposent 1 mAh. La fiche donne cette capacité pour 5 µA ; à 50 ou 100 µA la pile en rendra moins.
+  **Compter une dizaine d'heures de vol à pleine puissance**, à mesurer. Huit réveils par seconde coûtent : le calcul
+  compte 0,8 ms de processeur autour de chaque paquet. Le firmware d'essai en demande à peu près autant (il reste
+  éveillé pendant l'émission) : c'est le premier poste à réduire.
 - L'appli (`calc/autonomie.ts`) estime 22 µC par trame et 49 h. Le calcul donne 32 µC sans convertisseur (15 µC avec) :
   l'estimation supposait les courants d'une puce avec convertisseur. Elle sera à remplacer par la mesure.
 - Pour comparer : le tag du commerce de même poids annonce environ 4 heures.
@@ -193,15 +200,28 @@ une antenne Yagi dans les essais publiés par les utilisateurs du réseau Motus.
 **Ce que la puce sait faire.** La radio du nRF52820 émet une porteuse non modulée : c'est le mode utilisé pour les
 essais de certification. Pas de matériel à changer sur le tag.
 
-**Le calcul** (`calc_tag_radio.ts`, § 3). Seuil de détection d'une rafale, pour un récepteur dont le facteur de bruit
-est de 4 dB, un seuil à 13 dB au-dessus du bruit et 2 dB de pertes (**supposés**) :
+**Ce que donne le programme d'écoute** (`outils/bande_etroite`, signaux de synthèse, récepteur de 4 dB de facteur de
+bruit, rafales de 0,25 ms toutes les 0,5 s, 120 s par ligne) :
 
-| Durée de la rafale | 1 rafale | 4 cumulées | 20 cumulées |
-|---|---|---|---|
-| 0,25 ms | −119 dBm | −122 dBm | −125 dBm |
-| 0,5 ms | −122 dBm | −125 dBm | −128 dBm |
-| 1 ms | −125 dBm | −128 dBm | −132 dBm |
-| 2 ms | −128 dBm | −131 dBm | −135 dBm |
+| Niveau reçu | Rafale seule retrouvée | Tag suivi par le cumul |
+|---|---|---|
+| −116 dBm | 99 % | 100 % |
+| −118 dBm | 81 % | 99 % |
+| −120 dBm | 28 % | 99 % |
+| −122 dBm | 3 % | 88 % |
+| −124 dBm | 0 % | 37 % |
+
+- **Rafale seule** : retenue quand elle dépasse le bruit de 13,5 dB. Neuf sur dix sont retrouvées à **−117 dBm**.
+- **Cumul** : six rafales plus faibles (9 dB), à la même fréquence et espacées d'un nombre entier de périodes,
+  confirment le tag. Neuf fois sur dix à **−122 dBm**, en 2,5 s.
+- Fausses alarmes : aucune en 600 s de bruit seul, aucune en 300 s avec 30 bouffées larges par seconde (Wi-Fi,
+  Bluetooth) et une raie fixe du récepteur. Dix minutes ne garantissent pas une heure : à suivre sur le terrain.
+- À −118 dBm, une porteuse qui glisse de 3 kHz pendant la rafale, un convertisseur 8 bits ou des brouilleurs larges
+  ne changent presque rien (78 à 86 % des rafales seules, 96 à 100 % de suivi).
+
+Mon calcul d'avant la simulation donnait −119 dBm pour une rafale seule et −125 dBm avec vingt rafales cumulées : le
+programme réel fait 2 à 3 dB de moins bien. Un cumul plus fin (somme des puissances sur la grille du tag) pourrait
+reprendre une partie de l'écart.
 
 Référence : une trame courte reçue par un récepteur du kit avec son préampli, −98 dBm (−95 dBm de la fiche, 3 dB de
 mieux supposés pour le préampli).
@@ -209,10 +229,10 @@ mieux supposés pour le préampli).
 | Levier | Gain | Vue dégagée | Bocage | Bois |
 |---|---|---|---|---|
 | PHY codée (pour mémoire) | 8 dB | × 2,5 | × 2,1 | × 1,7 |
-| Bande étroite, 1 rafale de 0,25 ms | 21 dB | × 11 | × 6,9 | × 4,3 |
-| Bande étroite, 20 rafales cumulées (quelques secondes) | 27 dB | × 24 | × 13 | × 6,8 |
+| Bande étroite, une rafale de 0,25 ms | 19 dB | × 8,9 | × 5,8 | × 3,8 |
+| Bande étroite, tag confirmé par 6 rafales en 6 s | 24 dB | × 16 | × 9,1 | × 5,3 |
 | Parabole grillagée de 24 dBi | 14 dB | × 5,0 | × 3,6 | × 2,7 |
-| Parabole + bande étroite (1 rafale) | 35 dB | × 56 | × 25 | × 12 |
+| Parabole + bande étroite (une rafale) | 33 dB | × 45 | × 21 | × 10 |
 
 Les multiplicateurs utilisent les affaiblissements de l'appli (2 en vue dégagée, 2,5 en bocage, 3,3 en bois). En vue
 dégagée ils n'ont plus de sens au-delà de quelques kilomètres (relief, horizon) : retenir l'ordre de grandeur.
@@ -226,21 +246,20 @@ radio en a 80 au pas de 1 MHz), l'état « au nid » peut se coder par un second
 chrono reviennent avec les trames Bluetooth, dès qu'on est à leur portée.
 
 **Ce qu'il faut côté récepteur.** Une radio logicielle qui monte à 2,4 GHz et un petit ordinateur :
-- les clés RTL-SDR courantes s'arrêtent vers 1,7 GHz ; le HackRF One couvre 1 MHz à 6 GHz, l'ADALM-Pluto 325 MHz à
-  3,8 GHz ; le HackRF d'origine est vendu autour de 300 $ ;
-- le Raspberry Pi 5 prévu pour la table d'essai de la station suffit ;
-- le programme : une transformée de Fourier glissante et un seuil. Le quartz du tag est donné à ± 10 ppm, soit
-  ± 24 kHz à 2,4 GHz : la recherche porte sur une bande de 100 à 200 kHz par tag.
+- les clés RTL-SDR courantes s'arrêtent vers 1,7 GHz ; l'ADALM-Pluto couvre 325 MHz à 3,8 GHz, le HackRF 1 MHz à
+  6 GHz. Le Pluto est conseillé : échantillons de 12 bits, moitié prix du HackRF Pro (`COMMANDE_ESSAI_RADIO.md`) ;
+- un portable sous Linux, ou le Raspberry Pi 5 prévu pour la table d'essai de la station ;
+- le programme (`outils/bande_etroite`) : une transformée de Fourier glissante et un seuil. Le quartz du tag est donné
+  à ± 10 ppm, celui du Pluto à ± 25 ppm, soit ± 86 kHz à 2,4 GHz : la recherche porte sur 200 kHz par tag.
 
-**L'essai avant toute décision** (une demi-journée, les tags et un récepteur de radio logicielle) :
-1. un firmware d'essai du tag : trame courte, puis rafale de porteuse ;
-2. le programme d'écoute sur le Pi 5 ;
-3. tag sur une perche, récepteur du kit et radio logicielle côte à côte sur la même antenne, on s'éloigne : la
-   distance où chacun décroche donne le gain réel.
+**L'essai avant toute décision** : le firmware d'essai du tag (`firmware/tag_essai`) et le programme d'écoute
+(`outils/bande_etroite`) sont prêts. Matériel, installation et déroulement : `ESSAI_BANDE_ETROITE.md`.
 
 **Ce qui peut réduire le gain** : la finesse de la porteuse de la puce pendant un quart de milliseconde (jamais
 caractérisée pour cet usage), les brouilleurs à 2,4 GHz près des habitations, le bruit réel de la radio logicielle.
-D'où une fourchette honnête de **15 à 25 dB**, et l'essai.
+Et, pour le cumul seulement, **l'horloge du tag** : il n'a pas de quartz d'horloge, son oscillateur est recalé toutes
+les 4 s. Simulé à −120 dBm : 99 % de suivi avec une horloge régulière, 87 % si chaque recalage la décale de 170 ppm
+(écart type), 21 % si elle glisse de 300 ppm par seconde. D'où une fourchette honnête de **12 à 24 dB**, et l'essai.
 
 **La suite, si l'essai est bon** : un récepteur « longue portée » pour la voiture (radio logicielle, petit ordinateur,
 antennes du toit par un commutateur) et l'écoute à bande étroite dans la station de rucher, dont le Raspberry Pi et la
@@ -255,8 +274,15 @@ d'un tag, y compris quand le frelon est au nid.
   les bois, × 5 en vue dégagée, et un relèvement bien plus fin (faisceau de 10° au lieu de 60°).
 - Emploi : sur un trépied, près de la voiture ou depuis un point haut, branchée sur la prise d'antenne du portatif
   (câble N vers SMA, le plus court possible). Le balayage est lent : faisceau étroit, quelques trames par seconde.
-- **Prendre l'aluminium** : la boussole du portatif est sur sa carte, une grille d'acier la fausserait. Refaire
-  l'étalonnage de la boussole une fois le portatif fixé à la parabole.
+- **Le « tour sur place » du portatif ne convenait pas**, pour deux raisons :
+  - il ajustait un lobe de 60° sur un faisceau de 12° : sur la simulation des essais (200 tours), 3,9° d'erreur
+    médiane et plus de 12,6° une fois sur dix, moins bien qu'avec l'antenne d'origine (1,7° et 4,4°) ;
+  - à la limite de portée, le tag n'est entendu que dans le faisceau, et le tour était refusé comme « incomplet ».
+  Le firmware 1.9.0 du portatif a un réglage « antenne » et accepte un tag entendu dans un secteur seulement. Avec
+  « parabole » : 0,6° de médiane, 1,6° neuf fois sur dix, pour un tour d'une minute ; à la limite de portée, 0,8° et
+  2,2°. La boussole simulée n'a pas de biais : sur le terrain, c'est elle qui limitera. Détails : `PARABOLE_PORTATIF.md`.
+- **Prendre l'aluminium** : la boussole du portatif est sur sa carte, une grille d'acier la fausserait. Étalonner la
+  boussole avant de fixer le portatif (il faut le tourner dans tous les sens), puis contrôler sur un repère connu.
 - Elle ne remplace ni le toit (4 directions à la fois en roulant) ni la nacelle du drone (la hauteur).
 
 ### 2.4 La hauteur
@@ -319,7 +345,8 @@ HYP='{"reste":{"sous 3 V (supposé)":[0.5,0.7]}}' npx tsx scripts/calc_tag_radio
 - Kit du commerce (125 mg, 350 m et 500 m, environ 4 h) : https://www.vespatracker.com/onze-producten
 - Balises d'oiseaux à impulsions de 2,5 ms et essais de portée : https://community.motus.org/t/maximum-detection-range-of-lotek-nanotags/813
 - Station Motus (clé de radio logicielle et Raspberry Pi) : https://docs.motus.org/sensorgnome/~gitbook/pdf
-- HackRF One : https://hackrf.readthedocs.io/en/latest/hackrf_one.html — ADALM-Pluto : https://www.analog.com/PlutoSDR — tour d'horizon et prix : https://www.rtl-sdr.com/roundup-software-defined-radios/
+- HackRF One : https://hackrf.readthedocs.io/en/latest/hackrf_one.html — HackRF Pro : https://greatscottgadgets.com/hackrf/pro — ADALM-Pluto : https://www.analog.com/PlutoSDR — tour d'horizon et prix : https://www.rtl-sdr.com/roundup-software-defined-radios/
+- Outils en ligne de commande du Pluto (`iio_attr`, `iio_readdev`) : https://analogdevicesinc.github.io/documentation/software/libiio/cli.html
 - Parabole grillagée de 24 dBi : https://www.tp-link.com/bd/products/details/tl-ant2424b.html et https://www.wimo.com/fr/18686-24
 - nRF54L15 : https://www.nordicsemi.com/Products/nRF54L15
 - Balise solaire de 60 mg pour les monarques : https://www.electronicdesign.com/technologies/communications/iot/article/55411068/electronic-design-how-solar-powered-radio-tags-track-monarch-butterfly-migration-to-mexico
