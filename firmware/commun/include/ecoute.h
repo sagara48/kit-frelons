@@ -27,7 +27,7 @@ static inline bool ecoute_tick(ecoute_t *e, uint32_t t)
 {
 	bool veut = e->loin, fort = e->fort;
 	e->fort = false;
-	if (!e->loin) { if (t - e->dernier_1m >= ECOUTE_SANS_1M_MS && t - e->depuis >= ECOUTE_SANS_1M_MS) veut = true; }
+	if (!e->loin) { if ((int32_t)(t - e->dernier_1m) >= (int32_t)ECOUTE_SANS_1M_MS && t - e->depuis >= ECOUTE_SANS_1M_MS) veut = true; }   /* ecart signe : une trame recue pendant ce calcul porte une heure plus recente que t */
 	else if (fort || t - e->depuis >= ECOUTE_LOIN_MAX_MS) veut = false;
 	if (veut == e->loin) return false;
 	e->loin = veut; e->depuis = t;

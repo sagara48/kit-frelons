@@ -166,12 +166,14 @@ function sourcesDe(t: TagEtat): Sources {
 const fus = (t: TagEtat): Fusion => fusionner(sourcesDe(t));
 /** Tags qui rentrent au même nid (mesures mises en commun) et nids distincts : calc/groupes.ts. Recalculé seulement
  *  quand les tags ou le chrono changent. */
-let dernierGroupes: { tags: Etat['tags']; chrono: Chrono; r: Regroupement } | null = null;
+let dernierGroupes: { fusions: (Fusion | null)[]; chrono: Chrono; r: Regroupement } | null = null;
 export function groupesTags(e: Etat): Regroupement {
-  if (dernierGroupes && dernierGroupes.tags === e.tags && dernierGroupes.chrono === e.chrono) return dernierGroupes.r;
-  const l = Object.values(e.tags).filter((t) => t.fusion?.ok);
+  // l'objet « tags » change à chaque trame reçue ; les estimations, elles, seulement quand une mesure s'ajoute
+  const l = Object.values(e.tags).filter((t) => t.fusion?.ok), fusions = l.map((t) => t.fusion);
+  const d = dernierGroupes;
+  if (d && d.chrono === e.chrono && d.fusions.length === fusions.length && d.fusions.every((f, i) => f === fusions[i])) return d.r;
   const r = l.length < 2 ? { groupes: [], distincts: [] } : regrouper(l.map((t) => ({ id: t.id, sources: sourcesDe(t) })));
-  dernierGroupes = { tags: e.tags, chrono: e.chrono, r };
+  dernierGroupes = { fusions, chrono: e.chrono, r };
   return r;
 }
 /** Ajoute (ou retire, p = null) une estimation externe et recalcule la fusion du tag s'il est connu. */
@@ -379,9 +381,9 @@ export function recevoirLigneToit(texte: string, tMs: number) {
         n.tags = { ...e.tags, [l.tag]: nt };
         if (rejoue) { if (n.tagChoisi === null) n.tagChoisi = l.tag; break; } // pas de chrono sur des relevés anciens
         noterActivite(n, l.tag, l.etat, tMs);
-        noterChronoTag(l.tag, l.prec, l.cours, l.etat, Date.now());
+        noterChronoTag(l.tag, l.prec, l.cours, l.etat, tMs);       // même horloge que le chrono de l'appât (tMs)
         if (chronoComplete) { chronoComplete = false; sauverChrono(); n.chrono = copieChrono(); }
-        niveauxTags.set(l.tag, noterNiveau(niveauxTags.get(l.tag), Date.now(), Math.max(...l.r), l.vitesse < 1.5));
+        niveauxTags.set(l.tag, noterNiveau(niveauxTags.get(l.tag), tMs, Math.max(...l.r), l.vitesse < 1.5));
         if (n.tagChoisi === null) n.tagChoisi = l.tag;
         const toitPos = n.toit && n.toit.lat ? { lat: n.toit.lat, lon: n.toit.lon } : null;
         const avantMsg = chrono.message;
@@ -475,7 +477,7 @@ export function recevoirLignePortatif(texte: string) {
     switch (l.type) {
       case 'st':
         p.st = l;
-        if (l.tag >= 0 && l.age < 5) { noterActivite(n, l.tag, l.etat, Date.now()); noterChronoTag(l.tag, l.prec, l.cours, l.etat, Date.now()); if (chronoComplete) { chronoComplete = false; sauverChrono(); n.chrono = copieChrono(); } }
+        if (l.tag >= 0 && l.age < 5) { noterActivite(n, l.tag, l.etat, Date.now()); noterChronoTag(l.tag, l.prec, l.cours, l.etat, Date.now() - Math.round(l.age * 1000)); if (chronoComplete) { chronoComplete = false; sauverChrono(); n.chrono = copieChrono(); } }
         if (l.tag >= 0 && l.age < 2 && l.fix) {
           const av = e.pas[l.tag], ap = ajouterPas(av, { lat: l.lat, lon: l.lon, rssi: l.rssi, t: Date.now() });
           if (ap !== av) n.pas = { ...e.pas, [l.tag]: ap };

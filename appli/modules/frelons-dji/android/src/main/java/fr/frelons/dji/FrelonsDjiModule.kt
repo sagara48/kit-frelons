@@ -20,6 +20,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Lecture du drone DJI (Phantom 4 Pro, kit DJI Mobile SDK v4) : enregistrement de la cle de l'appli, connexion a la
@@ -144,10 +145,9 @@ class FrelonsDjiModule : Module() {
           fichier = chemin
         }
       } catch (_: Throwable) {}
-      var fait = false
+      val fait = AtomicBoolean(false)                       // réponse de DJI, délai dépassé et exception arrivent sur des fils différents
       val finir = { carte: Boolean, erreur: String? ->
-        if (!fait) {
-          fait = true
+        if (fait.compareAndSet(false, true)) {
           if (avant != null) tourner(a, avant)
           photoEnCours = false
           p.resolve(mapOf("fichier" to fichier, "carte" to carte, "erreur" to erreur))

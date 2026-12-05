@@ -9,7 +9,7 @@ export async function terrainAutour(lat: number, lon: number, rayonM: number): P
   const c = cache.get(cle);
   if (c) return c;
   const a = `(around:${Math.round(rayonM * 1.5)},${lat.toFixed(5)},${lon.toFixed(5)})`;
-  const q = `[out:json][timeout:20];(nwr${a}[natural~"^(wood|scrub|tree|tree_row|water)$"];nwr${a}[landuse~"^(forest|orchard)$"];way${a}[building];way${a}[barrier=hedge];);out geom tags;`;
+  const q = `[out:json][timeout:20];(nwr${a}[natural~"^(wood|scrub|tree|tree_row|water)$"];nwr${a}[landuse~"^(forest|orchard)$"];way${a}[building];way${a}[barrier=hedge];);out geom;`;
   const ctl = new AbortController(), fin = setTimeout(() => ctl.abort(), 25000);
   try {
     const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: `data=${encodeURIComponent(q)}`, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });

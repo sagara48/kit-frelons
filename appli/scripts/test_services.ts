@@ -215,8 +215,8 @@ function fauxAppareil(mtu: number) {
   const v = pt('V,1.1.0,1,1,1,0,1') as any, vp = pp('{"type":"ver","fw":"1.0.3","proto":1}') as any;
   chk(v?.kind === 'V' && v.fw === '1.1.0' && v.proto === 1 && v.voies.join() === '1,1,0,1' && vp?.type === 'ver' && vp.fw === '1.0.3' && pt('V') === null,
     'Versions : lignes V du toit et « ver » du portatif');
-  const r = (o: object) => ({ fw: '1.5.0', proto: 1, recuMs: 0, ...o });
-  chk(Vs.verdict('toit', null) === null && Vs.verdict('toit', r({ voies: [2, 2, 2, 2] }))!.etat === 'ok' && Vs.verdict('portatif', r({ fw: '1.5.0' }))!.etat === 'ok' && Vs.verdict('portatif', r({ fw: '1.0.3' }))!.etat === 'maj' && Vs.verdict('toit', r({ voies: [2, 1, 0, 2] }))!.etat === 'maj'
+  const r = (o: object) => ({ fw: Vs.FIRMWARE_PREVU.toit, proto: 1, recuMs: 0, ...o });
+  chk(Vs.verdict('toit', null) === null && Vs.verdict('toit', r({ voies: [2, 2, 2, 2] }))!.etat === 'ok' && Vs.verdict('portatif', r({ fw: Vs.FIRMWARE_PREVU.toit }))!.etat === 'ok' && Vs.verdict('portatif', r({ fw: '1.0.3' }))!.etat === 'maj' && Vs.verdict('toit', r({ voies: [2, 1, 0, 2] }))!.etat === 'maj'
     && Vs.verdict('toit', r({ proto: 0 }))!.etat === 'firmware' && Vs.verdict('portatif', r({ proto: 2 }))!.etat === 'appli' && Vs.verdict('toit', r({ absente: true }))!.etat === 'inconnu'
     && Vs.comparerVersions('1.10.0', '1.9.9') === 1 && Vs.comparerVersions('1.1.0+3', '1.1.0') === 0,
     'Versions : verdicts (à jour, mise à jour proposée, firmware ou appli trop ancien, inconnu)');
@@ -491,6 +491,9 @@ function fauxAppareil(mtu: number) {
       const s = AL.suiviLoinVide(), ev: string[] = []; let loin = false, t = 1e6;
       const pas = (niv: number | null, sec: number) => { for (let k = 0; k < sec / 2; k++, t += 2000) { const o = AL.deciderLoin(s, niv, loin, t); if (o) { ev.push(`${o}@${(t - 1e6) / 1000}`); loin = o === 'loin'; } } };
       pas(-70, 30); pas(-90, 10); pas(-80, 10); pas(-90, 20); pas(null, 60); pas(-95, 600); pas(-60, 100);
+      const s2 = AL.suiviLoinVide(); let n2 = 0;                 // ordre qui ne passe jamais (tag ancien) : deux essais, pas plus
+      for (let k = 0, t2 = 1e6; k < 1800; k++, t2 += 2000) if (AL.deciderLoin(s2, -95, false, t2)) n2++;
+      chk(n2 === AL.LOIN_ESSAIS_MAX, `ordre « loin » sans effet : ${n2} essais en 1 h, puis l'appli n'insiste plus`);
       chk(ev.join() === 'loin@66,pres@790', `ordre « loin » automatique : ${ev.join()} (faible 15 s de suite ; rien quand le tag n'est plus entendu ; « pres » après 60 s fort, 5 min au moins après)`);
     }
     {

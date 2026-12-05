@@ -20,8 +20,10 @@ export const LIBELLE_ORDRE: Record<OrdreTag, string> = { ping: 'Répond ?', rech
 export const RECH_MS = 10 * 60000;
 const DELAI_APPLI_MS = 75000; // le relais abandonne à 60 s ; au-delà, la réponse a été perdue
 
-/** loin : tags passés en longue portée renforcée (jusqu'à l'ordre « pres », la désactivation ou la recharge) */
-type Etat = { suivis: Record<number, SuiviOrdre>; rechJusqua: Record<number, number>; loin: Record<number, boolean> };
+/** loin : tags passés en longue portée renforcée, et jusqu'à quand (le tag en sort seul après 2 h, comme il sort du
+ *  mode recherche : une appli relancée ou un ordre « pres » perdu ne lui coûtent donc pas sa pile) */
+export const LOIN_MS = 2 * 3600000;
+type Etat = { suivis: Record<number, SuiviOrdre>; rechJusqua: Record<number, number>; loin: Record<number, number> };
 let etat: Etat = { suivis: {}, rechJusqua: {}, loin: {} };
 const abonnes = new Set<() => void>();
 const publier = (p: Partial<Etat>) => { etat = { ...etat, ...p }; abonnes.forEach((f) => f()); };
@@ -57,7 +59,7 @@ function noter(tag: number, p: Partial<SuiviOrdre> & { ordre: OrdreTag }, par: R
   if (s.etat === 'ok' && s.ordre === 'rech') rechJusqua[tag] = Date.now() + RECH_MS; // le tag compte ses 10 min dès la réception
   if (s.etat === 'ok' && (s.ordre === 'fin' || s.ordre === 'off')) delete rechJusqua[tag];
   const loin = { ...etat.loin };
-  if (s.etat === 'ok' && s.ordre === 'loin') loin[tag] = true;
+  if (s.etat === 'ok' && s.ordre === 'loin') loin[tag] = Date.now() + LOIN_MS;
   if (s.etat === 'ok' && (s.ordre === 'pres' || s.ordre === 'off')) delete loin[tag];
   publier({ suivis: { ...etat.suivis, [tag]: s }, rechJusqua, loin });
   if (p.etat === 'ok' || p.etat === 'echec') {
@@ -88,7 +90,7 @@ export function demanderOrdre(tag: number, ordre: OrdreTag) {
   if (ordre === 'loin') {
     Alert.alert(`Longue portée renforcée pour le tag ${idTag(tag)} ?`,
       'Le tag envoie sa trame longue portée chaque seconde au lieu d\'une toutes les 5 s : cinq fois plus de mesures quand il est loin (relèvements, drone).\n\n'
-      + 'Sa pile durera environ un tiers de moins (estimation). Il faut un tag au firmware 4, et un toit ou un portatif en 1.6.0 ; sinon l\'ordre reste sans réponse.',
+      + 'Le tag revient seul à la portée normale après 2 h. Pendant ce temps sa pile s\'use environ un tiers plus vite (estimation). Il faut un tag au firmware 4, et un toit ou un portatif en 1.6.0 ; sinon l\'ordre reste sans réponse.',
       [{ text: 'Annuler', style: 'cancel' }, { text: 'Activer', onPress: go }]);
     return;
   }

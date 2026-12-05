@@ -55,6 +55,7 @@ export function demarrerTour(tag: number, tele: () => TelemetrieDji | null) {
     const t = teleDe?.() ?? null, niv = tr.tags.find(([id]) => id === tag)?.[1];
     if (!teleOk(t) || niv === undefined) return;
     ech.push({ capDeg: t.cap, niv });
+    if (ech.length > 600) ech.shift();                       // tour oublié en marche : mémoire bornée
     publier({ tour: { ...etat.tour, n: ech.length, res: ech.length % 5 === 0 ? ajusterTour(ech) : etat.tour.res, ou: { lat: t.lat, lon: t.lon } } });
   });
 }

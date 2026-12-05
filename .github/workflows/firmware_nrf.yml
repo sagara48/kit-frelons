@@ -2,12 +2,13 @@
 # La cle MCUboot n'est jamais dans le depot : secret MCUBOOT_KEY_PEM (cle ECDSA-P256 au format PEM).
 # Une etiquette « toit-vX.Y.Z », « portatif-vX.Y.Z » ou « drone-vX.Y.Z » publie une version GitHub avec les seuls firmwares
 # de cette famille, et joint le paquet a l'appli (docs/PUBLICATION.md). Bouton : Actions > « Publier un firmware ».
+# Une etiquette « tag-vX.Y.Z » publie le firmware des tags (fichier .hex et programmer.py, programmation au J-Link).
 name: Firmwares nRF
 on:
   push:
     branches: ['**']   # sans cette ligne, la seule presence de « tags » limite le declenchement aux etiquettes
     paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
-    tags: ['toit-v*', 'portatif-v*', 'drone-v*']
+    tags: ['toit-v*', 'portatif-v*', 'drone-v*', 'tag-v*']
   pull_request:
     paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**']
   workflow_dispatch:
@@ -132,13 +133,26 @@ jobs:
           mkdir -p $GITHUB_WORKSPACE/sortie
           cd ncs
           west build -b frelons_tag/nrf52820 -d build_tag $GITHUB_WORKSPACE/kit/firmware/tag --no-sysbuild -- -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware
-          cp build_tag/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/tag_3.0.0.hex
+          lire() { awk -F' = ' '/MAJOR/{a=$2}/MINOR/{b=$2}/PATCHLEVEL/{c=$2}END{print a"."b"."c}' $GITHUB_WORKSPACE/kit/firmware/$1/VERSION; }
+          vt=$(lire tag); vc=$(lire chargeur)
+          case "$GITHUB_REF_NAME" in tag-v*) if [ "${GITHUB_REF_NAME#tag-v}" != "$vt" ]; then echo "::error::etiquette $GITHUB_REF_NAME mais firmware/tag/VERSION = $vt"; exit 1; fi ;; esac
+          cp build_tag/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/tag_${vt}.hex
           cp $GITHUB_WORKSPACE/kit/firmware/tag/programmer.py $GITHUB_WORKSPACE/sortie/
           ZEPHYR_SDK_INSTALL_DIR=$RUNNER_TEMP/zephyr-sdk-0.17.1 west build -b frelons_chargeur -d build_chg $GITHUB_WORKSPACE/kit/firmware/chargeur --no-sysbuild -- \
             -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware -DZEPHYR_EXTRA_MODULES=$PWD/modules/hal/wch
-          cp build_chg/zephyr/zephyr.bin $GITHUB_WORKSPACE/sortie/chargeur_1.0.0.bin
-          cp build_chg/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/chargeur_1.0.0.hex
+          cp build_chg/zephyr/zephyr.bin $GITHUB_WORKSPACE/sortie/chargeur_${vc}.bin
+          cp build_chg/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/chargeur_${vc}.hex
       - uses: actions/upload-artifact@v7
         with:
           name: tag_chargeur
           path: sortie/
+      - name: Version GitHub
+        if: startsWith(github.ref, 'refs/tags/tag-v')
+        uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            sortie/tag_*.hex
+            sortie/programmer.py
+          body: |
+            Firmware des tags ${{ github.ref_name }} (nRF52820).
+            Programmation au J-Link : `python3 programmer.py tag_X.Y.Z.hex 12` (12 = numéro du tag ; le code du kit est demandé au clavier). Voir docs/MISE_EN_ROUTE.md.

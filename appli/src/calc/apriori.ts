@@ -94,7 +94,9 @@ export function tramer(formes: Forme[], rayonM: number, pasM: number): Trame {
     const pts = f.poly ?? f.ligne ?? (f.point ? [f.point] : []);
     if (!pts.length) continue;
     const m = Math.abs(f.margeM);
-    const x0 = Math.min(...pts.map((p) => p.x)) - m, x1 = Math.max(...pts.map((p) => p.x)) + m, y0 = Math.min(...pts.map((p) => p.y)) - m, y1 = Math.max(...pts.map((p) => p.y)) + m;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;                 // (boucle : un contour de forêt peut avoir des milliers de points)
+    for (const q of pts) { if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; }
+    x0 -= m; x1 += m; y0 -= m; y1 += m;
     const i0 = Math.max(0, Math.ceil((x0 + rayonM) / pasM)), i1 = Math.min(n - 1, Math.floor((x1 + rayonM) / pasM));
     const j0 = Math.max(0, Math.ceil((y0 + rayonM) / pasM)), j1 = Math.min(n - 1, Math.floor((y1 + rayonM) / pasM));
     let pose = false;

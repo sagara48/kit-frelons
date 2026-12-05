@@ -113,7 +113,7 @@ function loinAuto(e: Etat) {
   for (const [tag, niv] of niveaux) {
     if (o.suivis[tag]?.etat === 'envoi' || nidNote(e, tag)) continue;
     let s = suivisLoin.get(tag); if (!s) { s = suiviLoinVide(); suivisLoin.set(tag, s); }
-    const ordre = deciderLoin(s, niv !== null && niv > -128 ? niv : null, !!o.loin[tag], t);
+    const ordre = deciderLoin(s, niv !== null && niv > -128 ? niv : null, (o.loin[tag] ?? 0) > t, t);
     if (ordre) { envoyerOrdre(tag, ordre).catch(() => {}); store.evenement(`Tag ${idTag(tag)} : ${ordre === 'loin' ? 'signal faible, longue portée renforcée demandée' : 'signal fort, retour à la portée normale demandé'} (automatique)`); }
   }
 }
