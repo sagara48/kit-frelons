@@ -156,9 +156,37 @@ static void essai_lent(void)
 	VERIF(sol.cont == sol.dernier, "suivi bloque (cont %u, dernier %u)", sol.cont, sol.dernier);
 }
 
+/* ecoute « loin » : PHY codee seule quand plus rien n'arrive en 1M, retour sur trame forte ou au bout de 60 s */
+#include "ecoute.h"
+static void essai_ecoute(void)
+{
+	ecoute_t e; uint32_t t = 4000000000u;                    /* pres du retour a zero du compteur 32 bits */
+	ecoute_init(&e, t);
+	int chg = 0;
+	for (int i = 0; i < 90; i++) { t += 100; ecoute_trame(&e, false, -80, t); chg += ecoute_tick(&e, t); }      /* 9 s de 1M */
+	VERIF(!e.loin && chg == 0, "ecoute loin avec du 1M");
+	for (int i = 0; i < 99; i++) { t += 100; if (i % 10 == 0) ecoute_trame(&e, true, -97, t); chg += ecoute_tick(&e, t); }
+	VERIF(!e.loin, "ecoute loin avant 10 s sans 1M");
+	t += 200; chg += ecoute_tick(&e, t);
+	VERIF(e.loin && chg == 1, "pas d'ecoute loin apres 10 s sans 1M");
+	for (int i = 0; i < 300; i++) { t += 100; if (i % 10 == 0) ecoute_trame(&e, true, -96, t); chg += ecoute_tick(&e, t); }   /* 30 s, trames faibles */
+	VERIF(e.loin && chg == 1, "ecoute loin quittee sans raison");
+	ecoute_trame(&e, true, -80, t); t += 100; chg += ecoute_tick(&e, t);                                          /* trame codee forte : tag pres */
+	VERIF(!e.loin && chg == 2, "trame forte : pas de retour a l'ecoute double");
+	for (int i = 0; i < 95; i++) { t += 100; chg += ecoute_tick(&e, t); }
+	VERIF(!e.loin, "ecoute double tenue moins de 10 s");
+	for (int i = 0; i < 10; i++) { t += 100; chg += ecoute_tick(&e, t); }
+	VERIF(e.loin && chg == 3, "retour a l'ecoute loin");
+	for (int i = 0; i < 585; i++) { t += 100; chg += ecoute_tick(&e, t); }
+	VERIF(e.loin, "ecoute loin quittee avant 60 s");
+	for (int i = 0; i < 20; i++) { t += 100; chg += ecoute_tick(&e, t); }
+	VERIF(!e.loin && chg == 4, "pas de retour periodique a l'ecoute double (tags sans trame codee)");
+}
+
 int main(void)
 {
 	essai_sha();
+	essai_ecoute();
 	essai_tags();
 	essai_trames_lora();
 	essai_liaison();

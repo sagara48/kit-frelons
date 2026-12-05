@@ -83,8 +83,13 @@ static acc_t *trouver(uint8_t tag)
 static void emettre(acc_t *a)
 {
 	float r[NV], q; for (int i = 0; i < NV; i++) r[i] = a->r[i];
-	float rel = a->lp ? -1 : angle_relatif(r, &q);
-	if (a->lp) q = 0;
+	/* trames longue portee : relevement seulement en ecoute « loin » etablie (les 4 voies n'ecoutent que la PHY codee
+	 * et entendent donc la meme trame) ; une seule trame par voie, niveaux faibles : qualite moins 10, 60 au plus
+	 * (l'appli et l'ecran ne gardent un relevement qu'a partir de 40).
+	 * En ecoute double, chaque voie manque une trame sur deux a son rythme : pas de relevement (-1). */
+	bool cap_lp = a->lp && g_ecoute.loin && k_uptime_get_32() - g_ecoute.depuis >= 1500 && voies_ecoute_possible();
+	float rel = a->lp && !cap_lp ? -1 : angle_relatif(r, &q);
+	if (a->lp) q = !cap_lp ? 0 : q - 10 > 60 ? 60 : q > 10 ? q - 10 : 0;
 	/* reflets : si l'ecart meilleure voie - omni s'effondre de plus de 6 dB par rapport a l'habitude (signal qui arrive
 	 * de partout), la direction est peu fiable : qualite divisee par 2 */
 	int mx = -128; for (int i = 0; i < NV; i++) if (a->r[i] > mx) mx = a->r[i];
@@ -133,6 +138,7 @@ static void ajouter(const rapport_t *r, int voie, bool lp)
 			if (voie < NV) { int best = -128; for (int k = 0; k < NV; k++) if (k != voie && a->r[k] > best) best = a->r[k]; if (m->max >= best) a->t_mes = k_uptime_get() - FENETRE_MS / 2; }
 		}
 		a->seq = m->seq; a->etat = m->etat; a->pile = m->pile; a->vu = k_uptime_get();
+		if (voie < NV) ecoute_trame(&g_ecoute, lp, m->max, k_uptime_get_32());
 	}
 }
 /* r[0..3] voies, r[4] omni */

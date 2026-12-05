@@ -15,7 +15,7 @@ export type LigneR = {
   kind: 'R'; utc: number; tag: number; seq: number; r: number[]; rel: number; abs: number; q: number;
   lat: number; lon: number; cap: number; vitesse: number; pile: number;
   etat: number; // octet d'état du tag (firmware 4) : au nid / température ; 0 = inconnu
-  lp: boolean; // trame longue portée (PHY codée) : détection, sans relèvement
+  lp: boolean; // trame longue portée (PHY codée) : détection ; relèvement seulement quand le toit (1.6.0) n'écoute que ce format (rel et abs ≥ 0, qualité 60 au plus), sinon rel = abs = -1
 };
 export type LigneC = { kind: 'C'; fwd: number; beam: number; gains: number[]; vmin: number };
 export type LigneK =

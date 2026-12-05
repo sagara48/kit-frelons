@@ -46,6 +46,7 @@ static void recu(const struct bt_le_scan_recv_info *info, struct net_buf_simple 
 		int v = tag_niveau_norm(info->rssi, t.drap); if (v > 0) v = 0;   /* ramene a +8 dBm d'emission */
 		noter(&cours[info->primary_phy == BT_GAP_LE_PHY_CODED], &t, (int8_t)v);
 		k_spin_unlock(&verrou, k);
+		ecoute_trame(&g_ecoute, info->primary_phy == BT_GAP_LE_PHY_CODED, v, k_uptime_get_32());
 		if (od.actif && t.id == od.tag && t.ack == od.num) {
 			od.actif = false;
 			lien_printf("K,TAG,%u,%s,ok,%lld", od.tag, NOM_ORDRE[od.ordre], k_uptime_get() - od.t0);
@@ -64,10 +65,27 @@ static void recu(const struct bt_le_scan_recv_info *info, struct net_buf_simple 
 }
 static struct bt_le_scan_cb scb = { .recv = recu };
 
+ecoute_t g_ecoute;
+static struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_CODED, .interval = 0x0060, .window = 0x0050 };
+void omni_ecoute(bool loin)
+{
+	bt_le_scan_stop();
+	sp.options = BT_LE_SCAN_OPT_CODED | (loin ? BT_LE_SCAN_OPT_NO_1M : 0);
+	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_CODED; if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); } }
+}
+/* a chaque fenetre : change l'ecoute de l'omni et des voies ensemble ; la commande est repetee toutes les 2 s aux voies
+ * (une voie redemarree repart en ecoute double) */
+void ecoute_chef_tick(void)
+{
+	static uint8_t n;
+	bool change = ecoute_tick(&g_ecoute, k_uptime_get_32());
+	if (change) omni_ecoute(g_ecoute.loin);
+	if (change || ++n >= 10) { n = 0; voies_ecoute(g_ecoute.loin); }
+}
 void omni_init(void)
 {
+	ecoute_init(&g_ecoute, k_uptime_get_32());
 	bt_le_scan_cb_register(&scb);
-	struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_CODED, .interval = 0x0060, .window = 0x0050 };
 	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }
 	struct bt_le_adv_param p = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY, 0xA0, 0xA0, NULL);   /* 100 ms */
 	bt_le_ext_adv_create(&p, NULL, &diff);

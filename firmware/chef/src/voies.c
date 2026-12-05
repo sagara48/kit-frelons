@@ -7,12 +7,12 @@
 static const struct device *bus = DEVICE_DT_GET(DT_NODELABEL(i2c0));
 static const struct gpio_dt_spec sync = GPIO_DT_SPEC_GET(DT_NODELABEL(sync), gpios);
 static const struct gpio_dt_spec rst = GPIO_DT_SPEC_GET(DT_NODELABEL(rst_voies), gpios);
-uint8_t g_voies_ok, g_voie_fw[NV];
+uint8_t g_voies_ok, g_voie_fw[NV], g_voie_proto[NV];
 uint16_t g_voie_rst[NV];
 static uint8_t echecs[NV];
 static bool info_lue[NV];
 
-enum { CMD_INFO = 1, CMD_RAPPORT = 2, CMD_RAPPORT_LP = 3, CMD_MAJ = 0x10, CMD_RAZ = 0x11 };
+enum { CMD_INFO = 1, CMD_RAPPORT = 2, CMD_RAPPORT_LP = 3, CMD_MAJ = 0x10, CMD_RAZ = 0x11, CMD_ECOUTE_LOIN = 0x12, CMD_ECOUTE_DOUBLE = 0x13 };
 
 void voies_init(void)
 {
@@ -41,7 +41,7 @@ void voies_info(void)
 	for (int v = 0; v < NV; v++) {
 		uint8_t c = CMD_INFO, b[8];
 		if (i2c_write_read(bus, 0x30 + v, &c, 1, b, sizeof b)) continue;
-		g_voie_fw[v] = b[0];
+		g_voie_fw[v] = b[0]; g_voie_proto[v] = b[1];
 		/* octet de cause de la voie : masque hwinfo, blocage du processeur (bit 8) transmis en bit 6 */
 		uint16_t rc = b[3] & 0x40 ? (uint16_t)((b[3] & ~0x40) | 0x100) : b[3];
 		g_voie_rst[v] = rc;
@@ -62,7 +62,7 @@ void voies_lire(rapport_t r[NV], rapport_t lp[NV])
 			echecs[v] = 0;
 		} else {
 			r[v].n = lp[v].n = 0;
-			if (++echecs[v] >= 5) { g_voies_ok &= ~BIT(v); g_voie_fw[v] = 0; }
+			if (++echecs[v] >= 5) { g_voies_ok &= ~BIT(v); g_voie_fw[v] = 0; g_voie_proto[v] = 0; }
 		}
 	}
 }
@@ -71,6 +71,17 @@ int voies_maj(void)
 	int n = 0;
 	for (int v = 0; v < NV; v++) { uint8_t c = CMD_MAJ; if (!i2c_write(bus, &c, 1, 0x30 + v)) n++; }
 	return n;
+}
+bool voies_ecoute_possible(void)
+{
+	if (!g_voies_ok) return false;
+	for (int v = 0; v < NV; v++) if ((g_voies_ok & BIT(v)) && g_voie_proto[v] < 3) return false;
+	return true;
+}
+/* une voie plus ancienne ignore la commande (elle reste en ecoute double) */
+void voies_ecoute(bool loin)
+{
+	for (int v = 0; v < NV; v++) { uint8_t c = loin ? CMD_ECOUTE_LOIN : CMD_ECOUTE_DOUBLE; if (g_voies_ok & BIT(v)) i2c_write(bus, &c, 1, 0x30 + v); }
 }
 void voies_reset(void)
 {

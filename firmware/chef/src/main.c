@@ -88,6 +88,7 @@ int main(void)
 		voies_lire(r, lp);
 		omni_fenetre(&r[NV], &lp[NV]);
 		releve_fenetre(r, lp);
+		ecoute_chef_tick();
 		ordre_tick();
 		if (tour % 5 == 0) { energie_tick(); ligne_s(); }
 		if (tour % 50 == 7) voies_info();

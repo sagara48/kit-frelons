@@ -22,6 +22,7 @@
 #include <string.h>
 #include "tag.h"
 #include "air.h"
+#include "ecoute.h"
 #include "lien.h"
 
 static const struct device *lora = DEVICE_DT_GET(DT_ALIAS(lora0));
@@ -74,11 +75,14 @@ static void gps_traiter(char *l)
 /* ---------- tags entendus pendant la periode ---------- */
 static struct { air_tag_t t[32]; int n; } V;
 static struct k_spinlock vl;
+/* ecoute « loin » (commun/include/ecoute.h) : PHY codee seule quand plus aucun tag n'arrive en 1M */
+static ecoute_t ecoute;
 static void recu(const struct bt_le_scan_recv_info *info, struct net_buf_simple *buf)
 {
 	tag_trame_t t;
 	if (!tag_lire(buf->data, buf->len, &t) || !t.id) return;
 	int v = tag_niveau_norm(info->rssi, t.drap); if (v > 0) v = 0;   /* ramene a +8 dBm d'emission */
+	ecoute_trame(&ecoute, info->primary_phy == BT_GAP_LE_PHY_CODED, v, k_uptime_get_32());
 	k_spinlock_key_t k = k_spin_lock(&vl);
 	int i = 0; while (i < V.n && V.t[i].id != t.id) i++;
 	if (i == V.n && V.n < 32) V.t[V.n++] = (air_tag_t){ t.id, (int8_t)v, 0 };
@@ -219,6 +223,7 @@ int main(void)
 	if (!device_is_ready(lora)) { for (;;) { gpio_pin_toggle_dt(&led); chien(); k_msleep(100); } }   /* LoRa absente : clignote vite */
 	if (bt_enable(NULL)) return 0;
 	bt_le_scan_cb_register(&scb);
+	ecoute_init(&ecoute, k_uptime_get_32());
 	struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_CODED, .interval = 0x0060, .window = 0x0050 };
 	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }
 
@@ -227,6 +232,11 @@ int main(void)
 		int periode = lent ? 2000 : 500;
 		t += periode;
 		cycle(t - periode);
+		if (ecoute_tick(&ecoute, k_uptime_get_32())) {
+			bt_le_scan_stop();
+			sp.options = BT_LE_SCAN_OPT_CODED | (ecoute.loin ? BT_LE_SCAN_OPT_NO_1M : 0);
+			if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_CODED; if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); } }
+		}
 		while (k_uptime_get() < t) {
 			char l[100];
 			while (!k_msgq_get(&nmea, l, K_NO_WAIT)) gps_traiter(l);

@@ -1,6 +1,7 @@
 /* Radio du portatif : reception des tags (1M et longue portee), voie RF (preampli / direct / attenuateur), ordres aux
  * tags, nids echanges avec le toit (FN recu, FP diffuse). Formats : docs/protocoles/radio_et_bus.md. */
 #include "porta.h"
+#include "ecoute.h"
 #include <zephyr/bluetooth/bluetooth.h>
 #include <zephyr/bluetooth/gap.h>
 #include <zephyr/drivers/gpio.h>
@@ -97,12 +98,22 @@ static const uint8_t *fab(const uint8_t *ad, int len, int *l)
 	}
 	return NULL;
 }
+/* ecoute « loin » (commun/include/ecoute.h) : PHY codee seule quand plus aucun tag n'arrive en 1M */
+static ecoute_t ecoute;
+static struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_CODED, .interval = 0x0060, .window = 0x0050 };
+static void ecoute_appliquer(void)
+{
+	bt_le_scan_stop();
+	sp.options = BT_LE_SCAN_OPT_CODED | (ecoute.loin ? BT_LE_SCAN_OPT_NO_1M : 0);
+	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_CODED; if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); } }
+}
 static void recu(const struct bt_le_scan_recv_info *info, struct net_buf_simple *buf)
 {
 	rx_t r;
 	if (tag_lire(buf->data, buf->len, &r.t)) {
 		if (k_uptime_get() - voie_ms < 30) return;
 		r.rssi = info->rssi; r.voie = g_voie; r.lp = info->primary_phy == BT_GAP_LE_PHY_CODED; r.ms = k_uptime_get();
+		ecoute_trame(&ecoute, r.lp, tag_niveau_norm(info->rssi, r.t.drap), k_uptime_get_32());
 		k_msgq_put(&rxq, &r, K_NO_WAIT);
 		if (od.actif && r.t.id == od.tag && r.t.ack == od.num) { od.actif = false; ack_recu = true; ack_ms = r.ms - od.t0; }
 		return;
@@ -198,6 +209,7 @@ void radio_tick(void)
 {
 	rx_t r;
 	while (!k_msgq_get(&rxq, &r, K_NO_WAIT)) traiter(&r);
+	if (ecoute_tick(&ecoute, k_uptime_get_32())) ecoute_appliquer();
 	for (int i = 0; i < NT; i++) if (g_tags[i].p_actif && k_uptime_get() - g_tags[i].p_ms >= 120) trame(&g_tags[i]);
 	if (k_uptime_get() - toit_ms > 3000) g_toit_rssi = -128;
 	toit_proche();
@@ -276,7 +288,7 @@ void radio_init(void)
 	g_voie = 255; voie(0);
 	rf_mode(g_cfg.lna_mode);
 	bt_le_scan_cb_register(&scb);
-	struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_CODED, .interval = 0x0060, .window = 0x0050 };
+	ecoute_init(&ecoute, k_uptime_get_32());
 	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }
 	struct bt_le_adv_param p = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY, 0xA0, 0xA0, NULL);
 	bt_le_ext_adv_create(&p, NULL, &diff);
