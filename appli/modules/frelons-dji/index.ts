@@ -7,7 +7,7 @@ import type React from 'react';
 
 export type EtatDji = { etat: 'arrete' | 'enregistrement' | 'attente' | 'connecte' | 'erreur'; message: string; modele: string };
 export type TelemetrieDji = {
-  t: number; lat: number; lon: number; h: number; cap: number; vn: number; ve: number; vz: number;
+  t: number; lat: number; lon: number; h: number; cap: number; /** inclinaison de la caméra (°, négatif vers le bas) ; absent des anciennes compilations */ tangage?: number; vn: number; ve: number; vz: number;
   sats: number; gps: string; vol: boolean; moteurs: boolean; mode: string; retour: boolean; maisonOk: boolean; batt: number; maisonLat: number; maisonLon: number;
 };
 type ModuleDji = {

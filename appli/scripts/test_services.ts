@@ -408,6 +408,39 @@ function fauxAppareil(mtu: number) {
         `soleil : coucher ${new Date(c1).toISOString().slice(11, 16)} TU le 4 décembre, ${new Date(c2).toISOString().slice(11, 16)} TU le 21 juin ; soleil bas avant le coucher ; pas de coucher au pôle en été`);
     }
     {
+      // visées du nid par la caméra du drone : deux visées (ou plus) → position et hauteur
+      const VI = await import('../src/calc/visee');
+      const KY = 111320, KX = KY * Math.cos((45 * Math.PI) / 180), nid = { x: 40, y: 60, z: 18 };
+      // visée exacte depuis (x, y, h) : cap et inclinaison vers le nid, puis décalage de l'image pour que le nid ne soit pas au centre
+      const vers = (x: number, y: number, h: number, dCap = 0, dTang = 0) => {
+        const dx = nid.x - x, dy = nid.y - y, dz = nid.z - h, cap = (Math.atan2(dx, dy) * 180) / Math.PI + dCap, tang = (Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI + dTang;
+        // endroit de l'image où tombe le nid : on projette la direction vraie sur les axes de la caméra
+        const R = Math.PI / 180, psi = cap * R, th = tang * R, n = Math.hypot(dx, dy, dz), d = [dx / n, dy / n, dz / n];
+        const av = [Math.cos(th) * Math.sin(psi), Math.cos(th) * Math.cos(psi), Math.sin(th)], dr = [Math.cos(psi), -Math.sin(psi), 0], bas = [Math.sin(th) * Math.sin(psi), Math.sin(th) * Math.cos(psi), -Math.cos(th)];
+        const pr = (a: number[]) => a[0] * d[0] + a[1] * d[1] + a[2] * d[2];
+        return { lat: 45 + y / KY, lon: 3.9 + x / KX, h, capDeg: cap, tangageDeg: tang, u: pr(dr) / pr(av) / Math.tan((VI.CHAMP_L_DEG / 2) * R), v: pr(bas) / pr(av) / Math.tan((VI.CHAMP_H_DEG / 2) * R) };
+      };
+      const a = vers(0, 0, 30), b = vers(70, 10, 35, 12, -8), c = vers(20, 110, 25, -15, 6);
+      const r2 = VI.croiserVisees([a, b])!, r3 = VI.croiserVisees([a, b, c])!;
+      const ec = (r: { lat: number; lon: number; hauteurM: number }) => Math.hypot((r.lon - 3.9) * KX - nid.x, (r.lat - 45) * KY - nid.y, r.hauteurM - nid.z);
+      chk(!!r2 && ec(r2) < 0.3 && r2.ecartM < 0.2 && r2.angleDeg > 30 && !!r3 && ec(r3) < 0.3 && Math.abs(b.u) > 0.2 && Math.abs(b.v) > 0.2,
+        `visées du drone : nid retrouvé à ${ec(r2).toFixed(2)} m (deux visées, nid hors du centre de l'image), hauteur ${r2?.hauteurM} m (vraie ${nid.z}), ± ${r2?.errM} m annoncé`);
+      const faux = { ...b, capDeg: b.capDeg + 3 }, rf = VI.croiserVisees([a, faux])!;
+      chk(!!rf && ec(rf) > 1 && ec(rf) < 3 * rf.errM && VI.croiserVisees([a]) === null && VI.croiserVisees([a, vers(3, 2, 30)]) === null && VI.croiserVisees([a, { ...b, capDeg: b.capDeg + 180 }]) === null,
+        `visée faussée de 3° : nid à ${ec(rf).toFixed(1)} m, dans l'incertitude annoncée (± ${rf?.errM} m) ; une seule visée, visées parallèles ou nid derrière la caméra : rien`);
+      // tour sur place : direction du meilleur niveau, étalonnage du montage
+      const TD = await import('../src/calc/tourDrone');
+      let g = 31; const alea = () => { g = (g * 1103515245 + 12345) % 2147483648; return g / 2147483648; };
+      const gauss = () => Math.sqrt(-2 * Math.log(alea() + 1e-12)) * Math.cos(2 * Math.PI * alea());
+      const tour = (phi: number, amp: number, bruit: number, de = 0, a2 = 360) => Array.from({ length: 60 }, (_, k) => { const cap = de + ((a2 - de) * k) / 60; return { capDeg: cap, niv: -80 + amp * Math.cos(((cap - phi) * Math.PI) / 180) + bruit * gauss() }; });
+      const net = TD.ajusterTour(tour(130, 5, 2))!, plat = TD.ajusterTour(tour(130, 0.5, 3))!, demi = TD.ajusterTour(tour(130, 5, 2, 0, 170))!;
+      const ecA = (x: number, y: number) => Math.abs(((x - y + 540) % 360) - 180);
+      chk(!!net && ecA(net.capMaxDeg, 130) < 12 && net.sigmaDeg !== null && Math.abs(net.amplitudeDb - 5) < 1 && plat.sigmaDeg === null && demi.sigmaDeg === null && TD.ajusterTour(tour(0, 5, 1).slice(0, 5)) === null,
+        `tour du drone : meilleur niveau au cap ${net?.capMaxDeg}° (vrai 130), effet ${net?.amplitudeDb} dB, ± ${net?.sigmaDeg}° ; effet trop faible ou demi-tour : pas de direction`);
+      const dec = TD.etalonnerTour(net, 200);
+      chk(ecA(dec, 70) < 12 && ecA(TD.directionTour(TD.ajusterTour(tour(300, 5, 2))!, dec), 10) < 20, `étalonnage du montage : décalage ${dec}° ; un autre tour donne alors la direction du tag`);
+    }
+    {
       // rejeu d'une sortie en voiture : lignes du toit enregistrées → même calcul que l'appli, erreurs par classe avec le vrai nid
       const RS = await import('../src/calc/rejeuSortie');
       const KY = 111320, KX = KY * Math.cos((45 * Math.PI) / 180), nid = { lat: 45.0030, lon: 3.9040 };

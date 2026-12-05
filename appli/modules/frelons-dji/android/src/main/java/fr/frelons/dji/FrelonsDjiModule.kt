@@ -201,6 +201,7 @@ class FrelonsDjiModule : Module() {
         "lon" to (pos?.longitude ?: Double.NaN),
         "h" to (pos?.altitude?.toDouble() ?: Double.NaN),        // hauteur au-dessus du décollage (m)
         "cap" to (s.attitude?.yaw ?: Double.NaN),                  // degrés, 0 = nord, sens horaire
+        "tangage" to (tangage?.toDouble() ?: Double.NaN),          // inclinaison de la caméra (degrés, négatif vers le bas)
         "vn" to s.velocityX.toDouble(), "ve" to s.velocityY.toDouble(), "vz" to s.velocityZ.toDouble(),
         "sats" to s.satelliteCount,
         "gps" to (s.gpsSignalLevel?.name ?: "NONE"),
