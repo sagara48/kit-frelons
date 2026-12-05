@@ -244,11 +244,15 @@ marque entre deux repas : un secteur de recherche de 5 minutes, puis 20 minutes 
 
 | Moitié des frelons marqués | Marques et tours combinés | Tours et stations seuls |
 |---|---|---|
-| 1 nid, 1 frelon, navette soutenue | 100 % en 3,6 h | 100 % en 2,6 h |
-| 2 nids, 1 frelon chacun, navette soutenue | 100 % en 4,7 h | 90 % en 5,4 h |
-| 3 nids, 1 frelon chacun, navette soutenue | 99 % en 5,9 h | 83 % en 7,3 h |
-| 2 nids, 1 frelon chacun, peu assidus | 61 % en 8,5 h | 9 % |
-| 3 nids, 3 frelons chacun, peu assidus | 100 % en 4,4 h | 90 % en 5,4 h |
+| 1 nid, 1 frelon, navette soutenue | 100 % en 3,6 h | 100 % en 2,7 h |
+| 2 nids, 1 frelon chacun, navette soutenue | 100 % en 4,7 h | 91 % en 5,4 h |
+| 3 nids, 1 frelon chacun, navette soutenue | 99 % en 6,0 h | 81 % en 7,2 h |
+| 2 nids, 1 frelon chacun, peu assidus | 64 % en 8,4 h | 10 % |
+| 3 nids, 3 frelons chacun, peu assidus | 100 % en 4,4 h | 91 % en 5,4 h |
+
+Avec un seul nid et un seul frelon, la combinaison est plus lente que « tours et stations » seul : une fois sur deux
+ce frelon n'est pas marqué, et la règle de repos simulée ici est plus fruste que la vraie politique de tours. La
+station réelle reprendra « tours et stations » tel quel entre deux repas.
 
 Marquer les frelons présents à chaque passage (un point de peinture, comme dans la méthode à la main) est donc le
 réglage le plus rentable de la station. Un frelon tagué est reconnu par radio, sans peinture.
