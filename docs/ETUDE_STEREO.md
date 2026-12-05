@@ -6,10 +6,13 @@ distance ? Cette étude pousse l'idée des deux caméras en stéréo aussi loin 
 Réponse courte : oui pour la direction, et surtout oui pour la **distance**, mais pas comme on l'imagine. Aucune caméra
 ne voit le nid à 400 m. La station suit en 3D chaque frelon sur les 30 à 100 premiers mètres après l'appât : elle en
 tire la ligne de vol et la **vitesse réelle** du frelon. C'est cette vitesse qui manque aujourd'hui pour transformer le
-temps d'aller-retour en distance. D'après la simulation, la zone à fouiller est divisée par 5 à 10.
+temps d'aller-retour en distance. D'après la simulation, la zone à fouiller est divisée par 5 à 15.
 
 **Rien ici n'a été essayé sur du matériel.** Les chiffres viennent de la géométrie, de mesures publiées et d'une
 simulation (`appli/scripts/sim_stereo.ts`) dont les hypothèses sur le comportement du frelon sont listées au § 9.
+
+Suite : `docs/ETUDE_STATION_RUCHER.md` (mât de rucher : appât dans l'axe, quatre caméras synchronisées, plateau
+tournant, récepteur de tags).
 
 ## 1. Pourquoi deux caméras et pas une
 
@@ -134,36 +137,36 @@ mesure, sans se fatiguer, tous les vols.
 
 ### Ce que dit la simulation
 
-`npx tsx scripts/sim_stereo.ts 300 400` : 300 sites, nid à 400 m (la moyenne mesurée au radar est 395 m), un frelon
-marqué, 10 départs et 10 arrivées, banc étalonné sur le drone. « À la main » : cap lu à l'œil vers 32 m à ± 5°,
+`npx tsx scripts/sim_stereo.ts 300 400` (lignes « 2 caméras GS ») : 300 sites, nid à 400 m (la moyenne mesurée au
+radar est 395 m), un frelon marqué, 10 départs et 10 arrivées, banc étalonné sur le drone. « À la main » : cap lu à l'œil vers 32 m à ± 5°,
 vitesse moyenne des frelons supposée. Erreurs médianes, et entre parenthèses la valeur tenue 8 fois sur 10.
 
 | Nid à 400 m | Direction | Distance | Zone à fouiller |
 |---|---|---|---|
-| À la main | 2,6° (5,6°) | 66 m (154 m) | 2,4 ha |
-| Station 6 mm, sans tag | 2,4° (4,7°) | 18 m (35 m) | 0,5 ha |
-| Station 6 mm, chrono du tag | 2,4° (4,7°) | 12 m (21 m) | 0,3 ha |
-| Station 16 mm, sans tag | 1,7° (3,1°) | 18 m (37 m) | 0,3 ha |
-| Station 16 mm, chrono du tag | 1,7° (3,1°) | 11 m (22 m) | 0,2 ha |
+| À la main | 3,1° (5,9°) | 79 m (198 m) | 3,3 ha |
+| Station 6 mm, sans tag | 2,6° (4,6°) | 20 m (40 m) | 0,5 ha |
+| Station 6 mm, chrono du tag | 2,6° (4,6°) | 12 m (23 m) | 0,3 ha |
+| Station 16 mm, sans tag | 1,8° (3,4°) | 20 m (42 m) | 0,4 ha |
+| Station 16 mm, chrono du tag | 1,8° (3,4°) | 12 m (23 m) | 0,2 ha |
 
 Autres cas, station 16 mm :
 
 | Cas | À la main | Sans tag | Chrono du tag |
 |---|---|---|---|
-| Nid à 200 m | 0,7 ha | 0,1 ha | moins de 0,1 ha |
-| Nid à 800 m | 10,1 ha | 1,1 ha | 0,8 ha |
-| Nid à 400 m, frelons deux fois moins réguliers (voir § 9) | 4,5 ha | 0,9 ha | 0,6 ha |
-| Nid à 400 m, arbres jusqu'à 6° au-dessus de l'horizon | 2,5 ha | 0,4 ha | 0,2 ha |
+| Nid à 200 m | 0,8 ha | 0,1 ha | 0,1 ha |
+| Nid à 800 m | 12,1 ha | 1,0 ha | 0,8 ha |
+| Nid à 400 m, frelons deux fois moins réguliers (voir § 9) | 4,8 ha | 0,9 ha | 0,6 ha |
+| Nid à 400 m, arbres jusqu'à 6° au-dessus de l'horizon | 3,3 ha | 0,4 ha | 0,2 ha |
 
-Passée dans l'estimation unique de l'appli (16 mm, chrono du tag) : une seule station place le nid à 17 m du vrai
-(27 m 8 fois sur 10) à 400 m, à 40 m (68 m) à 800 m, à 29 m (50 m) avec des frelons deux fois moins réguliers. Une
-deuxième station à 250 m de la première ramène 800 m à 29 m (49 m).
+Passée dans l'estimation unique de l'appli (16 mm, chrono du tag) : une seule station place le nid à 22 m du vrai
+(34 m 8 fois sur 10) à 400 m, à 40 m (60 m) à 800 m, à 31 m (52 m) avec des frelons deux fois moins réguliers. Une
+deuxième station à 250 m de la première ramène 800 m à 31 m (51 m).
 
 Lecture honnête de ces chiffres :
 
-- **Le gain vient surtout de la distance** (66 m → 11 à 18 m). La vitesse est mesurée à 2 % près ; ce qui reste est
+- **Le gain vient surtout de la distance** (79 m → 12 à 20 m). La vitesse est mesurée à 2 % près ; ce qui reste est
   l'écart entre la vitesse près de l'appât et la vitesse en route, supposé de 5 %.
-- **Pour la direction, la station fait à peine mieux qu'un bon observateur** qui noterait dix départs à ± 5° (ce que
+- **Pour la direction, la station fait un peu mieux qu'un bon observateur** qui noterait dix départs à ± 5° (ce que
   personne ne fait pendant des heures : les auteurs de la méthode à la main tracent ± 10 à 15° autour de la moyenne).
   Son intérêt est de le faire seule, pour tous les vols, avec une précision annoncée.
 - Le téléobjectif améliore un peu la direction et mesure la vitesse sur une longueur plus représentative (12 à 97 m
@@ -190,8 +193,8 @@ règlent une fois pour toutes sur un damier.
 Déjà écrit et testé (ce dépôt) :
 
 - `appli/src/calc/stereo.ts` : projection, triangulation, ajustement d'un trajet (cap, pente, vitesse et leurs
-  précisions), direction du nid sur plusieurs vols, distance par les vitesses, étalonnage sur cible, passage vers
-  l'estimation unique, modèle de visibilité. Vérifié par `scripts/test_calculs.ts`.
+  précisions), direction du nid sur plusieurs vols, séparation de plusieurs nids, distance par les vitesses,
+  étalonnage sur cible, passage vers l'estimation unique, modèle de visibilité. Vérifié par `scripts/test_calculs.ts`.
 - `appli/scripts/sim_stereo.ts` : la simulation du § 5.
 
 À écrire si le matériel est commandé :

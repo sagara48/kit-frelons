@@ -18,7 +18,9 @@ const comb = (x: number, a: V3, y: number, b: V3, z: number, c: V3): V3 => [x * 
 export type Optique = { focaleMm: number; pixelUm: number; largeurPx: number; hauteurPx: number };
 /** Caméra Raspberry Pi Global Shutter (Sony IMX296) : 1456 × 1088 points de 3,45 µm, 60 images par seconde. */
 export const CAPTEUR_GS = { pixelUm: 3.45, largeurPx: 1456, hauteurPx: 1088 };
-export const optique = (focaleMm: number): Optique => ({ focaleMm, ...CAPTEUR_GS });
+/** Caméra OV9281 du kit Arducam à 4 caméras synchronisées : 1280 × 800 points de 3 µm, noir et blanc, obturateur global. */
+export const CAPTEUR_OV9281 = { pixelUm: 3, largeurPx: 1280, hauteurPx: 800 };
+export const optique = (focaleMm: number, capteur: { pixelUm: number; largeurPx: number; hauteurPx: number } = CAPTEUR_GS): Optique => ({ focaleMm, ...capteur });
 /** Angle vu par un point de l'image, en radians. */
 export const angleParPoint = (o: Optique) => o.pixelUm / 1000 / o.focaleMm;
 export const champDeg = (o: Optique) => ({ l: (2 * Math.atan((o.largeurPx * angleParPoint(o)) / 2)) / R, h: (2 * Math.atan((o.hauteurPx * angleParPoint(o)) / 2)) / R });
@@ -77,22 +79,27 @@ export function contraste(o: Optique, distM: number, surfaceMm2: number, flou = 
 export const portee = (o: Optique, surfaceMm2: number, contrasteMin = 0.075, flou = 2) => Math.sqrt(surfaceMm2 / (flou * contrasteMin)) / (angleParPoint(o) * 1000);
 
 /* ---------- trajet ---------- */
-export type Point3D = { t: number; p: V3; z: number };
+/** prec : précision du point quand il ne vient pas du banc passé à ajusterTrajet (barre à deux paires de caméras). */
+export type Point3D = { t: number; p: V3; z: number; prec?: { traversM: number; profondeurM: number } };
 export type Trajet3D = {
   n: number; dureeS: number; longueurM: number; debut: V3; milieu: V3; fin: V3; v: V3;
   capDeg: number; sigCapDeg: number; penteDeg: number; vitesse: number; sigVitesse: number; ecartM: number;
 };
 /** Droite à vitesse constante ajustée sur les points d'un trajet (moindres carrés pondérés par la précision de chaque
- *  point, dans le repère du banc : la profondeur est bien moins précise que le travers). null : moins de 8 points,
- *  moins de 0,5 s ou moins de 3 m. sigCapDeg : précision de mesure, plus l'écart du vol à la droite rapporté à sa
- *  longueur. Elle ne dit rien de l'écart entre ce vol et la direction du nid : voir directionNid. */
-export function ajusterTrajet(b: Banc, pts: Point3D[], sigPx = 0.35): Trajet3D | null {
+ *  point, dans le repère du banc : la profondeur est bien moins précise que le travers). ecartVolM : le frelon ne vole
+ *  pas droit au centimètre ; sans ce plancher, les points proches, mesurés au centimètre, décideraient seuls de la
+ *  direction et le reste du suivi ne servirait à rien. null : moins de 8 points, moins de 0,5 s ou moins de 3 m.
+ *  sigCapDeg : précision de mesure, écart du vol à la droite rapporté à sa longueur, et un terme en 1/√longueur
+ *  (CAP_PAR_RACINE_M) : un vol suivi sur 100 m dit mieux où va le frelon qu'un vol suivi sur 15 m, même si les deux
+ *  sont bien droits. Elle ne dit rien de l'écart entre ce vol et la direction du nid : voir directionNid. */
+export const CAP_PAR_RACINE_M = 20;        // degrés × √mètres : 2° pour 100 m, 5° pour 16 m (à apprendre sur de vrais vols)
+export function ajusterTrajet(b: Banc, pts: Point3D[], sigPx = 0.35, ecartVolM = 0.5): Trajet3D | null {
   const n = pts.length;
   if (n < 8 || pts[n - 1].t - pts[0].t < 0.5) return null;
   const { a, r, u } = axes(b), e: V3[] = [r, u, a];
   const droite = (c: number) => {
     let sw = 0, st = 0;
-    const w = pts.map((q) => { const s = precision(b, q.z, sigPx), x = c === 2 ? s.profondeurM : s.traversM; return 1 / (x * x); });
+    const w = pts.map((q) => { const s = q.prec ?? precision(b, q.z, sigPx), x = c === 2 ? s.profondeurM : s.traversM; return 1 / (x * x + ecartVolM * ecartVolM); });
     pts.forEach((q, i) => { sw += w[i]; st += w[i] * q.t; });
     const tm = st / sw; let stt = 0, sc = 0, stc = 0;
     pts.forEach((q, i) => { const dt = q.t - tm, val = pt(q.p, e[c]); stt += w[i] * dt * dt; sc += w[i] * val; stc += w[i] * dt * val; });
@@ -112,7 +119,7 @@ export function ajusterTrajet(b: Banc, pts: Point3D[], sigPx = 0.35): Trajet3D |
   const ecart = Math.sqrt(e2 / n);
   return {
     n, dureeS: pts[n - 1].t - pts[0].t, longueurM: L, debut, milieu: a2((pts[0].t + pts[n - 1].t) / 2), fin, v,
-    capDeg: (cap / R + 360) % 360, sigCapDeg: Math.hypot(sig(perp) / vh, ecart / L) / R, penteDeg: Math.atan2(v[2], vh) / R,
+    capDeg: (cap / R + 360) % 360, sigCapDeg: Math.hypot(Math.hypot(sig(perp) / vh, ecart / L) / R, CAP_PAR_RACINE_M / Math.sqrt(L)), penteDeg: Math.atan2(v[2], vh) / R,
     vitesse: vit, sigVitesse: sig(par), ecartM: ecart,
   };
 }
@@ -142,6 +149,41 @@ export function directionNid(vols: { capDeg: number; sigDeg: number }[], planche
   });
   const disp = n >= 3 ? Math.sqrt((s2 / sw) * (n / (n - 1))) : DISPERSION_VOL_DEG, nEff = (sw * sw) / sw2;
   return { capDeg: (m / R + 360) % 360, sigDeg: Math.max(plancherDeg, disp / Math.sqrt(nEff)), n, ecartes: vols.length - n, dispersionDeg: disp };
+}
+
+/** Plusieurs nids vus du même poste : les caps se rangent en groupes. Le groupe le plus fourni est isolé (vols à
+ *  moins de demiLargeurDeg de son centre), sa direction calculée, puis on recommence avec les vols restants, tant
+ *  qu'un groupe réunit au moins minVols vols et partVols des vols. La fenêtre s'élargit quand les vols du groupe sont
+ *  très dispersés, et un petit groupe collé à un gros n'est pas compté comme un nid (c'est la queue de sa dispersion). isoles : vols sans groupe (insecte de passage, frelon dérangé). En simulation (scripts/sim_stereo.ts), deux nids écartés de 30° ou plus sortent en deux groupes plus
+ *  de 8 fois sur 10 ; plus serrés, ils se confondent souvent. */
+export function directionsNids(vols: { capDeg: number; sigDeg: number }[], demiLargeurDeg = 18, minVols = 4, partVols = 0.15, plancherDeg = 3): { nids: DirectionNid[]; isoles: number } {
+  const ec = (a: number, b: number) => Math.abs(Math.atan2(Math.sin((a - b) * R), Math.cos((a - b) * R))) / R;
+  const seuil = Math.max(minVols, Math.ceil(partVols * vols.length)), nids: DirectionNid[] = [];
+  let reste = [...vols], isoles = 0;
+  while (reste.length >= seuil) {
+    let centre = 0, mieux = 0;
+    for (const x of reste) { const n = reste.filter((y) => ec(y.capDeg, x.capDeg) <= demiLargeurDeg / 1.5).length; if (n > mieux) { mieux = n; centre = x.capDeg; } }
+    for (let k = 0; k < 3; k++) {
+      let sx = 0, sy = 0;
+      for (const y of reste) if (ec(y.capDeg, centre) <= demiLargeurDeg) { sx += Math.cos(y.capDeg * R); sy += Math.sin(y.capDeg * R); }
+      if (sx || sy) centre = Math.atan2(sy, sx) / R;
+    }
+    let large = demiLargeurDeg, groupe = reste.filter((y) => ec(y.capDeg, centre) <= large);
+    if (groupe.length < seuil) break;
+    // des vols très dispersés débordent de la fenêtre : on l'élargit (jusqu'à 40°) pour ne pas prendre le
+    // débordement pour un autre nid. Deux nids plus serrés que cela ne se séparent alors plus, ce qui est honnête.
+    const d0 = directionNid(groupe, plancherDeg);
+    if (d0 && 2.9 * d0.dispersionDeg > large) {
+      large = Math.min(40, 2.9 * d0.dispersionDeg); centre = d0.capDeg;
+      groupe = reste.filter((y) => ec(y.capDeg, centre) <= large);
+    }
+    const d = directionNid(groupe, plancherDeg);
+    reste = reste.filter((y) => ec(y.capDeg, centre) > large);
+    // un petit groupe collé à un gros (moins du tiers de ses vols, à moins de 2,5 demi-largeurs) est sa queue, pas un nid
+    if (d && !nids.some((m) => ec(m.capDeg, d.capDeg) < 2.5 * large && d.n * 3 < m.n)) nids.push(d);
+    else if (d) isoles += d.n;
+  }
+  return { nids, isoles: isoles + reste.length };
 }
 
 /* ---------- distance par les vitesses mesurées ---------- */

@@ -84,6 +84,19 @@ chk(rt.ok && Math.abs(rt.r - (3.4 * 245) / 2) < 1, 'estRoundtrip');
   chk(!!dn && Math.abs(dn.capDeg - 100) < 0.01 && dn.n === 4 && dn.ecartes === 1 && dn.sigDeg === 3 && Math.abs(dn.dispersionDeg - 3.16) < 0.01, `stéréo : direction du nid ${dn?.capDeg.toFixed(1)}° ± ${dn?.sigDeg}°, dispersion ${dn?.dispersionDeg.toFixed(2)}°`);
   const d1 = ST.directionNid([{ capDeg: 350, sigDeg: 2 }, { capDeg: 10, sigDeg: 2 }]);
   chk(!!d1 && (d1.capDeg < 0.01 || d1.capDeg > 359.99) && Math.abs(d1.sigDeg - ST.DISPERSION_VOL_DEG / Math.SQRT2) < 0.01 && ST.directionNid([]) === null, 'stéréo : direction autour du nord, moins de 3 vols');
+  // plusieurs nids : deux groupes de caps et un vol isolé ; trop peu de vols ; groupe à cheval sur le nord
+  const vols = (l: number[]) => l.map((c) => ({ capDeg: c, sigDeg: 2 }));
+  const dz = ST.directionsNids(vols([40, 44, 38, 43, 41, 36, 130, 126, 133, 128, 250]));
+  chk(dz.nids.length === 2 && dz.nids[0].n === 6 && Math.abs(dz.nids[0].capDeg - 40.33) < 0.05 && dz.nids[1].n === 4 && Math.abs(dz.nids[1].capDeg - 129.25) < 0.05 && dz.isoles === 1,
+    `stéréo : deux nids séparés (${dz.nids.map((n) => `${n.capDeg.toFixed(1)}° sur ${n.n} vols`).join(', ')}, ${dz.isoles} vol isolé)`);
+  const dz0 = ST.directionsNids(vols([355, 358, 2, 5, 359]));
+  chk(ST.directionsNids(vols([10, 12, 200])).nids.length === 0 && dz0.nids.length === 1 && dz0.nids[0].n === 5 && (dz0.nids[0].capDeg > 359.7 || dz0.nids[0].capDeg < 0.3) && dz0.isoles === 0, 'stéréo : trop peu de vols, groupe autour du nord');
+  const queue = ST.directionsNids(vols([94, 96, 97, 98, 99, 100, 100, 101, 101, 102, 103, 104, 105, 106, 100, 99, 101, 98, 102, 100, 126, 127, 128, 129]));
+  chk(queue.nids.length === 1 && queue.nids[0].n === 20 && queue.isoles === 4, `stéréo : la queue d'un gros groupe n'est pas un nid (${queue.nids.length} nid, ${queue.isoles} vols isolés)`);
+  // kit à 4 caméras : champ de la paire grand champ, point de précision fourni (barre à deux paires)
+  const ov = ST.champDeg(ST.optique(2.8, ST.CAPTEUR_OV9281));
+  const trP = ST.ajusterTrajet(b, pts.map((q) => ({ ...q, prec: { traversM: 0.05, profondeurM: 0.5 } })));
+  chk(Math.abs(ov.l - 68.9) < 0.1 && Math.abs(ov.h - 46.4) < 0.1 && !!trP && Math.abs(trP.capDeg - 43) < 0.01 && Math.abs(trP.vitesse - 4.2) < 0.001, `stéréo : kit à 4 caméras, champ ${ov.l.toFixed(1)}° × ${ov.h.toFixed(1)}° au 2,8 mm`);
   // distance : aller chargé à 4 m/s, retour à 6,5 m/s, 50 s au nid
   const da = ST.distanceAllerRetour({ dureeS: 400 / 4 + 400 / 6.5 + 50, auNidS: 50, sigAuNidS: 10, vAller: 4, vRetour: 6.5, sigV: 0.05 }), dt = ST.distanceTrajet(100, 4, 0.05);
   chk(!!da && Math.abs(da.r - 400) < 1e-6 && Math.round(da.sig) === 32 && dt.r === 400 && Math.round(dt.sig) === 23 && ST.distanceAllerRetour({ dureeS: 40, auNidS: 50, sigAuNidS: 10, vAller: 4, vRetour: 6, sigV: 0.05 }) === null,
