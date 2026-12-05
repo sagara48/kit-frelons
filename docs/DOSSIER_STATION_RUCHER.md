@@ -117,7 +117,7 @@ butées à ± 190° suffisent : pas de collecteur tournant, pas de signal fragil
 | Levier | Ce qu'il apporte | Limite | Coût |
 |---|---|---|---|
 | **Accumulation des images** le long de la trajectoire prévue (logiciel) | portée × 1,4 à 2 avec les mêmes caméras (4 à 16 images) | il faut bien prédire le vol ; à écrire | rien |
-| **Poursuite au téléobjectif** : la barre suit le frelon (un axe de site en plus du plateau) et les longues focales s'allongent | repérage jusqu'à 144-246 m avec des 25 mm sur les caméras du kit ; 176-299 m avec 35 mm et 251-427 m avec 50 mm sur caméra Global Shutter | il faut voir le frelon : à 8 m de haut il passe sous 2,5° d'horizon dès 175 m, et les arbres ou le relief coupent avant | ≈ 50 à 300 € (est.) |
+| **Poursuite au téléobjectif** : la barre suit le frelon (un axe de site en plus du plateau) et les longues focales s'allongent | repérage jusqu'à 144-246 m avec des 25 mm sur les caméras du kit ; 176-299 m avec 35 mm et 251-427 m avec 50 mm sur caméra Global Shutter | simulée dans `ETUDE_POURSUITE.md` : le suivi double (88 → 171 m) mais la position du nid n'y gagne presque rien (22 → 20-21 m à 400 m), car l'horizon coupe vers 175 m et l'erreur qui reste vient de la distance et des détours du frelon. **À ne pas construire maintenant** | ≈ 100 à 150 € (est.) |
 | **Marque rétro-réfléchissante et éclair infrarouge** à côté de chaque objectif | seul le frelon marqué brille : plus de confusion avec une mouche ou un oiseau, et suivi possible devant des arbres | courte portée : 10-23 m en grand champ, 20-54 m en longue focale selon la marque ; elle doit être visible d'en dessous | ≈ 50 € (est.) |
 
 - **La marque rétro-réfléchissante est une technique publiée.** Avec une caméra à obturateur global, des flashs et une
