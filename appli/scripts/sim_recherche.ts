@@ -18,7 +18,10 @@ import { ARBRE, BATI, poidsApriori, tramer, type Forme } from '../src/calc/aprio
 const REGLAGES = process.env.REGLAGES === 'soir' ? RECHERCHE_SOIR : { ...RECHERCHE_DEFAUT, ...JSON.parse(process.env.REGLAGES ?? '{}') };
 
 let g = 12345;
-const alea = () => { g = (g * 1103515245 + 12345) % 2147483648; return g / 2147483648; };
+// générateur exact sur 32 bits (mulberry32). L'ancien, « g * 1103515245 » en virgule flottante, perdait des chiffres
+// dans le produit et bouclait au bout de 10 466 tirages : les cas n'étaient pas vraiment indépendants.
+const melange = (x: number) => { let t = x; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const alea = () => { g = (g + 0x6d2b79f5) >>> 0; return melange(g); };
 const gauss = () => Math.sqrt(-2 * Math.log(alea() + 1e-12)) * Math.cos(2 * Math.PI * alea());
 
 type Cas = { nid: XY; z: number; p0: number; n: number; depart: XY; rucher: XY; formes?: Forme[]; ou?: string };
@@ -36,7 +39,7 @@ function avecRucher(c: Cas): Cas {
 function avecTerrain(c: Cas, i: number): Cas {
   if (!process.env.TERRAIN) return c;
   let g2 = 777 + i * 7919;
-  const a = () => { g2 = (g2 * 1103515245 + 12345) % 2147483648; return g2 / 2147483648; };
+  const a = () => { g2 = (g2 + 0x6d2b79f5) >>> 0; return melange(g2); };
   const rond = (x: number, y: number, r: number): XY[] => Array.from({ length: 17 }, (_, k) => ({ x: x + r * Math.cos((k % 16) * Math.PI / 8), y: y + r * Math.sin((k % 16) * Math.PI / 8) }));
   const carre = (x: number, y: number): XY[] => [{ x: x - 6, y: y - 5 }, { x: x + 6, y: y - 5 }, { x: x + 6, y: y + 5 }, { x: x - 6, y: y + 5 }, { x: x - 6, y: y - 5 }];
   const formes: Forme[] = [];
