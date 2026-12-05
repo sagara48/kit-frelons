@@ -106,7 +106,8 @@ static void menu_choisir(int i)
 	case 5: poche(true); break;
 	case 6: cmpcal_debut(); break;
 	case 7: rfcal_debut(); break;
-	case 8: mini_effacer(); ui_message("Mini-carte effacee", 1200); break;
+	case 8: antenne_choisir(!g_cfg.antenne); break;
+	case 9: mini_effacer(); ui_message("Mini-carte effacee", 1200); break;
 	default: break;
 	}
 }

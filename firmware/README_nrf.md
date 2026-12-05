@@ -46,6 +46,9 @@ au J-Link avec `voie_2.0.0_complet_jlink.hex` (l'identité AV/DR/AR/GA vient des
 - **Écran** : contrôleur ST7789V 240 × 320 supposé (module 2" à 8 broches). Couleurs inversées ou image décalée : régler `mdac` / `inversion-off` / `x-offset` dans `rx_v2/app.overlay`.
 - **GPS** : pas de commande d'alimentation sur la carte ; il reste alimenté quand le portatif est éteint (couper l'accu pour un long stockage).
 - **Voies RF** : `rfcal` depuis l'appli, tag posé à 2-3 m, pour mesurer le gain réel du préampli et de l'atténuateur.
+- **Antenne (1.9.0, non publié)** : menu → « Antenne : directive / parabole », ou commande `ant parabole`. Le tour sur
+  place ajuste alors un lobe de 12° au lieu de 60° et dure jusqu'à 150 s. Depuis la 1.9.0, un tag entendu dans une
+  partie du tour seulement (limite de portée) donne quand même une direction. Montage : `docs/PARABOLE_PORTATIF.md`.
 
 Le portatif fait aussi les choses suivantes :
 - **Mesure du niveau :** il garde la meilleure des 3 réceptions de chaque trame, puis filtre le niveau (Kalman) en écartant les valeurs aberrantes (± 15 dB).
@@ -68,6 +71,20 @@ Liaison LoRa : `docs/protocoles/radio_et_bus.md`, section 5.
 - À vérifier à la première mise sous tension : la tension du TCXO de l'E22 (1,8 V supposée, `dio3-tcxo-voltage`). Si le module ne répond pas, essayer 2,2 V ou 3,3 V.
 
 ## Tags
+
+> ⚠ **Firmware 5.0.1 : ne pas programmer la série avant correction.** L'étude `docs/ETUDE_RADIO_TAG.md` (§ 1) montre par le
+> calcul que les fenêtres d'écoute des ordres (30 et 60 ms) et la trame en PHY codée dépassent ce que la pile ML414H
+> (600 Ω) et ses condensateurs peuvent fournir : le tag redémarrerait en boucle une fois sur pile.
+
+**Tag d'essai (`firmware/tag_essai`, 0.1.0, jamais essayé sur carte).** Pour les premiers essais sur pile et pour
+l'écoute à bande étroite (`docs/ESSAI_BANDE_ETROITE.md`). La radio est pilotée directement, sans pile Bluetooth :
+- un seul paquet par émission, 83 ms entre deux émissions ; mêmes trames que le firmware 5, numéro de firmware 6 ;
+- une rafale de porteuse pure de 0,25 ms par cycle, sur 2476 MHz + (numéro du tag modulo 3) ;
+- puissance réglée sur le creux de tension mesuré pendant l'émission ; attente de la tension au démarrage ;
+- aucune écoute : ni ordres, ni extinction par radio. Sous 2,0 V le tag s'éteint, le chargeur le rallume.
+
+Le fichier `essai_tag_0.1.0.hex` est joint à chaque compilation (Actions → « Firmwares nRF » → `tag_chargeur`). Il n'est
+jamais publié avec une étiquette `tag-v*`. Programmation : `python3 programmer.py essai_tag_0.1.0.hex 12 --sans-code`.
 
 On programme chaque tag au J-Link par les pastilles SWDIO / SWDCLK / GND / VDD (platine de programmation) :
 

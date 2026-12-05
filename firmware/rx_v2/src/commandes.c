@@ -120,6 +120,7 @@ static void executer(char *l)
 		char m[32]; snprintf(m, sizeof m, "Tag %u suivi", b->id); ui_message(m, 2000); bip(2400, 100);
 	}
 	else if (!strcmp(c, "sweep")) tour_debut();
+	else if (!strcmp(c, "ant") && n > 1) antenne_choisir(!strcmp(a[1], "parabole") || x == 1);
 	else if (!strcmp(c, "carte")) g_page = PAGE_CARTE;
 	else if (!strcmp(c, "voit") && n > 2) { g_cfg.voit_lat = strtod(a[1], NULL); g_cfg.voit_lon = strtod(a[2], NULL); g_cfg.voit_utc = (uint32_t)gps_utc(); cfg_save(); }
 	else if (!strcmp(c, "retour")) {

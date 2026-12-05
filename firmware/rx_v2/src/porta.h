@@ -23,6 +23,9 @@ typedef struct {
 	uint8_t cle[32]; bool cle_ok;
 	double voit_lat, voit_lon;       /* voiture garee (0 : inconnue) */
 	uint32_t voit_utc;               /* heure ou elle a ete notee (s UTC, 0 inconnue) */
+	/* 0 : antenne directive d'origine ; 1 : parabole grillagee de 24 dBi (tour.c). Loge dans les octets libres de la
+	 * fin de la structure : sa taille ne change pas, les reglages gardes par un firmware plus ancien restent lus. */
+	uint8_t antenne;
 } cfg_t;
 extern cfg_t g_cfg;
 void cfg_init(void);
@@ -82,13 +85,14 @@ void fp_diffuser(uint8_t tag, double lat, double lon, float err);
 void trame_suivie(const tagv_t *t, float niveau);
 
 /* ---------- tour sur soi-meme et points (tour.c) ---------- */
-typedef struct { bool actif, ok; int pct; float brg, ctr; int n; } tour_t;
+typedef struct { bool actif, ok; int pct; float brg, ctr; int n; float sig; } tour_t;   /* sig : precision de la direction (deg), -1 inconnue */
 extern tour_t g_tour;
 void tour_debut(void);
 void tour_tick(void);             /* 10 Hz */
 void tour_trame(float niveau);
 int tour_fixer(void);             /* garde le releve (position + direction) ; -1 si impossible */
 void tour_effacer(void);
+void antenne_choisir(int a);      /* 0 : antenne directive d'origine ; 1 : parabole grillagee de 24 dBi */
 void tour_renvoyer(void);
 int tour_nfix(void);
 bool tour_nid(double *lat, double *lon, float *err);
