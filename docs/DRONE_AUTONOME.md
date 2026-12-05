@@ -130,6 +130,20 @@ suivi quand son meilleur niveau reste sous −86 dBm 15 s (il entend encore l'or
 15° et pas encore couché → « bon moment pour la recherche du soir », une fois par jour et par tag. Il faut qu'un
 récepteur (toit ou portatif) entende le tag à ce moment-là.
 
+## Mesures avec le drone, hors recherche (écran de guidage, carte « Mesures avec le drone »)
+
+- **Position et hauteur du nid par la caméra** (`appli/src/calc/visee.ts`) : « Viser le nid », puis toucher le nid sur la
+  vidéo depuis deux endroits (ou plus, 6 gardés). Position du drone, cap, inclinaison de la caméra et endroit touché
+  donnent une demi-droite par visée ; le nid est leur point le plus proche. Champ pris pour le Phantom 4 Pro en vidéo
+  16:9 : 73,7° × 45,7°. Résultat : position, hauteur au-dessus du décollage, incertitude (écart entre visées + 1,5° de
+  visée) ; « Ranger dans le carnet » crée la fiche du nid (sans tag possible : recensement d'hiver). Jamais essayé en
+  vol : le champ de la caméra et le sens de l'inclinaison sont à contrôler sur un objet de position connue.
+- **Direction du tag par un tour sur place** (`calc/tourDrone.ts`) : en stationnaire, un tour complet lent ; à chaque
+  trame de la nacelle, l'appli note le cap du drone et le niveau du tag, puis ajuste niveau = a + b·cos(cap − φ).
+  Direction donnée seulement si 10 secteurs de 30° sur 12 sont couverts et si l'effet atteint 1,5 dB. Étalonnage du
+  montage une fois, tag posé à l'endroit de sa fiche (Paramètres → Drone garde le décalage). C'est un pari : on ne
+  sait pas si le corps du drone masque assez l'antenne de la nacelle.
+
 ## Guidage (étape 2)
 
 - **Appli** : Vols du drone → « Ouvrir le guidage ». Radiocommande branchée au téléphone en USB (l'appli Frelons

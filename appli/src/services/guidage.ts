@@ -30,6 +30,8 @@ const djiArrete: EtatDji = { etat: 'arrete', message: '', modele: '' };
 let etat: EtatGuidage = { actif: false, tag: null, message: '', dji: djiArrete, tele: null, lat0: 0, lon0: 0, proposition: null, trames: 0, entendues: 0, dernierNiveau: null };
 const abonnes = new Set<() => void>();
 const publier = (p: Partial<EtatGuidage>) => { etat = { ...etat, ...p }; abonnes.forEach((f) => f()); };
+/** dernière télémétrie du drone (lecture directe, hors affichage) */
+export const lireTele = () => etat.tele;
 export const useGuidage = () => useSyncExternalStore((f) => { abonnes.add(f); return () => { abonnes.delete(f); }; }, () => etat, () => etat);
 
 // ---------- repère local (mètres autour de l'estimation de départ) ----------

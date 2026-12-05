@@ -1,13 +1,15 @@
 /** Guidage du drone vers le nid : vidéo du drone (kit DJI), flèche vers le prochain point, hauteur conseillée, nid estimé.
  *  L'appli ne pilote pas : le pilote suit les indications, manches en main (docs/DRONE_AUTONOME.md, étape 2). */
+import { router } from 'expo-router';
 import React from 'react';
 import { Alert, Animated, PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
-import { Bouton, Carte, EnTete, s } from '@/ui/composants';
+import { Bouton, Carte, EnTete, s, Titre } from '@/ui/composants';
 import { C, idTag, police } from '@/ui/theme';
 import { useEtat } from '@/store/store';
-import { arreterGuidage, commandeDrone, demarrerDji, demarrerGuidage, photoDuNid, useGuidage } from '@/services/guidage';
+import { arreterGuidage, commandeDrone, demarrerDji, demarrerGuidage, lireTele, photoDuNid, useGuidage } from '@/services/guidage';
 import { coucherSoleil, soleilBas } from '@/calc/soleil';
 import { connecterDrone, useVols } from '@/services/vols';
+import { ajouterTourALEstimation, arreterTour, demarrerTour, directionDuTour, effacerVisees, enregistrerNidVise, etalonnerSurFiche, useMesuresDrone, viser } from '@/services/droneMesures';
 import { VideoDji } from '../../modules/frelons-dji';
 
 const Video = VideoDji;
@@ -71,6 +73,12 @@ export default function Guidage() {
   const [photo, setPhoto] = React.useState(false);
   const photographier = () => { setPhoto(true); photoDuNid().then((m) => Alert.alert('Photo du nid', m)).catch(() => {}).finally(() => setPhoto(false)); };
 
+  // mesures hors recherche : visées du nid sur la vidéo, tour sur place (services/droneMesures.ts)
+  const M = useMesuresDrone();
+  const [viseeOn, setViseeOn] = React.useState(false);
+  const [taille, setTaille] = React.useState({ l: 0, h: 0 });
+  const dirTour = React.useMemo(() => (M.tour.res ? directionDuTour() : null), [M.tour.res]);
+
   const lancer = () => {
     if (t === null) return;
     if (V.connexion !== 'connecte') connecterDrone().catch(() => {});
@@ -89,9 +97,14 @@ export default function Guidage() {
   return (
     <ScrollView style={s.ecran} contentContainerStyle={s.contenu}>
       <EnTete titre="Guidage du drone" />
-      <View style={{ height: 260, borderRadius: 12, overflow: 'hidden', backgroundColor: '#000', justifyContent: 'center' }}>
+      <View onLayout={(ev) => setTaille({ l: ev.nativeEvent.layout.width, h: ev.nativeEvent.layout.height })}
+        style={{ height: 260, borderRadius: 12, overflow: 'hidden', backgroundColor: '#000', justifyContent: 'center' }}>
         {Video && G.dji.etat === 'connecte' ? <Video style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
           : <Text style={{ color: '#fff', textAlign: 'center', padding: 16 }}>{!Video ? 'Kit DJI absent de cette version de l\'appli' : G.dji.message || 'Brancher la radiocommande (câble USB) et allumer le drone'}</Text>}
+        {viseeOn && taille.l > 0 && (
+          <Pressable style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderWidth: 3, borderColor: '#7CFC00', zIndex: 5 }}
+            onPress={(ev) => { const err = viser(G.tele, (2 * ev.nativeEvent.locationX) / taille.l - 1, (2 * ev.nativeEvent.locationY) / taille.h - 1); if (err) Alert.alert('Visée', err); }} />
+        )}
         {G.actif && p && rel !== null && !p.fini && (
           <View style={{ position: 'absolute', top: 10, left: 10, alignItems: 'center' }}>
             <Text style={{ fontSize: 56, color: '#7CFC00', transform: [{ rotate: `${rel}deg` }], textShadowColor: '#000', textShadowRadius: 6 }}>↑</Text>
@@ -163,6 +176,31 @@ export default function Guidage() {
           <View style={[s.ligne, { marginTop: 10 }]}><Bouton titre="Lancer le guidage" plein desactive={t === null} onPress={lancer} /></View>
         </Carte>
       )}
+      <Carte>
+        <Titre>Mesures avec le drone</Titre>
+        <Text style={{ color: C.encre, fontWeight: '700', marginTop: 4 }}>Position et hauteur du nid par la caméra</Text>
+        <Text style={s.discret}>
+          Toucher le nid sur la vidéo depuis deux endroits écartés (20° au moins vu du nid). {M.visees.length} visée{M.visees.length > 1 ? 's' : ''}.
+          {M.nid ? ` Nid à ${M.nid.distM} m du drone, hauteur ${M.nid.hauteurM} m au-dessus du décollage, à ± ${M.nid.errM} m (visées à ${M.nid.angleDeg}° l'une de l'autre).` : M.visees.length >= 2 ? ' Visées trop parallèles : se déplacer de côté.' : ''}
+        </Text>
+        <View style={[s.ligne, { marginTop: 8, gap: 10, flexWrap: 'wrap' }]}>
+          <Bouton titre={viseeOn ? 'Visée en cours : toucher le nid' : 'Viser le nid'} plein={viseeOn} desactive={G.dji.etat !== 'connecte'} onPress={() => setViseeOn(!viseeOn)} />
+          {!!M.nid && <Bouton titre="Ranger dans le carnet" onPress={() => { const id = enregistrerNidVise(t); setViseeOn(false); if (id !== null) router.push({ pathname: '/nid/[id]', params: { id: String(id) } }); }} />}
+          {M.visees.length > 0 && <Bouton titre="Effacer" onPress={effacerVisees} />}
+        </View>
+        <Text style={{ color: C.encre, fontWeight: '700', marginTop: 14 }}>Direction du tag par un tour sur place</Text>
+        <Text style={s.discret}>
+          En vol stationnaire, faire tourner lentement le drone d'un tour complet (20 à 30 s). {M.tour.n} mesure{M.tour.n > 1 ? 's' : ''}
+          {M.tour.res ? ` sur ${M.tour.res.secteurs} secteurs sur 12 · effet ${M.tour.res.amplitudeDb} dB pour ${M.tour.res.residuDb} dB de dispersion · ${M.tour.res.sigmaDeg === null ? 'pas de direction nette' : dirTour !== null ? `tag vers ${dirTour}° (± ${M.tour.res.sigmaDeg}°)` : 'tour net, montage à étalonner'}` : ''}.
+        </Text>
+        <View style={[s.ligne, { marginTop: 8, gap: 10, flexWrap: 'wrap' }]}>
+          <Bouton titre={M.tour.enCours ? 'Terminer le tour' : 'Commencer un tour'} plein={M.tour.enCours} desactive={t === null || G.dji.etat !== 'connecte'}
+            onPress={() => { if (M.tour.enCours) arreterTour(); else if (t !== null) demarrerTour(t, lireTele); }} />
+          {!M.tour.enCours && M.tour.res?.sigmaDeg != null && <Bouton titre="Étalonner (tag posé à l'endroit de sa fiche)" onPress={() => Alert.alert('Étalonnage', etalonnerSurFiche())} />}
+          {!M.tour.enCours && dirTour !== null && <Bouton titre="Ajouter à l'estimation" onPress={() => Alert.alert('Tour sur place', ajouterTourALEstimation())} />}
+        </View>
+        <Text style={[s.discret, { fontSize: police.mini, marginTop: 6 }]}>Essai : on ne sait pas encore si le corps du drone masque assez l'antenne de la nacelle pour donner une direction. Les chiffres ci-dessus le diront.</Text>
+      </Carte>
     </ScrollView>
   );
 }

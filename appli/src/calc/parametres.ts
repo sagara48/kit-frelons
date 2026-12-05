@@ -34,7 +34,9 @@ export const DEFAUTS = {
   // Bluetooth
   nomToit: 'TOIT-Frelons', nomPortatif: 'RX-Frelons',
   // automatismes
-  autoConnexion: true as boolean, autoEssai: true as boolean, autoPied: true as boolean, autoRecherche: true as boolean, autoLoin: true as boolean, autoNidIci: true as boolean, autoFinTag: true as boolean,
+  autoConnexion: true as boolean, autoEssai: true as boolean, autoPied: true as boolean, autoRecherche: true as boolean, autoLoin: true as boolean,
+  /** décalage du montage de la nacelle pour la direction par rotation du drone (calc/tourDrone.ts) ; -1 : pas étalonné */
+  tourDroneDecalage: -1 as number, autoNidIci: true as boolean, autoFinTag: true as boolean,
   autoRappels: true as boolean, autoAvantDepart: true as boolean, autoMajFirmware: true as boolean, autoPlanVol: true as boolean, autoCompteRendu: true as boolean,
   equipeDirect: true as boolean,
   // sécurité
@@ -141,6 +143,9 @@ export const DEFINITIONS: Section[] = [
     { cle: 'distRefPortatif', titre: 'Signal du portatif à 1 m', unite: 'dBm', min: -80, max: 20 },
     { cle: 'distExposant', titre: 'Affaiblissement du milieu (2 dégagé, 2,5 bocage, 3,3 bois)', unite: '', min: 1.6, max: 4.5 },
     { cle: 'distMargeDb', titre: 'Incertitude du signal (fourchette affichée)', unite: 'dB', min: 1, max: 15 },
+  ] },
+  { expert: true, titre: 'Drone', aide: 'Réglé par l\'étalonnage de l\'écran de guidage (tour sur place).', params: [
+    { cle: 'tourDroneDecalage', titre: 'Tour sur place : décalage du montage de la nacelle (−1 : pas étalonné)', unite: '°', min: -1, max: 359, entier: true },
   ] },
   { expert: true, titre: 'Bluetooth', aide: 'À changer seulement si les noms ont été changés dans les firmwares.', params: [
     { cle: 'nomToit', titre: 'Nom du récepteur de toit' },
