@@ -184,6 +184,11 @@ au-dessus de -110 dBm. Les coupures sont rattrapées : des lignes `d` arrivent a
 
 ## Tags
 
+> ⚠ **Avant de souder les piles : lire `docs/ETUDE_RADIO_TAG.md` (§ 1).** D'après le calcul, le firmware 5.0.1 demande à la
+> pile ML414H (600 Ω) plus qu'elle ne peut donner : l'écoute des ordres (30 ms) et la trame longue portée vident les
+> condensateurs en quelques millisecondes et le tag redémarre en boucle. Sur la platine ou sur une alimentation de
+> laboratoire, on ne le voit pas. Un firmware corrigé est à faire avant de programmer la série.
+
 Programmation avec la platine (pointes VDD, GND, SWDIO, SWDCLK) :
 
 ```
@@ -207,14 +212,20 @@ Brochage V4.2 vérifié sur la table Nordic : capteur de lumière sur P0.00 (bil
    multimètre en série sur le calibre µA (ou mA).
 2. Lire la valeur moyenne pendant 30 s dans chaque cas :
 
-| Situation | Ordre de grandeur attendu (estimation, à confirmer) | Trop haut |
+| Situation | Ordre de grandeur attendu (calcul de `appli/scripts/calc_tag_radio.ts`, à confirmer) | Remarque |
 |---|---|---|
-| Jour, en chasse (annonces toutes les secondes, deux radios) | 10 à 30 µA | > 50 µA : un périphérique reste allumé |
-| Nuit (tag dans le noir 2 min) | moins de 10 µA | pas de baisse : le capteur ne voit pas la nuit |
-| Sur le chargeur | peu importe (alimenté) | |
+| Jour, firmware 5.0.1 | environ 330 µA, dont 220 µA pour les écoutes des ordres | les « 10 à 30 µA » écrits ici auparavant étaient faux |
+| Nuit (tag dans le noir depuis 1 h), firmware 5.0.1 | environ 230 µA (les écoutes continuent) | |
+| Jour, firmware corrigé (1 canal par trame, écoute brève) | 35 à 55 µA selon la puissance | |
+| Sur le chargeur | peu importe | le chargeur donne 3,0 V par 2,2 kΩ : il ne soutient pas la tension pendant une trame |
 
-3. Noter les valeurs ici : `_____ µA jour`, `_____ µA nuit`. Avec une ML414H (environ 1 mAh), 15 µA de moyenne donnent
-   environ 3 jours ; le firmware passe en annonces lentes la nuit.
+3. Noter les valeurs ici : `_____ µA jour`, `_____ µA nuit`. Avec une ML414H (1 mAh sur la fiche, pour 5 µA), 50 µA de
+   moyenne donnent au mieux 20 h.
+4. **Essai avec la pile reproduite** : même montage, avec une **résistance de 560 à 620 Ω en série** dans le fil du
+   3,0 V (c'est la résistance interne de la pile). Le tag doit continuer d'annoncer : son compteur de trames, visible
+   sur le portatif ou l'appli, repart de 0 à chaque redémarrage. À l'oscilloscope, VDD ne doit pas descendre sous
+   1,9 V pendant une trame. (Un multimètre sur le calibre µA ajoute déjà 100 Ω à 1 kΩ : avec lui, le tag peut
+   redémarrer dès l'essai 1.)
 
 ## Chargeur
 

@@ -69,6 +69,10 @@ Liaison LoRa : `docs/protocoles/radio_et_bus.md`, section 5.
 
 ## Tags
 
+> ⚠ **Firmware 5.0.1 : ne pas programmer la série avant correction.** L'étude `docs/ETUDE_RADIO_TAG.md` (§ 1) montre par le
+> calcul que les fenêtres d'écoute des ordres (30 et 60 ms) et la trame en PHY codée dépassent ce que la pile ML414H
+> (600 Ω) et ses condensateurs peuvent fournir : le tag redémarrerait en boucle une fois sur pile.
+
 On programme chaque tag au J-Link par les pastilles SWDIO / SWDCLK / GND / VDD (platine de programmation) :
 
 ```
