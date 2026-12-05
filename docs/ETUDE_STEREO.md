@@ -45,8 +45,9 @@ Pourquoi la vitesse compte autant :
 - **Radar harmonique** (Turin) : suit le frelon 98 ± 65 m en moyenne, contre 32 ± 16 m pour un observateur aux
   jumelles. Matériel de laboratoire.
 
-La station stéréo viserait donc le suivi du radar (une centaine de mètres) avec du matériel à 300-400 €, et ajouterait
-ce qu'aucun des systèmes à caméra ci-dessus ne donne : la vitesse.
+La station stéréo viserait donc une longueur de suivi comparable à celle du radar (une centaine de mètres en moyenne ;
+le radar lui-même porte jusqu'à 500 m en terrain plat) avec du matériel à 300-400 €, et ajouterait ce qu'aucun des
+systèmes à caméra ci-dessus ne donne : la vitesse.
 
 ## 3. Principe
 
@@ -127,8 +128,9 @@ qu'il retire au moins 7,5 % de la lumière du point qui le voit (5 fois le bruit
 
 En travers, la position est connue au centimètre : la mesure n'est jamais ce qui limite la direction.
 
-Le 6 mm voit donc à peu près aussi loin qu'un observateur aux jumelles (32 m), le 16 mm aussi loin que le radar
-harmonique (98 m). La caméra ne voit pas plus loin qu'un bon œil : elle mesure, sans se fatiguer, tous les vols.
+Le 6 mm suit donc à peu près aussi loin qu'un observateur aux jumelles (32 m en moyenne), le 16 mm aussi loin que
+la longueur moyenne des suivis au radar harmonique (98 m). La caméra ne voit pas plus loin qu'un bon œil : elle
+mesure, sans se fatiguer, tous les vols.
 
 ### Ce que dit la simulation
 
