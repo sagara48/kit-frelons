@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { Bouton, Carte, EnTete, Puces, Vide, s, useMaintenant } from '@/ui/composants';
 import { C, fmtAge, fmtDist, idTag, police } from '@/ui/theme';
-import { ageS, agePortatif, maintenant, meilleurePosition, store, useEtat } from '@/store/store';
+import { ageS, agePortatif, maintenant, meilleurePosition, mouvementTag, store, useEtat } from '@/store/store';
 import { bilanActivite, diagnosticImmobile, tempsAppris, texteActivite, texteTemps, type Activite } from '@/calc/activite';
 import { envoyerCible } from '@/services/cible';
 import { etalonner, useEtalonnages } from '@/services/etalonnage';
@@ -120,6 +120,11 @@ export default function Tags() {
               {v.appat !== null && <Text style={s.discret}>Appât <Text style={{ color: C.encre, fontWeight: '700' }}>{v.appat}</Text></Text>}
               <Text style={[s.discret, { fontWeight: '700' }]}>{ETATS[v.etat]}</Text>
             </View>
+            {(() => {
+              // posé ou en vol d'après la stabilité du signal (voiture à l'arrêt) : indication, seuils à régler sur le terrain
+              const mv = mouvementTag(v.id);
+              return mv ? <Text style={[s.discret, { marginTop: 4 }]}>{mv === 'pose' ? 'Signal stable : frelon posé (indicatif)' : 'Signal agité : frelon en vol (indicatif)'}</Text> : null;
+            })()}
             {!!texteTemps(tempsAppris(v.act)) && <Text style={[s.discret, { marginTop: 4 }]}>Températures apprises : {texteTemps(tempsAppris(v.act))}</Text>}
             {(() => {
               const tx = texteActivite(v.act, maintenant()), b = bilanActivite(v.act, maintenant());

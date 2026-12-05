@@ -172,11 +172,30 @@ static void essai_longue_portee(void)
 			essai_ms += 200; releve_fenetre(r, lp);
 		}
 		int n = sscanf(derniere, "R,%lld,%d,%d,%d,%d,%d,%d,%d,%f,%f,%f", &u, &tag, &seq, &v[0], &v[1], &v[2], &v[3], &v[4], &rel, &ab, &q);
-		int est_lp = derniere[strlen(derniere) - 1] == '1';
+		int est_lp = 0; { int v = 0; const char *c = derniere; while (*c && v < 18) if (*c++ == ',') v++; est_lp = *c == '1'; }   /* 19e champ */
 		if (mode == 1) {
 			printf("  longue portee, ecoute loin : relevement %.0f deg (vrai 40), qualite %.0f\n", rel, q);
 			VERIF(n == 11 && tag == 31 && est_lp && fabsf(rel - 40) < 12 && q >= 40 && q <= 60, "relevement longue portee : %s", derniere);
 		} else VERIF(n == 11 && tag == 31 && est_lp && rel < 0 && q == 0, "mode %d : relevement donne a tort : %s", mode, derniere);
+	}
+	{
+		/* chrono du tag (firmware 5) : les deux derniers champs de la ligne R, une fois, quand l'omni l'a entendu */
+		int prec = -1, cours = -1;
+		for (int tour = 0; tour < 2; tour++) {
+			derniere[0] = 0;
+			for (int f = 0; f < 8; f++) {
+				memset(r, 0, sizeof r); memset(lp, 0, sizeof lp);
+				for (int k = 0; k < NV; k++) { r[k].n = 1; r[k].m[0] = (mes_t){ 44, -70, -70, 1, (uint8_t)f, 62, 95 }; }
+				if (tour == 0 && f == 2) { r[NV].n = 1; r[NV].m[0] = (mes_t){ 44, -75, -75, 1, 2, 62, 95, 55, 171 }; }   /* omni : sejour 55 s, dehors depuis 360 s */
+				essai_ms += 200; releve_fenetre(r, lp);
+			}
+			const char *c = derniere; int v = 0; while (*c && v < 19) if (*c++ == ',') v++;
+			sscanf(c, "%d,%d", &prec, &cours);
+			if (tour == 0) VERIF(prec == 55 && cours == 171 && tag_duree_s(55) == 55 && tag_duree_s(171) == 360, "chrono du tag absent de la ligne R : %s", derniere);
+			else VERIF(prec == 0 && cours == 0, "chrono du tag repete sans avoir ete entendu : %s", derniere);
+		}
+		VERIF(tag_duree_code(0) == 1 && tag_duree_code(150) == 150 && tag_duree_code(154) == 150 && tag_duree_code(156) == 151 && tag_duree_code(1190) == 254 && tag_duree_code(5000) == 255
+		      && tag_duree_s(0) == -1 && tag_duree_s(254) == 1190, "code des durees");
 	}
 	/* une trame 1M ramene les regles habituelles et dit a l'ecoute qu'un tag est pres */
 	uint32_t avant = g_ecoute.dernier_1m;

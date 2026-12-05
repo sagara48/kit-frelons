@@ -3,6 +3,7 @@ export type PortatifSt = {
   type: 'st'; tag: number; rssi: number; raw: number; trend: number; age: number; hdg: number;
   fix: number; lat: number; lon: number; sats: number; bat: number; lna: number; // lna = voie RF : 0 LNA, 1 direct, 2 atténuateur
   etat?: number; // octet d'état du tag suivi (1.2.0) : au nid / température
+  prec?: number; cours?: number; // chrono du tag suivi (tag firmware 5, portatif 1.8.0), durées codées ; 0 = inconnu
   poche?: number; // 1 = mode poche (écran éteint, vibreur) (1.2.0)
   cmp?: number; // boussole : 0 bonne, 1 perturbée (métal proche), 2 pas calibrée (1.2.0)
 };

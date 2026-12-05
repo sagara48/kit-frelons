@@ -18,6 +18,7 @@ bool tag_lire(const uint8_t *ad, int len, tag_trame_t *t)
 	if (!m || l < 11 || m[0] != 0xFF || m[1] != 0xFF || m[2] != 'F' || m[3] != 'R' || m[4] != TAG_FORMAT) return false;
 	if (!m[5] || m[5] > 250) return false;
 	t->id = m[5]; t->seq = m[6]; t->pile = m[7]; t->etat = m[8]; t->ack = m[9]; t->drap = m[10];
+	t->prec = l >= 13 ? m[11] : 0; t->cours = l >= 13 ? m[12] : 0;   /* chrono du tag (firmware 5) */
 	return true;
 }
 static void signe(uint8_t tag, uint8_t num, uint8_t ordre, const uint8_t *cle, uint8_t out[4])

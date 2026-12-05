@@ -408,6 +408,28 @@ function fauxAppareil(mtu: number) {
         `soleil : coucher ${new Date(c1).toISOString().slice(11, 16)} TU le 4 décembre, ${new Date(c2).toISOString().slice(11, 16)} TU le 21 juin ; soleil bas avant le coucher ; pas de coucher au pôle en été`);
     }
     {
+      // chrono du tag (firmware 5) : séjour au nid et trajets mesurés par le tag, lus à son retour à l'appât
+      chk(AC.dureeTag(0) === null && AC.dureeTag(55) === 55 && AC.dureeTag(150) === 150 && AC.dureeTag(171) === 360 && AC.dureeTag(254) === 1190 && AC.dureeTag(255) === null, 'durées codées du tag');
+      const T0 = 1e6, T1 = T0 + 250000; // aller-retour de 250 s : aller 100 s, 55 s au nid, retour 95 s
+      const c = { precS: 55, coursS: 97, nid: false, tMs: T1 + 2000 }, sj = AC.sejourDuTag(c, T0, T1)!;
+      chk(!!sj && sj.auNidS === 55 && sj.retourS === 95 && sj.allerS === 100, `chrono du tag : ${sj?.auNidS} s au nid, aller ${sj?.allerS} s, retour ${sj?.retourS} s`);
+      chk(AC.sejourDuTag({ ...c, nid: true }, T0, T1) === null && AC.sejourDuTag({ ...c, coursS: 400 }, T0, T1) === null && AC.sejourDuTag({ ...c, precS: 300 }, T0, T1) === null
+        && AC.sejourDuTag({ ...c, tMs: T1 + 60000 }, T0, T1) === null && AC.sejourDuTag({ ...c, precS: null }, T0, T1) === null && AC.sejourDuTag(null, T0, T1) === null,
+        'chrono du tag refusé : tag au nid, sorti du nid avant le départ de l\'appât, séjour plus long que le trajet, trame trop tardive, durée inconnue');
+      const PT = await import('../src/proto/toit'), PP = await import('../src/proto/portatif');
+      const lr = PT.parseToit('R,1764600061,31,5,-93,-96,-128,-128,-75,-1.0,-1.0,0,45.0000000,3.9000000,0.0,0.0,90,62,0,55,171'), anc = PT.parseToit('R,1764600061,31,5,-93,-96,-128,-128,-75,-1.0,-1.0,0,45.0,3.9,0.0,0.0,90,62,0');
+      const ps = PP.parsePortatif('{"type":"st","tag":31,"rssi":-70,"raw":-71,"trend":0,"age":0.4,"hdg":10,"fix":1,"lat":45,"lon":3.9,"sats":9,"bat":80,"lna":0,"etat":62,"poche":0,"cmp":0,"prec":55,"cours":171}');
+      chk(lr?.kind === 'R' && lr.prec === 55 && lr.cours === 171 && !lr.lp && anc?.kind === 'R' && anc.prec === 0 && anc.cours === 0 && ps?.type === 'st' && ps.prec === 55 && ps.cours === 171,
+        'chrono du tag dans la ligne R du toit (1.8.0) et la ligne du portatif ; ancien toit : 0');
+      // posé ou en vol d'après la stabilité du signal
+      const ST = await import('../src/calc/stabilite');
+      let g = 5; const alea = () => { g = (g * 1103515245 + 12345) % 2147483648; return g / 2147483648; };
+      const serie = (bruit: number, immobile = true, niv = -75) => { let h: { t: number; niv: number }[] | undefined; for (let k = 0; k < 15; k++) h = ST.noterNiveau(h, k * 1000, Math.round(niv + bruit * (alea() - 0.5) * 2), immobile); return h; };
+      chk(ST.mouvement(serie(0.8), 14000) === 'pose' && ST.mouvement(serie(9), 14000) === 'vol' && ST.mouvement(serie(0.8, false), 14000) === null && ST.mouvement(serie(0.8, true, -99), 14000) === null
+        && ST.mouvement(serie(0.8)!.slice(0, 5), 14000) === null && ST.mouvement(serie(0.8), 60000) === null,
+        'signal stable : posé ; agité : en vol ; rien si la voiture roule, si le signal est trop faible, trop court ou trop ancien');
+    }
+    {
       // visées du nid par la caméra du drone : deux visées (ou plus) → position et hauteur
       const VI = await import('../src/calc/visee');
       const KY = 111320, KX = KY * Math.cos((45 * Math.PI) / 180), nid = { x: 40, y: 60, z: 18 };

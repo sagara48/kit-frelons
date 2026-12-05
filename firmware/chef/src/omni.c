@@ -29,7 +29,7 @@ static void noter(rapport_t *f, const tag_trame_t *t, int8_t rssi)
 	int s = m->n ? m->moy * m->n + rssi : rssi;
 	if (rssi > m->max) m->max = rssi;
 	if (m->n < 255) m->n++;
-	m->moy = s / m->n; m->seq = t->seq; m->etat = t->etat; m->pile = t->pile;
+	m->moy = s / m->n; m->seq = t->seq; m->etat = t->etat; m->pile = t->pile; m->prec = t->prec; m->cours = t->cours;
 }
 static const uint8_t *fab(const uint8_t *ad, int len, int *l)
 {

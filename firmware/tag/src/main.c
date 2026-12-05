@@ -13,7 +13,9 @@
  * Firmware 4 : ordre « loin » = trame longue portee une fois sur 2 (une par seconde), pour avoir assez de mesures a
  *   la limite de portee ; coute de la pile (une trame codee = environ 5 trames courtes) ; ordre « pres » pour revenir.
  *   Ecoute des ordres aussi en PHY codee, 60 ms toutes les 8 s (toit et portatif 1.7.0 les diffusent dans ce format) :
- *   un ordre porte aussi loin que les trames longue portee. */
+ *   un ordre porte aussi loin que les trames longue portee.
+ * Firmware 5 : chrono du tag (octets 11 et 12, tag.h) : duree dans l'etat actuel (noir ou jour) et duree de la periode
+ *   precedente, mesurees par le tag lui-meme, donc aussi hors de portee des recepteurs. */
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/hwinfo.h>
@@ -28,7 +30,7 @@
 #include <string.h>
 #include "tag.h"
 
-#define FW 4
+#define FW 5
 static const struct gpio_dt_spec lum = GPIO_DT_SPEC_GET(DT_NODELABEL(lumiere), gpios);
 static const struct gpio_dt_spec chg = GPIO_DT_SPEC_GET(DT_NODELABEL(chargeur), gpios);
 static const struct device *wdt = DEVICE_DT_GET(DT_NODELABEL(wdt));
@@ -39,7 +41,9 @@ static uint8_t mfr[13] = { 0xFF, 0xFF, 'F', 'R', TAG_FORMAT };
 static uint8_t seq, pile = 70, etat, ack;
 static int sombre, clair; static bool nuit, rech, sur_chargeur, mode_loin;
 static int64_t rech_fin, off_ms, noir_depuis = -1;
-static struct bt_data ad[] = { BT_DATA(BT_DATA_MANUFACTURER_DATA, mfr, 11) };
+static struct bt_data ad[] = { BT_DATA(BT_DATA_MANUFACTURER_DATA, mfr, 13) };
+static int64_t chg_ms = -1;                              /* dernier passage noir <-> jour (-1 : pas encore vu) */
+static uint8_t prec_code;                                /* duree codee de la periode precedente (0 : inconnue) */
 static struct bt_le_ext_adv *court, *loin;               /* 1M (ancien format) et longue portee (PHY codee) */
 static uint32_t iv_actuel; static int8_t dbm_actuel = 99; static bool loin_actuel;
 
@@ -111,8 +115,14 @@ static void mesurer(void)
 	if (l) { clair++; sombre = 0; } else { sombre++; clair = 0; }
 	/* 2 mesures de suite (4 s) : l'appli compte elle-meme les sorties (calc/activite.ts) et la recette des cartes
 	 * demande de cacher le tag dans la main quelques secondes */
+	bool avant = nuit;
 	if (sombre >= 2 && !nuit) { nuit = true; noir_depuis = k_uptime_get(); }
 	if (clair >= 2) { nuit = false; noir_depuis = -1; }
+	if (nuit != avant) {                                      /* chrono du tag : la periode qui se termine devient la precedente */
+		int64_t now = k_uptime_get();
+		prec_code = chg_ms >= 0 ? tag_duree_code((uint32_t)((now - chg_ms) / 1000)) : 0;
+		chg_ms = now;
+	}
 	sur_chargeur = gpio_pin_get_dt(&chg) == 1;
 	if (n++ % 30 == 0) {                                      /* toutes les minutes */
 		int32_t t = mpsl_temperature_get() / 4;
@@ -177,6 +187,7 @@ int main(void)
 		int8_t dbm = dbm_voulu();
 		uint8_t code = dbm >= 8 ? 0 : dbm >= 4 ? 1 : 2;
 		mfr[5] = id; mfr[6] = seq++; mfr[7] = pile; mfr[8] = (nuit ? TAG_ETAT_NUIT : 0) | (etat & 0x7f); mfr[9] = ack;
+		mfr[11] = prec_code; mfr[12] = chg_ms >= 0 ? tag_duree_code((uint32_t)((k_uptime_get() - chg_ms) / 1000)) : 0;
 		mfr[10] = (sur_chargeur ? TAG_DRAP_CHARGEUR : 0) | (rech ? TAG_DRAP_RECH : 0) | (code << TAG_DRAP_PUIS_POS) | (FW << 4);
 		regler();
 		if (court) bt_le_ext_adv_set_data(court, ad, ARRAY_SIZE(ad), NULL, 0);

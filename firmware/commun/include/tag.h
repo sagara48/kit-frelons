@@ -8,7 +8,22 @@
 
 typedef struct {
 	uint8_t id, seq, pile, etat, ack, drap;
+	uint8_t prec, cours;       /* tag firmware 5 : durees codees (tag_duree_s) ; 0 = inconnue ou tag plus ancien */
 } tag_trame_t;
+
+/* Chrono du tag (firmware 5, octets 11 et 12 de la trame) : le tag mesure lui-meme ses periodes dans le noir (au nid) et
+ * au jour (dehors), meme hors de portee de tout recepteur.
+ *   cours : duree ecoulee dans l'etat actuel (bit 7 de l'etat : au nid ou dehors) ;
+ *   prec  : duree de la periode precedente, dans l'autre etat (dehors : dernier sejour au nid ; au nid : derniere sortie).
+ * Code : 0 = inconnue ; 1 a 150 = secondes ; 151 a 254 = 150 s + 10 s par pas (jusqu'a 1190 s) ; 255 = davantage. */
+static inline uint8_t tag_duree_code(uint32_t s)
+{
+	if (s < 1) return 1;
+	if (s <= 150) return (uint8_t)s;
+	uint32_t c = 150 + (s - 150 + 5) / 10;
+	return c > 255 ? 255 : (uint8_t)c;
+}
+static inline int tag_duree_s(uint8_t c) { return c == 0 ? -1 : c <= 150 ? c : 150 + (c - 150) * 10; }
 
 #define TAG_ETAT_NUIT     0x80     /* etat : bit 7 = au nid, bits 0-6 = temperature + 40 (0 = inconnue) */
 #define TAG_DRAP_CHARGEUR 0x01

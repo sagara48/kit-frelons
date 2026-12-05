@@ -99,6 +99,23 @@ export function rentrePourLeSoir(a: Activite | null | undefined, maintenant: num
   return reste;
 }
 
+/** Chrono du tag (firmware 5) : le tag mesure lui-même ses périodes dans le noir (au nid) et au jour, même hors de portée.
+ *  Code d'une durée : 0 = inconnue ; 1 à 150 = secondes ; 151 à 254 = 150 s + 10 s par pas ; 255 = davantage (inutilisable). */
+export const dureeTag = (code: number): number | null => (!code || code >= 255 ? null : code <= 150 ? code : 150 + (code - 150) * 10);
+/** precS : durée de la période précédente (dehors : dernier séjour au nid) ; coursS : durée écoulée dans l'état actuel. */
+export type ChronoTag = { precS: number | null; coursS: number | null; nid: boolean; tMs: number };
+/** Séjour au nid d'un aller-retour à l'appât ]t0, t1[ d'après le chrono du tag, entendu à son retour à l'appât (entre
+ *  5 s avant et 30 s après l'arrivée) : le tag est dehors, il a quitté le nid il y a coursS, après y être resté precS.
+ *  Renvoie aussi les deux trajets (appât → nid, nid → appât). null si le séjour ne tient pas dans cet aller-retour. */
+export function sejourDuTag(c: ChronoTag | null | undefined, t0: number, t1: number): { auNidS: number; allerS: number; retourS: number } | null {
+  if (!c || c.nid || c.precS === null || c.coursS === null || c.tMs < t1 - 5000 || c.tMs > t1 + 30000) return null;
+  const sortie = c.tMs - c.coursS * 1000, entree = sortie - c.precS * 1000;
+  // marge de 6 s : le tag ne voit un passage qu'après deux mesures (4 s), et code ses durées à la seconde ou aux 10 s
+  if (entree < t0 - 6000 || sortie > t1 + 6000 || c.precS < 5) return null;
+  const aller = Math.round((entree - t0) / 1000), retour = Math.round((t1 - sortie) / 1000);
+  return { auNidS: c.precS, allerS: Math.max(0, aller), retourS: Math.max(0, retour) };
+}
+
 export type BilanActivite = { sortiesJour: number; dureeMedianeMin: number | null; derniereMin: number | null; enCours: boolean };
 /** Sorties du jour (depuis minuit), durée médiane des sorties terminées, durée de la dernière. */
 export function bilanActivite(a: Activite | null | undefined, maintenant: number): BilanActivite | null {

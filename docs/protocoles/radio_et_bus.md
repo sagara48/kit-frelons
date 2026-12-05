@@ -22,6 +22,8 @@ partir de 16 %, 0 dBm en dessous). Un seul champ « données du fabricant » :
 | 8 | état, au format de l'appli (`calc/activite.ts`) : bit 7 = obscurité (au nid), bits 0-6 = température + 40 °C (0 = inconnue) |
 | 9 | accusé d'ordre : numéro du dernier ordre exécuté (0 = aucun) |
 | 10 | drapeaux : bit 0 = posé sur le chargeur, bit 1 = mode recherche, bits 2-3 = puissance d'émission (0 : +8 dBm, 1 : +4 dBm, 2 : 0 dBm), bits 4-7 = version du firmware du tag |
+| 11 | (tag firmware 5) chrono du tag : durée codée de la période précédente — dehors : dernier séjour au nid ; au nid : dernière sortie |
+| 12 | (tag firmware 5) chrono du tag : durée codée écoulée dans l'état actuel (au nid ou dehors, bit 7 de l'état) |
 
 Les récepteurs recopient l'octet d'état tel quel dans le champ `etat` des lignes R. Le nom BLE est absent : on ne perd pas de place dans l'annonce, et le tag reste discret.
 
@@ -47,6 +49,13 @@ Le firmware 3 du tag ajoute :
   les 4 voies ensemble au canal suivant (commandes 0x14 à 0x16 du bus, commande « scan channel map » du contrôleur
   Nordic) : les antennes comparent alors des niveaux pris sur la même copie de la trame, à la même fréquence. Si une
   voie présente ne connaît pas la commande, toutes restent sur les trois canaux.
+- **Chrono du tag** (tag firmware 5, toit et portatif 1.8.0) : le tag mesure lui-même ses périodes dans le noir et au
+  jour, même hors de portée. Code d'une durée : 0 = inconnue ; 1 à 150 = secondes ; 151 à 254 = 150 s + 10 s par pas
+  (1 190 s au plus) ; 255 = davantage. Un récepteur plus ancien ignore ces deux octets (il lit les 11 premiers).
+  Le toit les ajoute à la fin de la ligne `R` (deux champs après `lp` ; 0 = pas entendu par l'antenne centrale dans la
+  période : le bus des voies ne les porte pas). Le portatif les donne dans sa ligne `st` (`prec`, `cours`).
+  L'appli en tire, au retour du frelon à l'appât, le séjour au nid et les deux trajets (`calc/activite.ts`,
+  `sejourDuTag`), sans qu'aucun récepteur ait entendu le tag au nid.
 - **Ordres en longue portée** (toit et portatif 1.7.0, tag firmware 4) : l'annonce d'un ordre part aussi en PHY codée
   (annonce étendue, toutes les 50 ms) ; le tag écoute ce format 60 ms toutes les 8 s, en plus de ses 30 ms toutes les
   2 s en 1M. Un ordre porte ainsi aussi loin que les trames longue portée du tag.

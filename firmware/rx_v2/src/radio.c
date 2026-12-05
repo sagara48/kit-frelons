@@ -199,7 +199,7 @@ static void traiter(const rx_t *r)
 	}
 	if (t->p_actif) trame(t);
 	t->p_actif = true; t->p_seq = r->t.seq; t->p_niv = niv; t->p_brut = r->rssi; t->p_voie = r->voie; t->p_ms = r->ms; t->p_lp = r->lp;
-	t->seq = r->t.seq; t->etat = r->t.etat; t->pile = r->t.pile;
+	t->seq = r->t.seq; t->etat = r->t.etat; t->pile = r->t.pile; t->prec = r->t.prec; t->cours = r->t.cours;
 	bool chg = r->t.drap & TAG_DRAP_CHARGEUR;
 	if (chg && !(t->drap & TAG_DRAP_CHARGEUR)) t->chg_annonce = true;
 	t->drap = r->t.drap;
