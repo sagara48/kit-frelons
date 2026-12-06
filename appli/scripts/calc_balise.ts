@@ -15,7 +15,7 @@ const HYP = {
   baseJourW: 0.25,                  // carte et caméra d'appât, une à deux images par seconde, sommeil léger entre deux
   baseNuitW: 0.01,                  // sommeil profond, modem coupé
   modemWhJour: 0.4,                 // une trentaine de liaisons de 40 s par jour
-  oeilW: 1.7,                       // Raspberry Pi Zero 2 W et sa caméra, vus des accus (convertisseur compris)
+  oeilW: 2.4,                       // Raspberry Pi Zero 2 W (0,7 W au repos), caméra et traitement : 2,1 W en 5 V, convertisseur à 88 %
   reveilS: 25, tenueS: 110,         // démarrage de l'œil, puis temps où il reste allumé pour un repas et un départ
   visitesParHeure: [4, 8, 24],      // un frelon peu assidu, un frelon assidu, trois frelons assidus
   quotaDeparts: 60,                 // départs suivis par jour au-delà desquels l'œil se repose

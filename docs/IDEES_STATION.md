@@ -10,6 +10,8 @@ page en est le résumé. **Rien n'a été essayé sur du matériel.**
 Puis la station a été dessinée en entier, avec l'antenne directive, la cage, le distributeur et la caméra de veille :
 `CONCEPTION_STATION.md` (plans et fichiers de fabrication) et `COMMANDE_STATION.md` (liste d'achat).
 
+Enfin la question a été reprise de zéro pour un modèle dix fois moins cher, sans plateau ni stéréo : `BALISE_APPAT.md`.
+
 ## Réponse courte
 
 | Idée | Ce qu'elle apporte | Coût | Où elle en est | Document |

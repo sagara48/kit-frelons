@@ -8,6 +8,9 @@ entretien, budget, risques, essais.
 **Rien n'a été essayé sur du matériel.** Les chiffres viennent de trois programmes du dépôt, à relancer quand une
 hypothèse change (§ 13), et de prix relevés le 5 décembre 2026. Ce qui est estimé est marqué « est. ».
 
+> **6 décembre : la station a été reprise de zéro** pour un modèle dix fois moins cher, sans plateau tournant ni
+> stéréo : `BALISE_APPAT.md` (≈ 210 € ; trois balises placent le nid à 25 m à 400 m, comme la station de ce dossier).
+
 ## Réponse courte
 
 - **C'est faisable pour environ 1 280 €** (fourchette 1 200 à 1 350 €), en trois étages : table d'essai ≈ 550 €, mât
