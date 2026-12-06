@@ -1,5 +1,5 @@
 /**
- * Simulation de la balise d'appât (docs/STATION_LEGERE.md) : un pot à mèche, une caméra dessus pour le chrono, et
+ * Simulation de la balise d'appât (docs/BALISE_APPAT.md) : un pot à mèche, une caméra dessus pour le chrono, et
  * UN œil grand angle tourné vers le ciel pour la direction. Pas de stéréo, pas de plateau.
  *   npx tsx scripts/sim_balise.ts [nombre de sites] [distance du nid en m]
  *

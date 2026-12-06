@@ -87,8 +87,8 @@ Erreurs médianes, et entre parenthèses la valeur tenue 8 fois sur 10.
 
 Le frelon lointain est plus petit qu'un point de l'image, et l'objectif l'étale sur plusieurs points : la portée
 dépend surtout de la netteté de l'objectif au bord du champ, là où passent les frelons. C'est la première chose à
-mesurer (§ 11). Conséquence utile : lire le capteur en 1640 × 1232, points regroupés par quatre, ne coûte presque
-rien en portée et divise le calcul par quatre.
+mesurer (§ 11). Conséquence utile, tant que l'objectif étale un point sur plus de deux : lire le capteur en
+1640 × 1232, points regroupés par quatre, ne coûte presque rien en portée et divise le calcul par quatre.
 
 ### Direction, distance, zone à fouiller (nid à 400 m)
 
