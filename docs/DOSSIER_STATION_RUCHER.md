@@ -435,6 +435,8 @@ dépannage se fait sur place en Wi-Fi, comme pour l'écran de la voiture.
 | Plateau | choix de la cible (§ 4.2), moteur, index, recalage sur le paysage |
 | Appât | caméra couleur : espèce, points de peinture, visites, état de l'appât |
 | Tags | le Raspberry parle au récepteur E73 comme le fait l'appli (`appli/src/proto/portatif.ts` fait référence ; rien ne change dans le protocole) |
+| Distance sans marque (complément) | `appli/src/calc/chronoSansMarque.ts` sur les départs et retours d'un couloir, recalculé toutes les demi-heures |
+| Relèvement radio (complément) | `appli/src/calc/lobe.ts` sur le niveau de chaque trame et l'azimut de la tête, pendant les séjours au nid et le soir |
 | Énergie | état de la batterie, règle de marche, arrêt propre, heure du réveil |
 | Liaison | file de messages, ntfy, plafond de données, Wi-Fi local quand le téléphone est là |
 | Journal | base locale : vols, visites, états |
@@ -471,7 +473,8 @@ dépannage se fait sur place en Wi-Fi, comme pour l'écran de la voiture.
 - **Animaux** : clôture si le terrain est pâturé.
 - **Vol** : couleurs discrètes, câble antivol ; alerte de déplacement (inclinomètre, GNSS) tant que la batterie tient.
 - **Appât** : viande ou poisson, un à deux jours ; pot à mèche et sirop, de l'ordre d'une semaine (à valider, et il
-  attire d'autres insectes). La station prévient quand les visites chutent.
+  attire d'autres insectes). La station prévient quand les visites chutent. Ce qui tient vraiment une semaine, et
+  comment la station compare deux appâts : `ETUDE_APPAT_SEMAINE.md`.
 - **Un passage type, dix minutes** : appât, essuyage, point de peinture sur les frelons présents, coup d'œil général.
 - **Voisinage** : en France un particulier ne peut filmer que l'intérieur de sa propriété, pas la voie publique ni
   les voisins (CNIL). La station vise le ciel, ne garde aucune image de paysage et n'en envoie aucune ; sur le terrain
@@ -574,7 +577,10 @@ avant d'acheter le reste.
 ## 12. Ce que ce dossier ne tranche pas
 
 - L'opérateur de la carte SIM : il dépend de la couverture au rucher.
-- Viande ou pot à mèche : à essayer.
+- Viande ou pot à mèche : à essayer (`ETUDE_APPAT_SEMAINE.md`).
+- Les compléments du 6 décembre, résumés dans `IDEES_STATION.md` : la distance sans marque
+  (`ETUDE_CHRONO_SANS_MARQUE.md`), une antenne directive sur la tête (`ETUDE_STATION_RADIO.md`), une cage de capture
+  (`ETUDE_CAGE_CAPTURE.md`). Aucun n'est compté dans le budget ni dans le calendrier de ce dossier.
 - La caméra de veille : à poser en observatrice avant de lui confier le plateau.
 - Un compte chez un service de réseau privé pour le dépannage à distance : décision du propriétaire.
 - Le dessin des pièces (bride, moignon, supports) : à faire après les essais sur table.

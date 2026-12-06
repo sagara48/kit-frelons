@@ -102,7 +102,8 @@ for (const d of [20, 40, 60, 100]) {
   const n = (v: number, fps: number, bin: number) => f1((cote * bin / v) * fps, 1);
   console.log(`${String(d).padStart(5)} m    ${n(5, 309, 2).padStart(4)} images à 309 /s (${f1(2000 * cote / 5, 0)} ms)      ${n(0.87, 309, 2).padStart(5)} images à 309 /s (${f1(2000 * cote / 0.87, 0)} ms) ; un battement dure 9 ms`);
 }
-console.log('En travers, le frelon change de point avant d\'avoir battu une fois des ailes : il faut d\'abord le suivre, donc déjà le voir.');
+console.log('En travers, le frelon ne reste sur un point que le temps d\'un ou deux battements : trop peu pour y reconnaître une fréquence.');
+console.log('Il faut d\'abord le suivre d\'un point à l\'autre, donc déjà le voir.');
 
 // ---- 5. ce qui aide vraiment devant des arbres : l'éclairage ----
 console.log('\n5. Contraste du frelon selon l\'éclairage, à surface égale (ciel = 1 ; HYP sur les clartés) — et portée correspondante');

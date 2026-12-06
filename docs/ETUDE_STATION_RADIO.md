@@ -177,4 +177,4 @@ npm run test:calculs                                                            
 
 - Antenne panneau donnée en exemple : https://www.wimo.com/fr/pa-2408b
 - Le reste vient du dépôt : `PARABOLE_PORTATIF.md`, `ETUDE_RADIO_TAG.md`, `docs/protocoles/radio_et_bus.md`,
-  `firmware/rx_v2/src/tour.c` et `radio.c`.
+  `firmware/rx_v2/src/tour.c` et `firmware/rx_v2/src/radio.c`.
