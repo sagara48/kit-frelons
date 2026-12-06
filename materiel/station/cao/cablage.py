@@ -139,11 +139,11 @@ bloc(285, 1400, 215, 104, "Contacts et bouton", ["« fermée », « ouverte »",
 bloc(530, 1400, 215, 104, "Servomoteur", ["cage de capture", "6 V · masse · signal"], taille=11.3)
 bloc(775, 1400, 215, 104, "Récepteur de tags", ["carte du portatif", "au dos du mât ; antenne", "plate par un coaxial"], taille=11.3)
 bloc(1020, 1400, 215, 104, "Motoréducteur", ["NEMA 17, 26,85:1", "noir A+ · vert A-", "rouge B+ · bleu B-"], taille=11.3)
-bloc(40, 1600, 480, 92, "Quatre caméras de la barre", ["2 grand champ : nappes de 300 mm", "2 longue focale : nappes de 500 mm"])
+bloc(40, 1600, 480, 92, "Quatre caméras de la barre", ["4 nappes de 500 mm, 22 broches au pas de 0,5", "2 grand champ, 2 longue focale"])
 bloc(550, 1600, 300, 92, "Caméra d'appât", ["sous la traverse", "câble HDMI fin, 1,5 à 2 m"])
 bloc(880, 1600, 370, 92, "Caméra de veille", ["grand angle sous dôme, au sommet", "câble USB de 2 m"])
 
-fil([(60, 1154), (60, 1172), (30, 1172), (30, 1384), (148, 1384), (148, 1400)], SIG, "3 fils", ou=0.6, decal=(30, 0))
+fil([(60, 1154), (60, 1172), (30, 1172), (30, 1384), (148, 1384), (148, 1400)], SIG, "3 fils", ou=0.42, decal=(30, 0))
 fil([(380, 1154), (380, 1400)], SIG, "4 fils + masse", ou=0.55, decal=(62, 0))
 fil([(590, 1154), (590, 1400)], SIG, "signal", ou=0.5, decal=(-34, 0))
 fil([(675, 742), (675, 1400)], V6, "6 V", ou=0.8, decal=(26, 0))

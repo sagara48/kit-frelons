@@ -239,7 +239,7 @@ def plan_portique():
         return (y + 255 + 510, z - 1050)
 
     cote(ax, haut_g(-150, Z_PLAN_APPAT), haut_g(-150, PLAFOND_Z), 0, "100")
-    cote(ax, haut_g(205, Z_PLAN_APPAT), haut_g(205, Z_TRAVERSE_DESSOUS - 32), 0, "caméra à 195")
+    cote(ax, haut_g(205, Z_PLAN_APPAT), haut_g(205, Z_TRAVERSE_DESSOUS - 32), 0, f"caméra à {Z_TRAVERSE_DESSOUS - 32 - Z_PLAN_APPAT:.0f}")
     cote(ax, haut_d(118, Z_PLAN_APPAT + CAGE_H), haut_d(118, Z_PLAN_APPAT + CAGE_H + CAGE_COURSE), 0, f"course {CAGE_COURSE:.0f}")
     cote(ax, haut_d(-CAGE_D / 2, Z_PLAN_APPAT), haut_d(CAGE_D / 2, Z_PLAN_APPAT), -62, f"jupe Ø {CAGE_D:.0f}")
     cote(ax, haut_g(-Y_POTEAU, Z_TRAVERSE_DESSUS), haut_g(Y_POTEAU, Z_TRAVERSE_DESSUS), 150, "330")

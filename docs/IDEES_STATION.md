@@ -7,6 +7,9 @@ plateau, 4G). Il ne reprend rien de ce qui s'y trouve déjà.
 Le même jour, les idées 1 à 4 ont été développées et la 5 étudiée à fond : chacune a maintenant son document. Cette
 page en est le résumé. **Rien n'a été essayé sur du matériel.**
 
+Puis la station a été dessinée en entier, avec l'antenne directive, la cage, le distributeur et la caméra de veille :
+`CONCEPTION_STATION.md` (plans et fichiers de fabrication) et `COMMANDE_STATION.md` (liste d'achat).
+
 ## Réponse courte
 
 | Idée | Ce qu'elle apporte | Coût | Où elle en est | Document |
