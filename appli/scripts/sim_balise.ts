@@ -25,6 +25,8 @@
  * "lunetteSuit":true la fait suivre le frelon (deux axes motorisés) : plus de limite de champ, c'est la borne haute.
  * HYP='{"erranceDeg":40}' fait errer le frelon à la sortie de sa boucle : il ne prend son cap qu'au bout de quinze à
  * trente mètres. C'est le cas où un œil qui porte à 11 m ne suffit plus.
+ * HYP='{"lunetteMm":5,"lunetteZoomMm":50}' remplace la lunette par un objectif à zoom motorisé, large au départ et serré
+ * quand le frelon s'éloigne. Zoom supposé parfait : c'est une borne haute.
  * HYP='{"detourM":30}' rend local le détour commun à tous les vols d'un site : il s'efface en 30 m au lieu de durer
  * tout le trajet. C'est le cas où suivre le frelon plus loin améliore vraiment la direction.
  * TRACE=1 n'écrit que douze départs tels que l'œil les voit, en JSON (SITE=n pour changer de site) : c'est la matière
@@ -77,11 +79,15 @@ const HYP = {
   lunetteRefDeg: 1,     // erreur sur l'azimut de la lunette par rapport à celui de l'œil (index gradué), commune à tous les vols
   lunetteSuit: false,   // true : la lunette suit le frelon sur deux axes motorisés, sans limite de champ (borne haute)
   lunetteSeule: false,  // true : dès que la lunette a mesuré 8 vols, la direction ne vient plus que d'elle (l'œil ne sert qu'à viser)
+  // objectif à zoom motorisé : la focale va de lunetteMm (au plus large) à lunetteZoomMm, et se règle à chaque image sur la
+  // plus longue qui garde le frelon dans les 7/10 du champ. Zoom supposé parfait (ni retard, ni axe qui bouge) : borne haute.
+  lunetteZoomMm: 0,
+  lunettePerteZoom: 0.2, // part des images perdues pendant que le zoom bouge
   ...JSON.parse(process.env.HYP ?? '{}'),
 };
-const LUNETTE: Oeil | null = HYP.lunetteMm > 0 ? { nom: `lunette de ${HYP.lunetteMm} mm`, opt: { focaleMm: HYP.lunetteMm, pixelUm: HYP.lunettePixelUm, largeurPx: HYP.lunettePx[0], hauteurPx: HYP.lunettePx[1] }, flou: HYP.lunetteFlou } : null;
+const LUNETTE: Oeil | null = HYP.lunetteMm > 0 ? { nom: HYP.lunetteZoomMm > 0 ? `lunette à zoom motorisé de ${HYP.lunetteMm} à ${HYP.lunetteZoomMm} mm` : `lunette de ${HYP.lunetteMm} mm`, opt: { focaleMm: HYP.lunetteMm, pixelUm: HYP.lunettePixelUm, largeurPx: HYP.lunettePx[0], hauteurPx: HYP.lunettePx[1] }, flou: HYP.lunetteFlou } : null;
 /** Distance où la lunette perd le frelon sur fond de ciel : vu de dos, vu de profil. */
-const PORTEE_LUNETTE = LUNETTE ? [SURFACE_FRELON.face + 0.14 * SURFACE_FRELON.profil, SURFACE_FRELON.profil].map((s) => portee(LUNETTE.opt, s, HYP.seuil * HYP.bruit, LUNETTE.flou)) : [0, 0];
+const PORTEE_LUNETTE = LUNETTE ? [SURFACE_FRELON.face + 0.14 * SURFACE_FRELON.profil, SURFACE_FRELON.profil].map((s) => portee({ ...LUNETTE.opt, focaleMm: Math.max(HYP.lunetteMm, HYP.lunetteZoomMm) }, s, HYP.seuil * HYP.bruit, LUNETTE.flou)) : [0, 0];
 // on ne simule que le voisinage de l'appât (et des portes ; avec une lunette, jusqu'où elle porte)
 const LIMITE = Math.max(95, Math.max(HYP.porteM, HYP.porte2M) + 45, LUNETTE ? Math.min(320, PORTEE_LUNETTE[1] + 15) : 0);
 const OEIL_POS: V3 = [0, 0, 1.5];  // l'œil est 0,5 m au-dessus du pot (pot à 1 m dans le modèle)
@@ -156,19 +162,27 @@ type Champ = { az: number; travers: number; long: number };
 /** visee : pour une caméra visée vers l'horizon (la lunette), son axe et ses demi-champs, en radians. */
 type Visee = { az: number; el: number; demiH: number; demiV: number };
 const horsAxe = (az: number, el: number, v: Visee) => Math.abs(Math.atan2(Math.sin(az - v.az), Math.cos(az - v.az))) * Math.cos(el);
-function voir(o: Oeil, vol: Ech[], pos: V3 = OEIL_POS, champ?: Champ, visee?: Visee): Det[] {
-  const out: Det[] = [], pas = Math.max(1, Math.round(60 / HYP.ips)), ifov = angleParPoint(o.opt);
+/** zoom motorisé : focale la plus longue, part du demi-champ où l'on garde le frelon, part des images perdues en zoomant. */
+type Zoom = { fMax: number; marge: number; perte: number };
+function voir(o: Oeil, vol: Ech[], pos: V3 = OEIL_POS, champ?: Champ, visee?: Visee, zoom?: Zoom): Det[] {
+  const out: Det[] = [], pas = Math.max(1, Math.round(60 / HYP.ips)), ifov0 = angleParPoint(o.opt);
   for (let i = Math.floor(alea() * pas); i < vol.length; i += pas) {
     const e = vol[i], p: V3 = [e.p[0] - pos[0], e.p[1] - pos[1], e.p[2] - pos[2]];
     const dist = Math.hypot(p[0], p[1], p[2]), el = Math.asin(p[2] / dist);
     if (el / R < HYP.horizonDeg) continue;                                          // sous l'horizon : pas de fond de ciel
-    if (visee && (horsAxe(Math.atan2(p[0], p[1]), el, visee) > visee.demiH || Math.abs(el - visee.el) > visee.demiV)) continue;
+    let opt = o.opt, ifov = ifov0;
+    if (visee && zoom) {
+      const dl = (o.opt.largeurPx * o.opt.pixelUm) / 2000, dh = (o.opt.hauteurPx * o.opt.pixelUm) / 2000;   // demi-capteur, mm
+      const f = Math.min(zoom.fMax, dl / Math.tan(Math.min(1.4, horsAxe(Math.atan2(p[0], p[1]), el, visee) / zoom.marge)), dh / Math.tan(Math.min(1.4, Math.abs(el - visee.el) / zoom.marge)));
+      if (f < o.opt.focaleMm || alea() < zoom.perte) continue;   // hors du champ même au plus large, ou image perdue pendant que le zoom bouge
+      opt = { ...o.opt, focaleMm: f }; ifov = angleParPoint(opt);
+    } else if (visee && (horsAxe(Math.atan2(p[0], p[1]), el, visee) > visee.demiH || Math.abs(el - visee.el) > visee.demiV)) continue;
     if (champ) {
       const lo = p[0] * Math.sin(champ.az) + p[1] * Math.cos(champ.az), tr = p[0] * Math.cos(champ.az) - p[1] * Math.sin(champ.az);
       if (Math.atan2(Math.abs(lo), p[2]) / R > champ.long || Math.atan2(Math.abs(tr), p[2]) / R > champ.travers) continue;
     }
     const vn = Math.hypot(e.v[0], e.v[1], e.v[2]) || 1, c = Math.min(1, Math.abs(p[0] * e.v[0] + p[1] * e.v[1] + p[2] * e.v[2]) / (dist * vn));
-    const snr = contraste(o.opt, dist, SURFACE_FRELON.face * c + SURFACE_FRELON.profil * Math.sqrt(1 - c * c), o.flou) / HYP.bruit;
+    const snr = contraste(opt, dist, SURFACE_FRELON.face * c + SURFACE_FRELON.profil * Math.sqrt(1 - c * c), o.flou) / HYP.bruit;
     if (snr + gauss() < HYP.seuil) continue;
     const s = HYP.sigPx * (1 + 4 / snr) * ifov, tache = 0.028 / dist / ifov;
     out.push({ t: e.t, az: Math.atan2(p[0], p[1]) + (s * gauss()) / Math.max(0.2, Math.cos(el)), el: el + s * gauss(),
@@ -284,12 +298,14 @@ function appat(site: number, D: number, nDep: number, nArr: number, nFrelons: nu
   if (LUNETTE && mes[0].corr) {
     graine(site, 'lunette');
     const o0 = mes[0], n0 = Math.min(HYP.lunetteApres, nDep), ch = champDeg(LUNETTE.opt);
+    const chLong = HYP.lunetteZoomMm > 0 ? champDeg({ ...LUNETTE.opt, focaleMm: HYP.lunetteZoomMm }) : ch;   // un zoom se vise bas : son champ le plus serré posé sur l'horizon
     const premiers = o0.parVol.slice(0, n0).filter((x): x is number => x !== null);
     const d0 = premiers.length >= 3 ? directionNid(premiers.map((x) => ({ capDeg: (x + 720) % 360, sigDeg: 4 }))) : null;
     if (d0) {
       const ref = HYP.lunetteRefDeg * gauss();
       const visee: Visee | undefined = HYP.lunetteSuit ? undefined
-        : { az: (d0.capDeg - o0.nord + HYP.lunetteViseeDeg * gauss()) * R, el: (HYP.horizonDeg - 1 + ch.h / 2) * R, demiH: (ch.l / 2) * R, demiV: (ch.h / 2) * R };
+        : { az: (d0.capDeg - o0.nord + HYP.lunetteViseeDeg * gauss()) * R, el: (HYP.horizonDeg - 1 + chLong.h / 2) * R, demiH: (ch.l / 2) * R, demiV: (ch.h / 2) * R };
+      const zoom: Zoom | undefined = HYP.lunetteZoomMm > 0 && visee ? { fMax: HYP.lunetteZoomMm, marge: 0.7, perte: HYP.lunettePerteZoom } : undefined;
       // fin de suivi supposée, quand la taille de la tache ne la donne pas : la portée, ou l'endroit où un vol à 8 m passe sous l'horizon
       const Lsup = Math.min(PORTEE_LUNETTE[0], 6.5 / Math.tan(HYP.horizonDeg * R));
       const caps: { capDeg: number; sigDeg: number }[] = [], capsL: { capDeg: number; sigDeg: number }[] = [], loin: number[] = [], ev: number[] = [], PRES_M = 12;
@@ -299,7 +315,7 @@ function appat(site: number, D: number, nDep: number, nArr: number, nFrelons: nu
       for (let k = 0; k < n0; k++) parOeil(o0.parVol[k]);
       for (let k = n0; k < nDep; k++) {
         total++;
-        const m = dernierMorceauSuivi(voir(LUNETTE, deps[k], OEIL_POS, undefined, visee));
+        const m = dernierMorceauSuivi(voir(LUNETTE, deps[k], OEIL_POS, undefined, visee, zoom));
         let cap: number | null = null;
         // une piste qui s'arrête en grosse tache, à moins de 12 m, n'a pas quitté le voisinage du pot : la lunette n'apprend rien
         if (m && !(m[m.length - 1].rEst < PRES_M)) {
@@ -315,7 +331,7 @@ function appat(site: number, D: number, nDep: number, nArr: number, nFrelons: nu
       }
       for (let k = 0; k < arrs.length; k++) {
         total++;
-        const m = dernierMorceauSuivi(voir(LUNETTE, arrs[k], OEIL_POS, undefined, visee));
+        const m = dernierMorceauSuivi(voir(LUNETTE, arrs[k], OEIL_POS, undefined, visee, zoom));
         let cap: number | null = null;
         if (m && !(m[0].rEst < PRES_M)) {
           const az = moyAz(m.filter((q) => q.t <= m[0].t + 0.4).map((q) => q.az));

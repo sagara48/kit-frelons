@@ -636,6 +636,36 @@ seuls, nid à 400 m.
   10° au-dessus de l'horizon, c'est l'optique qui manque et une focale plus longue se discute ; s'il est près de
   l'horizon, elle ne servirait à rien.
 
+**Et un objectif à zoom motorisé.** Question (6 décembre, suite). C'est la bonne réponse au problème du champ : large
+au départ, serré à mesure que le frelon s'éloigne et se rapproche de l'axe, sans tourelle
+(`"lunetteMm":5,"lunetteZoomMm":50`). La simulation suppose un zoom parfait : il prend à chaque image la focale la
+plus longue qui garde le frelon dans les sept dixièmes du champ, et ne perd qu'une image sur cinq pendant ses
+mouvements. C'est une borne haute. Détour local de 30 m, départs seuls, nid à 400 m :
+
+| Lunette | Départ suivi jusqu'à | Vols sortis par le côté | Écart d'un départ | Direction, 30 départs | 60 départs |
+|---|---|---|---|---|---|
+| 8 mm, fixe (rappel) | 96 m | 1 % | 6,0° | 1,2° (2,4°) | 1,0° (2,0°) |
+| 25 mm sur tourelle (rappel) | 149 m | aucun | 5,3° | 1,0° (2,0°) | 0,9° (1,7°) |
+| Zoom motorisé de 2,8 à 12 mm | 115 m | aucun | 5,7° | 1,1° (2,2°) | 1,0° (1,8°) |
+| Zoom motorisé de 5 à 50 mm | 138 m | aucun | 5,5° | 1,1° (2,1°) | 0,9° (1,8°) |
+| le même, frelons volant entre 10 et 30 m | 306 m | aucun | 4,0° | 1,0° (1,8°) | 0,9° (1,6°) |
+| le même, détour qui dure tout le trajet | 136 m | aucun | 6,0° | 1,8° (3,6°), contre 2,4° (4,5°) pour l'œil seul | 1,8° (3,5°), contre 2,1° (4,2°) |
+
+- **Il vaut le téléobjectif sur tourelle, sans la tourelle** : aucun vol perdu, suivi jusqu'à 138 m. Mais il ne
+  gagne que 0,1° sur le 8 mm fixe, pour les mêmes raisons : l'horizon, puis le nord.
+- **Ce que la simulation ne compte pas.** Pendant que le zoom bouge, toute l'image change d'échelle, et le suivi,
+  qui repose sur un fond fixe, est aveugle : il faut zoomer par paliers. La mise au point bouge avec la focale : il
+  faut une table focale-mise au point suivie en aveugle, la mise au point automatique étant trop lente (4 à 20 s
+  d'après la notice d'Arducam, quand un départ dure une trentaine de secondes). L'axe optique se déplace avec le
+  zoom : pour un cap à 0,2° près, il faut l'étalonner palier par palier.
+- **Ce qui se vend** (relevé le 6 décembre 2026). La caméra PTZ d'Arducam pour Raspberry Pi (capteur de la caméra
+  HQ, zoom et mise au point motorisés, tourelle à deux servos) zoome de 4,38 à 10,71 mm : pas plus loin que le 8 ou
+  le 12 mm fixe. Ses servos sont donnés à 1° près, trop peu pour y lire un cap. 261 $ chez RobotShop. Les zooms
+  motorisés de Kurokesu vont de 5,3 à 130 mm (kit à 330 € sans caméra, en précommande) ; ils sont prévus pour des
+  capteurs de 1/2,7 pouce et 5 Mpx, plus petits que celui de la caméra HQ.
+- **Avis** : pas dans la première version. Si l'essai montre des frelons perdus haut au-dessus de l'horizon, donc
+  une optique trop courte, c'est le zoom motorisé qu'il faudra regarder, plutôt qu'une tourelle.
+
 **Autre cas où elle sert : un frelon qui tarde à prendre son cap.** Tout ce qui précède suppose que le frelon prend
 le cap du nid dès la sortie de sa boucle ; c'est l'inconnue principale (§ 11). S'il erre d'abord (`"erranceDeg":40` :
 zigzag de 40° à la sortie de la boucle, qui retombe à 10° en 15 ou 30 m), l'œil, qui le perd à 11 m, ne voit que
@@ -658,7 +688,8 @@ l'errance :
 la lunette vaut le pari là où l'horizon est dégagé : ≈ 62 € pour la courte, ≈ 108 € pour la caméra HQ et un objectif
 de 8 mm. Si le pari est perdu elle ne coûte que son prix : dans les cas simulés, la courte et la moyenne ne font
 jamais moins bien que l'œil à plus de 0,2° près, et elles couvrent aussi le frelon qui erre. La longue et la
-motorisée sont à écarter, sauf si l'essai montre des frelons perdus haut au-dessus de l'horizon. Surtout, la lunette mesure elle-même ce qu'on ignore : posée avec l'œil dès l'essai de
+motorisée sont à écarter, sauf si l'essai montre des frelons perdus haut au-dessus de l'horizon ; c'est alors un
+objectif à zoom motorisé qu'il faudra regarder. Surtout, la lunette mesure elle-même ce qu'on ignore : posée avec l'œil dès l'essai de
 l'étape 2 (§ 11), elle donne pour chaque départ le cap vu à 10 m et le cap vu à 60 m ou plus. S'ils diffèrent, le
 détour est local (ou le frelon erre) et elle se justifie ; s'ils sont égaux, on l'enlève.
 
@@ -673,8 +704,8 @@ nappe comme au § 8.
 ### Ce qui n'apporte rien
 
 - Un meilleur œil ou la caméra HQ : la direction ne change pas.
-- Un zoom long ou motorisé plutôt qu'un zoom moyen, et tout zoom là où des arbres bouchent l'horizon. Aucun zoom ne
-  change la distance.
+- Un téléobjectif, fixe ou sur tourelle, plutôt qu'une focale moyenne ; un objectif à zoom motorisé ne gagne que
+  0,1° sur le 8 mm fixe. Tout zoom là où des arbres bouchent l'horizon. Aucun zoom ne change la distance.
 - Un œil qui verrait aussi vers le bas (« 540° » : tout autour, plus le haut et le bas). L'œil de 200° voit déjà les
   360° du tour d'horizon et tout le ciel, jusqu'à 10° sous l'horizon. Dans la simulation, les frelons suivis sont
   entre 5° et 25° au-dessus de l'horizon, et masquer les 10° du bas ne change pas la direction (2,4°). Plus bas, ce
@@ -701,6 +732,7 @@ RAPIDE=1 HYP='{"erranceDeg":40,"erranceM":15,"lunetteMm":4.74,"lunettePixelUm":1
 RAPIDE=1 HYP='{"lunetteMm":8,"detourM":30,"lunetteSeule":true,"lunetteRefDeg":0.2}' CAS='[[30,0,3,"30 départs"],[60,0,6,"60 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # détour local, lunette de 8 mm
 RAPIDE=1 HYP='{"porteM":50,"detourM":30}' CAS='[[30,0,3,"30 départs"],[60,0,6,"60 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # détour local, œil relais à 50 m
 RAPIDE=1 HYP='{"lunetteMm":25,"lunetteSuit":true,"hauteur":[10,30],"detourM":30,"lunetteSeule":true,"lunetteRefDeg":0.2}' CAS='[[30,0,3,"30 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # téléobjectif motorisé, frelons qui volent haut
+RAPIDE=1 HYP='{"lunetteMm":5,"lunetteZoomMm":50,"detourM":30,"lunetteSeule":true,"lunetteRefDeg":0.2}' CAS='[[30,0,3,"30 départs"],[60,0,6,"60 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # objectif à zoom motorisé de 5 à 50 mm
 npx tsx scripts/calc_balise.ts                        # énergie, images, données
 TRACE=1 npx tsx scripts/sim_balise.ts 300 400 > ../materiel/balise/plans/trace_oeil.json   # douze départs vus par l'œil : la figure du suivi (§ 7)
 
@@ -733,6 +765,9 @@ python3 plans_balise.py                               # plans et images
   objectif de 16 mm, https://www.elektor.com/products/16-mm-c-mount-lens-10-mp-for-raspberry-pi-hq-camera-module et
   https://gotronic.fr/download-product-page/33799 ; objectifs CS de 8 à 25 mm,
   https://kubii.com/en/objectives-supports/2983-cs-lens-for-official-hq-camera-raspberry-pi-3272496311473.html
+- Zooms motorisés (§ 13) : Arducam, https://docs.arducam.com/Raspberry-Pi-Camera/Pan-Tilt-Zoom-Camera/PTZ/ et
+  https://www.robotshop.com/products/arducam-imx477-12mp-ptz-camera-w-metal-pan-tilt-base-for-raspberry-pi-jetson-b0167b12 ;
+  Kurokesu, https://www.kurokesu.com/shop/L085-DEVKIT
 - Radar harmonique (pistes de 96 ± 62 m, nids trouvés en 3 ± 2 positions du radar ; la direction des pistes n'y est
   pas comparée à celle du nid) : Lioy et al., 2021 — https://pmc.ncbi.nlm.nih.gov/articles/PMC8190064
 - Vitesses de vol, longueur des suivis à l'œil : voir les sources de `ETUDE_STEREO.md`.
