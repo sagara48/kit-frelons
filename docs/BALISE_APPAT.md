@@ -466,6 +466,12 @@ Ce qu'elle suppose, et ce qui la met en défaut :
 ### Ce qui n'apporte rien
 
 - Un meilleur œil ou la caméra HQ : la direction ne change pas.
+- Un œil qui verrait aussi vers le bas (« 540° » : tout autour, plus le haut et le bas). L'œil de 200° voit déjà les
+  360° du tour d'horizon et tout le ciel, jusqu'à 10° sous l'horizon. Dans la simulation, les frelons suivis sont
+  entre 5° et 25° au-dessus de l'horizon, et masquer les 10° du bas ne change pas la direction (2,4°). Plus bas, ce
+  n'est pas le champ qui manque mais le fond : contre le sol ou les arbres, le frelon se perd en quelques mètres. La
+  seule chose utile sous l'horizon est le pot, et il a sa caméra, plus proche. Il faudrait deux capteurs dos à dos,
+  donc un second ordinateur (≈ 55 €), pour rien de mesurable.
 - Le tag sans la porte : il mesure des durées, pas la vitesse.
 - Une deuxième balise en plus de la porte : 25 m au lieu de 26 m. La troisième compte (20 m).
 
