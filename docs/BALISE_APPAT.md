@@ -609,6 +609,33 @@ Départs seuls, nid à 400 m ; à droite de « contre », l'œil seul sur les m�
   30 départs et 1,4° (2,8°) avec 60, et le nid placé à 36 m puis 30 m au lieu de ≈ 60 m. À 100 m elle fait moins
   bien (1,8° et 1,6°) : moins de frelons passent à sa portée.
 
+**Pourquoi pas un téléobjectif.** Question (6 décembre, suite). Mêmes conditions : détour local de 30 m, départs
+seuls, nid à 400 m.
+
+| Lunette | Champ | L'optique porte, de dos, à | Départ suivi jusqu'à | Écart d'un départ | Direction, 30 départs | 60 départs |
+|---|---|---|---|---|---|---|
+| 8 mm, fixe | 43° × 33° | 87 m | 96 m | 6,0° | 1,2° (2,4°) | 1,0° (2,0°) |
+| 16 mm, fixe | 22° × 17° | 173 m | 153 m | 4,5° | 1,6° (2,9°) | 1,5° (3,1°) |
+| 25 mm, qui suit le frelon | 14° × 11° | 270 m | 149 m | 5,3° | 1,0° (2,0°) | 0,9° (1,7°) |
+| Frelons volant entre 10 et 30 m de haut : 8 mm, fixe | | | 103 m | 5,8° | 1,2° (2,2°) | 1,1° (1,9°) |
+| les mêmes : 16 mm, fixe | | | 203 m | 3,8° | 1,2° (2,4°) | 1,1° (2,2°) |
+| les mêmes : 25 mm, qui suit le frelon | | | 306 m | 3,0° | 0,9° (1,5°) | 0,8° (1,5°) |
+
+- **Fixe, il fait moins bien que le 8 mm.** Son champ de 22° laisse sortir un vol sur huit, et il faut le viser à
+  mieux que 10° sur la foi des dix premiers départs.
+- **Il n'a d'intérêt que s'il suit le frelon**, donc sur deux axes motorisés, avec le logiciel de poursuite et la
+  consommation qui vont avec : c'est la tête de la station à plateau. Il ne gagne alors que 0,1 à 0,2° sur le 8 mm
+  fixe.
+- **L'horizon coupe avant lui.** Une optique bonne pour 270 m suit le frelon jusqu'à 149 m, parce qu'un frelon qui
+  vole entre 4 et 12 m de haut (hypothèse) passe sous l'horizon. S'il vole entre 10 et 30 m, le téléobjectif
+  motorisé le suit jusqu'à 306 m, pour 0,3° de mieux.
+- **Vers 1°, ce n'est plus l'optique qui limite**, mais le nord de la balise (1° par hypothèse) et le nombre de vols.
+  Un vol suivi trois fois plus loin n'est mesuré que deux fois mieux (3,0° au lieu de 5,8°) : l'écart propre à chaque
+  vol (6° par hypothèse) ne s'efface qu'en approchant du nid.
+- **Ce que le premier essai dira** : la hauteur du frelon au moment où la lunette le perd. S'il est encore à plus de
+  10° au-dessus de l'horizon, c'est l'optique qui manque et une focale plus longue se discute ; s'il est près de
+  l'horizon, elle ne servirait à rien.
+
 **Autre cas où elle sert : un frelon qui tarde à prendre son cap.** Tout ce qui précède suppose que le frelon prend
 le cap du nid dès la sortie de sa boucle ; c'est l'inconnue principale (§ 11). S'il erre d'abord (`"erranceDeg":40` :
 zigzag de 40° à la sortie de la boucle, qui retombe à 10° en 15 ou 30 m), l'œil, qui le perd à 11 m, ne voit que
@@ -631,7 +658,7 @@ l'errance :
 la lunette vaut le pari là où l'horizon est dégagé : ≈ 62 € pour la courte, ≈ 108 € pour la caméra HQ et un objectif
 de 8 mm. Si le pari est perdu elle ne coûte que son prix : dans les cas simulés, la courte et la moyenne ne font
 jamais moins bien que l'œil à plus de 0,2° près, et elles couvrent aussi le frelon qui erre. La longue et la
-motorisée sont à écarter. Surtout, la lunette mesure elle-même ce qu'on ignore : posée avec l'œil dès l'essai de
+motorisée sont à écarter, sauf si l'essai montre des frelons perdus haut au-dessus de l'horizon. Surtout, la lunette mesure elle-même ce qu'on ignore : posée avec l'œil dès l'essai de
 l'étape 2 (§ 11), elle donne pour chaque départ le cap vu à 10 m et le cap vu à 60 m ou plus. S'ils diffèrent, le
 détour est local (ou le frelon erre) et elle se justifie ; s'ils sont égaux, on l'enlève.
 
@@ -673,6 +700,7 @@ RAPIDE=1 HYP='{"lunetteMm":25,"lunetteSuit":true}' CAS='[[30,0,3,"30 départs"]]
 RAPIDE=1 HYP='{"erranceDeg":40,"erranceM":15,"lunetteMm":4.74,"lunettePixelUm":1.4,"lunettePx":[4608,2592]}' CAS='[[30,0,3,"30 départs"],[30,30,3,"30 et 30"]]' npx tsx scripts/sim_balise.ts 300 400   # frelon qui erre sur 15 m
 RAPIDE=1 HYP='{"lunetteMm":8,"detourM":30,"lunetteSeule":true,"lunetteRefDeg":0.2}' CAS='[[30,0,3,"30 départs"],[60,0,6,"60 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # détour local, lunette de 8 mm
 RAPIDE=1 HYP='{"porteM":50,"detourM":30}' CAS='[[30,0,3,"30 départs"],[60,0,6,"60 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # détour local, œil relais à 50 m
+RAPIDE=1 HYP='{"lunetteMm":25,"lunetteSuit":true,"hauteur":[10,30],"detourM":30,"lunetteSeule":true,"lunetteRefDeg":0.2}' CAS='[[30,0,3,"30 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # téléobjectif motorisé, frelons qui volent haut
 npx tsx scripts/calc_balise.ts                        # énergie, images, données
 TRACE=1 npx tsx scripts/sim_balise.ts 300 400 > ../materiel/balise/plans/trace_oeil.json   # douze départs vus par l'œil : la figure du suivi (§ 7)
 
