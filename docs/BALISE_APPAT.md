@@ -7,7 +7,7 @@ Ce document repart de la question — que faut-il vraiment mesurer pour trouver 
 station à plateau tournant (`DOSSIER_STATION_RUCHER.md`, `CONCEPTION_STATION.md`, ≈ 2 000 €). Il compare les principes
 possibles, chiffre le meilleur par simulation, puis le dessine pièce par pièce.
 
-**Rien n'a été essayé sur du matériel.** Les chiffres viennent de deux programmes du dépôt (§ 13), du modèle 3D et de
+**Rien n'a été essayé sur du matériel.** Les chiffres viennent de deux programmes du dépôt (§ 14), du modèle 3D et de
 prix relevés le 6 décembre 2026. Ce qui est estimé est marqué « est. ».
 
 ![vue d'ensemble](../materiel/balise/plans/vue_ensemble.png)
@@ -30,6 +30,9 @@ prix relevés le 6 décembre 2026. Ce qui est estimé est marqué « est. ».
   la jauge, le lecteur de carte SD et le connecteur de caméra. À l'unité, la refaire coûterait plus cher (§ 12).
 - **Ce qu'on perd** : la vitesse de chaque frelon, que seule la stéréo mesurait ; c'est elle qui donnait la distance à
   12-20 m près avec une seule station. On la remplace par une deuxième et une troisième balise.
+- **Ou bien on la retrouve autrement** (§ 13) : une « porte de vitesse », un second œil posé à 50 m sur la ligne de
+  vol, date le passage de chaque frelon. La distance passe de 58 m à 12 m près, et **une seule balise place alors le
+  nid à 26 m**, comme trois balises ou comme la station à plateau.
 - **L'inconnue principale** : la simulation suppose qu'un frelon qui repart prend le cap du nid dès qu'il a fini sa
   boucle, à quelques mètres du pot. C'est ce que suppose aussi la méthode à la main, mais je n'ai trouvé aucune
   mesure faite à 10 m. L'essai coûte ≈ 60 € : l'œil seul, posé près d'un pot à mèche fréquenté (§ 11).
@@ -281,6 +284,7 @@ Variantes :
 | Balise sans œil (chrono et alertes seulement) | ≈ 110 € |
 | Balise complète | ≈ 210 € |
 | Deuxième panneau, pour l'œil en continu | + ≈ 12 € |
+| Porte de vitesse : un second œil sur un tube d'un mètre, avec une batterie USB (§ 13) | + ≈ 90 € (est.) |
 | Antenne 4G extérieure, si la couverture est faible | + ≈ 6 € (est.) |
 | Trois balises | ≈ 630 € |
 | Station à plateau (`COMMANDE_STATION.md`) | ≈ 2 000 € |
@@ -374,12 +378,107 @@ La même logique écarte, pour l'instant, l'œil sur microcontrôleur seul (≈ 
 si l'essai montre que 5 images par seconde sur un million de points suffisent, mais le réglage du suivi demande
 d'abord des enregistrements de vrais vols, que le Raspberry Pi sait faire et pas lui.
 
-## 13. Refaire les calculs
+## 13. Améliorer la distance et la précision
+
+Question (6 décembre, suite) : en partant de cette base, que peut-on gagner sur la distance et sur la précision ?
+
+Pour un nid à 400 m, la balise seule se trompe de 58 m en distance et de 2,4° en direction, soit 17 m en travers.
+C'est donc la distance qu'il faut soigner. Elle repose sur deux suppositions : la vitesse du frelon, qui varie d'un
+tiers d'un frelon à l'autre, et son séjour au nid.
+
+| Amélioration (nid à 400 m, trois frelons marqués, 30 départs et 30 arrivées) | Coût | Distance | Nid placé à |
+|---|---|---|---|
+| Balise seule (rappel) | — | 58 m (125 m) | 61 m (123 m) |
+| Règle de distance étalonnée, six frelons marqués (dix vols chacun dans chaque sens) | rien | 33 m (63 m) | 43 m (69 m) |
+| la même, dix frelons marqués | rien | 26 m (48 m) | — |
+| **Porte de vitesse à 50 m** (un second œil) | ≈ 90 € (est.) | **12 m (25 m)** | **26 m (38 m)** |
+| Deux portes, à 50 et 100 m | ≈ 180 € (est.) | 13 m (24 m) | 25 m (40 m) |
+| Porte faite d'un téléphone posé au sol, le temps d'une séance | rien | 13 m (25 m) | 26 m (38 m) |
+| Porte, un seul frelon marqué et 20 vols | | 21 m (35 m) | 34 m (52 m) |
+| le même frelon avec un tag | un tag | 13 m (24 m) | 26 m (39 m) |
+| Porte, et deux autres balises à 250 m | ≈ 720 € en tout | — | 20 m (32 m) |
+| Station à plateau (rappel) | ≈ 2 000 € | 12 à 20 m | 22 m (34 m) |
+
+### La porte de vitesse
+
+- **Ce que c'est** : un second œil (les trois mêmes pièces imprimées, un Raspberry Pi Zero et sa caméra de 200°) sur
+  un tube d'un mètre planté à 50 m du pot, dans la direction que la balise a trouvée le premier jour. Il regarde le
+  ciel et note l'instant où chaque frelon passe au plus près de son zénith.
+- **Ce qu'on en tire** : la balise sait quand un frelon marqué quitte le pot et quand il y revient ; le temps entre le
+  pot et la porte, sur une longueur mesurée au décamètre, donne sa vitesse à l'aller et au retour. La distance du nid
+  devient (absence − séjour au nid) ÷ (1/vitesse d'aller + 1/vitesse de retour), avec des vitesses mesurées.
+- **Ce que dit la simulation** (`HYP='{"porteM":50}'`) : 94 % des départs et 98 % des arrivées sont datés, les
+  vitesses sont justes à 4 % près, la distance passe de 58 m à 12 m près.
+- **Un téléphone posé au sol** fait la même porte le temps d'une séance : son champ est plus étroit, il ne date que
+  6 passages sur 10, et cela suffit (13 m). Il ne sert pas à la direction (2,8° contre 2,3° pour un œil).
+- **L'œil d'une deuxième balise** peut servir de porte à la première avant d'aller à son propre poste : rien à acheter.
+
+| Nid à | Balise seule | Balise et sa porte | Porte, et deux autres balises | Station à plateau |
+|---|---|---|---|---|
+| 200 m | 35 m (66 m) | 16 m (23 m) | — | — |
+| 400 m | 61 m (123 m) | 26 m (38 m) | 20 m (32 m) | 22 m (34 m) |
+| 800 m | 127 m (235 m) | 45 m (73 m) | 36 m (55 m) | 40 m (60 m) |
+
+Ce qu'elle suppose, et ce qui la met en défaut :
+
+- **Le frelon vole près du rucher comme en route.** Entre le pot et une porte à 50 m, il démarre ou il freine : la
+  vitesse lue est 3 à 4 % trop basse avec mes hypothèses (une seconde et demie pour prendre sa vitesse, freinage à
+  12 m). Si en réalité il lui faut le double, une porte à 50 m lit 10 à 15 % trop bas et la distance est fausse de
+  38 m ; à 100 m, de 18 m. **Deux portes, à 50 et 100 m, n'ont pas ce défaut** : la vitesse est prise entre elles, en
+  plein vol (12 à 13 m dans les deux cas). Une seule porte posée à 50 m puis à 100 m, en deux séances, revient au
+  même : c'est la différence des deux temps qui compte (non simulé à part).
+- **Le frelon passe à moins d'une douzaine de mètres au-dessus de la porte.** Plus haut, l'œil de 200° ne le voit
+  plus ; le téléphone, lui, porte à 80 m mais voit moins large.
+- **On sait quel frelon est passé.** La porte ne lit pas les marques : le passage est attribué au frelon marqué
+  qui vient de quitter le pot (ou qui s'y pose quelques secondes après). Avec trois frelons assidus cela tient ;
+  devant un pot assiégé, il faudra écarter les passages douteux.
+- **Les arrivées doivent être vues** : pendant une séance de porte, l'œil de la balise reste allumé. Sans les
+  arrivées, la vitesse de retour reste supposée et la distance retombe à 29 m (60 m).
+- **Les horloges** de la balise et de la porte sont accordées à 0,05 s près (Wi-Fi entre les deux, ou un module
+  d'horloge à 3 €) ; la porte est repérée au décamètre, et son azimut par l'œil de la balise sur une lampe posée
+  dessus au crépuscule.
+- **Frelons deux fois moins réguliers** : 73 % des départs datés, distance à 15 m près, nid à 41 m.
+
+### Sans rien acheter
+
+- **Étalonner la règle de distance.** Le chrono suppose des vitesses moyennes ; or un frelon lent pèse plus dans les
+  durées qu'un frelon rapide, et la distance sort trop grande de 13 % en moyenne. Une règle apprise sur les nids
+  déjà trouvés (« tant de mètres par seconde d'absence », ce que font les guides avec leurs 100 à 120 m par minute)
+  n'a pas ce biais : l'appli sait déjà apprendre ses réglages sur les nids trouvés.
+- **Marquer plus de frelons.** Un observateur en suit un ou deux ; la caméra les suit tous. Avec la règle
+  étalonnée : 46 m à trois frelons, 33 m à six, 26 m à dix. Cinq couleurs en deux points (thorax et abdomen) font
+  vingt-cinq marques.
+- **Mesurer le séjour au nid.** Le guide suisse compte 25 à 30 s avec du sirop ; l'appli en suppose 55. Chaque
+  seconde d'écart déplace le nid de 2,5 m, et aucune simulation ne voit cette erreur puisqu'elle connaît la vraie
+  valeur. Un seul frelon porteur d'un tag la mesure (le tag chronomètre lui-même ses trajets et ses séjours au nid) ;
+  le premier nid trouvé aussi, puisque avec la porte tout le reste est connu.
+
+### La direction
+
+- **Elle ne bouge presque pas** : 2,4° avec l'œil, 2,3° par la porte, 2,2° avec la caméra HQ qui porte à 17 m.
+  Ce qui la limite est le détour commun à tous les vols d'un site, que la simulation fixe à 3° par hypothèse.
+  Mieux voir ne le corrige pas.
+- **Ce qui l'améliore est un autre point de vue** : chaque balise a son propre détour. Avec la porte, trois balises
+  placent le nid à 20 m à 400 m et à 36 m à 800 m.
+- **Pour un nid lointain**, avancer la balise de 300 à 400 m sur la ligne : toutes les erreurs diminuent avec la
+  distance (16 m pour un nid à 200 m).
+
+### Ce qui n'apporte rien
+
+- Un meilleur œil ou la caméra HQ : la direction ne change pas.
+- Le tag sans la porte : il mesure des durées, pas la vitesse.
+- Une deuxième balise en plus de la porte : 25 m au lieu de 26 m. La troisième compte (20 m).
+
+## 14. Refaire les calculs
 
 ```
 cd appli
 npx tsx scripts/sim_balise.ts 300 400                 # direction et position, nid à 400 m (≈ 4 min)
 RAPIDE=1 HYP='{"ventBoucleM":2}' npx tsx scripts/sim_balise.ts 300 400    # sans les balises multiples, autre hypothèse
+HYP='{"porteM":50}' npx tsx scripts/sim_balise.ts 300 400                 # avec une porte de vitesse à 50 m
+RAPIDE=1 HYP='{"porteM":50,"porte2M":100,"demarrageS":3,"freinageM":24}' npx tsx scripts/sim_balise.ts 300 400   # deux portes, frelons lents à démarrer
+RAPIDE=1 HYP='{"porteM":50,"porteType":"telephone","porteHautM":0.1}' npx tsx scripts/sim_balise.ts 300 400      # un téléphone pour porte
+RAPIDE=1 HYP='{"etalonne":true}' CAS='[[60,60,6,"six frelons"]]' npx tsx scripts/sim_balise.ts 300 400         # règle étalonnée, six frelons
 npx tsx scripts/calc_balise.ts                        # énergie, images, données
 
 cd ../materiel/balise/cao                             # CadQuery 2.8, numba, matplotlib
