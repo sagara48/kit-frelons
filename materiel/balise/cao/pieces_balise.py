@@ -99,10 +99,11 @@ def boitier():
     # nervures qui calent la carte et les accus
     for y in (CARTE_Y0 + CARTE[1] + 0.6, ACCUS_Y0 - 0.6 - 1.6):
         s = s.union(boite(CARTE_X0 + 20, CARTE_X0 + 80, y, y + 1.6, Z_BOIT_BAS + e - 0.5, Z_BOIT_BAS + e + 4))
-    # paroi arrière : embout vers le trou du longeron (câble de l'œil) et passage du câble du panneau
+    # paroi arrière : embout vers le trou du longeron (câble de l'œil), passages du câble du panneau et de celui du moteur
     s = s.union(cyl_x(14.0, LONG_C / 2 + 0.5, BOIT_X0 + 0.5, 0, Z_SORTIE))
     s = s.cut(cyl_x(8.0, LONG_C / 2 - 1, BOIT_X0 + e + 1, 0, Z_SORTIE))
     s = s.cut(cyl_x(6.5, BOIT_X0 - 1, BOIT_X0 + e + 1, 30.0, Z_SORTIE))
+    s = s.cut(cyl_x(6.5, BOIT_X0 - 1, BOIT_X0 + e + 1, -30.0, Z_SORTIE))        # câble du moteur de la lunette (à boucher s'il n'y en a pas)
     # trou de respiration au point bas, côté sud
     s = s.cut(cyl(2.0, Z_BOIT_BAS - 1, Z_BOIT_BAS + e + 1, BOIT_X1 - 14, BOIT_Y - 16))
     return s

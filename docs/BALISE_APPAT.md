@@ -7,7 +7,7 @@ Ce document repart de la question — que faut-il vraiment mesurer pour trouver 
 station à plateau tournant (`DOSSIER_STATION_RUCHER.md`, `CONCEPTION_STATION.md`, ≈ 2 000 €). Il compare les principes
 possibles, chiffre le meilleur par simulation, puis le dessine pièce par pièce.
 
-**Rien n'a été essayé sur du matériel.** Les chiffres viennent de deux programmes du dépôt (§ 14), du modèle 3D et de
+**Rien n'a été essayé sur du matériel.** Les chiffres viennent de deux programmes du dépôt (§ 15), du modèle 3D et de
 prix relevés le 6 décembre 2026. Ce qui est estimé est marqué « est. ».
 
 ![vue d'ensemble](../materiel/balise/plans/vue_ensemble.png)
@@ -17,7 +17,7 @@ prix relevés le 6 décembre 2026. Ce qui est estimé est marqué « est. ».
 - **Une « balise d'appât » à ≈ 210 € de pièces**, sans moteur ni réglage : le pot à mèche de la méthode classique sur
   un piquet, une caméra au-dessus pour reconnaître les frelons marqués et chronométrer leurs absences, un œil grand
   angle tourné vers le ciel pour noter la direction de chaque départ, un panneau de 6 W qui sert de toit, la 4G.
-  2,2 kg, onze pièces à imprimer, quatre fils.
+  2,3 kg, onze pièces à imprimer, quatre fils.
 - **Ce qu'elle donne seule** : la direction du nid à 2,4-3° près, c'est-à-dire aussi bien qu'un bon observateur, mais
   pour tous les vols et sans personne ; la distance par le chrono, avec une vitesse supposée, donc à 60-75 m près pour
   un nid à 400 m. Le nid est placé à 60-80 m du vrai.
@@ -40,6 +40,9 @@ prix relevés le 6 décembre 2026. Ce qui est estimé est marqué « est. ».
   lieu de 11. La distance n'y gagne rien. La direction y gagne selon ce que fait le frelon : 0,3 à 0,5° si son détour
   dure tout le trajet, presque moitié moins d'erreur (1,0 à 1,4° au lieu de ≈ 2°) si le détour est local, ou si le
   frelon tarde à prendre son cap. Focale moyenne (≈ 62 à 108 €), pas un téléobjectif.
+- **Version retenue et dessinée** (§ 14) : la balise, une lunette de 8 mm qui pivote autour du longeron (à la main
+  d'abord, puis par un petit moteur pour suivre plusieurs directions) et une porte de vitesse sur un fer planté.
+  ≈ 470 € en quatre étapes, chacune décidée sur l'essai de la précédente ; dix pièces à imprimer de plus.
 
 ## 1. D'où venait le prix de la station à plateau
 
@@ -156,20 +159,23 @@ Position du nid donnée par l'estimation unique de l'appli (`calc/estim.ts`), ba
 
 ![profil coté](../materiel/balise/plans/plan_profil.png)
 
-Tout tient sur un **longeron**, un tube carré d'aluminium de 20 mm long de 680 mm, que deux colliers à vis serrent
+Tout tient sur un **longeron**, un tube carré d'aluminium de 20 mm long de 800 mm, que deux colliers à vis serrent
 sur un piquet de clôture, un poteau ou un trépied. Les pièces imprimées s'y enfilent par des fourreaux et se bloquent
 par des vis de pression : rien à percer, hauteurs réglables. La balise se porte d'une main et se déplace en cinq
 minutes, ce qui compte puisque la méthode consiste à observer depuis plusieurs endroits.
+
+Le tube est coupé 120 mm plus long que la balise seule ne le demande : c'est, sous l'œil, la place du pivot de la
+lunette (§ 14), que les figures montrent montée. Sans elle, rien d'autre ne change.
 
 | Ensemble | Contenu | Pourquoi ainsi |
 |---|---|---|
 | **Pot** | pot à miel de 500 g à couvercle percé, mèche, dans une coupelle ; **plateau de pose** blanc de Ø 150 posé sur le couvercle | le pot de la méthode classique ; le plateau blanc donne à la caméra un fond uni, et se retire pour remplir |
 | **Tête** | boîtier de 200 × 96 × 42 mm sous le panneau : carte, accus, convertisseur ; la **caméra d'appât** regarde par le fond, 285 mm au-dessus du plateau | l'électronique est à l'ombre et au sec ; à 285 mm le plateau entier est dans l'image (279 × 209 mm avec un objectif de 3,6 mm, à vérifier) |
 | **Panneau** | 5,5 V, 6 W, 225 × 195 mm, verre et cadre d'aluminium, incliné à 30° face au sud | il sert de toit au pot (la pluie dilue l'appât) et d'ombre au boîtier ; l'eau tombe au-delà du plateau |
-| **Œil** | Raspberry Pi Zero 2 W debout dans un corps de Ø 66, caméra IMX219 de 200° sous un dôme de Ø 50, au sommet du longeron, à 1,82 m | rien ne dépasse au-dessus de lui : il voit tout l'horizon ; le câble descend dans le tube |
+| **Œil** | Raspberry Pi Zero 2 W debout dans un corps de Ø 66, caméra IMX219 de 200° sous un dôme de Ø 50, au sommet du longeron, à 1,94 m | rien ne dépasse au-dessus de lui : il voit tout l'horizon ; le câble descend dans le tube |
 
-Hauteurs depuis le sol : plateau de pose 1 200 mm, objectif de la caméra d'appât 1 483 mm, haut du longeron 1 720 mm,
-objectif de l'œil 1 820 mm. Le pot est à 140 mm en avant du longeron.
+Hauteurs depuis le sol : plateau de pose 1 200 mm, objectif de la caméra d'appât 1 483 mm, haut du longeron 1 840 mm,
+objectif de l'œil 1 940 mm. Le pot est à 140 mm en avant du longeron.
 
 Détails qui comptent :
 
@@ -179,15 +185,19 @@ Détails qui comptent :
   qu'il voit passer chaque jour et dont la position se calcule à l'heure et au lieu (prévu à 1° près dans la
   simulation ; une boussole de téléphone fait 5°).
 - **Deux consoles imprimées couchées sur le flanc** : les couches sont dans le plan des efforts, sans support.
-- **Vent** : 0,063 m² de face, soit 36 N à 100 km/h et 52 N·m au pied du piquet. C'est le piquet qui tient ; rien
-  à calculer de plus.
-- **Masse** : 2,2 kg avec le pot plein (0,6 kg de pièces imprimées, 0,46 kg de panneau, 0,7 kg de pot).
+- **Vent** : 0,066 m² de face, soit 37 N à 100 km/h et 57 N·m au pied du piquet (0,077 m², 44 N et 68 N·m avec la
+  lunette). C'est le piquet qui tient ; rien à calculer de plus.
+- **Masse** : 2,3 kg avec le pot plein (0,6 kg de pièces imprimées, 0,46 kg de panneau, 0,7 kg de pot) ; 2,8 kg avec
+  la lunette et son moteur.
 
 ![la tête ouverte](../materiel/balise/plans/vue_tete.png)
 
 ## 5. Électronique
 
 ![câblage](../materiel/balise/plans/cablage.png)
+
+Les deux blocs de droite, la lunette et le moteur de son pivot, sont décrits au § 14 ; la balise seule s'arrête à
+l'œil.
 
 | Module | Rôle |
 |---|---|
@@ -337,7 +347,10 @@ Variantes :
 | Balise sans œil (chrono et alertes seulement) | ≈ 110 € |
 | Balise complète | ≈ 210 € |
 | Deuxième panneau, pour l'œil en continu | + ≈ 12 € |
-| Porte de vitesse : un second œil sur un tube d'un mètre, avec une batterie USB (§ 13) | + ≈ 90 € (est.) |
+| Lunette de 8 mm sur son pivot, tournée à la main (§ 14) | + ≈ 140 € |
+| Moteur du pivot, pour suivre plusieurs directions (§ 14) | + ≈ 30 € |
+| Porte de vitesse : un second œil sur un tube d'un mètre, avec une batterie USB (§ 13 et § 14) | + ≈ 90 € (est.) |
+| **Version retenue** : balise, lunette motorisée et porte de vitesse (§ 14) | ≈ 470 € |
 | Antenne 4G extérieure, si la couverture est faible | + ≈ 6 € (est.) |
 | Trois balises | ≈ 630 € |
 | Station à plateau (`COMMANDE_STATION.md`) | ≈ 2 000 € |
@@ -349,7 +362,8 @@ miellerie.
 
 ![pièces](../materiel/balise/plans/pieces_imprimees.png)
 
-Onze pièces, ≈ 0,6 kg d'ASA, toutes dans `materiel/balise/stl` (posées comme sur le plateau) et `step`.
+Onze pièces, ≈ 0,6 kg d'ASA, toutes dans `materiel/balise/stl` (posées comme sur le plateau) et `step`. La lunette
+en ajoute sept et la porte de vitesse trois (§ 14).
 
 | Pièce | Encombrement en place (mm) | Masse | Pose |
 |---|---|---|---|
@@ -376,7 +390,7 @@ l'œil (hauteur de l'objectif, 18 mm supposés ; entraxe des trous, 21 × 12,5 s
 
 1. **Imprimer**, poser les inserts à chaud : M4 dans les fourreaux et les bras des consoles, M3 dans les poteaux du
    boîtier et la collerette de l'œil.
-2. **Longeron** : couper le tube à 680 mm ; percer un trou de Ø 9 dans la face avant, à 466 mm du bas (passage du
+2. **Longeron** : couper le tube à 800 mm ; percer un trou de Ø 9 dans la face avant, à 466 mm du bas (passage du
    câble de l'œil vers le boîtier).
 3. **Œil** : Raspberry Pi dans ses glissières, nappe vers la cuvette, caméra vissée sur ses quatre plots, quatre fils
    descendus dans le tube ; dôme, joint, bague et trois vis. Un sachet déshydratant dans le corps.
@@ -404,8 +418,9 @@ l'œil (hauteur de l'objectif, 18 mm supposés ; entraxe des trous, 21 × 12,5 s
 | **5. Deux autres balises** | ≈ 420 € | la position à trois, comparée aux nids trouvés | — |
 
 L'étape 1 peut se faire dès maintenant ; l'étape 2 attend les frelons (les fondatrices viennent au sirop dès le
-printemps). Si elle échoue, rien d'autre n'a été acheté. Avec une lunette courte posée à côté de l'œil (≈ 62 € de
-plus, § 13), l'étape 2 dit aussi si le cap vu à 60 m est le même que le cap vu à 10 m.
+printemps). Si elle échoue, rien d'autre n'a été acheté. Avec une lunette posée à côté de l'œil (≈ 62 € de plus
+pour la courte, ≈ 110 € pour celle de 8 mm qui a été retenue), l'étape 2 dit aussi si le cap vu à 60 m est le même
+que le cap vu à 10 m. La suite — lunette sur son pivot, moteur, porte de vitesse — a ses propres essais au § 14.
 
 Ce que les calculs ne disent pas :
 
@@ -748,8 +763,8 @@ directions à suivre en même temps.
   départ, l'œil annonce le cap à une dizaine de degrés près ; la lunette, qui en voit 43, se tourne de ce côté et
   reprend le frelon. Ce n'est pas une tourelle de poursuite : elle ne bouge plus pendant le vol, et sa mécanique n'a
   pas à être précise, puisque son azimut est recalé à chaque vol sur l'œil par le frelon que les deux voient en même
-  temps (hypothèse : à 0,2° près). ≈ 20 à 30 € de plus (est.) : un petit moteur pas à pas, son pilote, un roulement.
-  Elle ne suit qu'un frelon à la fois ; les autres gardent le cap de l'œil.
+  temps (hypothèse : à 0,2° près). ≈ 30 € de plus pour le moteur, son pilote et sa courroie, une fois la lunette
+  sur son pivot (dessinée au § 14). Elle ne suit qu'un frelon à la fois ; les autres gardent le cap de l'œil.
 
 Plusieurs nids à 400 m autour du même pot, 30 départs vers chacun (`NIDS='[0,45]'`) :
 
@@ -787,10 +802,10 @@ l'étape 2 (§ 11), elle donne pour chaque départ le cap vu à 10 m et le cap v
 détour est local (ou le frelon erre) et elle se justifie ; s'ils sont égaux, on l'enlève. S'il y a plusieurs nids,
 elle se monte sur un axe et pivote vers chaque départ.
 
-Si on la construit : un second Raspberry Pi Zero (une seule prise de caméra par carte), le logiciel de l'œil en
-2304 × 1296, quatre fils de plus dans le longeron, un collier tournant gradué au degré. À la demande, elle consomme
-autant que l'œil (5,4 Wh par jour) : un panneau suffit de mars à septembre, il en faut deux en octobre et novembre.
-Boîtier non dessiné ; netteté à 60 m à mesurer. Prix relevés le 6 décembre 2026 : Camera Module 3 à 30,90 € et caméra
+Si on la construit : un second Raspberry Pi Zero (une seule prise de caméra par carte), le logiciel de l'œil (en
+2304 × 1296 pour la courte), deux fils de plus dans le longeron. À la demande, elle consomme autant que l'œil
+(5,4 Wh par jour) : un panneau suffit de mars à septembre, il en faut deux en octobre et novembre. Celle de 8 mm est
+dessinée au § 14, sur un pivot ; netteté à 60 m à mesurer. Prix relevés le 6 décembre 2026 : Camera Module 3 à 30,90 € et caméra
 HQ à 58,50 € chez Kubii, objectif de 16 mm à 64,95 € chez Elektor (68,90 € chez Gotronic) ; objectifs CS de 8, 12,
 16 ou 25 mm à 18,95 € affichés chez Kubii (prix à vérifier pour le 8 mm) ; Raspberry Pi Zero 2 W, carte microSD et
 nappe comme au § 8.
@@ -809,7 +824,226 @@ nappe comme au § 8.
 - Le tag sans la porte : il mesure des durées, pas la vitesse.
 - Une deuxième balise en plus de la porte : 25 m au lieu de 26 m. La troisième compte (20 m).
 
-## 14. Refaire les calculs
+## 14. La version retenue : lunette sur pivot et porte de vitesse
+
+Décision (6 décembre, suite : « fais au mieux ») : les variantes du § 13 sont tranchées et dessinées. La balise des
+§ 4 à 10 ne change pas, sauf son tube, coupé à 800 mm au lieu de 680 pour garder sous l'œil la place d'un pivot. On
+y ajoute, dans cet ordre :
+
+| Étape | Ce qu'on ajoute | Dépense | Ce que la simulation en attend (nid à 400 m, § 3 et § 13) |
+|---|---|---|---|
+| A | la balise, en commençant par l'œil seul (§ 11) | ≈ 210 € | direction à 2,4-3° ; nid placé à 60-80 m |
+| B | **la lunette** : caméra HQ et objectif de 8 mm sur un pivot, tournée à la main | + ≈ 140 € | frelon suivi jusqu'à ≈ 96 m au lieu de 11 ; direction à 1,0-1,2° si le détour est local, 2,0-2,4° s'il dure tout le trajet |
+| C | **le moteur du pivot** | + ≈ 30 € | plusieurs directions à la fois : deux nids séparés dès 25 à 35° d'écart, chacun à ≈ 2° |
+| D | **la porte de vitesse** | + ≈ 90 € | distance à 12 m près au lieu de 58 ; nid placé à 26 m |
+
+≈ 470 € en tout. Chaque étape se décide sur le résultat de la précédente (essais en fin de paragraphe) : la lunette
+ne se justifie que si le cap vu à 60 m diffère du cap vu à 10 m, son moteur que s'il y a plusieurs nids.
+
+Écartés (§ 13) : le téléobjectif, l'objectif à zoom motorisé, la tourelle sur deux axes et le dôme de
+vidéosurveillance. Ils ne gagnent rien de mesurable tant que les frelons volent bas ; c'est la lunette fixe qui dira
+à quelle hauteur ils partent.
+
+**Rien de ce paragraphe n'a été construit.** Les pièces sont dessinées et contrôlées par le modèle ; les cotes des
+pièces du commerce sont à mesurer avant d'imprimer, le logiciel reste à écrire.
+
+### La lunette et son pivot
+
+![la lunette, capot ôté](../materiel/balise/plans/vue_lunette.png)
+
+Elle se monte sur le longeron entre le mors du panneau et l'œil, et tourne autour de lui. L'œil reste au sommet :
+rien ne lui cache le ciel.
+
+| Élément | Comment | Pourquoi ainsi |
+|---|---|---|
+| **Manchon** (fixe) | enfilé sur le tube, serré par deux vis de pression ; il porte les roulements, la platine du moteur et le plot de butée | rien à percer pour le tenir ; il se règle en hauteur comme les autres fourreaux |
+| **Couronne** (tourne) | sur deux roulements à billes de 35 × 47 × 7, retenue par un circlips ; deux bras ; 88 dents de courroie imprimées dans la masse | le tube carré de 20 passe au milieu : il faut un alésage de 35 ; pas de poulie à acheter ni à aléser |
+| **Berceau** | vissé par-dessous sur le bras sud ; la caméra HQ sur quatre plots, levée de 18° | champ de 1,5° à 34,5° au-dessus de l'horizon, large de 43° : rien de la balise n'y entre |
+| **Raspberry Pi Zero 2 W** | debout sur le bras nord, relié à la caméra par une nappe de 150 mm | il tourne avec la caméra : aucune nappe ne traverse le pivot, seulement deux fils |
+| **Capot** (tourne) | toit de Ø 128, jupe qui descend jusqu'à la courroie, courte visière au-dessus de l'objectif ; trois vis | abrite caméra, carte, courroie et poulie ; s'imprime retourné, sans support |
+| **Chapeau** (fixe) et rebord | le chapeau, serré sur le tube sous l'œil, coiffe un rebord collé autour du trou du toit | chicane : l'eau du tube et du toit ne tombe pas dans le pivot |
+| **Butée** | une dent sous la jupe du capot rencontre un plot de la platine : course de ±174° | les fils ne peuvent pas s'enrouler ; les 12° perdus, au nord, restent dans le champ de 43° |
+
+![la lunette en coupe](../materiel/balise/plans/plan_lunette.png)
+
+Hauteurs depuis le sol : dessous du manchon 1 690 mm (à 650 mm du bas du tube), courroie 1 706, dessus des bras
+1 731, centre de la caméra 1 756, toit du capot 1 789, dessus du chapeau 1 807, soit 1 mm sous le corps de l'œil ;
+objectif de l'œil 1 940.
+
+**À la main d'abord.** Sans moteur ni courroie, une vis M4 de 50 mm à bouton traverse une encoche de la jupe et
+bloque la couronne sur le manchon. On tourne le capot vers la direction que donne l'appli, à la boussole du
+téléphone : 10° d'erreur ne gênent pas, puisque le champ en couvre 43 et que l'azimut exact de la lunette est recalé
+par le logiciel sur les frelons que l'œil et elle voient en même temps (hypothèse du § 13 : à 0,2° près). C'est la
+version de l'essai : une direction à la fois.
+
+![le pivot et son moteur](../materiel/balise/plans/vue_pivot.png)
+
+**Motorisée ensuite**, pour suivre plusieurs directions (§ 13) :
+
+- **Moteur pas à pas NEMA 17 plat** (20 mm d'épaisseur, 1 A, 16 N·cm) pendu sous la platine du manchon, au nord,
+  l'arbre vers le haut ; la platine lui sert de toit. Poulie de 20 dents montée moyeu en bas, courroie GT2 fermée de
+  200 mm, couronne de 88 dents : 4,4 tours de moteur pour un tour de lunette, 0,41° par pas entier. L'entraxe est de
+  40,0 mm ; quatre lumières laissent 3 mm de chaque côté pour tendre la courroie.
+- **Pilote Pololu DRV8834** dans le boîtier, près de la caméra d'appât : prévu pour 2,5 à 10,8 V, il marche sur le
+  5 V du convertisseur. Réglé à 0,5 A par phase (tension de référence de 0,25 V). Trois fils viennent de la carte
+  (pas, sens, sommeil) ; les quatre fils du moteur, longs de 400 mm, descendent le long du tube et entrent par un
+  troisième trou de la paroi arrière du boîtier.
+- **Ce qu'il fait** : à chaque départ, l'œil annonce le cap à une dizaine de degrés près ; la carte tourne la lunette
+  de ce côté, puis endort le pilote. Un quart de tour demande 220 pas entiers : moins d'une seconde à 400 pas par
+  seconde (hypothèse, à vérifier sous 5 V), quand le frelon met deux à quatre secondes à sortir de sa boucle.
+- **Pas de capteur de position** : à la mise sous tension, la lunette va en butée à courant réduit et compte ses pas
+  depuis là. Quelques degrés de précision suffisent, pour la même raison qu'à la main.
+- **Sans courant**, la lunette tient par le couple de détente du moteur, multiplié par 4,4, et par le frottement des
+  joints des roulements. À vérifier au vent : la visière fait girouette.
+
+**Câblage** (figure du § 5). Le 5 V et la masse de la lunette sont repiqués dans le tube sur ceux de l'œil et sortent
+par un trou de Ø 6 percé dans la face nord, à 725 mm du bas, sous le capot ; 12 cm de fil souple en boucle suivent la
+rotation. Les deux Raspberry Pi se parlent par Wi-Fi (heure du départ, cap, recalage) ; à défaut, deux fils de plus
+dans la boucle pour une liaison série. Le même convertisseur allume l'œil et la lunette.
+
+**Énergie.** À la demande, la lunette consomme autant que l'œil, 5,4 Wh par jour (§ 13) : un panneau suffit de mars à
+septembre, il en faut deux en octobre et novembre. Le moteur ne compte pas : une soixantaine de mouvements d'une
+seconde à ≈ 3,5 W, soit moins de 0,1 Wh par jour. En pointe, deux Raspberry Pi et le moteur demandent ≈ 1,5 A sous
+5 V, soit ≈ 2,3 A aux accus (est.) : le fusible de 3 A et le courant que le convertisseur peut fournir sont à
+vérifier sur table.
+
+### La porte, sur un fer planté
+
+![la porte de vitesse](../materiel/balise/plans/vue_porte.png)
+
+C'est le second œil du § 13, sur un pied qui se plante en une minute :
+
+- **Un fer à béton de 12**, long de 800 mm, enfoncé de moitié à 50 m du pot, dans la direction que la balise a
+  trouvée. Pas de trépied, rien à lester.
+- **Un tube carré de 20, long d'un mètre**, enfilé sur le fer. Une douille imprimée le centre en bas ; un bouchon,
+  goupillé par une vis M4 à 350 mm du bas, repose sur le bout du fer et porte le tout, 60 mm au-dessus du sol.
+- **L'œil** en haut du tube : les trois mêmes pièces imprimées et la même électronique que sur la balise. Objectif à
+  1,16 m du sol.
+- **Une batterie USB de 10 000 mAh** debout dans un berceau serré sur le tube, sanglée ; son câble entre dans le
+  tube par un trou de Ø 9 et monte au Raspberry Pi. À 2,4 W (hyp.), elle tient une douzaine d'heures : une séance.
+- 0,75 kg, batterie comprise.
+
+### Pièces à imprimer
+
+![pièces de la lunette et de la porte](../materiel/balise/plans/pieces_lunette.png)
+
+Sept pièces pour la lunette (≈ 0,22 kg d'ASA) et trois pour la porte, en plus des trois de son œil ; dans
+`materiel/balise/stl` et `step` comme les autres (la couronne dentée n'a que son STL).
+
+| Pièce | Encombrement en place (mm) | Masse | Pose |
+|---|---|---|---|
+| `manchon_pivot` | 99 × 64 × 52 | 33 g | debout, platine sur le plateau |
+| `couronne_lunette` | 104 × 68 × 30 | 36 g | retournée, bras sur le plateau |
+| `berceau_lunette` | 30 × 57 × 56 | 22 g | semelle sur le plateau |
+| `porte_pi` | 17 × 68 × 56 | 12 g | semelle sur le plateau |
+| `capot_lunette` | 149 × 128 × 91 | 104 g | retourné, toit sur le plateau |
+| `larmier` (le rebord du toit) | 38 × 38 × 6 | 2 g | à plat |
+| `chapeau_pivot` | 56 × 56 × 16 | 12 g | retourné, jupe en l'air |
+| `douille_piquet` | 24 × 24 × 43 | 8 g | collerette sur le plateau |
+| `bouchon_piquet` | 17 × 17 × 50 | 10 g | debout |
+| `berceau_batterie` | 54 × 76 × 60 | 47 g | debout, tablette sur le plateau |
+
+Le `boitier` de la balise reçoit un troisième trou dans sa paroi arrière, pour le câble du moteur (à boucher tant
+qu'il n'y a pas de moteur).
+
+Contrôles faits par le modèle : aucune pièce n'en pénètre une autre, ni lunette à l'arrêt, ni sur sa course (de
+−170° à +170° par pas de 20°) ; à 180° la dent du capot touche bien le plot ; aucun rayon du bord du champ, parti
+d'une lentille frontale de Ø 26, ne rencontre le capot (il y en avait quatre avec une visière plus longue de 11 mm).
+La balise complète pèse 2,8 kg, dont 0,27 kg qui tourne ; 0,077 m² de face, soit 44 N à 100 km/h et 68 N·m au pied
+du piquet.
+
+### Liste de commande
+
+Prix TTC relevés le 6 décembre 2026 ; « est. » = estimation ; port non compté.
+
+| Qté | Lunette sur son pivot, à la main | Prix | |
+|---|---|---|---|
+| 1 | Caméra HQ Raspberry Pi | 58,50 € | relevé chez Kubii (§ 13) |
+| 1 | Objectif CS de 8 mm | 18,95 € | prix affiché chez Kubii pour la série de 8 à 25 mm : à vérifier pour le 8 mm |
+| 1 | Raspberry Pi Zero 2 W | 19,80 € | comme au § 8 : en rupture le jour du relevé |
+| 1 | Nappe pour Pi Zero, 22 vers 15 points, 150 mm | ≈ 4 € | est. |
+| 1 | Carte microSD de 32 Go | ≈ 8 € | est. |
+| 2 | Roulements 61807-2RS (ancien nom : 6807-2RS), 35 × 47 × 7 | ≈ 16 € | est. à 8 € pièce en qualité courante ; 16,95 € pièce relevé chez materiel-velo.com, en rupture |
+| 1 | Circlips extérieur de 35 | ≈ 1 € | est. |
+| — | Vis M2,5, M3 et M4, dix inserts M3, trois inserts M4, vis M4 de 50 à bouton | ≈ 5 € | est. |
+| 0,22 kg | Filament ASA | ≈ 7 € | est. |
+| | **Total** | **≈ 140 €** | dont 97 € relevés |
+
+| Qté | Moteur du pivot | Prix | |
+|---|---|---|---|
+| 1 | Moteur pas à pas NEMA 17 plat, 42 × 42 × 20 mm, arbre de Ø 5 (17HS08-1004S) | ≈ 10 € | est. d'après 7,99 $ chez StepperOnline, hors port et taxes |
+| 1 | Pilote Pololu DRV8834 | ≈ 11 € | est. d'après 9,95 $ chez Pololu ; 9,60 £ chez The Pi Hut |
+| 1 | Courroie GT2 fermée de 200 mm, large de 6 | 2,75 € | relevé chez TinyTronics ; ≈ 1,35 € chez DigiKey |
+| 1 | Poulie GT2 de 20 dents, alésage de 5 | ≈ 3 € | est. |
+| — | Condensateur de 100 µF, quatre vis M3 × 8, fil | ≈ 3 € | est. |
+| | **Total** | **≈ 30 €** | |
+
+Porte de vitesse, ≈ 90 € (est.) : Raspberry Pi Zero 2 W, caméra IMX219-200, nappe, carte microSD et dôme comme au
+§ 8 (≈ 64 €) ; un tube d'un mètre (≈ 6 €), une batterie USB (≈ 12 €), un fer à béton, une vis M4 de 30 et son
+écrou, 0,2 kg de filament (≈ 10 €).
+
+### Montage
+
+Lunette, avant de monter l'œil : tout s'enfile par le haut du tube.
+
+1. **Imprimer** les sept pièces ; poser les inserts : M4 dans le manchon (deux) et la couronne (un) ; M3 sous le
+   berceau (quatre) et sur ses joues (deux), sous le porte-carte (deux) et sur sa colonne (un), dans le chapeau (un).
+2. **Tube** : en plus du trou de Ø 9 (§ 10), un trou de Ø 6 dans la face arrière, à 725 mm du bas.
+3. **Sur table** : un roulement dans chaque siège de la couronne ; berceau et porte-carte vissés par-dessous les bras
+   (six vis M3 × 10) ; caméra HQ, son pied de trépied ôté, sur les quatre plots du dosseret (vis M2,5 × 8) ;
+   Raspberry Pi sur les siens (vis M2,5 × 6) ; nappe, pliée derrière le berceau. Mise au point sur un objet à 60 m,
+   bagues bloquées.
+4. **Manchon** enfilé sur le tube, la patte du moteur au nord, son dessous à 650 mm du bas du tube ; deux vis de
+   pression. Avec moteur : le visser sous la patte (quatre vis M3 × 8), poulie moyeu en bas, et passer la courroie
+   autour du manchon avant la couronne.
+5. **Couronne** équipée descendue sur le manchon ; circlips. Avec moteur : courroie sur la couronne et la poulie,
+   reculer le moteur pour la tendre, serrer. Sans moteur : vis de blocage.
+6. **Fils** : les deux fils sortis du tube, 12 cm de mou, soudés aux pastilles 5 V et masse du Raspberry Pi.
+7. **Capot** enfilé par le haut, trois vis M3 × 8 ; rebord collé autour du trou ; chapeau descendu à 2 mm du rebord,
+   serré.
+8. **Œil** : étape 3 du § 10. Pour rouvrir la lunette, il faut le déposer (deux vis) : le capot ne sort que par le
+   haut.
+
+Porte de vitesse :
+
+1. **Tube** d'un mètre : percer à Ø 4,5 de part en part à 350 mm du bas, et à Ø 9 dans une face à 635 mm du bas.
+2. **Bouchon** poussé par le bas jusqu'en face des trous, vis M4 × 30 et écrou ; douille dans le bout du tube.
+3. **Œil** monté en haut comme sur la balise ; son câble USB sort par le trou de Ø 9.
+4. **Berceau** de la batterie serré sur le tube, tablette à 460 mm du bas ; batterie, sangle.
+5. **Au rucher** : planter le fer de 400 mm, enfiler le tube, relever la distance au pot au décamètre.
+
+### Ce qui reste à vérifier
+
+À mesurer à la réception, avant d'imprimer (`cotes.py`) : la caméra HQ (carte de 38, trous au pas de 30, saillie de
+sa monture) ; l'objectif de 8 mm (Ø 30 × 32 supposés ; le capot accepte jusqu'à Ø 36) ; le moteur (carré de 42,3,
+arbre de 20) ; la poulie (hauteur de 16, denture à 8 mm du bas) ; la batterie USB (140 × 70 × 18 supposés).
+
+Ce que le dessin ne dit pas :
+
+- **L'ajustement des roulements** sur une portée et dans des sièges imprimés : à retoucher après une première
+  impression, comme l'engrènement de la courroie sur des dents imprimées.
+- **La cadence de la lunette.** La portée simulée (87 m de dos) suppose la pleine définition de la caméra HQ
+  (4056 × 3040) à dix images par seconde. Ce qu'un Raspberry Pi Zero 2 W en tire n'est pas mesuré ; à défaut, il
+  lira une fenêtre autour du frelon, ou l'image réduite de moitié, avec une portée réduite d'autant.
+- **La pluie.** L'objectif regarde à 18° vers le haut et son champ monte à 34,5° : la visière s'arrête 3 mm devant
+  lui, plus longue elle entrerait dans l'image (`rayons_arretes` dans `balise.py`). Elle abrite le corps de
+  l'objectif, pas sa lentille : par vent, des gouttes l'atteindront. Les frelons ne volent pas sous la pluie, mais
+  les traces restent.
+- **La tenue au vent sans courant**, la buée sous le capot, la chaleur du Raspberry Pi dans un capot fermé en haut.
+- **Le logiciel** : suivi dans la lunette, recalage sur l'œil, commande du moteur, dialogue entre les deux
+  Raspberry Pi ; rien n'est écrit, et le moteur n'est pas dans la simulation (§ 13).
+- **Les broches libres de la carte** : trois de plus pour le moteur (§ 5).
+
+Essais, à la suite de ceux du § 11 :
+
+| Essai | Dépense | Ce qu'on apprend | Seuil pour continuer |
+|---|---|---|---|
+| **L1. La lunette sur table**, cet hiver, avec l'œil (étape 1 du § 11) | ≈ 110 € (caméra HQ, objectif, Pi Zero, nappe, carte) | cadence en pleine définition ; netteté ; portée sur la bille noire de 25 mm pendue sous le drone | bille suivie à 60 m sur fond de ciel, à 5 images par seconde au moins |
+| **L2. Œil et lunette près d'un pot fréquenté** (étape 2 du § 11), lunette posée sur un pied ou sur son pivot, tournée à la main | ≈ 30 € (pivot) | le cap vu à 60 m est-il celui vu à 10 m ? hauteur de vol ; part des vols qui sortent du champ | caps différents de plus de 2° en moyenne : la lunette reste ; égaux : on l'enlève |
+| **L3. Le moteur**, s'il y a plusieurs nids | ≈ 30 € | temps de rotation sous 5 V ; tenue au vent ; frelons repris après rotation | deux tiers des départs repris par la lunette |
+| **L4. La porte de vitesse**, une séance | ≈ 90 € (ou l'œil d'une deuxième balise) | part des passages datés ; vitesse à l'aller et au retour | distance du premier nid trouvé juste à 20 m près |
+
+## 15. Refaire les calculs
 
 ```
 cd appli
@@ -834,8 +1068,8 @@ NIDS='[0,45]' HYP='{"lunetteMm":8,"lunettePivot":true,"lunetteRefDeg":0.2}' npx 
 TRACE=1 npx tsx scripts/sim_balise.ts 300 400 > ../materiel/balise/plans/trace_oeil.json   # douze départs vus par l'œil : la figure du suivi (§ 7)
 
 cd ../materiel/balise/cao                             # CadQuery 2.8, numba, matplotlib
-python3 balise.py                                     # contrôles, STL, STEP, bilan.json
-python3 plans_balise.py                               # plans et images
+python3 balise.py                                     # contrôles (collisions, course de la lunette), STL, STEP, bilan.json (≈ 2 min)
+python3 plans_balise.py                               # plans et images de la balise, de la lunette et de la porte
 ```
 
 ## Sources
@@ -868,6 +1102,13 @@ python3 plans_balise.py                               # plans et images
 - Dômes PTZ (§ 13) : https://www.ldlc.com/fr-be/fiche/PB00660751.html ; https://www.ldlc.com/fiche/PB00545011.html ;
   https://www.abus.com/ch_fr/Archives/IP-PTZ-4-MPx-25x ;
   https://www.uniview.com/fr/Products/PTZ_Cameras/Prime_Series/Prime_Series/IPC6424SR-X25-VF/
+- Pivot de la lunette (§ 14) : moteur 17HS08-1004S,
+  https://www.omc-stepperonline.com/nema-17-bipolar-1-8deg-16ncm-22-6oz-in-1a-3-7v-42x42x20mm-4-wires.html ;
+  pilote DRV8834, https://www.pololu.com/product/2134 et
+  https://thepihut.com/products/drv8834-low-voltage-stepper-motor-driver-carrier ; courroie GT2 fermée de 200 mm,
+  https://www.tinytronics.nl/en/mechanics-and-actuators/parts/timing-belts/gt2-timing-belt-6mm-200mm-closed et
+  https://www.digikey.nl/nl/products/detail/olimex-ltd/GT2-BELT200-6MM/21662478 ; roulement 61807-2RS,
+  https://www.materiel-velo.com/1864046-roulement-de-moyeux-blackbearing-b5-acier-61807-2rs.html
 - Radar harmonique (pistes de 96 ± 62 m, nids trouvés en 3 ± 2 positions du radar ; la direction des pistes n'y est
   pas comparée à celle du nid) : Lioy et al., 2021 — https://pmc.ncbi.nlm.nih.gov/articles/PMC8190064
 - Vitesses de vol, longueur des suivis à l'œil : voir les sources de `ETUDE_STEREO.md`.

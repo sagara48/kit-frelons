@@ -1,4 +1,5 @@
-"""Plans et images de la balise : `python3 plans_balise.py [ensemble profil tete pieces cablage suivi]` écrit dans ../plans."""
+"""Plans et images de la balise, de sa lunette et de la porte de vitesse, écrits dans ../plans :
+`python3 plans_balise.py [ensemble profil tete pieces cablage suivi lunette pivot coupe porte]`."""
 import json
 import os
 import sys
@@ -12,8 +13,10 @@ from matplotlib.patches import FancyBboxPatch
 
 import balise
 import pieces_balise as P
+import pieces_lunette as L
 import rendu
 from cotes import *
+from outils import boite
 
 SORTIE = os.path.join(balise.RACINE, "plans")
 ENCRE, BLEU, ROUGE = "#1f2a36", "#0b5cad", "#b6191d"
@@ -29,7 +32,7 @@ def feuille(img, cadre, titre=None, marge_haut=0.0):
     ax.set_ylim(cadre[2], cadre[3])
     ax.axis("off")
     if titre:
-        fig.text(0.5, 1 - 0.45 * marge_haut / (1 + marge_haut), titre, ha="center", va="center", fontsize=21, weight="bold", color=ENCRE)
+        fig.text(0.5, 1 - (0.45 if marge_haut < 0.08 else 0.36) * marge_haut / (1 + marge_haut), titre, ha="center", va="center", fontsize=21, weight="bold", color=ENCRE)
     return fig, ax
 
 
@@ -82,31 +85,86 @@ def elargit(img, cadre, gauche, droite, px):
     return large, cadre2
 
 
+def range_etiquettes(ax, vue, reperes, gauche, droite, bas, haut, ligne, taille=14):
+    """Étiquettes rangées à gauche (« g ») et à droite (« d ») de l'image, à la hauteur de leur point, sans se chevaucher.
+    reperes : (point 3D, texte, côté) ; ligne : hauteur d'une ligne de texte, dans l'unité de l'image."""
+    for cote_, x, ha in (("g", gauche, "left"), ("d", droite, "right")):
+        lot = sorted(((projette(vue, p3), t) for p3, t, c in reperes if c == cote_), key=lambda q: -q[0][1])
+        if not lot:
+            continue
+        h = [ligne * (t.count("\n") + 1) + ligne * 0.9 for _, t in lot]
+        v = [p[1] for p, _ in lot]
+        for _ in range(400):
+            for i in range(len(v) - 1):
+                manque = (h[i] + h[i + 1]) / 2 - (v[i] - v[i + 1])
+                if manque > 0:
+                    v[i], v[i + 1] = v[i] + manque / 2, v[i + 1] - manque / 2
+            v[0] = min(v[0], haut - h[0] / 2)
+            v[-1] = max(v[-1], bas + h[-1] / 2)
+        for (p, t), vi in zip(lot, v):
+            etiquette(ax, p, t, (x, vi), ha=ha, taille=taille)
+
+
+def cadre_boite(vue, x, y, z, marge=6.0):
+    """Cadre de l'image qui contient un pavé donné (pour ne rendre qu'une partie de la balise)."""
+    c, d, h = rendu.repere(vue)
+    pts = np.array([[a, b, e] for a in x for b in y for e in z], float)
+    u, v = pts @ d, pts @ h
+    return (u.min() - marge, u.max() + marge, v.min() - marge, v.max() + marge)
+
+
+class Faux:
+    def __init__(self, solide, couleur, nom=""):
+        self.solide, self.couleur, self.nom = solide, couleur, nom
+
+
+FIXE, TOURNE, TOURNE_2, CAPOT = (132, 168, 208), (232, 176, 92), (242, 208, 146), (247, 232, 196)
+TEINTES = {"manchon_pivot": FIXE, "chapeau_pivot": FIXE, "couronne_lunette": TOURNE, "berceau_lunette": TOURNE_2, "porte_pi": TOURNE_2,
+           "capot_lunette": CAPOT, "larmier": CAPOT}
+LEGENDE = "En bleu, ce qui est fixé au longeron ; en ocre, ce qui tourne avec la caméra."
+
+
+def tranche(el, z0, z1, sauf=(), teintes=None):
+    """Les éléments compris entre deux hauteurs, les plus longs coupés à ces hauteurs. teintes : couleurs imposées, par nom."""
+    zone = boite(-400, 400, -400, 400, z0, z1)
+    garde = []
+    for e in el:
+        if e.bb.zmax < z0 or e.bb.zmin > z1 or e.nom in sauf:
+            continue
+        couleur = (teintes or {}).get(e.nom, e.couleur)
+        garde.append(Faux(e.solide if (e.bb.zmin >= z0 and e.bb.zmax <= z1) else e.solide.intersect(zone), couleur, e.nom))
+    return garde
+
+
+def sous_titre(fig, texte, marge_haut):
+    fig.text(0.5, 1 - 0.80 * marge_haut / (1 + marge_haut), texte, ha="center", va="center", fontsize=14, color=ENCRE)
+
+
 def vue_ensemble(el):
     vue, px = (-58, 14), 1.5
     img, cadre = rendu.rend(rendu.maillage(el), vue, px_par_mm=px, marge=26)
     img, cadre2 = elargit(img, cadre, 330, 330, px)
-    fig, ax = feuille(img, cadre2, "Balise d'appât — vue d'ensemble", 0.04)
-    g, dr = cadre2[0] + 12, cadre2[1] - 12
+    fig, ax = feuille(img, cadre2, "Balise d'appât et sa lunette — vue d'ensemble", 0.04)
     zo = Z_OEIL_PONT
     reperes = [
-        ((0, -20, zo + 22), "œil : caméra de 200°\nsous un dôme", (g, 1800), "left"),
-        ((0, -33, zo - 50), "Raspberry Pi Zero 2 W\n(dans le corps de l'œil)", (dr, 1770), "right"),
-        ((40, 0, PAN_Z_HAUT + 26), "mors du panneau", (dr, 1690), "right"),
-        ((120, -70, PAN_Z_BAS + 70), "panneau solaire de 6 W :\nil sert aussi de toit", (g, 1660), "left"),
-        ((170, -48, Z_BOIT_BAS + 20), "boîtier : carte ESP32-S3 et 4G,\naccus, convertisseur", (dr, 1560), "right"),
-        ((X_POT, 0, Z_BOIT_BAS), "caméra d'appât,\nvers le bas", (g, 1480), "left"),
-        ((60, -20, Z_BOIT_BAS - 30), "console de la tête", (dr, 1440), "right"),
-        ((0, -10, 1330), "longeron : tube carré\nd'aluminium de 20", (g, 1330), "left"),
-        ((X_POT + 50, -40, Z_APPAT), "plateau de pose blanc", (dr, 1250), "right"),
-        ((X_POT, 0, Z_APPAT + 10), "mèche", (g, 1215), "left"),
-        ((X_POT + 20, -42, Z_POT_BAS + 60), "pot à miel de 500 g\n(sirop d'appât)", (dr, 1150), "right"),
-        ((X_POT - 40, -30, Z_BRAS_POT + 12), "coupelle", (g, 1105), "left"),
-        ((80, -20, Z_BRAS_POT - 30), "console du pot", (dr, 1050), "right"),
-        ((X_POTEAU, -30, 1000), "piquet de clôture\n(non fourni), deux colliers", (g, 1000), "left"),
+        ((0, -20, zo + 22), "œil : caméra de 200°\nsous un dôme", "g"),
+        ((0, -33, zo - 50), "Raspberry Pi Zero 2 W\n(dans le corps de l'œil)", "d"),
+        ((70, -15, LUN_ZC + 10), "lunette : caméra HQ et objectif\nde 8 mm, sous un capot qui tourne", "g"),
+        ((L.MOT_X, -21, Z_PIV - 10), "moteur du pivot\n(seconde étape)", "d"),
+        ((40, 0, PAN_Z_HAUT + 26), "mors du panneau", "d"),
+        ((120, -70, PAN_Z_BAS + 70), "panneau solaire de 6 W :\nil sert aussi de toit", "g"),
+        ((170, -48, Z_BOIT_BAS + 20), "boîtier : carte ESP32-S3 et 4G,\naccus, convertisseur", "d"),
+        ((X_POT, 0, Z_BOIT_BAS), "caméra d'appât,\nvers le bas", "g"),
+        ((60, -20, Z_BOIT_BAS - 30), "console de la tête", "d"),
+        ((0, -10, 1330), "longeron : tube carré\nd'aluminium de 20", "g"),
+        ((X_POT + 50, -40, Z_APPAT), "plateau de pose blanc", "d"),
+        ((X_POT, 0, Z_APPAT + 10), "mèche", "g"),
+        ((X_POT + 20, -42, Z_POT_BAS + 60), "pot à miel de 500 g\n(sirop d'appât)", "d"),
+        ((X_POT - 40, -30, Z_BRAS_POT + 12), "coupelle", "g"),
+        ((80, -20, Z_BRAS_POT - 30), "console du pot", "d"),
+        ((X_POTEAU, -30, 1000), "piquet de clôture\n(non fourni), deux colliers", "g"),
     ]
-    for p3, texte, vers, ha in reperes:
-        etiquette(ax, projette(vue, p3), texte, vers, ha=ha)
+    range_etiquettes(ax, vue, reperes, cadre2[0] + 12, cadre2[1] - 12, cadre2[2] + 10, cadre2[3] - 10, 14.5)
     enregistre(fig, "vue_ensemble.png")
 
 
@@ -114,21 +172,23 @@ def plan_profil(el):
     px = 1.5
     img, cadre = rendu.rend(rendu.maillage(el), "profil", px_par_mm=px, marge=30)
     img, cadre2 = elargit(img, cadre, 150, 420, px)
-    fig, ax = feuille(img, cadre2, "Balise d'appât — profil (le sud est à droite), cotes en mm depuis le sol", 0.04)
+    fig, ax = feuille(img, cadre2, "Balise d'appât et sa lunette — profil (le sud est à droite), cotes en mm depuis le sol", 0.04)
     xd = cadre[1] + 20
-    for z, t in ((Z_OEIL_PONT + SAILLIE_OBJECTIF, "objectif de l'œil"), (Z_LONG_HAUT, "haut du longeron"), (PAN_Z_HAUT, "arête haute du panneau"),
+    for z, t in ((Z_OEIL_PONT + SAILLIE_OBJECTIF, "objectif de l'œil"), (Z_LONG_HAUT, "haut du longeron"), (LUN_ZC, "caméra de la lunette"),
+                 (Z_PIV, "dessous du pivot"), (PAN_Z_HAUT, "arête haute du panneau"),
                  (Z_BOIT_BAS, "objectif de la caméra d'appât"), (Z_APPAT, "plateau de pose"), (Z_POT_BAS, "fond du pot"), (Z_LONG_BAS, "bas du longeron")):
         niveau(ax, z, -30, xd, t)
     cote(ax, (X_POT + 96, Z_APPAT), (X_POT + 96, Z_BOIT_BAS), -22, f"{H_CAMERA:.0f}")
     cote(ax, (0, Z_LONG_BAS - 22), (X_POT, Z_LONG_BAS - 22), -16, f"{X_POT:.0f}")
-    cote(ax, (-LONG_C / 2 - 60, Z_LONG_BAS), (-LONG_C / 2 - 60, Z_LONG_HAUT), 22, f"longeron {L_LONG:.0f}")
+    cote(ax, (-LONG_C / 2 - 86, Z_LONG_BAS), (-LONG_C / 2 - 86, Z_LONG_HAUT), 22, f"longeron {L_LONG:.0f}")
     cote(ax, (PAN_X_BAS + 6, PAN_Z_BAS + 8), (PAN_X_HAUT + 6, PAN_Z_HAUT + 28), 40, f"panneau {PAN_L:.0f} à {PAN_PENTE:.0f}°")
     enregistre(fig, "plan_profil.png")
 
 
 def vue_tete(el):
     """La tête ouverte : sans couvercle ni panneau, vue de dessus de trois quarts."""
-    garde = [e for e in el if e.nom in ("boitier", "carte", "accus", "convertisseur", "camera_appat", "console_tete", "longeron", "appui_panneau", "corps_oeil")]
+    garde = [e for e in el if e.nom in ("boitier", "carte", "accus", "convertisseur", "pilote_moteur", "camera_appat", "console_tete", "appui_panneau")]
+    garde += tranche([e for e in el if e.nom == "longeron"], Z_BOIT_BAS - 80, Z_BOIT_HAUT + 60)
     vue, px = (-62, 52), 3.0
     mail = rendu.maillage(garde)
     c, d, h = rendu.repere(vue)
@@ -144,35 +204,32 @@ def vue_tete(el):
     v0, v1 = cadre[2], cadre[3]
     lig = lambda k: v0 + (v1 - v0) * k
     reperes = [
-        ((CARTE_X0 + 70, CARTE_Y0 + 15, zf + 27), "carte ESP32-S3 + SIM7670G\n(son accu au dos)", (g, lig(0.20)), "left"),
+        ((CARTE_X0 + 70, CARTE_Y0 + 15, zf + 27), "carte ESP32-S3 + SIM7670G\n(son accu au dos)", (g, lig(0.14)), "left"),
         ((ACCUS_X0 + 40, ACCUS_Y0 + 20, zf + 21), "deux accus 18650\nen parallèle", (dr, lig(0.86)), "right"),
-        ((CONV_X0 + 20, CONV_Y0 + 7, zf + 7), "convertisseur 5 V\nde l'œil (coupure vraie)", (dr, lig(0.60)), "right"),
+        ((CONV_X0 + 20, CONV_Y0 + 7, zf + 7), "convertisseur 5 V de l'œil\net de la lunette (coupure vraie)", (dr, lig(0.60)), "right"),
         ((X_POT, 0, zf + 6), "caméra d'appât\n(objectif dans le fond)", (dr, lig(0.34)), "right"),
-        ((VIS_BOIT_X[1], VIS_BOIT_Y, zf), "deux vis M4 vers la console,\nentre la carte et les accus", (g, lig(0.44)), "left"),
-        ((BOIT_X0 + 1, 0, P.Z_SORTIE), "câble de l'œil,\npar l'intérieur du tube", (g, lig(0.66)), "left"),
+        ((VIS_BOIT_X[1], VIS_BOIT_Y, zf), "deux vis M4 vers la console,\nentre la carte et les accus", (g, lig(0.32)), "left"),
+        ((BOIT_X0 + 1, 0, P.Z_SORTIE), "câble de l'œil et de la lunette,\npar l'intérieur du tube", (g, lig(0.70)), "left"),
         ((BOIT_X0 + 1, 30, P.Z_SORTIE), "câble du panneau", (g, lig(0.90)), "left"),
+        ((balise.PILOTE_X0 + 10, balise.PILOTE_Y0 + 7, zf + 13), "pilote du moteur de la lunette\n(seconde étape)", (dr, lig(0.12)), "right"),
+        ((BOIT_X0 + 1, -30, P.Z_SORTIE), "câble du moteur", (g, lig(0.50)), "left"),
     ]
     for p3, texte, vers, ha in reperes:
         etiquette(ax, projette(vue, p3), texte, vers, ha=ha, taille=13)
     enregistre(fig, "vue_tete.png")
 
 
-class Faux:
-    def __init__(self, solide, couleur):
-        self.solide, self.couleur = solide, couleur
-
-
-def pieces_imprimees():
-    noms = [f.__name__ for f in P.IMPRIMEES]
-    b = balise.bilan(balise.assemble(contexte=False))
-    cols, px = 4, 2.0
-    rangs = (len(noms) + cols - 1) // cols
+def planche_pieces(fonctions, titre, fichier, cols=4, solides=None):
+    px = 2.0
+    rangs = (len(fonctions) + cols - 1) // cols
     case_l, case_h = 250, 215
     fig = plt.figure(figsize=(cols * case_l * px / 100, (rangs * case_h * px + 70) / 100), dpi=100)
-    fig.text(0.5, 1 - 35 / (rangs * case_h * px + 70), "Pièces à imprimer, posées comme sur le plateau (ASA)", ha="center", va="center", fontsize=21, weight="bold", color=ENCRE)
-    for i, f in enumerate(P.IMPRIMEES):
-        s = balise.pose(f.__name__, f())
-        coul = balise.BLANC if f.__name__ in ("plateau_pose", "couvercle") else balise.IMPRIME
+    fig.text(0.5, 1 - 35 / (rangs * case_h * px + 70), titre, ha="center", va="center", fontsize=21, weight="bold", color=ENCRE)
+    for i, f in enumerate(fonctions):
+        nom = f.__name__
+        brut = f()
+        s = balise.pose(nom, brut)
+        coul = balise.BLANC if nom in ("plateau_pose", "couvercle") else balise.IMPRIME
         img, cadre = rendu.rend(rendu.maillage([Faux(s, coul)]), (-55, 32), px_par_mm=px, marge=8)
         r, c = divmod(i, cols)
         h_tot = rangs * case_h * px + 70
@@ -183,19 +240,23 @@ def pieces_imprimees():
         ax.set_xlim(-case_l * px / 2, case_l * px / 2)
         ax.set_ylim(-case_h * px / 2, case_h * px / 2)
         ax.axis("off")
-        d = b["pieces_imprimees"][f.__name__]
         bb = s.val().BoundingBox()
-        ax.text(0, -case_h * px / 2 + 30, f"{f.__name__}\n{bb.xlen:.0f} × {bb.ylen:.0f} × {bb.zlen:.0f} mm, ≈ {d['masse_g']} g", ha="center", va="center", fontsize=14, color=ENCRE)
-    enregistre(fig, "pieces_imprimees.png")
+        ax.text(0, -case_h * px / 2 + 30, f"{nom}\n{bb.xlen:.0f} × {bb.ylen:.0f} × {bb.zlen:.0f} mm, ≈ {balise.masse_imprimee(nom, brut):.0f} g", ha="center", va="center", fontsize=14, color=ENCRE)
+    enregistre(fig, fichier)
+
+
+def pieces_imprimees():
+    planche_pieces(P.IMPRIMEES, "Pièces à imprimer de la balise, posées comme sur le plateau (ASA)", "pieces_imprimees.png")
+    planche_pieces(L.IMPRIMEES_LUNETTE + L.IMPRIMEES_PORTE, "Pièces à imprimer de la lunette (sept) et de la porte de vitesse (trois)", "pieces_lunette.png")
 
 
 def cablage():
-    fig = plt.figure(figsize=(15, 9), dpi=100)
+    fig = plt.figure(figsize=(19, 9.8), dpi=100)
     ax = fig.add_axes([0, 0, 1, 1])
-    ax.set_xlim(0, 150)
-    ax.set_ylim(0, 90)
+    ax.set_xlim(0, 190)
+    ax.set_ylim(0, 98)
     ax.axis("off")
-    ax.text(75, 86, "Câblage de la balise", ha="center", va="center", fontsize=21, weight="bold", color=ENCRE)
+    ax.text(95, 94, "Câblage de la balise, de la lunette et de son pivot", ha="center", va="center", fontsize=21, weight="bold", color=ENCRE)
 
     def bloc(x, y, l, h, titre, lignes=(), fc="#eef2f6"):
         ax.add_patch(FancyBboxPatch((x, y), l, h, boxstyle="round,pad=0.3,rounding_size=1.2", fc=fc, ec=ENCRE, lw=1.3))
@@ -210,33 +271,183 @@ def cablage():
             mx, my = (pts[seg][0] + pts[seg + 1][0]) / 2, (pts[seg][1] + pts[seg + 1][1]) / 2
             ax.text(mx, my + dy, texte, ha="center", va="center", fontsize=11, color=couleur)
 
-    R_F, N_F, V_F, O_F, P_F = "#c0261c", "#22262b", "#1d7d46", "#c46a00", "#6a3fa0"
-    bloc(3, 60, 30, 19, "Panneau solaire", ("5,5 V, 6 W", "câble raccourci à 30 cm"), "#e6eefc")
-    bloc(3, 27, 30, 24, "Accus", ("2 × 18650 en parallèle", "+ 1 dans le support de la carte", "≈ 10 Ah, 37 Wh", "fusible de 3 A sur le fil +"), "#f6efe1")
-    bloc(47, 25, 56, 54, "Carte ESP32-S3 + SIM7670G", (
+    R_F, N_F, V_F, O_F, P_F, B_F = "#c0261c", "#22262b", "#1d7d46", "#c46a00", "#6a3fa0", "#0b5cad"
+    bloc(3, 66, 30, 19, "Panneau solaire", ("5,5 V, 6 W", "câble raccourci à 30 cm"), "#e6eefc")
+    bloc(3, 33, 30, 24, "Accus", ("2 × 18650 en parallèle", "+ 1 dans le support de la carte", "≈ 10 Ah, 37 Wh", "fusible de 3 A sur le fil +"), "#f6efe1")
+    bloc(47, 31, 56, 54, "Carte ESP32-S3 + SIM7670G", (
         "entrée solaire (bornier) : chargeur réglé pour 5 à 6 V", "accu : support de la carte et broches VBAT", "jauge de charge, interrupteur",
         "connecteur de caméra à 24 points", "4G (nano-SIM), Bluetooth, Wi-Fi, carte SD", "",
-        "une sortie pour allumer l'œil", "liaison série avec l'œil (TX, RX)", "broches libres : à relever sur le schéma de la carte"), "#e7f4ec")
-    bloc(55, 4, 40, 14, "Caméra d'appât", ("OV2640 ou OV5640, nappe d'origine", "objectif dans le fond du boîtier"))
-    bloc(117, 56, 30, 23, "Convertisseur 5 V", ("Pololu U3V70F5", "coupure vraie par EN", "rappel à la masse :", "éteint par défaut"), "#fdeeee")
-    bloc(117, 14, 30, 32, "Œil", ("Raspberry Pi Zero 2 W", "RXD = GPIO 15", "TXD = GPIO 14", "caméra IMX219 de 200°", "nappe de 73 mm", "carte SD de 32 Go"), "#efeafa")
-    fil([(33, 73), (47, 73)], R_F, "+ panneau")
-    fil([(33, 66), (47, 66)], N_F, "− panneau")
-    fil([(33, 43), (47, 43)], R_F, "+ accus")
-    fil([(33, 35), (47, 35)], N_F, "masse")
-    fil([(103, 74), (117, 74)], R_F, "+ accus")
-    fil([(103, 67), (117, 67)], N_F, "masse")
-    fil([(103, 60), (117, 60)], O_F, "marche (EN)")
-    fil([(132, 56), (132, 46)], R_F)
-    ax.text(134, 51, "5 V", ha="left", va="center", fontsize=11, color=R_F)
-    fil([(103, 40), (117, 40)], V_F, "TX → RXD")
-    fil([(103, 33), (117, 33)], P_F, "RX ← TXD")
-    fil([(103, 27), (110, 27), (110, 20), (117, 20)], N_F, "masse", seg=2, dy=-1.6)
-    fil([(75, 25), (75, 18)], "#555c66", lw=3.4)
-    ax.text(77, 21.5, "nappe", ha="left", va="center", fontsize=11, color="#555c66")
-    ax.text(75, 1.6, "Quatre fils montent à l'œil par l'intérieur du longeron : 5 V, masse, TX, RX.", ha="center", va="center", fontsize=12, color=ENCRE)
+        "une sortie pour allumer l'œil et la lunette", "liaison série avec l'œil (TX, RX)", "trois sorties pour le moteur du pivot",
+        "broches libres : à relever sur le schéma de la carte"), "#e7f4ec")
+    bloc(55, 8, 36, 14, "Caméra d'appât", ("OV2640 ou OV5640, nappe d'origine", "objectif dans le fond du boîtier"))
+    bloc(117, 62, 30, 23, "Convertisseur 5 V", ("Pololu U3V70F5", "coupure vraie par EN", "rappel à la masse :", "éteint par défaut"), "#fdeeee")
+    bloc(117, 20, 30, 32, "Œil", ("Raspberry Pi Zero 2 W", "RXD = GPIO 15", "TXD = GPIO 14", "caméra IMX219 de 200°", "nappe de 73 mm", "carte SD de 32 Go"), "#efeafa")
+    bloc(157, 51, 30, 34, "Lunette, sur le pivot", ("Raspberry Pi Zero 2 W", "caméra HQ, objectif de 8 mm", "nappe de 150 mm", "carte SD de 32 Go", "elle reçoit l'heure et le cap", "de l'œil par Wi-Fi"), "#efeafa")
+    bloc(157, 6, 30, 36, "Pivot motorisé", ("(seconde étape)", "pilote Pololu DRV8834,", "réglé à 0,5 A par phase", "condensateur de 100 µF", "moteur NEMA 17 plat,", "quatre fils le long du tube"), "#e6eefc")
+    fil([(33, 79), (47, 79)], R_F, "+ panneau")
+    fil([(33, 72), (47, 72)], N_F, "− panneau")
+    fil([(33, 49), (47, 49)], R_F, "+ accus")
+    fil([(33, 41), (47, 41)], N_F, "masse")
+    fil([(103, 80), (117, 80)], R_F, "+ accus")
+    fil([(103, 73), (117, 73)], N_F, "masse")
+    fil([(103, 66), (117, 66)], O_F, "marche (EN)")
+    fil([(132, 62), (132, 52)], R_F)
+    ax.text(134, 57, "5 V", ha="left", va="center", fontsize=11, color=R_F)
+    fil([(103, 46), (117, 46)], V_F, "TX → RXD")
+    fil([(103, 39), (117, 39)], P_F, "RX ← TXD")
+    fil([(103, 33), (110, 33), (110, 26), (117, 26)], N_F, "masse", seg=2, dy=-1.6)
+    fil([(147, 79), (157, 79)], R_F)
+    fil([(147, 72), (157, 72)], N_F)
+    ax.text(154.6, 46.5, "5 V", ha="left", va="center", fontsize=11, color=R_F)
+    ax.text(149.6, 46.5, "masse", ha="right", va="center", fontsize=11, color=N_F)
+    fil([(153.5, 79), (153.5, 34), (157, 34)], R_F)                      # le même 5 V descend au pilote
+    fil([(150.5, 72), (150.5, 27), (157, 27)], N_F)
+    for x, y, c in ((153.5, 79, R_F), (150.5, 72, N_F)):
+        ax.plot(x, y, marker="o", ms=6, color=c)
+    fil([(99, 31), (99, 14), (157, 14)], B_F, "STEP, DIR, SLEEP : trois fils", seg=1)
+    fil([(73, 31), (73, 22)], "#555c66", lw=3.4)
+    ax.text(75, 26.5, "nappe", ha="left", va="center", fontsize=11, color="#555c66")
+    ax.text(95, 2.6, "Dans le longeron : quatre fils vers l'œil (5 V, masse, TX, RX) ; le 5 V et la masse sont repiqués pour la lunette "
+            "et sortent du tube sous son capot.", ha="center", va="center", fontsize=12, color=ENCRE)
     enregistre(fig, "cablage.png")
 
+
+def vue_lunette(el):
+    """La lunette, capot ôté, vue du sud-est ; en médaillon, le capot en place."""
+    vue, px = (-35, 28), 4.0
+    hors = ("piquet", "panneau", "couvercle", "boitier", "console_tete")
+    garde = tranche(el, 1648, 1832, sauf=hors + ("capot_lunette", "larmier"), teintes=TEINTES)
+    img, cadre = rendu.rend(rendu.maillage(garde), vue, px_par_mm=px, marge=7)
+    img, cadre2 = elargit(img, cadre, 84, 84, px)
+    fig, ax = feuille(img, cadre2, "La lunette, capot ôté — vue du sud-est", 0.11)
+    sous_titre(fig, LEGENDE, 0.11)
+    reperes = [
+        ((0, -24, 1822), "corps de l'œil", "g"),
+        ((8, -27, 1801), "chapeau fixe : il abrite\nle trou du capot", "g"),
+        ((L.PI_X + 1, -20, PI_LUN_Z + 6), "Raspberry Pi Zero 2 W\nde la lunette", "g"),
+        ((-10, -21, Z_PLAT_HAUT - 1), "roulement 35 × 47 × 7\n(le second est dessous)", "g"),
+        ((12, -24.5, L.Z_POULIE + 11.5), "couronne de 88 dents\net sa courroie", "g"),
+        ((L.MOT_X - 5, -21, Z_PIV - 10), "moteur pas à pas plat,\nabrité sous sa platine", "g"),
+        ((45, 24.5, Z_TOIT - 4), "berceau : ses deux joues\nportent le capot", "d"),
+        ((76, 0, LUN_ZC + 12), "caméra HQ et objectif\nde 8 mm, levés de 18°", "d"),
+        ((54, 14, Z_PLAT_HAUT - 2), "bras de la couronne", "d"),
+        ((30, 8, Z_PIV + 3.5), "manchon : platine\net portée des roulements", "d"),
+        ((45, 0, 1677), "mors du panneau", "d"),
+    ]
+    haut = cadre2[2] + (cadre2[3] - cadre2[2]) * 0.50
+    range_etiquettes(ax, vue, [r for r in reperes if r[2] == "g"], cadre2[0] + 3, cadre2[1] - 3, cadre2[2] + 4, cadre2[3] - 4, 5.6)
+    range_etiquettes(ax, vue, [r for r in reperes if r[2] == "d"], cadre2[0] + 3, cadre2[1] - 3, cadre2[2] + 4, haut, 5.6)
+    # médaillon : la même vue, capot en place
+    ferme = tranche(el, 1690, 1832, sauf=hors + ("appui_panneau", "mors_panneau"), teintes=TEINTES)
+    img2, _ = rendu.rend(rendu.maillage(ferme), vue, px_par_mm=1.8, marge=5)
+    h2, w2 = img2.shape[:2]
+    fw, fh = fig.get_size_inches() * fig.dpi
+    haut_image = fh / 1.11
+    bx = fig.add_axes([1 - (w2 + 16) / fw, (haut_image - h2 - 6) / fh, w2 / fw, h2 / fh])
+    bx.imshow(img2, interpolation="lanczos")
+    bx.axis("off")
+    fig.text(1 - (w2 / 2 + 16) / fw, (haut_image - h2 - 22) / fh, "capot en place", ha="center", va="center", fontsize=13, color=ENCRE)
+    enregistre(fig, "vue_lunette.png")
+
+
+def vue_pivot(el):
+    """Le pivot et son moteur, capot ôté, vus du nord-ouest."""
+    vue, px = (150, 25), 4.0
+    garde = tranche(el, 1648, 1832, sauf=("piquet", "panneau", "couvercle", "boitier", "console_tete", "capot_lunette", "larmier"), teintes=TEINTES)
+    img, cadre = rendu.rend(rendu.maillage(garde), vue, px_par_mm=px, marge=7)
+    img, cadre2 = elargit(img, cadre, 86, 86, px)
+    fig, ax = feuille(img, cadre2, "Le pivot et son moteur, capot ôté — vue du nord-ouest", 0.11)
+    sous_titre(fig, LEGENDE, 0.11)
+    reperes = [
+        ((0, 28, Z_CHAPEAU + CHAPEAU_H / 2), "vis de serrage du chapeau", "g"),
+        ((40, 28.5, Z_TOIT - 12), "berceau et caméra", "g"),
+        ((-10, 0, Z_TROU_LUN), "trou de Ø 6 : les deux fils\nde la lunette sortent du tube", "g"),
+        ((-40.7, 26, PI_LUN_Z), "porte-carte\n(Raspberry Pi derrière)", "g"),
+        ((0, 30, L.Z_MOLETTE), "vis de blocage\n(version à la main)", "g"),
+        ((-18, 22, L.Z_POULIE + 11.5), "courroie GT2 fermée\nde 200 mm", "g"),
+        ((-43.2, 0, Z_TOIT), "colonne : troisième\nvis du capot", "d"),
+        ((L.MOT_X, 0, L.Z_POULIE + 16), "poulie de 20 dents,\nmoyeu en bas", "d"),
+        ((-L.R_BUTEE, 0, L.Z_BUTEE_HAUT), "plot de butée : la dent du capot\ns'y arrête (course de ±174°)", "d"),
+        ((L.MOT_X - 15.5, -15.5, Z_PIV + 4), "lumières : on recule le moteur\npour tendre la courroie", "d"),
+        ((L.MOT_X - 12, -21, Z_PIV - 10), "moteur NEMA 17 plat (20 mm)", "d"),
+    ]
+    range_etiquettes(ax, vue, reperes, cadre2[0] + 3, cadre2[1] - 3, cadre2[2] + 4, cadre2[3] - 4, 5.6)
+    enregistre(fig, "vue_pivot.png")
+
+
+def plan_lunette(el):
+    """La lunette en coupe par le plan qui contient l'axe du longeron et celui de l'objectif."""
+    px = 6.0
+    demi = boite(-400, 400, 0, 400, 1000, 2200)
+    coupe = []
+    for e in tranche(el, 1640, 1840, sauf=("piquet", "panneau", "couvercle", "boitier", "console_tete"), teintes=TEINTES):
+        m = e.solide.intersect(demi)
+        if m.val().Volume() > 1:
+            coupe.append(Faux(m, e.couleur, e.nom))
+    img, cadre = rendu.rend(rendu.maillage(coupe), "profil", cadre=(-78, 104, 1664, 1826), px_par_mm=px)
+    img, cadre2 = elargit(img, cadre, 66, 70, px)
+    fig, ax = feuille(img, cadre2, "La lunette en coupe par l'axe (le sud est à droite), hauteurs en mm depuis le sol", 0.11)
+    sous_titre(fig, LEGENDE, 0.11)
+    for z, t in ((Z_OEIL_BAS, "dessous du corps de l'œil"), (Z_TOIT + TOIT_E, "toit du capot"), (LUN_ZC, "centre de la caméra"),
+                 (Z_PLAT_HAUT, "dessus des bras"), (L.Z_POULIE + 11.5, "courroie"), (Z_PIV, "dessous du manchon")):
+        niveau(ax, z, 99, 106, t, taille=13)
+    reperes = [
+        ((-CAPOT_R + 1, 0, Z_TOIT - 22), "capot : il tourne\navec la caméra", "g"),
+        ((-43.2, 0, Z_TOIT - 12), "colonne du capot", "g"),
+        ((L.PI_X + 0.7, 0, PI_LUN_Z), "Raspberry Pi Zero 2 W", "g"),
+        ((-14, 0, Z_PIV_HAUT - 5), "manchon fixe : deux vis\nle serrent sur le tube", "g"),
+        ((-18.6, 0, Z_JONC + 0.8), "circlips de 35", "g"),
+        ((-33, 0, Z_PLAT_HAUT - 2.5), "couronne et ses deux bras", "g"),
+        ((-20.5, 0, Z_ROUL_BAS + 3.5), "deux roulements 35 × 47 × 7", "g"),
+        ((L.MOT_X, 0, L.Z_POULIE + 4), "poulie de 20 dents", "g"),
+        ((-L.R_BUTEE, 0, L.Z_BUTEE_HAUT - 4), "plot de butée du capot", "g"),
+        ((L.MOT_X, 0, Z_PIV - 10), "moteur pas à pas plat", "g"),
+    ]
+    range_etiquettes(ax, "profil", reperes, cadre2[0] + 2, cadre2[1] - 2, cadre2[2] + 3, cadre2[3] - 3, 3.9)
+    for point, texte, z in (((26, Z_CHAPEAU + 5), "chapeau fixe", 1818.5),
+                            ((18, Z_TOIT + TOIT_E + 3), "rebord collé sur le toit", 1798.7),
+                            ((66, LUN_ZC + 9), "caméra HQ et objectif\nde 8 mm, levés de 18°", 1773),
+                            ((49, Z_PLAT_HAUT + 12), "berceau : semelle,\ndosseret, deux joues", 1743.5),
+                            ((CAPOT_R - 1, L.Z_DENT_BAS + 2), "dent de butée du capot", 1718.5),
+                            ((50, 1673), "mors du panneau", 1675)):
+        etiquette(ax, point, texte, (108, z), ha="left")
+    enregistre(fig, "plan_lunette.png")
+
+
+def vue_porte():
+    """La porte de vitesse, de profil ; le bas est écorché pour montrer le fer rond, la douille et le bouchon."""
+    px = 1.3
+    el = balise.assemble_porte()
+    z_coupe = 462.0
+    demi, haut = boite(-400, 400, 0, 400, -500, z_coupe), boite(-400, 400, -400, 400, z_coupe, 2000)
+    montre = [Faux(boite(-170, 170, 0, 170, -90, 0), (176, 160, 128), "sol")]
+    for e in el:
+        m = e.solide.intersect(boite(-400, 400, -400, 400, -90, 2000)) if e.nom == "fer_rond" else e.solide
+        for zone in (demi, haut):
+            try:
+                q = m.intersect(zone)
+                if q.val().Volume() > 1:
+                    montre.append(Faux(q, e.couleur, e.nom))
+            except Exception:
+                pass
+    zo = Z_OEIL_PONT + SAILLIE_OBJECTIF + L.PORTE_DZ
+    img, cadre = rendu.rend(rendu.maillage(montre), "profil", cadre=(-175, 175, -95, zo + 40), px_par_mm=px)
+    img, cadre2 = elargit(img, cadre, 215, 300, px)
+    fig, ax = feuille(img, cadre2, "Porte de vitesse — profil, hauteurs en mm depuis le sol", 0.035)
+    for z, t in ((zo, "objectif de l'œil"), (L.PORTE_Z1, "haut du tube"), (L.Z_TROU_PORTE, "trou de Ø 9 : entrée du câble"), (Z_BATT, "dessous de la batterie"),
+                 (L.Z_GOUPILLE, "vis M4 du bouchon"), (PORTE_Z0, "bas du tube"), (0, "sol")):
+        niveau(ax, z, 60, 182, t)
+    reperes = [
+        ((0, 0, zo - 60), "œil : les trois pièces et\nl'électronique de l'œil de la balise", "g"),
+        ((-10, 0, 880), "tube carré d'aluminium\nde 20, long d'un mètre", "g"),
+        ((P.EXT + 10, 0, Z_BATT + 90), "batterie USB debout\ndans son berceau, sanglée", "g"),
+        ((-P.EXT, 0, Z_BATT + 20), "berceau : un fourreau\nserré par deux vis", "g"),
+        ((-5, 0, L.Z_BOUCHON + 42), "bouchon goupillé : il repose\nsur le bout du fer", "g"),
+        ((-7.5, 0, PORTE_Z0 + 20), "douille : elle centre\nle bas du tube", "g"),
+        ((-6, 0, 230), "fer à béton de 12, long de 800,\nenfoncé de 400", "g"),
+    ]
+    range_etiquettes(ax, "profil", reperes, cadre2[0] + 8, cadre2[1] - 8, cadre2[2] + 10, cadre2[3] - 10, 17.5)
+    enregistre(fig, "vue_porte.png")
 
 
 def suivi_oeil(numero=None):
@@ -368,12 +579,12 @@ def suivi_oeil(numero=None):
 
 
 if __name__ == "__main__":
-    quoi = sys.argv[1:] or ["ensemble", "profil", "tete", "pieces", "cablage", "suivi"]
-    el = balise.assemble() if {"ensemble", "profil", "tete"} & set(quoi) else None
+    quoi = sys.argv[1:] or ["ensemble", "profil", "tete", "pieces", "cablage", "suivi", "lunette", "pivot", "coupe", "porte"]
+    el = balise.assemble() if {"ensemble", "profil", "tete", "lunette", "pivot", "coupe"} & set(quoi) else None
     if "ensemble" in quoi:
         vue_ensemble(el)
     if "profil" in quoi:
-        plan_profil([e for e in el])
+        plan_profil(el)
     if "tete" in quoi:
         vue_tete(el)
     if "pieces" in quoi:
@@ -382,3 +593,11 @@ if __name__ == "__main__":
         cablage()
     if "suivi" in quoi:
         suivi_oeil()
+    if "lunette" in quoi:
+        vue_lunette(el)
+    if "pivot" in quoi:
+        vue_pivot(el)
+    if "coupe" in quoi:
+        plan_lunette(el)
+    if "porte" in quoi:
+        vue_porte()
