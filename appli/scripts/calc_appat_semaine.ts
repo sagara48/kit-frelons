@@ -1,5 +1,5 @@
 /**
- * Appât protéiné d'une semaine : ce que le calcul peut dire (docs/ETUDE_CAGE_APPAT.md).   npx tsx scripts/calc_appat_semaine.ts
+ * Appât protéiné d'une semaine : ce que le calcul peut dire (docs/ETUDE_APPAT_SEMAINE.md).   npx tsx scripts/calc_appat_semaine.ts
  * 1. Garder des portions au froid une semaine : glace nécessaire, ou énergie d'un module à effet Peltier.
  * 2. Comparer deux appâts avec les comptes de la caméra d'appât : combien de journées.
  * HYPOTHÈSES notées comme telles. Rien n'est mesuré.

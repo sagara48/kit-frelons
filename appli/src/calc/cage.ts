@@ -1,5 +1,5 @@
 /**
- * Cage de capture de la station (docs/ETUDE_CAGE_APPAT.md) : la logique, sans le matériel.
+ * Cage de capture de la station (docs/ETUDE_CAGE_CAPTURE.md) : la logique, sans le matériel.
  * Une jupe grillagée descend autour de l'appât quand la caméra d'appât y voit UN frelon asiatique, seul et bien
  * reconnu ; le téléphone sonne ; sans visite au bout du délai, la jupe remonte et le frelon repart.
  * Ce n'est pas un piège : rien n'est tué, rien n'est retenu sans que quelqu'un ait dit qu'il venait.

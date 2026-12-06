@@ -1,5 +1,5 @@
 /**
- * Deux appâts côte à côte, lequel attire le plus ? (docs/ETUDE_CAGE_APPAT.md)
+ * Deux appâts côte à côte, lequel attire le plus ? (docs/ETUDE_APPAT_SEMAINE.md)
  * La caméra d'appât compte les visites sur chacun, jour après jour ; les deux coupelles échangent leurs places chaque
  * jour, pour que la place ne compte pas. Les visites d'une journée ne sont pas indépendantes (ce sont quelques frelons
  * fidèles qui reviennent) : on raisonne donc sur les journées, pas sur les visites.
