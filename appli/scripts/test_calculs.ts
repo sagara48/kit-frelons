@@ -10,6 +10,8 @@ import * as ST from '../src/calc/stereo';
 import { distanceAppatSeul, distanceSansMarque } from '../src/calc/chronoSansMarque';
 import { HYP_NAVETTES, observerNavettes, type Vol } from '../src/sim/navettes';
 import * as LB from '../src/calc/lobe';
+import * as CG from '../src/calc/cage';
+import { comparerAppats, joursNecessaires } from '../src/calc/comparaisonAppats';
 
 const VRAIS: Record<number, [number, number]> = { 7: [45.0483716, 3.8839642], 12: [45.0547042, 3.8780927] };
 const lignes: Record<number, Ligne[]> = {};
@@ -168,6 +170,84 @@ chk(rt.ok && Math.abs(rt.r - (3.4 * 245) / 2) < 1, 'estRoundtrip');
   // caméras et radio : moyenne pondérée, désaccord
   const c = LB.croiserDirections({ capDeg: 100, sigDeg: 3 }, { capDeg: 118, sigDeg: 5 }), c0 = LB.croiserDirections({ capDeg: 358, sigDeg: 3 }, { capDeg: 4, sigDeg: 3 });
   chk(Math.abs(c.capDeg - 104.76) < 0.01 && Math.abs(c.sigDeg - 2.572) < 0.001 && c.ecartDeg === 18 && Math.abs(c.desaccord - 3.087) < 0.001 && Math.abs(c0.capDeg - 1) < 1e-9 && Math.abs(c0.desaccord - 1.414) < 0.001, 'lobe : caméras et radio croisées, désaccord');
+}
+// cage de capture (calc/cage.ts) : scénarios joués seconde par seconde
+{
+  type Sc = { e: CG.EtatCage; a: CG.Action[] };
+  const jouer = (sc: Sc, ev: CG.Evenement) => { const x = CG.avancer(sc.e, ev); sc.e = x.etat; sc.a.push(...x.actions); };
+  const frelon: CG.Vue = { asiatiques: 1, autres: 0, auBord: 0, confiance: 0.97 }, rien: CG.Vue = { asiatiques: 0, autres: 0, auBord: 0, confiance: 0 };
+  const voir = (sc: Sc, de: number, a: number, vue: CG.Vue, temperatureC = 22, jour = true) => { for (let t = de; t <= a; t++) jouer(sc, { type: 'vue', t, vue, jour, temperatureC }); };
+  const actions = (sc: Sc) => sc.a.map((x) => x.type + (x.type === 'alerte' && x.urgent ? '!' : '')).join(' ');
+  const debut = (): Sc => { const sc: Sc = { e: CG.cageAuRepos(), a: [] }; jouer(sc, { type: 'disponible', t: 0, jusqua: 7200 }); return sc; };
+  // capture normale : 3 s de vue stable, fermeture confirmée, alerte, l'utilisateur prend le frelon, temps mort, cage réarmée
+  let sc = debut();
+  voir(sc, 1, 2, rien); voir(sc, 3, 5, frelon);
+  chk(sc.e.phase === 'armee' && actions(sc) === 'journal', 'cage : pas de fermeture avant 3 s de vue stable');
+  voir(sc, 6, 6, frelon);
+  chk(sc.e.phase === 'fermeture' && sc.e.finAttente === 6 + 1800 && actions(sc) === 'journal fermer', 'cage : fermeture après 3 s de vue stable');
+  jouer(sc, { type: 'capteur', t: 6.4, fermee: true }); voir(sc, 7, 8, frelon);
+  chk(sc.e.phase === 'retenu' && actions(sc) === 'journal fermer alerte!' && sc.e.fermetures === 1, 'cage : frelon retenu, alerte');
+  voir(sc, 9, 400, rien);      // le frelon grimpe sur la grille : ne rien voir n'ouvre pas
+  chk(sc.e.phase === 'retenu', 'cage : frelon caché, la cage reste fermée');
+  jouer(sc, { type: 'fait', t: 600 }); jouer(sc, { type: 'capteur', t: 600.5, fermee: false }); voir(sc, 601, 602, rien);
+  chk(sc.e.phase === 'pause' && actions(sc) === 'journal fermer alerte! ouvrir journal', 'cage : rouverte quand l\'utilisateur a fini');
+  voir(sc, 603, 1800, frelon);
+  chk(sc.e.phase === 'pause', 'cage : temps mort de 20 min après une capture');
+  voir(sc, 1801, 1805, frelon);
+  chk(sc.e.phase === 'fermeture' && sc.e.fermetures === 2, 'cage : réarmée après le temps mort');
+  // personne ne vient : relâché au bout du délai, plus court par temps chaud
+  sc = debut(); voir(sc, 1, 4, frelon, 30); jouer(sc, { type: 'capteur', t: 4.5, fermee: true }); voir(sc, 5, 903, frelon, 30);
+  chk(sc.e.phase === 'retenu' && sc.e.finAttente === 4 + 900, 'cage : délai de 15 min par temps chaud');
+  voir(sc, 904, 904, frelon, 30);
+  chk(sc.e.phase === 'ouverture' && actions(sc) === 'journal fermer alerte! ouvrir alerte!', 'cage : personne n\'est venu, frelon relâché');
+  // ce qui empêche de fermer : abeille sous la jupe, insecte sous le bord, espèce incertaine, deux frelons, nuit, chaleur, fin de disponibilité
+  for (const [nom, vue, temp, jour] of [['abeille', { ...frelon, autres: 1 }, 22, true], ['bord', { ...frelon, auBord: 1 }, 22, true], ['incertain', { ...frelon, confiance: 0.8 }, 22, true],
+    ['deux frelons', { ...frelon, asiatiques: 2 }, 22, true], ['nuit', frelon, 22, false], ['trop chaud', frelon, 34, true]] as [string, CG.Vue, number, boolean][]) {
+    sc = debut(); voir(sc, 1, 30, vue, temp, jour);
+    chk(sc.e.phase === 'armee' && actions(sc) === 'journal', `cage : pas de fermeture (${nom})`);
+  }
+  sc = debut(); voir(sc, 1, 2, frelon); voir(sc, 3, 3, { ...frelon, autres: 1 }); voir(sc, 4, 6, frelon);
+  chk(sc.e.phase === 'armee', 'cage : une abeille de passage remet le compte à zéro');
+  sc = debut(); voir(sc, 6700, 6800, frelon);
+  chk(sc.e.phase === 'armee', 'cage : pas de fermeture à moins de 10 min de la fin de disponibilité');
+  voir(sc, 7200, 7200, rien);
+  chk(sc.e.phase === 'repos', 'cage : désarmée à la fin de la disponibilité');
+  // après la fermeture : frelon parti, autre insecte enfermé avec lui, espèce devenue incertaine
+  sc = debut(); voir(sc, 1, 4, frelon); jouer(sc, { type: 'capteur', t: 4.5, fermee: true }); voir(sc, 5, 5, rien);
+  chk(sc.e.phase === 'ouverture' && actions(sc) === 'journal fermer ouvrir journal', 'cage : fermeture manquée, rouverte');
+  sc = debut(); voir(sc, 1, 4, frelon); jouer(sc, { type: 'capteur', t: 4.5, fermee: true }); voir(sc, 5, 5, { ...frelon, autres: 1 });
+  chk(sc.e.phase === 'ouverture', 'cage : un autre insecte sous la jupe, rouverte tout de suite');
+  sc = debut(); voir(sc, 1, 4, frelon); jouer(sc, { type: 'capteur', t: 4.5, fermee: true }); voir(sc, 5, 60, frelon); voir(sc, 61, 64, { ...frelon, confiance: 0.3 }); voir(sc, 65, 65, frelon); voir(sc, 66, 70, { ...frelon, confiance: 0.3 });
+  chk(sc.e.phase === 'retenu', 'cage : un doute de moins de 5 s ne relâche pas');
+  voir(sc, 71, 71, { ...frelon, confiance: 0.3 });
+  chk(sc.e.phase === 'ouverture' && actions(sc).endsWith('ouvrir alerte!'), 'cage : doute de 5 s sur l\'espèce, relâché');
+  // mécanique : la jupe ne descend pas, ou ne remonte pas ; l'utilisateur se déclare indisponible ; six fermetures par jour
+  sc = debut(); voir(sc, 1, 8, frelon);
+  chk(sc.e.phase === 'defaut' && actions(sc) === 'journal fermer ouvrir alerte', 'cage : descente non confirmée, défaut, cage ouverte');
+  voir(sc, 9, 100, frelon); jouer(sc, { type: 'disponible', t: 101, jusqua: 9000 }); voir(sc, 102, 110, frelon);
+  chk(sc.e.phase === 'defaut', 'cage : en défaut, plus de fermeture');
+  jouer(sc, { type: 'fait', t: 111 });
+  chk(sc.e.phase === 'repos', 'cage : défaut acquitté par l\'utilisateur');
+  sc = debut(); voir(sc, 1, 4, frelon); jouer(sc, { type: 'capteur', t: 4.5, fermee: true }); voir(sc, 5, 6, frelon); jouer(sc, { type: 'fait', t: 7 }); voir(sc, 8, 11, rien);
+  chk(sc.e.phase === 'defaut' && actions(sc).endsWith('ouvrir alerte!'), 'cage : remontée non confirmée, alerte urgente');
+  sc = debut(); voir(sc, 1, 4, frelon); jouer(sc, { type: 'capteur', t: 4.5, fermee: true }); voir(sc, 5, 6, frelon); jouer(sc, { type: 'indisponible', t: 7 });
+  chk(sc.e.phase === 'ouverture' && sc.e.jusqua === 7, 'cage : utilisateur indisponible, frelon relâché');
+  sc = debut(); sc.e.fermetures = 6; voir(sc, 1, 10, frelon);
+  chk(sc.e.phase === 'armee', 'cage : six fermetures par jour au plus');
+  jouer(sc, { type: 'minuit', t: 11 }); voir(sc, 12, 15, frelon);
+  chk(sc.e.phase === 'fermeture' && sc.e.fermetures === 1, 'cage : compte remis à zéro à minuit');
+}
+// deux appâts côte à côte (calc/comparaisonAppats.ts)
+{
+  const six = [{ a: 62, b: 31, aGauche: true }, { a: 40, b: 28, aGauche: false }, { a: 75, b: 30, aGauche: true }, { a: 51, b: 33, aGauche: false }, { a: 58, b: 22, aGauche: true }, { a: 37, b: 25, aGauche: false }];
+  const c = comparerAppats(six), inv = comparerAppats(six.map((j) => ({ a: j.b, b: j.a, aGauche: !j.aGauche })));
+  chk(!!c && Math.abs(c.rapport - 1.86) < 0.01 && Math.abs(c.place - 1.26) < 0.01 && c.verdict === 'A' && c.bas > 1.6 && c.haut < 2.1 && c.jours === 6
+    && !!inv && Math.abs(inv.rapport * c.rapport - 1) < 1e-9 && inv.verdict === 'B' && Math.abs(inv.place - c.place) < 1e-9, `appâts : A attire ${c?.rapport.toFixed(2)} fois plus, place ${c?.place.toFixed(2)}`);
+  // appâts égaux, mais la place de gauche attire deux fois plus : pas de verdict, et la place est vue
+  const egal = comparerAppats([{ a: 60, b: 30, aGauche: true }, { a: 28, b: 61, aGauche: false }, { a: 55, b: 26, aGauche: true }, { a: 33, b: 58, aGauche: false }]);
+  chk(!!egal && egal.verdict === 'indécis' && Math.abs(egal.rapport - 1) < 0.15 && egal.place > 1.8, `appâts : égaux, place de gauche ${egal?.place.toFixed(2)} fois plus`);
+  chk(comparerAppats(six.slice(0, 3)) === null && comparerAppats([...six.slice(0, 3), { a: 2, b: 1, aGauche: false }]) === null, 'appâts : trop peu de journées, journées presque vides ignorées');
+  chk(joursNecessaires(2, 0.35) === 6 && joursNecessaires(1.5, 0.35) === 10 && joursNecessaires(1.25, 0.35) === 22 && joursNecessaires(0.5, 0.35) === 6 && joursNecessaires(1, 0.35) === Infinity, 'appâts : journées nécessaires');
 }
 console.log(ok ? 'OK' : 'ÉCHEC');
 if (!ok) process.exit(1);
