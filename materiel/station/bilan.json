@@ -1,0 +1,964 @@
+{
+ "cage": {
+  "masse_tete_kg": 10.0,
+  "masse_fixe_kg": 4.07,
+  "centre_gravite_tete_mm": [
+   -7,
+   1,
+   728
+  ],
+  "inertie_kgm2": 0.206,
+  "couple_acceleration_Nm": 0.22,
+  "surface_face_m2": 0.436,
+  "surface_cote_m2": 0.262,
+  "hauteur_poussee_m": 0.85,
+  "couple_rappel_Nm": 29.0,
+  "vent_de_bascule_sans_piquets_kmh": 43,
+  "vent": [
+   {
+    "kmh": 40,
+    "pression": 76,
+    "effort_N": 33,
+    "renversement_Nm": 25.4,
+    "couple_axe_Nm": 0.29,
+    "arrachement_N": 0
+   },
+   {
+    "kmh": 60,
+    "pression": 170,
+    "effort_N": 74,
+    "renversement_Nm": 57.1,
+    "couple_axe_Nm": 0.65,
+    "arrachement_N": 48
+   },
+   {
+    "kmh": 80,
+    "pression": 303,
+    "effort_N": 132,
+    "renversement_Nm": 101.5,
+    "couple_axe_Nm": 1.16,
+    "arrachement_N": 124
+   },
+   {
+    "kmh": 100,
+    "pression": 473,
+    "effort_N": 206,
+    "renversement_Nm": 158.6,
+    "couple_axe_Nm": 1.81,
+    "arrachement_N": 222
+   }
+  ],
+  "rapport_total": 80.55,
+  "entraxe_courroie_mm": 58.62,
+  "collisions": [],
+  "balayage": [
+   [
+    "butee_poteau",
+    "butee_coulisseau",
+    12.4,
+    194.0
+   ]
+  ]
+ },
+ "distributeur": {
+  "masse_tete_kg": 10.59,
+  "masse_fixe_kg": 4.07,
+  "centre_gravite_tete_mm": [
+   -6,
+   -1,
+   741
+  ],
+  "inertie_kgm2": 0.224,
+  "couple_acceleration_Nm": 0.23,
+  "surface_face_m2": 0.421,
+  "surface_cote_m2": 0.252,
+  "hauteur_poussee_m": 0.82,
+  "couple_rappel_Nm": 30.3,
+  "vent_de_bascule_sans_piquets_kmh": 45,
+  "vent": [
+   {
+    "kmh": 40,
+    "pression": 76,
+    "effort_N": 32,
+    "renversement_Nm": 23.6,
+    "couple_axe_Nm": 0.28,
+    "arrachement_N": 0
+   },
+   {
+    "kmh": 60,
+    "pression": 170,
+    "effort_N": 72,
+    "renversement_Nm": 53.1,
+    "couple_axe_Nm": 0.63,
+    "arrachement_N": 39
+   },
+   {
+    "kmh": 80,
+    "pression": 303,
+    "effort_N": 127,
+    "renversement_Nm": 94.4,
+    "couple_axe_Nm": 1.12,
+    "arrachement_N": 110
+   },
+   {
+    "kmh": 100,
+    "pression": 473,
+    "effort_N": 199,
+    "renversement_Nm": 147.5,
+    "couple_axe_Nm": 1.74,
+    "arrachement_N": 200
+   }
+  ],
+  "rapport_total": 80.55,
+  "entraxe_courroie_mm": 58.62,
+  "collisions": [],
+  "balayage": [
+   [
+    "butee_poteau",
+    "butee_coulisseau",
+    12.4,
+    194.0
+   ]
+  ]
+ },
+ "pieces": [
+  {
+   "nom": "moyeu_poulie",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Moyeu fixe : se visse sur le pied, traverse le plateau de tête, porte la poulie de 60 dents et laisse passer le câble.",
+   "dimensions": [
+    80.0,
+    80.1,
+    48.0
+   ],
+   "volume_cm3": 67.6,
+   "masse_g": 33
+  },
+  {
+   "nom": "support_moteur",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Table du motoréducteur (arbre vers le bas) ; ses lumières tendent la courroie.",
+   "dimensions": [
+    60.0,
+    94.0,
+    28.0
+   ],
+   "volume_cm3": 43.3,
+   "masse_g": 21
+  },
+  {
+   "nom": "butee_poteau",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Poteau fixe sur le pied : son doigt arrête le coulisseau de la tête ; sa languette porte l'aimant d'origine.",
+   "dimensions": [
+    90.0,
+    46.0,
+    46.0
+   ],
+   "volume_cm3": 48.4,
+   "masse_g": 23
+  },
+  {
+   "nom": "butee_coulisseau",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Coulisseau de butée : glisse dans la lumière du plateau de tête ; c'est lui qui donne plus d'un tour de course.",
+   "dimensions": [
+    20.0,
+    17.0,
+    36.4
+   ],
+   "volume_cm3": 5.8,
+   "masse_g": 4
+  },
+  {
+   "nom": "porte_capteur",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Porte-capteur d'origine (effet Hall), vissé sous le bord du plateau de tête.",
+   "dimensions": [
+    24.0,
+    14.0,
+    6.0
+   ],
+   "volume_cm3": 1.9,
+   "masse_g": 1
+  },
+  {
+   "nom": "nacelle_corps",
+   "sorte": "imprimée",
+   "quantite": 4,
+   "role": "Corps de nacelle : reçoit la carte de 40 x 40 mm ; la nappe sort par le dessous, derrière la carte.",
+   "dimensions": [
+    32.0,
+    54.0,
+    62.0
+   ],
+   "volume_cm3": 24.3,
+   "masse_g": 18
+  },
+  {
+   "nom": "nacelle_capot_g",
+   "sorte": "imprimée",
+   "quantite": 2,
+   "role": "Capot des caméras grand champ : vitre de Ø 30 collée, demi-visière courte qui ne mord pas sur le champ.",
+   "dimensions": [
+    21.0,
+    58.1,
+    62.0
+   ],
+   "volume_cm3": 10.4,
+   "masse_g": 8
+  },
+  {
+   "nom": "nacelle_capot_t",
+   "sorte": "imprimée",
+   "quantite": 2,
+   "role": "Capot des longues focales : rallonge pour l'objectif de 12 mm, visière tubulaire de 50 mm.",
+   "dimensions": [
+    70.0,
+    48.0,
+    62.0
+   ],
+   "volume_cm3": 27.6,
+   "masse_g": 21
+  },
+  {
+   "nom": "nacelle_chape",
+   "sorte": "imprimée",
+   "quantite": 4,
+   "role": "Chape : se serre dans la rainure du dessus de la barre ; règle le site (0 à 40°) et, de quelques degrés, l'azimut.",
+   "dimensions": [
+    35.0,
+    94.0,
+    50.0
+   ],
+   "volume_cm3": 26.2,
+   "masse_g": 20
+  },
+  {
+   "nom": "passe_cables_a",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Demi-plaque arrière du passe-câbles (dans le boîtier) : quatre fentes pour les nappes des caméras.",
+   "dimensions": [
+    32.0,
+    140.0,
+    4.0
+   ],
+   "volume_cm3": 17.2,
+   "masse_g": 13
+  },
+  {
+   "nom": "passe_cables_b",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Demi-plaque avant du passe-câbles : avec l'autre, elle serre les câbles ronds dans huit encoches.",
+   "dimensions": [
+    18.0,
+    140.0,
+    4.0
+   ],
+   "volume_cm3": 9.6,
+   "masse_g": 7
+  },
+  {
+   "nom": "support_casquette",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Support de la casquette : une patte dans la rainure avant du mât, une fourche sur laquelle se visse la casquette.",
+   "dimensions": [
+    90.0,
+    60.0,
+    60.0
+   ],
+   "volume_cm3": 50.2,
+   "masse_g": 24
+  },
+  {
+   "nom": "platine_electronique",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Platine du boîtier : plots du Raspberry Pi 5 et du modem, grille au pas de 10 mm pour les petits modules.",
+   "dimensions": [
+    9.0,
+    186.0,
+    136.0
+   ],
+   "volume_cm3": 99.4,
+   "masse_g": 48
+  },
+  {
+   "nom": "colonne_appat",
+   "sorte": "imprimée",
+   "quantite": 3,
+   "role": "Colonne du disque d'appât (repère propre, base en z = 0).",
+   "dimensions": [
+    16.0,
+    16.0,
+    67.0
+   ],
+   "volume_cm3": 11.9,
+   "masse_g": 9
+  },
+  {
+   "nom": "cale_distributeur",
+   "sorte": "imprimée",
+   "quantite": 3,
+   "role": "Cale qui centre le distributeur sur le plateau (repère propre : le distributeur est du côté des x négatifs).",
+   "dimensions": [
+    12.0,
+    30.0,
+    14.0
+   ],
+   "volume_cm3": 3.9,
+   "masse_g": 3
+  },
+  {
+   "nom": "chariot_camera",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Couvercle du boîtier de la caméra d'appât : se serre dans la rainure du dessous de la traverse et coulisse.",
+   "dimensions": [
+    44.0,
+    82.0,
+    6.0
+   ],
+   "volume_cm3": 21.3,
+   "masse_g": 16
+  },
+  {
+   "nom": "boitier_camera",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Cuvette de la caméra d'appât : vitre de Ø 30 collée par dessous, quatre plots pour la caméra, place pour la carte d'adaptation.",
+   "dimensions": [
+    44.0,
+    82.0,
+    26.0
+   ],
+   "volume_cm3": 24.1,
+   "masse_g": 18
+  },
+  {
+   "nom": "pince_tige",
+   "sorte": "imprimée",
+   "quantite": 2,
+   "role": "Pince d'une tige de guidage, sous la traverse (cote = +1 à gauche, -1 à droite).",
+   "dimensions": [
+    24.0,
+    44.0,
+    20.0
+   ],
+   "volume_cm3": 19.5,
+   "masse_g": 15
+  },
+  {
+   "nom": "jupe_cage",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Jupe de la cage, d'une seule pièce : trois anneaux, 106 barreaux, quatre paliers (repère propre, base en z = 0).",
+   "dimensions": [
+    174.1,
+    204.0,
+    105.2
+   ],
+   "volume_cm3": 97.1,
+   "masse_g": 47
+  },
+  {
+   "nom": "support_servo",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Support du servomoteur de la cage, dans la rainure arrière de la traverse.",
+   "dimensions": [
+    46.5,
+    76.0,
+    37.0
+   ],
+   "volume_cm3": 22.8,
+   "masse_g": 17
+  },
+  {
+   "nom": "manivelle",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Manivelle de 48,5 mm, à visser sur le bras métallique livré avec le servomoteur (repère propre, dans le plan YZ).",
+   "dimensions": [
+    5.0,
+    18.0,
+    63.5
+   ],
+   "volume_cm3": 3.3,
+   "masse_g": 3
+  },
+  {
+   "nom": "biellette",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Biellette de 100 mm entre la manivelle et la jupe (repère propre, dans le plan YZ).",
+   "dimensions": [
+    5.0,
+    10.0,
+    110.0
+   ],
+   "volume_cm3": 5.3,
+   "masse_g": 4
+  },
+  {
+   "nom": "platine_antenne",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Platine d'adaptation entre le potelet et l'équerre orientable livrée avec l'antenne.",
+   "dimensions": [
+    5.0,
+    80.0,
+    56.0
+   ],
+   "volume_cm3": 21.8,
+   "masse_g": 16
+  },
+  {
+   "nom": "boitier_veille",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Boîtier de la caméra de veille : s'emmanche sur le potelet, la carte de 38 x 38 mm regarde le ciel sous un dôme.",
+   "dimensions": [
+    70.0,
+    70.1,
+    48.0
+   ],
+   "volume_cm3": 60.8,
+   "masse_g": 29
+  },
+  {
+   "nom": "bague_dome",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Bague qui serre la collerette du dôme sur le boîtier de veille.",
+   "dimensions": [
+    70.0,
+    70.1,
+    3.1
+   ],
+   "volume_cm3": 5.3,
+   "masse_g": 4
+  },
+  {
+   "nom": "attache_cable",
+   "sorte": "imprimée",
+   "quantite": 12,
+   "role": "Attache de câble pour les rainures : une vis M4 et son écrou en T, un collier passe dans les deux fentes.",
+   "dimensions": [
+    20.0,
+    12.0,
+    6.0
+   ],
+   "volume_cm3": 1.1,
+   "masse_g": 1
+  },
+  {
+   "nom": "boitier_bouton",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Boîtier du bouton « fait » (poussoir étanche de Ø 16), à visser dans la rainure d'un poteau.",
+   "dimensions": [
+    30.0,
+    34.0,
+    34.0
+   ],
+   "volume_cm3": 11.3,
+   "masse_g": 8
+  },
+  {
+   "nom": "pied",
+   "sorte": "usinée",
+   "quantite": 1,
+   "role": "Pied en étoile à trois pattes : pieds filetés de mise à niveau au bout, piquets juste avant.",
+   "matiere": "cp",
+   "dimensions": [
+    823.4,
+    722.5,
+    18.0
+   ],
+   "volume_cm3": 2928.3,
+   "masse_g": 2050,
+   "percages": [
+    {
+     "x": 0,
+     "y": 0,
+     "d": 20.0,
+     "profondeur": null,
+     "quoi": "passage du câble 12 V et centrage du moyeu"
+    },
+    {
+     "x": 22.6,
+     "y": 22.6,
+     "d": 4.5,
+     "profondeur": null,
+     "quoi": "vis du moyeu fixe (4 x 30, écrous dessous)"
+    },
+    {
+     "x": -22.6,
+     "y": 22.6,
+     "d": 4.5,
+     "profondeur": null,
+     "quoi": "vis du moyeu fixe (4 x 30, écrous dessous)"
+    },
+    {
+     "x": -22.6,
+     "y": -22.6,
+     "d": 4.5,
+     "profondeur": null,
+     "quoi": "vis du moyeu fixe (4 x 30, écrous dessous)"
+    },
+    {
+     "x": 22.6,
+     "y": -22.6,
+     "d": 4.5,
+     "profondeur": null,
+     "quoi": "vis du moyeu fixe (4 x 30, écrous dessous)"
+    },
+    {
+     "x": 0.0,
+     "y": 430.0,
+     "d": 12.0,
+     "profondeur": null,
+     "quoi": "douille à frapper M10 du pied fileté"
+    },
+    {
+     "x": 0.0,
+     "y": 370.0,
+     "d": 14.0,
+     "profondeur": null,
+     "quoi": "piquet d'ancrage"
+    },
+    {
+     "x": -372.4,
+     "y": -215.0,
+     "d": 12.0,
+     "profondeur": null,
+     "quoi": "douille à frapper M10 du pied fileté"
+    },
+    {
+     "x": -320.4,
+     "y": -185.0,
+     "d": 14.0,
+     "profondeur": null,
+     "quoi": "piquet d'ancrage"
+    },
+    {
+     "x": 372.4,
+     "y": -215.0,
+     "d": 12.0,
+     "profondeur": null,
+     "quoi": "douille à frapper M10 du pied fileté"
+    },
+    {
+     "x": 320.4,
+     "y": -185.0,
+     "d": 14.0,
+     "profondeur": null,
+     "quoi": "piquet d'ancrage"
+    },
+    {
+     "x": -32.0,
+     "y": -138.0,
+     "d": 5.5,
+     "profondeur": null,
+     "quoi": "vis M5 du poteau de butée"
+    },
+    {
+     "x": 32.0,
+     "y": -138.0,
+     "d": 5.5,
+     "profondeur": null,
+     "quoi": "vis M5 du poteau de butée"
+    }
+   ],
+   "a_verifier": [
+    {
+     "x": 65.4,
+     "y": 65.4,
+     "d": 5.5,
+     "quoi": "vis de la couronne fixe du plateau tournant"
+    },
+    {
+     "x": -65.4,
+     "y": 65.4,
+     "d": 5.5,
+     "quoi": "vis de la couronne fixe du plateau tournant"
+    },
+    {
+     "x": -65.4,
+     "y": -65.4,
+     "d": 5.5,
+     "quoi": "vis de la couronne fixe du plateau tournant"
+    },
+    {
+     "x": 65.4,
+     "y": -65.4,
+     "d": 5.5,
+     "quoi": "vis de la couronne fixe du plateau tournant"
+    },
+    {
+     "x": 80.0,
+     "y": 0.0,
+     "d": 22.0,
+     "quoi": "trou d'accès aux vis de la couronne de tête"
+    }
+   ]
+  },
+  {
+   "nom": "plateau_tete",
+   "sorte": "usinée",
+   "quantite": 1,
+   "role": "Plateau de tête : porte le mât, le moteur et la butée ; tourne sur le plateau à billes.",
+   "matiere": "cp",
+   "dimensions": [
+    240.0,
+    240.0,
+    18.0
+   ],
+   "volume_cm3": 766.2,
+   "masse_g": 536,
+   "percages": [
+    {
+     "x": 0,
+     "y": 0,
+     "d": 46.0,
+     "profondeur": null,
+     "quoi": "passage du moyeu fixe"
+    },
+    {
+     "x": -55.0,
+     "y": 0,
+     "d": 8.5,
+     "profondeur": null,
+     "quoi": "vis M8 dans l'âme du mât (tête dessous)"
+    },
+    {
+     "x": -84.0,
+     "y": 0,
+     "d": 9.5,
+     "profondeur": 14,
+     "quoi": "insert à visser M6 : équerre arrière du mât"
+    },
+    {
+     "x": -55.0,
+     "y": -29.0,
+     "d": 9.5,
+     "profondeur": 14,
+     "quoi": "insert à visser M6 : équerre latérale du mât"
+    },
+    {
+     "x": 38.6,
+     "y": -38,
+     "d": 8.0,
+     "profondeur": 13,
+     "quoi": "insert à visser M5 : support du moteur"
+    },
+    {
+     "x": 78.6,
+     "y": -38,
+     "d": 8.0,
+     "profondeur": 13,
+     "quoi": "insert à visser M5 : support du moteur"
+    },
+    {
+     "x": -55.0,
+     "y": 29.0,
+     "d": 9.5,
+     "profondeur": 14,
+     "quoi": "insert à visser M6 : équerre latérale du mât"
+    },
+    {
+     "x": 38.6,
+     "y": 38,
+     "d": 8.0,
+     "profondeur": 13,
+     "quoi": "insert à visser M5 : support du moteur"
+    },
+    {
+     "x": 78.6,
+     "y": 38,
+     "d": 8.0,
+     "profondeur": 13,
+     "quoi": "insert à visser M5 : support du moteur"
+    },
+    {
+     "x": -0.0,
+     "y": -103.0,
+     "d": 5.0,
+     "profondeur": null,
+     "quoi": "passage des fils du capteur d'origine"
+    }
+   ],
+   "a_verifier": [
+    {
+     "x": 56.6,
+     "y": 56.6,
+     "d": 5.5,
+     "quoi": "vis de la couronne de tête du plateau tournant"
+    },
+    {
+     "x": -56.6,
+     "y": 56.6,
+     "d": 5.5,
+     "quoi": "vis de la couronne de tête du plateau tournant"
+    },
+    {
+     "x": -56.6,
+     "y": -56.6,
+     "d": 5.5,
+     "quoi": "vis de la couronne de tête du plateau tournant"
+    },
+    {
+     "x": 56.6,
+     "y": -56.6,
+     "d": 5.5,
+     "quoi": "vis de la couronne de tête du plateau tournant"
+    }
+   ]
+  },
+  {
+   "nom": "plateau_appat",
+   "sorte": "usinée",
+   "quantite": 1,
+   "role": "Plateau d'appât : coiffe le mât, porte le portique et l'appât.",
+   "matiere": "cp",
+   "dimensions": [
+    370.0,
+    370.0,
+    18.0
+   ],
+   "volume_cm3": 1925.3,
+   "masse_g": 1348,
+   "percages": [
+    {
+     "x": -55.0,
+     "y": 0,
+     "d": 8.5,
+     "profondeur": null,
+     "quoi": "vis M8 à tête fraisée dans l'âme du mât (fraiser le dessus)"
+    },
+    {
+     "x": -26.0,
+     "y": 0,
+     "d": 6.5,
+     "profondeur": null,
+     "quoi": "vis M6 fraisée : équerre avant sous le plateau"
+    },
+    {
+     "x": -55.0,
+     "y": -29.0,
+     "d": 6.5,
+     "profondeur": null,
+     "quoi": "vis M6 fraisée : équerre latérale sous le plateau"
+    },
+    {
+     "x": 0,
+     "y": -165.0,
+     "d": 8.5,
+     "profondeur": null,
+     "quoi": "vis M8 dans l'âme du poteau (tête dessous)"
+    },
+    {
+     "x": -29.0,
+     "y": -165.0,
+     "d": 9.5,
+     "profondeur": 14,
+     "quoi": "insert à visser M6 : équerre du poteau"
+    },
+    {
+     "x": 29.0,
+     "y": -165.0,
+     "d": 9.5,
+     "profondeur": 14,
+     "quoi": "insert à visser M6 : équerre du poteau"
+    },
+    {
+     "x": -55.0,
+     "y": 29.0,
+     "d": 6.5,
+     "profondeur": null,
+     "quoi": "vis M6 fraisée : équerre latérale sous le plateau"
+    },
+    {
+     "x": 0,
+     "y": 165.0,
+     "d": 8.5,
+     "profondeur": null,
+     "quoi": "vis M8 dans l'âme du poteau (tête dessous)"
+    },
+    {
+     "x": -29.0,
+     "y": 165.0,
+     "d": 9.5,
+     "profondeur": 14,
+     "quoi": "insert à visser M6 : équerre du poteau"
+    },
+    {
+     "x": 29.0,
+     "y": 165.0,
+     "d": 9.5,
+     "profondeur": 14,
+     "quoi": "insert à visser M6 : équerre du poteau"
+    },
+    {
+     "x": 80.0,
+     "y": 0.0,
+     "d": 5.5,
+     "profondeur": null,
+     "quoi": "vis M5 x 110 d'une colonne du disque d'appât"
+    },
+    {
+     "x": -40.0,
+     "y": 69.3,
+     "d": 5.5,
+     "profondeur": null,
+     "quoi": "vis M5 x 110 d'une colonne du disque d'appât"
+    },
+    {
+     "x": -40.0,
+     "y": -69.3,
+     "d": 5.5,
+     "profondeur": null,
+     "quoi": "vis M5 x 110 d'une colonne du disque d'appât"
+    }
+   ],
+   "a_verifier": []
+  },
+  {
+   "nom": "disque_appat",
+   "sorte": "usinée",
+   "quantite": 1,
+   "role": "Disque sur lequel se pose la coupelle d'appât ; la jupe de la cage s'y referme.",
+   "matiere": "cp",
+   "dimensions": [
+    220.0,
+    220.0,
+    18.0
+   ],
+   "volume_cm3": 682.2,
+   "masse_g": 478,
+   "percages": [
+    {
+     "x": 80.0,
+     "y": 0.0,
+     "d": 5.5,
+     "profondeur": null,
+     "quoi": "vis M5 x 110 fraisée (fraiser le dessus)"
+    },
+    {
+     "x": -40.0,
+     "y": 69.3,
+     "d": 5.5,
+     "profondeur": null,
+     "quoi": "vis M5 x 110 fraisée (fraiser le dessus)"
+    },
+    {
+     "x": -40.0,
+     "y": -69.3,
+     "d": 5.5,
+     "profondeur": null,
+     "quoi": "vis M5 x 110 fraisée (fraiser le dessus)"
+    },
+    {
+     "x": 0,
+     "y": -95.0,
+     "d": 5.1,
+     "profondeur": null,
+     "quoi": "pied d'une tige de guidage de la jupe"
+    },
+    {
+     "x": 0,
+     "y": 95.0,
+     "d": 5.1,
+     "profondeur": null,
+     "quoi": "pied d'une tige de guidage de la jupe"
+    }
+   ],
+   "a_verifier": []
+  },
+  {
+   "nom": "casquette",
+   "sorte": "usinée",
+   "quantite": 1,
+   "role": "Pare-soleil du boîtier d'électronique.",
+   "matiere": "cp",
+   "dimensions": [
+    120.0,
+    280.0,
+    18.0
+   ],
+   "volume_cm3": 603.7,
+   "masse_g": 423,
+   "percages": [
+    {
+     "x": -22.0,
+     "y": -20,
+     "d": 4.5,
+     "profondeur": null,
+     "quoi": "vis M4 vers la fourche du support de casquette"
+    },
+    {
+     "x": -22.0,
+     "y": 20,
+     "d": 4.5,
+     "profondeur": null,
+     "quoi": "vis M4 vers la fourche du support de casquette"
+    },
+    {
+     "x": 38.0,
+     "y": -20,
+     "d": 4.5,
+     "profondeur": null,
+     "quoi": "vis M4 vers la fourche du support de casquette"
+    },
+    {
+     "x": 38.0,
+     "y": 20,
+     "d": 4.5,
+     "profondeur": null,
+     "quoi": "vis M4 vers la fourche du support de casquette"
+    }
+   ],
+   "a_verifier": []
+  },
+  {
+   "nom": "plafond_cage",
+   "sorte": "usinée",
+   "quantite": 1,
+   "role": "Plafond transparent de la cage : la caméra d'appât regarde au travers.",
+   "matiere": "pc",
+   "dimensions": [
+    160.0,
+    160.0,
+    3.0
+   ],
+   "volume_cm3": 60.2,
+   "masse_g": 72,
+   "percages": [
+    {
+     "x": 0,
+     "y": -60.0,
+     "d": 5.3,
+     "profondeur": null,
+     "quoi": "tige filetée M5 (un écrou dessus, un dessous)"
+    },
+    {
+     "x": 0,
+     "y": 60.0,
+     "d": 5.3,
+     "profondeur": null,
+     "quoi": "tige filetée M5 (un écrou dessus, un dessous)"
+    }
+   ],
+   "a_verifier": []
+  }
+ ]
+}
