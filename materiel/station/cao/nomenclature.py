@@ -10,6 +10,7 @@ RACINE = os.path.dirname(ICI)
 
 # face posée sur le plateau de l'imprimante, et supports éventuels
 POSE = dict(
+    gousset_portique=("à plat", "non"),
     moyeu_poulie=("bride à plat, dents en haut", "non"),
     support_moteur=("table à plat (pièce retournée)", "non"),
     butee_poteau=("sur le flanc (le profil en L à plat)", "non"),

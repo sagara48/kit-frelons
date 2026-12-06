@@ -107,13 +107,14 @@ dessus), `LUMIERE`, `A_VERIFIER_D…` (à ne percer qu'après avoir mesuré la p
 
 ## Pièces à imprimer (dossiers `stl/` et `step/`)
 
-27 modèles, 51 pièces, environ 624 g d'ASA clair (blanc ou gris clair : il chauffe moins au soleil).
+28 modèles, 53 pièces, environ 649 g d'ASA clair (blanc ou gris clair : il chauffe moins au soleil).
 Réglages : buse de 0,4 mm, couches de 0,2 mm, 4 parois, remplissage de 25 %. La poulie du moyeu gagne à être imprimée en
 couches de 0,12 mm. Les masses supposent ces réglages.
 
 | Pièce | Qté | Encombrement (mm) | Masse l'une | Pose sur le plateau | Supports | Rôle |
 |---|---|---|---|---|---|---|
-| `moyeu_poulie` | 1 | 80 x 80 x 48 | 33 g | bride à plat, dents en haut | non | Moyeu fixe : se visse sur le pied, traverse le plateau de tête, porte la poulie de 60 dents et laisse passer le câble. |
+| `gousset_portique` | 2 | 5 x 84 x 90 | 15 g | à plat | non | Gousset plat d'un angle du portique, sur les faces avant : empêche la traverse de tourner sur ses deux vis en bout. |
+| `moyeu_poulie` | 1 | 80 x 80 x 48 | 32 g | bride à plat, dents en haut | non | Moyeu fixe : se visse sur le pied, traverse le plateau de tête, porte la poulie de 60 dents et laisse passer le câble. |
 | `support_moteur` | 1 | 60 x 94 x 28 | 21 g | table à plat (pièce retournée) | non | Table du motoréducteur (arbre vers le bas) ; ses lumières tendent la courroie. |
 | `butee_poteau` | 1 | 90 x 46 x 46 | 23 g | sur le flanc (le profil en L à plat) | non | Poteau fixe sur le pied : son doigt arrête le coulisseau de la tête ; sa languette porte l'aimant d'origine. |
 | `butee_coulisseau` | 1 | 20 x 17 x 36 | 4 g | bloc à plat, pion vers le haut | non | Coulisseau de butée : glisse dans la lumière du plateau de tête ; c'est lui qui donne plus d'un tour de course. |
@@ -121,7 +122,7 @@ couches de 0,12 mm. Les masses supposent ces réglages.
 | `nacelle_corps` | 4 | 32 x 54 x 62 | 18 g | fond à plat, ouverture vers le haut | non | Corps de nacelle : reçoit la carte de 40 x 40 mm ; la nappe sort par le dessous, derrière la carte. |
 | `nacelle_capot_g` | 2 | 21 x 58 x 62 | 8 g | visière vers le haut | sous le rebord (2 mm) | Capot des caméras grand champ : vitre de Ø 30 collée, demi-visière courte qui ne mord pas sur le champ. |
 | `nacelle_capot_t` | 2 | 70 x 48 x 62 | 21 g | visière vers le haut | sous le rebord (2 mm) | Capot des longues focales : rallonge pour l'objectif de 12 mm, visière tubulaire de 50 mm. |
-| `nacelle_chape` | 4 | 35 x 94 x 50 | 20 g | semelle à plat | non | Chape : se serre dans la rainure du dessus de la barre ; règle le site (0 à 40°) et, de quelques degrés, l'azimut. |
+| `nacelle_chape` | 4 | 35 x 94 x 50 | 19 g | semelle à plat | non | Chape : se serre dans la rainure du dessus de la barre ; règle le site (0 à 40°) et, de quelques degrés, l'azimut. |
 | `passe_cables_a` | 1 | 32 x 140 x 4 | 13 g | à plat | non | Demi-plaque arrière du passe-câbles (dans le boîtier) : quatre fentes pour les nappes des caméras. |
 | `passe_cables_b` | 1 | 18 x 140 x 4 | 7 g | à plat | non | Demi-plaque avant du passe-câbles : avec l'autre, elle serre les câbles ronds dans huit encoches. |
 | `support_casquette` | 1 | 90 x 60 x 60 | 24 g | sur le flanc | non | Support de la casquette : une patte dans la rainure avant du mât, une fourche sur laquelle se visse la casquette. |

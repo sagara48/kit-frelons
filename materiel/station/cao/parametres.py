@@ -92,7 +92,7 @@ ENTRAXE = entraxe_courroie()  # 58,6 mm : distance entre l'axe de rotation et l'
 X_MOTEUR = ENTRAXE            # le moteur est devant l'axe, sous le boîtier
 
 # ---------- butées ±190° et repère d'origine ----------
-BUTEE_R = 108.0               # rayon de la lumière du coulisseau dans le plateau de tête
+BUTEE_R = 110.0               # rayon de la lumière du coulisseau dans le plateau de tête
 BUTEE_LUMIERE = 8.4           # largeur de la lumière
 BUTEE_COURSE = 36.0           # degrés de course libre du coulisseau (donne ±190° de course à la tête)
 BUTEE_AZ_TETE = 90.0          # azimut du coulisseau sur la tête ; le doigt fixe est à l'opposé sur le pied

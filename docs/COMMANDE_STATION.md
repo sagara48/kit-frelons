@@ -11,16 +11,16 @@ plus ou moins 30 %. Ports non comptés. **Rien n'est commandé : c'est une liste
 | Lot | Montant | Le dossier comptait |
 |---|---|---|
 | Table d'essai (étage 1) : Raspberry Pi 5, kit des 4 caméras, caméra d'appât | 500,32 € | ≈ 550 € |
-| Mécanique : profilés, pied, plateau tournant, moteur, nacelles, boîtiers | 499,81 € | ≈ 235 € avec l'électronique |
+| Mécanique : profilés, pied, plateau tournant, moteur, nacelles, boîtiers | 494,81 € | ≈ 235 € avec l'électronique |
 | Électronique de la tête | 177,60 € | (compris ci-dessus) |
 | Énergie et 4G (étage 3) | 589,28 € | ≈ 495 € |
 | Les quatre compléments | 239,47 € | ≈ 30 € (la seule caméra de veille) |
-| **Total** | **2 006,48 €** | ≈ 1 280 € |
+| **Total** | **2 001,48 €** | ≈ 1 280 € |
 
 Sur ce total, 1 288,48 € sont des prix relevés ; le reste est estimé.
 
 **Pourquoi c'est plus que dans le dossier.** Le dossier chiffrait la mécanique à grands traits. Dessinée pièce par pièce,
-elle demande trois mètres de profilé au prix réel, quatorze équerres, un vrai boîtier, des vitres, de la visserie inox, du
+elle demande trois mètres de profilé au prix réel, douze équerres, un vrai boîtier, des vitres, de la visserie inox, du
 filament, et une électronique de tête complète (superviseur, trois abaisseurs, fusibles, câbles). Les compléments n'étaient
 pas au budget. L'atelier fournit sans doute déjà une partie des fournitures (contreplaqué, filament, visserie, fils) :
 compter alors 100 à 150 € de moins.
@@ -34,9 +34,9 @@ la réception, avant d'usiner ou d'imprimer ce qui s'y fixe.
 | Qté | Pièce | Référence | Prix | Total | |
 |---|---|---|---|---|---|
 | 3 | Profilé aluminium 30 x 30, rainure de 6 mm, longueur 1 m | RS PRO 761-3280 | 27,73 € | 83,19 € | relevé ; mât 904 + potelet 84 ; barre 1000 ; 2 poteaux de 340 + traverse de 300 |
-| 14 | Équerre de série 30 pour rainure de 6 mm | même gamme que le profilé | 2,50 € | 35,00 € | est. ; 3 au pied du mât, 1 sous la barre, 3 sous le plateau d'appât, 4 aux poteaux, 2 à la traverse, 1 au potelet |
-| 1 | Écrous en T pour rainure de 6 mm : 50 en M5, 15 en M4 | même gamme | 18,00 € | 18,00 € | est. ; le lot ; 43 et 14 utilisés |
-| | **Sous-total** | | | **136,19 €** | |
+| 12 | Équerre de série 30 pour rainure de 6 mm | même gamme que le profilé | 2,50 € | 30,00 € | est. ; 3 au pied du mât, 1 sous la barre, 3 sous le plateau d'appât, 4 aux poteaux, 1 au potelet |
+| 1 | Écrous en T pour rainure de 6 mm : 50 en M5, 15 en M4 | même gamme | 18,00 € | 18,00 € | est. ; le lot ; 47 et 14 utilisés |
+| | **Sous-total** | | | **131,19 €** | |
 
 ## Pied et plateau tournant
 
@@ -46,7 +46,7 @@ la réception, avant d'usiner ou d'imprimer ce qui s'y fixe.
 | 1 | Plateau tournant à billes en aluminium, Ø 200 (intérieur 145, épaisseur 10) | type « lazy susan » 200 mm | 22,00 € | 22,00 € | est. ; cotes d'une fiche VXB ; perçage à relever sur la pièce |
 | 3 | Pied de nivellement M10 x 100, patin de Ø 50 | quincaillerie | 4,00 € | 12,00 € | est. |
 | 3 | Douille à frapper M10 | quincaillerie | 1,00 € | 3,00 € | est. |
-| 3 | Ancre de sol à visser, 40 cm | jardinerie | 5,00 € | 15,00 € | est. ; obligatoires : sans elles la station bascule vers 45 km/h |
+| 3 | Ancre de sol à visser, 40 cm | jardinerie | 5,00 € | 15,00 € | est. ; obligatoires : sans elles la station bascule un peu au-dessus de 40 km/h |
 | | **Sous-total** | | | **97,00 €** | |
 
 ## Entraînement et butée
@@ -69,7 +69,7 @@ la réception, avant d'usiner ou d'imprimer ce qui s'y fixe.
 | 6 | Verre minéral plat de montre, Ø 30 x 1,5 mm | fournitures d'horlogerie | 2,50 € | 15,00 € | est. ; 4 nacelles, 1 caméra d'appât, 1 de rechange |
 | 1 | Boîtier ABS étanche 200 x 150 x 77 mm | RS 364-8138 | 42,72 € | 42,72 € | relevé ; le boîtier d'électronique |
 | 1 | Boîtier étanche d'environ 160 x 90 x 60 mm |  | 15,00 € | 15,00 € | est. ; le récepteur de tags |
-| 1 | Filament ASA clair, 1 kg |  | 30,00 € | 30,00 € | est. ; les pièces en demandent 0,62 kg |
+| 1 | Filament ASA clair, 1 kg |  | 30,00 € | 30,00 € | est. ; les pièces en demandent 0,65 kg |
 | 1 | Inserts à visser dans le bois : 12 en M6, 6 en M5 | quincaillerie | 9,00 € | 9,00 € | est. ; le lot |
 | 1 | Inserts laiton à poser à chaud, M4 |  | 5,00 € | 5,00 € | est. ; le lot ; 16 utilisés |
 | 1 | Visserie inox : M3, M4, M5, M6, M8, rondelles, écrous frein | quincaillerie | 30,00 € | 30,00 € | est. ; détail dans CONCEPTION_STATION.md, § 7 |

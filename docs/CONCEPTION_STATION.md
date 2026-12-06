@@ -8,7 +8,7 @@ n'ai pas le plan sont signalées « à vérifier ».
 
 ## 1. En bref
 
-- Le modèle complet est dans `materiel/station/` : sources paramétrées, 27 pièces à imprimer (STL, STEP), 6 plaques à
+- Le modèle complet est dans `materiel/station/` : sources paramétrées, 28 pièces à imprimer (STL, STEP), 6 plaques à
   usiner (DXF), plans cotés, schéma de câblage, nomenclature.
 - Ce qu'il faut acheter est dans `COMMANDE_STATION.md` : **environ 2 000 €** tout compris, contre 1 280 € au dossier.
 - Trois choses changent par rapport au dossier : une courroie entre le moteur et l'axe (le câble 12 V passe ainsi au
@@ -52,9 +52,9 @@ derrière l'axe de rotation, le moteur à 58,6 mm devant.
 | Entraînement | moteur dans l'axe, accouplé à un moignon | moteur à côté de l'axe, courroie GT2 sur une poulie fixe de 60 dents | réduction totale 80,55:1 ; jeu ramené de 1° à 0,33° sur la tête ; le centre de l'axe est libre |
 | Passage du 12 V | boucle de câble à l'extérieur | câble dans l'axe, qui se vrille de ± 190° sur 27 cm | rien ne pend, rien ne s'accroche |
 | Codeur du moteur | sur l'arbre arrière | aucun : ce moteur n'a pas d'arbre arrière | les pas perdus se voient au repère d'origine et au recalage sur le paysage |
-| Masse de la tête | 2,9 kg | 10,0 kg (10,6 avec le distributeur) | voir le vent |
+| Masse de la tête | 2,9 kg | 10,1 kg (10,6 avec le distributeur) | voir le vent |
 | Inertie de la tête | 0,10 kg·m² | 0,21 kg·m² | 0,22 N·m pour accélérer à 60 °/s² : toujours très peu pour ce moteur |
-| Renversement à 100 km/h | 24 N·m | 80 à 160 N·m | **ancres obligatoires** (sans elles la station bascule vers 45 km/h) ; tenue garantie jusqu'à 80 km/h seulement (§ 10) |
+| Renversement à 100 km/h | 24 N·m | 80 à 160 N·m | **ancres obligatoires** (sans elles la station bascule un peu au-dessus de 40 km/h) ; tenue garantie jusqu'à 80 km/h seulement (§ 10) |
 | Budget | ≈ 1 280 € | ≈ 2 000 € | détail dans `COMMANDE_STATION.md` |
 
 La tête pèse plus parce que le dossier ne comptait ni le portique, ni les plateaux, ni les boîtiers garnis, ni la
@@ -138,8 +138,9 @@ visserie. Elle reste équilibrée : son centre de gravité tombe à 7 mm de l'ax
 ### 4.7 Plateau d'appât et portique
 
 - **Plateau d'appât** : disque de Ø 370 en contreplaqué de 18 mm, centré sur l'axe, à 1,10 m.
-- **Portique** : deux poteaux de 340 mm à ± 165 mm, une traverse de 300 mm. Tout ce qui surplombe l'appât s'accroche
-  dans la rainure du dessous de la traverse et coulisse.
+- **Portique** : deux poteaux de 340 mm à ± 165 mm, une traverse de 300 mm tenue par une vis en bout de chaque côté
+  et deux goussets plats imprimés sur la face avant. Tout ce qui surplombe l'appât s'accroche dans la rainure du
+  dessous de la traverse et coulisse.
 - **Caméra d'appât** (Camera Module 3) dans un petit boîtier à vitre, 193 mm au-dessus de l'appât. Ses deux connecteurs
   du Raspberry étant pris, elle y arrive par une paire d'adaptateurs et un câble HDMI fin.
 
@@ -188,7 +189,7 @@ Liste complète, cotes des perçages, pose sur le plateau de l'imprimante : `mat
 
 - **6 plaques** : cinq en contreplaqué filmé de 18 mm (un demi-panneau suffit), une en polycarbonate de 3 mm. Saturer
   les chants (époxy ou peinture).
-- **27 modèles imprimés, 51 pièces, 0,62 kg d'ASA clair.** La plus grande est la jupe (174 x 204 x 105 mm) ; la
+- **28 modèles imprimés, 53 pièces, 0,65 kg d'ASA clair.** La plus grande est la jupe (174 x 204 x 105 mm) ; la
   platine fait 186 x 136 mm.
 
 ![Plaques à usiner](../materiel/station/plans/planches_cnc.png)
@@ -251,23 +252,24 @@ La nuit il ne reste que le Pico, son abaisseur et le pilote au repos : de l'ordr
    Tarauder les âmes (M8 si le trou fait 6,8 mm, sinon M6) : mât aux deux bouts, poteaux en bas, traverse aux deux
    bouts, potelet en bas. Percer à Ø 8,5 chaque poteau à 325 mm du bas et la traverse en son milieu ; percer à Ø 5,5
    le milieu de la barre.
-2. **Pied** : douilles à frapper et pieds filetés, moyeu (4 vis M4 x 30), couronne fixe du plateau tournant, poteau de
+2. **Pied** : douilles à frapper et pieds filetés, moyeu (4 vis M4 x 30 à tête fraisée), couronne fixe du plateau tournant, poteau de
    butée (2 vis M5 x 35) avec son aimant collé.
 3. **Plateau de tête** : inserts, mât (vis M8 x 40 par dessous, rondelle large, trois équerres), puis pose sur la
-   couronne par le trou d'accès. Coulisseau : vis M5 x 45, rondelle large et écrou frein bas dessous, serrés sur le
-   pion et non sur le bois. Porte-capteur vissé dessous.
+   couronne par le trou d'accès. Coulisseau : vis M5 x 35 (pas plus longue : il n'y a que 10 mm sous le plateau), rondelle
+   large et écrou frein bas dessous, serrés sur le pion et non sur le bois. Porte-capteur vissé dessous.
 4. **Entraînement** : moteur sur sa table (4 vis M3 x 10 par dessous), poulie, courroie, table sur ses quatre inserts.
-5. **Barre** : vis M5 x 45 au travers, équerre dessous, chapes, nacelles (inserts à chaud M4), goulotte.
+5. **Barre** : vis M5 x 40 au travers, équerre dessous, chapes, nacelles (inserts à chaud M4), goulotte.
 6. **Boîtier** : percer le dos (2 trous) et découper le fond (28 x 124 mm, la demi-plaque sert de gabarit), platine,
    passe-câbles, casquette.
 7. **Haut** : plateau d'appât (vis M8 fraisée dans l'âme du mât, trois équerres dessous), poteaux (vis M8 par
-   dessous, deux équerres chacun), traverse (vis M8 x 50 à travers les poteaux), potelet, antenne, caméra de veille.
+   dessous, deux équerres chacun), traverse (vis M8 x 50 à travers les poteaux, deux goussets), potelet (vis M8 x 50 à
+   travers la traverse, une équerre), antenne, caméra de veille.
 8. **Appât** : colonnes et disque (3 vis M5 x 110 fraisées), ou cales du distributeur. Cage : pinces et tiges, tirants
    et plafond, jupe, servomoteur, manivelle, biellette.
 9. **Câbles** : nappes dans la goulotte, les autres le long du mât par des attaches imprimées, toujours avec une
    goutte d'eau avant d'entrer dans un boîtier. Mastic sur les fentes des nacelles.
 
-Visserie inox : M3 x 10, 12, 16 ; M4 x 10 et 30 ; M5 x 10, 12, 16, 20, 35, 45, 110 ; M6 x 16 et 30 fraisées ; M8 x 40
+Visserie inox : M3 x 10, 12, 16 ; M4 x 10, 12 et 30 ; M5 x 10, 12, 16, 20, 35, 40, 110 ; M6 x 16 et 30 fraisées ; M8 x 40
 et 50 ; vis M2 et M2,5 pour les cartes ; rondelles larges ; écrous frein.
 
 ## 8. Réglages
@@ -297,21 +299,21 @@ nomenclature.
 
 ## 10. Ce que le modèle a vérifié
 
-- **Collisions** : aucune entre les 87 éléments, cage ouverte ou fermée, ni dans la variante « distributeur ».
+- **Collisions** : aucune entre les 90 éléments, cage ouverte ou fermée, ni dans la variante « distributeur ».
 - **Rotation** : sur ± 190°, aucune pièce de la tête ne rencontre une pièce fixe, sauf le doigt de butée et le
   coulisseau, qui sont faits pour.
-- **Masses** : tête 10,0 kg avec la cage, 10,6 kg avec le distributeur garni ; partie fixe 4,1 kg.
+- **Masses** : tête 10,1 kg avec la cage, 10,6 kg avec le distributeur garni ; partie fixe 4,1 kg.
 - **Vent**, en comptant la surface de chaque pièce sans qu'elles se masquent (pessimiste) :
 
   | Vent | Poussée | Renversement | Traction sur une ancre |
   |---|---|---|---|
-  | 60 km/h | 74 N | 57 N·m | 48 N |
-  | 80 km/h | 132 N | 102 N·m | 124 N |
-  | 100 km/h | 206 N | 159 N·m | 222 N |
+  | 60 km/h | 75 N | 58 N·m | 49 N |
+  | 80 km/h | 133 N | 102 N·m | 125 N |
+  | 100 km/h | 207 N | 160 N·m | 223 N |
 
-  Le poids ne retient que 29 N·m. Une ancre à visser tient plusieurs fois ces 222 N.
+  Le poids ne retient que 29 N·m. Une ancre à visser tient plusieurs fois ces 223 N.
 - **Résistance** (ordres de grandeur, même calcul pessimiste). Le vent de face donne au pied du mât un moment de
-  44 N·m à 60 km/h, 78 N·m à 80 km/h, 121 N·m à 100 km/h. À 80 km/h tout a une marge de 2 ou plus. **À 100 km/h trois
+  44 N·m à 60 km/h, 79 N·m à 80 km/h, 123 N·m à 100 km/h. À 80 km/h tout a une marge de 2 ou plus. **À 100 km/h trois
   points sont près de leur limite** : l'assemblage du pied du mât (une vis M8 et trois équerres, que j'estime bon pour
   170 N·m), le plateau de tête (23 MPa pour un bouleau qui en supporte 40) et le plateau tournant, donné pour 120 kg
   posés à plat et non pour un couple. Les pattes du pied sont loin de la leur (13 MPa, 4 mm de flèche).

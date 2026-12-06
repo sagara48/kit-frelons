@@ -334,7 +334,7 @@ possible, avec un réducteur plus court.
 ### 4.4 Mécanique retenue
 
 - **Tête** : 2,9 kg, inertie 0,10 kg·m² autour de l'axe (la barre et ses caméras en font les neuf dixièmes).
-  *Conception détaillée : 10,0 kg et 0,21 kg·m², avec le portique, les plateaux et les boîtiers garnis ; 0,22 N·m
+  *Conception détaillée : 10,1 kg et 0,21 kg·m², avec le portique, les plateaux et les boîtiers garnis ; 0,22 N·m
   suffisent encore pour accélérer à 60 °/s². Une courroie (rapport 3) s'ajoute au réducteur : 80,55:1 en tout, et le
   moteur n'est plus dans l'axe. Il n'a pas d'arbre arrière : pas de codeur. Voir `CONCEPTION_STATION.md`, § 3.*
 - **Moteur pas à pas à réducteur planétaire 26,85:1**, dans la tête, axe vers le bas, accouplé à un moignon fixe du
@@ -472,8 +472,8 @@ dépannage se fait sur place en Wi-Fi, comme pour l'écran de la voiture.
   | 130 km/h | 770 N, dont 60 kg vers le haut | piquets |
 
   Donc quatre ancres à visser pour le châssis du panneau, trois piquets pour le trépied.
-  *Conception détaillée : la tête dessinée prend bien plus de vent que cette première estimation, 57 N·m de
-  renversement à 60 km/h et jusqu'à 159 N·m à 100 km/h pour 29 N·m de retenue. Les trois ancres sont obligatoires, et
+  *Conception détaillée : la tête dessinée prend bien plus de vent que cette première estimation, 58 N·m de
+  renversement à 60 km/h et jusqu'à 160 N·m à 100 km/h pour 29 N·m de retenue. Les trois ancres sont obligatoires, et
   la station se couche quand une tempête est annoncée (`CONCEPTION_STATION.md`, § 10).*
 - **Chaleur** : un boîtier de 200 × 150 × 75 mm qui dissipe 8 W monte de 8 °C à l'ombre. En plein soleil par 35 °C :
   52 °C s'il est blanc (processeur vers 77 °C), 70 °C s'il est sombre (processeur vers 95 °C, il se bride à 80-85 °C).

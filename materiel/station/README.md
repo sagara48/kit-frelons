@@ -6,7 +6,7 @@ Le dessin complet de la station : mode d'emploi dans `docs/CONCEPTION_STATION.md
 | Dossier | Contenu |
 |---|---|
 | `plans/` | vue d'ensemble, élévations cotées, pied et entraînement, portique, variante distributeur, plaques, pièces imprimées, câblage |
-| `stl/`, `step/` | les 27 pièces à imprimer (ASA clair) |
+| `stl/`, `step/` | les 28 pièces à imprimer (ASA clair) |
 | `dxf/` | les 6 plaques à usiner ; un calque par diamètre de perçage, calques `A_VERIFIER` à ne percer qu'après mesure |
 | `NOMENCLATURE.md` | pièces à fabriquer : quantités, cotes, perçages, pose sur le plateau de l'imprimante |
 | `bilan.json` | masses, inertie, vent, collisions : sorti du modèle |

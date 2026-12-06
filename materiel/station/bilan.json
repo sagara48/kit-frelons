@@ -1,51 +1,51 @@
 {
  "cage": {
-  "masse_tete_kg": 10.0,
+  "masse_tete_kg": 10.06,
   "masse_fixe_kg": 4.07,
   "centre_gravite_tete_mm": [
    -7,
    1,
-   728
+   732
   ],
   "inertie_kgm2": 0.206,
   "couple_acceleration_Nm": 0.22,
-  "surface_face_m2": 0.436,
-  "surface_cote_m2": 0.262,
+  "surface_face_m2": 0.438,
+  "surface_cote_m2": 0.263,
   "hauteur_poussee_m": 0.85,
-  "couple_rappel_Nm": 29.0,
+  "couple_rappel_Nm": 29.1,
   "vent_de_bascule_sans_piquets_kmh": 43,
   "vent": [
    {
     "kmh": 40,
     "pression": 76,
     "effort_N": 33,
-    "renversement_Nm": 25.4,
+    "renversement_Nm": 25.6,
     "couple_axe_Nm": 0.29,
     "arrachement_N": 0
    },
    {
     "kmh": 60,
     "pression": 170,
-    "effort_N": 74,
-    "renversement_Nm": 57.1,
+    "effort_N": 75,
+    "renversement_Nm": 57.5,
     "couple_axe_Nm": 0.65,
-    "arrachement_N": 48
+    "arrachement_N": 49
    },
    {
     "kmh": 80,
     "pression": 303,
-    "effort_N": 132,
-    "renversement_Nm": 101.5,
+    "effort_N": 133,
+    "renversement_Nm": 102.3,
     "couple_axe_Nm": 1.16,
-    "arrachement_N": 124
+    "arrachement_N": 125
    },
    {
     "kmh": 100,
     "pression": 473,
-    "effort_N": 206,
-    "renversement_Nm": 158.6,
+    "effort_N": 207,
+    "renversement_Nm": 159.8,
     "couple_axe_Nm": 1.81,
-    "arrachement_N": 222
+    "arrachement_N": 223
    }
   ],
   "rapport_total": 80.55,
@@ -55,32 +55,32 @@
    [
     "butee_poteau",
     "butee_coulisseau",
-    12.4,
+    14.4,
     194.0
    ]
   ]
  },
  "distributeur": {
-  "masse_tete_kg": 10.59,
+  "masse_tete_kg": 10.64,
   "masse_fixe_kg": 4.07,
   "centre_gravite_tete_mm": [
    -6,
-   -1,
-   741
+   0,
+   745
   ],
   "inertie_kgm2": 0.224,
   "couple_acceleration_Nm": 0.23,
-  "surface_face_m2": 0.421,
-  "surface_cote_m2": 0.252,
+  "surface_face_m2": 0.423,
+  "surface_cote_m2": 0.253,
   "hauteur_poussee_m": 0.82,
-  "couple_rappel_Nm": 30.3,
+  "couple_rappel_Nm": 30.4,
   "vent_de_bascule_sans_piquets_kmh": 45,
   "vent": [
    {
     "kmh": 40,
     "pression": 76,
     "effort_N": 32,
-    "renversement_Nm": 23.6,
+    "renversement_Nm": 23.8,
     "couple_axe_Nm": 0.28,
     "arrachement_N": 0
    },
@@ -88,25 +88,25 @@
     "kmh": 60,
     "pression": 170,
     "effort_N": 72,
-    "renversement_Nm": 53.1,
+    "renversement_Nm": 53.5,
     "couple_axe_Nm": 0.63,
-    "arrachement_N": 39
+    "arrachement_N": 40
    },
    {
     "kmh": 80,
     "pression": 303,
-    "effort_N": 127,
-    "renversement_Nm": 94.4,
+    "effort_N": 128,
+    "renversement_Nm": 95.2,
     "couple_axe_Nm": 1.12,
-    "arrachement_N": 110
+    "arrachement_N": 111
    },
    {
     "kmh": 100,
     "pression": 473,
-    "effort_N": 199,
-    "renversement_Nm": 147.5,
+    "effort_N": 200,
+    "renversement_Nm": 148.7,
     "couple_axe_Nm": 1.74,
-    "arrachement_N": 200
+    "arrachement_N": 202
    }
   ],
   "rapport_total": 80.55,
@@ -116,12 +116,25 @@
    [
     "butee_poteau",
     "butee_coulisseau",
-    12.4,
+    14.4,
     194.0
    ]
   ]
  },
  "pieces": [
+  {
+   "nom": "gousset_portique",
+   "sorte": "imprimée",
+   "quantite": 2,
+   "role": "Gousset plat d'un angle du portique, sur les faces avant : empêche la traverse de tourner sur ses deux vis en bout.",
+   "dimensions": [
+    5.0,
+    84.0,
+    90.0
+   ],
+   "volume_cm3": 20.0,
+   "masse_g": 15
+  },
   {
    "nom": "moyeu_poulie",
    "sorte": "imprimée",
@@ -132,8 +145,8 @@
     80.1,
     48.0
    ],
-   "volume_cm3": 67.6,
-   "masse_g": 33
+   "volume_cm3": 67.4,
+   "masse_g": 32
   },
   {
    "nom": "support_moteur",
@@ -236,8 +249,8 @@
     94.0,
     50.0
    ],
-   "volume_cm3": 26.2,
-   "masse_g": 20
+   "volume_cm3": 25.2,
+   "masse_g": 19
   },
   {
    "nom": "passe_cables_a",
@@ -623,7 +636,7 @@
     240.0,
     18.0
    ],
-   "volume_cm3": 766.2,
+   "volume_cm3": 766.0,
    "masse_g": 536,
    "percages": [
     {

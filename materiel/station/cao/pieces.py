@@ -139,7 +139,9 @@ def moyeu_poulie():
          .union(cyl(19.8, -4, 0)))
     s = s.cut(cyl(PASSAGE_CABLE, -5, 60))
     for i in range(4):
-        s = s.cut(cyl(4.5, -1, 7, *pol(32, 45 + 90 * i)))
+        x, y = pol(32, 45 + 90 * i)
+        fraisure = W().circle(4.4).workplane(offset=-2.4).circle(2.25).loft().translate((x, y, 6.01))
+        s = s.cut(cyl(4.5, -1, 7, x, y)).cut(fraisure)       # vis M4 à tête fraisée : rien ne dépasse sous le plateau de tête
     return s.translate((0, 0, z0))
 
 
@@ -250,7 +252,7 @@ def nacelle_chape():
     zb = -H_PIVOT                            # dessus de la barre
     s = boite(xs - 8.5, -2, -47, 47, zb, zb + 6)
     s = s.cut(boite(xs + 3.3, -1.9, -47.1, 47.1, zb - 0.1, zb + 1.5))               # tunnel des nappes qui passent dessous
-    s = s.cut(boite(xs + 3.0, -1.9, -14, 14, zb - 0.1, zb + 6.1))                   # passage de la nappe de cette caméra
+    s = s.cut(boite(xs - 3.0, -1.9, -14, 14, zb - 0.1, zb + 6.1))                   # passage de la nappe de cette caméra
     for sg in (-1, 1):
         s = s.union(boite(xs - 8.5, 13, sg * 27.3, sg * 33, zb + 6, 9))
         s = s.union(boite(xs - 8.5, 13, sg * 27.3, sg * 33, zb, zb + 6))
@@ -493,7 +495,20 @@ def boitier_bouton():
     return s
 
 
-IMPRIMEES = [moyeu_poulie, support_moteur, butee_poteau, butee_coulisseau, porte_capteur, nacelle_corps, nacelle_capot_g,
+def gousset_portique(cote=1):
+    """Gousset plat d'un angle du portique, sur les faces avant : empêche la traverse de tourner sur ses deux vis en bout."""
+    x0 = PROFIL / 2
+    y1 = Y_POTEAU + 14
+    s = boite(x0, x0 + 5, y1 - 28, y1, Z_TRAVERSE_DESSUS - 90, Z_TRAVERSE_DESSUS)
+    s = s.union(boite(x0, x0 + 5, y1 - 84, y1, Z_TRAVERSE - 14, Z_TRAVERSE + 14))
+    for z in (Z_TRAVERSE_DESSUS - 75, Z_TRAVERSE_DESSUS - 45):
+        s = s.cut(cyl_x(5.5, x0 - 0.1, x0 + 5.1, Y_POTEAU, z))
+    for y in (y1 - 70, y1 - 45):
+        s = s.cut(cyl_x(5.5, x0 - 0.1, x0 + 5.1, y, Z_TRAVERSE))
+    return s if cote > 0 else s.mirror("XZ")
+
+
+IMPRIMEES = [gousset_portique, moyeu_poulie, support_moteur, butee_poteau, butee_coulisseau, porte_capteur, nacelle_corps, nacelle_capot_g,
              nacelle_capot_t, nacelle_chape, passe_cables_a, passe_cables_b, support_casquette, platine_electronique,
              colonne_appat, cale_distributeur, chariot_camera, boitier_camera, pince_tige, jupe_cage, support_servo,
              manivelle, biellette, platine_antenne, boitier_veille, bague_dome, attache_cable, boitier_bouton]

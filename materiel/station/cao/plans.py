@@ -113,7 +113,7 @@ def vue_ensemble(el, mail):
         ((0, -138, Z_PIED_DESSUS + 30), "butée ±190°", (g, 150), "left"),
         ((90, 60, Z_TETE_DESSUS), "plateau tournant", (dr, 215), "right"),
         ((*pol(PIED_R_VERIN, 330), 40), "pied fileté", (dr, 60), "right"),
-        ((*pol(PIED_R_PIQUET, 330), 100), "piquet", (dr, 130), "right"),
+        ((*pol(PIED_R_PIQUET, 330), 100), "ancre de sol", (dr, 130), "right"),
         ((*pol(300, 210), Z_PIED_DESSUS), "pied en étoile", (g, 40), "left"),
     ]
     for p3, texte, (ex, ey), ha in reperes:
@@ -183,7 +183,7 @@ def plan_pied(el):
     mail = rendu.maillage(bas, tol=0.25)
     img, cadre = rendu.rend(mail, "dessus", cadre=(-470, 470, -330, 540), px_par_mm=1.35)
     fig, ax = feuille(img, cadre, "Pied et plateau tournant, vus de dessus (l'avant est à droite)", 0.045)
-    for r, t, c in ((PIED_R_VERIN, f"pieds filetés M10 sur Ø {2 * PIED_R_VERIN:.0f}", BLEU), (PIED_R_PIQUET, f"piquets sur Ø {2 * PIED_R_PIQUET:.0f}", ENCRE)):
+    for r, t, c in ((PIED_R_VERIN, f"pieds filetés M10 sur Ø {2 * PIED_R_VERIN:.0f}", BLEU), (PIED_R_PIQUET, f"ancres de sol sur Ø {2 * PIED_R_PIQUET:.0f}", ENCRE)):
         ax.add_patch(Circle((0, 0), r, fill=False, ec=c, lw=0.9, ls=(0, (6, 4))))
         ax.text(*pol(r, 42), t, color=c, fontsize=14, ha="center", va="center", rotation=-48,
                 bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.92))

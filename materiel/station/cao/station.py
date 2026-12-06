@@ -151,6 +151,9 @@ def assemble(config="cage", cage_fermee=False):
         ajoute(f"equerre_poteau_{nom}_arriere", tourne(eq, 180).translate((-15, s * Y_POTEAU, Z_APPAT)), masse=MASSE["equerre"])
     ajoute("traverse", profil_y(L_TRAVERSE, 0, Z_TRAVERSE), masse=L_TRAVERSE * PROFIL_G_PAR_MM, cx=2.0)
     ajoute("potelet", profil(L_POTELET).translate((0, 0, P.Z_POTELET)), masse=L_POTELET * PROFIL_G_PAR_MM, cx=2.0)
+    ajoute("equerre_potelet", tourne(eq, 90).translate((0, 15, P.Z_POTELET)), masse=MASSE["equerre"])
+    imp("gousset_portique_gauche", P.gousset_portique(1), plein=0.05)      # plaqués sur des profilés déjà comptés au vent
+    imp("gousset_portique_droite", P.gousset_portique(-1), plein=0.05)
     imp("platine_antenne", P.platine_antenne())
     za = P.Z_POTELET + 5
     ajoute("antenne", boite(45, 45 + ANTENNE[0], -ANTENNE[1] / 2, ANTENNE[1] / 2, za, za + ANTENNE[2]).union(boite(20, 45, -15, 15, za + 12, za + 52)),
@@ -350,7 +353,7 @@ def ecrit_dxf(plaque, chemin):
     doc.saveas(chemin)
 
 
-QUANTITES = dict(nacelle_corps=4, nacelle_capot_g=2, nacelle_capot_t=2, nacelle_chape=4, colonne_appat=3, cale_distributeur=3,
+QUANTITES = dict(gousset_portique=2, nacelle_corps=4, nacelle_capot_g=2, nacelle_capot_t=2, nacelle_chape=4, colonne_appat=3, cale_distributeur=3,
                  pince_tige=2, attache_cable=12)
 
 
