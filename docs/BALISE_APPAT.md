@@ -36,9 +36,10 @@ prix relevés le 6 décembre 2026. Ce qui est estimé est marqué « est. ».
 - **L'inconnue principale** : la simulation suppose qu'un frelon qui repart prend le cap du nid dès qu'il a fini sa
   boucle, à quelques mètres du pot. C'est ce que suppose aussi la méthode à la main, mais je n'ai trouvé aucune
   mesure faite à 10 m. L'essai coûte ≈ 60 € : l'œil seul, posé près d'un pot à mèche fréquenté (§ 11).
-- **Un zoom** (une seconde caméra à focale plus longue) suit le frelon jusqu'à 65 ou 150 m au lieu de 11, mais ne
-  place pas mieux le nid : il ne sert que si le frelon tarde à prendre son cap, et c'est alors un zoom court qu'il
-  faut (≈ 62 €, § 13).
+- **Un zoom** (une seconde caméra à focale plus longue, la « lunette » du § 13) suit le frelon jusqu'à 65 à 150 m au
+  lieu de 11. La distance n'y gagne rien. La direction y gagne selon ce que fait le frelon : 0,3 à 0,5° si son détour
+  dure tout le trajet, presque moitié moins d'erreur (1,0 à 1,4° au lieu de ≈ 2°) si le détour est local, ou si le
+  frelon tarde à prendre son cap. Focale moyenne (≈ 62 à 108 €), pas un téléobjectif.
 
 ## 1. D'où venait le prix de la station à plateau
 
@@ -403,7 +404,8 @@ l'œil (hauteur de l'objectif, 18 mm supposés ; entraxe des trous, 21 × 12,5 s
 | **5. Deux autres balises** | ≈ 420 € | la position à trois, comparée aux nids trouvés | — |
 
 L'étape 1 peut se faire dès maintenant ; l'étape 2 attend les frelons (les fondatrices viennent au sirop dès le
-printemps). Si elle échoue, rien d'autre n'a été acheté.
+printemps). Si elle échoue, rien d'autre n'a été acheté. Avec une lunette courte posée à côté de l'œil (≈ 62 € de
+plus, § 13), l'étape 2 dit aussi si le cap vu à 60 m est le même que le cap vu à 10 m.
 
 Ce que les calculs ne disent pas :
 
@@ -512,7 +514,8 @@ Ce qu'elle suppose, et ce qui la met en défaut :
 
 - **Elle ne bouge presque pas** : 2,4° avec l'œil, 2,3° par la porte, 2,2° avec la caméra HQ qui porte à 17 m.
   Ce qui la limite est le détour commun à tous les vols d'un site, que la simulation fixe à 3° par hypothèse.
-  Mieux voir ne le corrige pas.
+  Mieux voir ne le corrige pas, tant que ce détour dure tout le trajet ; s'il est local, voir plus loin le corrige
+  (« Avec un zoom », plus bas).
 - **Ce qui l'améliore est un autre point de vue** : chaque balise a son propre détour. Avec la porte, trois balises
   placent le nid à 20 m à 400 m et à 36 m à 800 m.
 - **Pour un nid lointain**, avancer la balise de 300 à 400 m sur la ligne : toutes les erreurs diminuent avec la
@@ -566,7 +569,47 @@ vols. La dernière colonne est le cas à 30 départs.
 - **Le zoom numérique** (lire une fenêtre du capteur sans regrouper les points) n'allonge pas la portée : c'est
   l'objectif qui la fixe (§ 3).
 
-**Le seul cas où elle sert : un frelon qui tarde à prendre son cap.** Tout ce qui précède suppose que le frelon prend
+**Pour la direction seule, tout dépend du détour.** Remarque (6 décembre, suite) : le zoom est surtout voulu pour
+améliorer la direction et suivre le frelon plus longtemps. Il le suit bien plus longtemps : 65 à 150 m au lieu de
+11 m. Si la direction n'en profite presque pas dans le tableau ci-dessus, c'est à cause d'une hypothèse : le détour
+de 3° commun à tous les vols d'un site y dure tout le trajet, et voir plus loin ne peut pas l'effacer. Rien ne dit
+qu'il dure. Je n'ai trouvé aucune mesure, et l'article du radar harmonique ne compare pas la direction de ses pistes
+à celle du nid. Si le détour est local (un obstacle, une haie près du rucher : `"detourM":30`), le frelon suivi plus
+loin a repris sa route, et la direction s'améliore franchement.
+
+Ci-dessous la direction vient de la lunette seule dès qu'elle a mesuré huit vols (`"lunetteSeule":true`), et la
+lunette est calée sur l'œil par les frelons que les deux voient en même temps (`"lunetteRefDeg":0.2`, hypothèse).
+Départs seuls, nid à 400 m ; à droite de « contre », l'œil seul sur les mêmes vols.
+
+| Le détour commun de 3° | Lunette | Départ suivi jusqu'à | Direction, 30 départs | 60 départs |
+|---|---|---|---|---|
+| dure tout le trajet (base) | 12 mm | 138 m | 2,1° (4,1°) contre 2,6° (5,0°) | 2,0° (4,0°) contre 2,3° (4,4°) |
+| s'efface en 100 m | 12 mm | 138 m | 1,7° (3,1°) contre 2,5° (4,7°) | 1,3° (3,2°) contre 2,0° (4,5°) |
+| s'efface en 30 m | courte (4,74 mm) | 64 m | 1,4° (2,5°) contre 2,1° (4,2°) | 1,1° (2,2°) contre 1,8° (3,7°) |
+| s'efface en 30 m | **8 mm** (43° × 33°) | 96 m | **1,2° (2,4°)** contre 2,2° (4,1°) | **1,0° (2,0°)** contre 1,9° (3,6°) |
+| s'efface en 30 m | 12 mm (29° × 22°) | 138 m | 1,4° (2,7°) contre 2,1° (3,9°) | 1,1° (2,4°) contre 1,8° (3,6°) |
+| s'efface en 30 m | 16 mm (22° × 17°) | 153 m | 1,6° (2,9°) contre 2,0° (4,3°) | 1,5° (3,1°) contre 1,8° (3,4°) |
+| s'efface en 30 m, nord connu à 0,5° | 12 mm | 138 m | 1,2° (2,4°) contre 2,0° (3,9°) | 0,9° (2,0°) contre 1,7° (3,4°) |
+| s'efface en 30 m, arbres jusqu'à 10° | 12 mm | 35 m | 2,2° (4,4°) contre 2,3° (4,2°) | 2,0° (3,9°) contre 1,8° (3,7°) |
+
+- **Si le détour est local, la direction est presque deux fois meilleure** : 1,0 à 1,4° au lieu de 1,8 à 2,2°, soit
+  7 à 10 m en travers à 400 m au lieu de 13 à 15 m, et une bande à fouiller plus étroite de 40 % (2,0 à 2,5° tenus
+  8 fois sur 10, au lieu de 3,6 à 4,2°). S'il dure tout le trajet, le gain est de 0,3 à 0,5°.
+- **La bonne focale est moyenne.** De 4,74 à 12 mm les résultats se tiennent à 0,2° près, ce qui est le bruit de la
+  simulation ; 8 mm sur la caméra HQ (champ de 43°, suivi jusqu'à ≈ 100 m) est le meilleur compromis. À 16 mm le
+  champ se resserre, un vol sur huit sort par le côté, et l'horizon coupe de toute façon vers 150 m.
+- **Suivre plus loin encore** ne se fait pas d'un seul poste avec une caméra. Les équipes du radar harmonique, qui
+  suivent un frelon sur 96 m en moyenne, trouvent le nid en déplaçant leur radar 3 ± 2 fois : on avance le poste
+  sur la ligne (la balise se déplace en cinq minutes), ou c'est le travail du tag.
+- **Il faut alors soigner le nord.** Le détour effacé, ce qui reste est le nord de l'œil (1° par hypothèse) : connu
+  à 0,5°, la direction descend à 0,9° avec 60 départs.
+- **Il faut du ciel** : avec des arbres à 10°, le suivi s'arrête à 35 m et le gain disparaît.
+- **L'œil relais fait presque aussi bien, et donne la distance.** La porte de vitesse à 50 m est une autre façon de
+  suivre plus loin : le frelon est revu au-dessus d'elle. Détour local, départs seuls : direction 1,5° (3,1°) avec
+  30 départs et 1,4° (2,8°) avec 60, et le nid placé à 36 m puis 30 m au lieu de ≈ 60 m. À 100 m elle fait moins
+  bien (1,8° et 1,6°) : moins de frelons passent à sa portée.
+
+**Autre cas où elle sert : un frelon qui tarde à prendre son cap.** Tout ce qui précède suppose que le frelon prend
 le cap du nid dès la sortie de sa boucle ; c'est l'inconnue principale (§ 11). S'il erre d'abord (`"erranceDeg":40` :
 zigzag de 40° à la sortie de la boucle, qui retombe à 10° en 15 ou 30 m), l'œil, qui le perd à 11 m, ne voit que
 l'errance :
@@ -584,22 +627,27 @@ l'errance :
   69-72 m.
 - **Pas la lunette longue** : un vol errant sur cinq sort de son champ, et elle fait moins bien que la courte.
 
-**Avis : ne pas construire de lunette maintenant.** L'essai de l'œil seul près d'un pot fréquenté (§ 11, étape 2)
-tranche : si le cap est pris en moins de 11 m, un zoom n'apporte rien de mesurable ; sinon, voir d'abord les
-arrivées, puis ajouter la lunette courte, jamais la longue. Pour la précision, le même argent va d'abord à la porte
-de vitesse (≈ 90 € : le nid passe de 61 m à 26 m).
+**Avis.** Pour placer le nid, la porte de vitesse reste le premier achat (≈ 90 € : 61 m → 26 m). Pour la direction,
+la lunette vaut le pari là où l'horizon est dégagé : ≈ 62 € pour la courte, ≈ 108 € pour la caméra HQ et un objectif
+de 8 mm. Si le pari est perdu elle ne coûte que son prix : dans les cas simulés, la courte et la moyenne ne font
+jamais moins bien que l'œil à plus de 0,2° près, et elles couvrent aussi le frelon qui erre. La longue et la
+motorisée sont à écarter. Surtout, la lunette mesure elle-même ce qu'on ignore : posée avec l'œil dès l'essai de
+l'étape 2 (§ 11), elle donne pour chaque départ le cap vu à 10 m et le cap vu à 60 m ou plus. S'ils diffèrent, le
+détour est local (ou le frelon erre) et elle se justifie ; s'ils sont égaux, on l'enlève.
 
 Si on la construit : un second Raspberry Pi Zero (une seule prise de caméra par carte), le logiciel de l'œil en
 2304 × 1296, quatre fils de plus dans le longeron, un collier tournant gradué au degré. À la demande, elle consomme
 autant que l'œil (5,4 Wh par jour) : un panneau suffit de mars à septembre, il en faut deux en octobre et novembre.
 Boîtier non dessiné ; netteté à 60 m à mesurer. Prix relevés le 6 décembre 2026 : Camera Module 3 à 30,90 € et caméra
-HQ à 58,50 € chez Kubii, objectif de 16 mm à 64,95 € chez Elektor (68,90 € chez Gotronic) ; Raspberry Pi Zero 2 W,
-carte microSD et nappe comme au § 8.
+HQ à 58,50 € chez Kubii, objectif de 16 mm à 64,95 € chez Elektor (68,90 € chez Gotronic) ; objectifs CS de 8, 12,
+16 ou 25 mm à 18,95 € affichés chez Kubii (prix à vérifier pour le 8 mm) ; Raspberry Pi Zero 2 W, carte microSD et
+nappe comme au § 8.
 
 ### Ce qui n'apporte rien
 
 - Un meilleur œil ou la caméra HQ : la direction ne change pas.
-- Un zoom, tant que le frelon prend son cap en moins de 11 m : la lunette ci-dessus, courte, longue ou motorisée.
+- Un zoom long ou motorisé plutôt qu'un zoom moyen, et tout zoom là où des arbres bouchent l'horizon. Aucun zoom ne
+  change la distance.
 - Un œil qui verrait aussi vers le bas (« 540° » : tout autour, plus le haut et le bas). L'œil de 200° voit déjà les
   360° du tour d'horizon et tout le ciel, jusqu'à 10° sous l'horizon. Dans la simulation, les frelons suivis sont
   entre 5° et 25° au-dessus de l'horizon, et masquer les 10° du bas ne change pas la direction (2,4°). Plus bas, ce
@@ -623,6 +671,8 @@ RAPIDE=1 HYP='{"lunetteMm":16}' CAS='[[30,0,3,"30 départs"],[60,60,6,"60 et 60"
 RAPIDE=1 HYP='{"lunetteMm":4.74,"lunettePixelUm":1.4,"lunettePx":[4608,2592]}' CAS='[[30,0,3,"30 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # lunette courte
 RAPIDE=1 HYP='{"lunetteMm":25,"lunetteSuit":true}' CAS='[[30,0,3,"30 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # lunette qui suit le frelon
 RAPIDE=1 HYP='{"erranceDeg":40,"erranceM":15,"lunetteMm":4.74,"lunettePixelUm":1.4,"lunettePx":[4608,2592]}' CAS='[[30,0,3,"30 départs"],[30,30,3,"30 et 30"]]' npx tsx scripts/sim_balise.ts 300 400   # frelon qui erre sur 15 m
+RAPIDE=1 HYP='{"lunetteMm":8,"detourM":30,"lunetteSeule":true,"lunetteRefDeg":0.2}' CAS='[[30,0,3,"30 départs"],[60,0,6,"60 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # détour local, lunette de 8 mm
+RAPIDE=1 HYP='{"porteM":50,"detourM":30}' CAS='[[30,0,3,"30 départs"],[60,0,6,"60 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # détour local, œil relais à 50 m
 npx tsx scripts/calc_balise.ts                        # énergie, images, données
 TRACE=1 npx tsx scripts/sim_balise.ts 300 400 > ../materiel/balise/plans/trace_oeil.json   # douze départs vus par l'œil : la figure du suivi (§ 7)
 
@@ -653,5 +703,8 @@ python3 plans_balise.py                               # plans et images
 - Lunette (§ 13) : Camera Module 3, https://www.kubii.com/en/cameras-sensors/3878-camera-module-v3-raspberry-pi-3272496313699.html ;
   caméra HQ, https://kubii.com/en/cameras-sensors/2950-official-hq-camera-c-to-cs-mount-5056561800127.html ;
   objectif de 16 mm, https://www.elektor.com/products/16-mm-c-mount-lens-10-mp-for-raspberry-pi-hq-camera-module et
-  https://gotronic.fr/download-product-page/33799
+  https://gotronic.fr/download-product-page/33799 ; objectifs CS de 8 à 25 mm,
+  https://kubii.com/en/objectives-supports/2983-cs-lens-for-official-hq-camera-raspberry-pi-3272496311473.html
+- Radar harmonique (pistes de 96 ± 62 m, nids trouvés en 3 ± 2 positions du radar ; la direction des pistes n'y est
+  pas comparée à celle du nid) : Lioy et al., 2021 — https://pmc.ncbi.nlm.nih.gov/articles/PMC8190064
 - Vitesses de vol, longueur des suivis à l'œil : voir les sources de `ETUDE_STEREO.md`.

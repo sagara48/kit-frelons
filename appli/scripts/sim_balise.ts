@@ -25,6 +25,8 @@
  * "lunetteSuit":true la fait suivre le frelon (deux axes motorisés) : plus de limite de champ, c'est la borne haute.
  * HYP='{"erranceDeg":40}' fait errer le frelon à la sortie de sa boucle : il ne prend son cap qu'au bout de quinze à
  * trente mètres. C'est le cas où un œil qui porte à 11 m ne suffit plus.
+ * HYP='{"detourM":30}' rend local le détour commun à tous les vols d'un site : il s'efface en 30 m au lieu de durer
+ * tout le trajet. C'est le cas où suivre le frelon plus loin améliore vraiment la direction.
  * TRACE=1 n'écrit que douze départs tels que l'œil les voit, en JSON (SITE=n pour changer de site) : c'est la matière
  * de la figure `materiel/balise/plans/suivi_oeil.png` (plans_balise.py suivi), à ranger dans plans/trace_oeil.json.
  */
@@ -44,6 +46,9 @@ const HYP = {
   // errance : le frelon ne prend pas son cap dès la sortie de sa boucle. Son zigzag vaut erranceDeg au départ et retombe à
   // zigzagDeg avec la distance (échelle erranceM). 0 = pas d'errance (hypothèse de base).
   erranceDeg: 0, erranceM: 15,
+  // détour local : le détour commun à tous les vols d'un site (biaisSiteDeg) s'efface avec la distance à l'appât, sur
+  // detourM mètres (un obstacle près du rucher). 0 = il dure tout le trajet (hypothèse de base). Départs seulement.
+  detourM: 0,
   freinageM: 12,        // distance de l'appât à partir de laquelle le frelon qui arrive ralentit
   // image
   bruit: 0.015, seuil: 5, horizonDeg: 2.5, sigPx: 0.4, ips: 10,
@@ -71,6 +76,7 @@ const HYP = {
   lunetteViseeDeg: 3,   // erreur de visée à la main
   lunetteRefDeg: 1,     // erreur sur l'azimut de la lunette par rapport à celui de l'œil (index gradué), commune à tous les vols
   lunetteSuit: false,   // true : la lunette suit le frelon sur deux axes motorisés, sans limite de champ (borne haute)
+  lunetteSeule: false,  // true : dès que la lunette a mesuré 8 vols, la direction ne vient plus que d'elle (l'œil ne sert qu'à viser)
   ...JSON.parse(process.env.HYP ?? '{}'),
 };
 const LUNETTE: Oeil | null = HYP.lunetteMm > 0 ? { nom: `lunette de ${HYP.lunetteMm} mm`, opt: { focaleMm: HYP.lunetteMm, pixelUm: HYP.lunettePixelUm, largeurPx: HYP.lunettePx[0], hauteurPx: HYP.lunettePx[1] }, flou: HYP.lunetteFlou } : null;
@@ -98,7 +104,7 @@ const moyAz = (v: number[]) => Math.atan2(moy(v.map(Math.sin)), moy(v.map(Math.c
 /* ---------- vols : même modèle que sim_stereo.ts (repère est, nord, haut ; appât à 1 m) ---------- */
 type Ech = { t: number; p: V3; v: V3 };
 const DT = 1 / 60;
-function depart(capNid: number, D: number, biais: number, vC: number, hC: number, vent: [number, number]): Ech[] {
+function depart(capNid: number, D: number, biais: number, vC: number, hC: number, vent: [number, number], site = 0): Ech[] {
   const out: Ech[] = [], nid = [D * Math.sin(capNid), D * Math.cos(capNid)], lim = Math.min(LIMITE, D - 10), tMax = LUNETTE ? Math.max(90, LIMITE) : 90;
   const t1 = 1.5 + 2.5 * alea(), r1 = 1 + 1.5 * alea(), om = (alea() < 0.5 ? -1 : 1) * (2 + alea()), ph = 2 * Math.PI * alea(), h1 = 1.5 + 1.5 * alea();
   let t = 0, x = 0, y = 0, h = 1;
@@ -109,7 +115,8 @@ function depart(capNid: number, D: number, biais: number, vC: number, hC: number
   const zz = (d: number) => (HYP.erranceDeg > 0 ? HYP.zigzagDeg + (HYP.erranceDeg - HYP.zigzagDeg) * Math.exp(-d / HYP.erranceM) : HYP.zigzagDeg);
   let w = zz(Math.hypot(x, y)) * R * gauss();
   while (Math.hypot(x, y) < lim && t < tMax) {
-    const cap = Math.atan2(nid[0] - x, nid[1] - y) + biais + w, vit = 0.8 + (vC - 0.8) * (1 - Math.exp(-(t - t1) / HYP.demarrageS));
+    const bT = site * (HYP.detourM > 0 ? Math.exp(-Math.hypot(x, y) / HYP.detourM) : 1) + biais;   // détour du site (local ou non) + écart propre à ce vol
+    const cap = Math.atan2(nid[0] - x, nid[1] - y) + bT + w, vit = 0.8 + (vC - 0.8) * (1 - Math.exp(-(t - t1) / HYP.demarrageS));
     const vh = ((hC - h) / 20) * vit, vx = vit * Math.sin(cap), vy = vit * Math.cos(cap);
     x += vx * DT; y += vy * DT; h += vh * DT; t += DT;
     w += (-w * DT) / HYP.zigzagS + zz(Math.hypot(x, y)) * R * Math.sqrt((2 * DT) / HYP.zigzagS) * gauss();
@@ -234,7 +241,7 @@ function appat(site: number, D: number, nDep: number, nArr: number, nFrelons: nu
   const vaVol: number[] = [], vrVol: number[] = [], tAller: number[] = [], tRetour: number[] = [];
   for (let k = 0; k < Math.max(nDep, nArr, 10); k++) {
     const f = frelons[k % nFrelons], va = f.vA * (1 + HYP.vitesseTrajet * gauss()), vr = f.vR * (1 + HYP.vitesseTrajet * gauss());
-    if (k < Math.max(nDep, 10)) deps.push(depart(capNid, D, biaisSite + HYP.biaisVolDeg * R * gauss(), va, h(), vent));
+    if (k < Math.max(nDep, 10)) deps.push(depart(capNid, D, HYP.biaisVolDeg * R * gauss(), va, h(), vent, biaisSite));
     if (k < nArr) arrs.push(arrivee(capNid, biaisSite + HYP.biaisVolDeg * R * gauss(), vr, h(), Math.min(LIMITE, D - 10)));
     f.T.push(D / (va * f.fA) + D / (vr * f.fR) + Math.max(15, f.pInd + HYP.auNidTrajetS * gauss()));
     vaVol.push(va); vrVol.push(vr); tAller.push(D / (va * f.fA)); tRetour.push(D / (vr * f.fR));
@@ -285,10 +292,10 @@ function appat(site: number, D: number, nDep: number, nArr: number, nFrelons: nu
         : { az: (d0.capDeg - o0.nord + HYP.lunetteViseeDeg * gauss()) * R, el: (HYP.horizonDeg - 1 + ch.h / 2) * R, demiH: (ch.l / 2) * R, demiV: (ch.h / 2) * R };
       // fin de suivi supposée, quand la taille de la tache ne la donne pas : la portée, ou l'endroit où un vol à 8 m passe sous l'horizon
       const Lsup = Math.min(PORTEE_LUNETTE[0], 6.5 / Math.tan(HYP.horizonDeg * R));
-      const caps: { capDeg: number; sigDeg: number }[] = [], loin: number[] = [], ev: number[] = [], PRES_M = 12;
+      const caps: { capDeg: number; sigDeg: number }[] = [], capsL: { capDeg: number; sigDeg: number }[] = [], loin: number[] = [], ev: number[] = [], PRES_M = 12;
       let parLunette = 0, sortis = 0, total = 0;
       const parOeil = (x: number | null) => { if (x !== null) caps.push({ capDeg: (x + 720) % 360, sigDeg: 4 }); };
-      const parLun = (az: number) => { parLunette++; caps.push({ capDeg: (az / R + o0.nord + ref + 720) % 360, sigDeg: 2.5 }); };
+      const parLun = (az: number) => { parLunette++; const c = { capDeg: (az / R + o0.nord + ref + 720) % 360, sigDeg: 2.5 }; caps.push(c); capsL.push(c); };
       for (let k = 0; k < n0; k++) parOeil(o0.parVol[k]);
       for (let k = n0; k < nDep; k++) {
         total++;
@@ -316,7 +323,8 @@ function appat(site: number, D: number, nDep: number, nArr: number, nFrelons: nu
         }
         if (cap !== null) parLun(cap); else parOeil(o0.parArr[k]);
       }
-      lun = { dir: caps.length >= 3 ? directionNid(caps) : null, part: parLunette / Math.max(1, total), sortis: sortis / Math.max(1, total), loin, ev };
+      const retenus = HYP.lunetteSeule && capsL.length >= 8 ? capsL : caps;
+      lun = { dir: retenus.length >= 3 ? directionNid(retenus) : null, part: parLunette / Math.max(1, total), sortis: sortis / Math.max(1, total), loin, ev };
     }
   }
 
@@ -398,7 +406,7 @@ if (process.env.TRACE) {
   const azVent = 2 * Math.PI * alea(), vent: [number, number] = [HYP.ventBoucleM * Math.sin(azVent), HYP.ventBoucleM * Math.cos(azVent)];
   const vols = Array.from({ length: 12 }, () => {
     const va = borne(HYP.vAller[0] + HYP.vAller[1] * gauss(), 1.8, 8), hC = HYP.hauteur[0] + (HYP.hauteur[1] - HYP.hauteur[0]) * alea();
-    const v = depart(capNid, DIST, biaisSite + HYP.biaisVolDeg * R * gauss(), va, hC, vent), det = voir(o, v), c = capDepart(o, det);
+    const v = depart(capNid, DIST, HYP.biaisVolDeg * R * gauss(), va, hC, vent, biaisSite), det = voir(o, v), c = capDepart(o, det);
     return {
       vol: v.filter((e, i) => i % 6 === 0 && Math.hypot(e.p[0], e.p[1]) < 30).map((e) => [a2(e.t), a2(e.p[0]), a2(e.p[1]), a2(e.p[2])]),
       det: det.map((q) => [a3(q.t), a3(q.az), a3(q.el), a3(q.tache), Number.isFinite(q.rEst) ? a3(q.rEst) : null]),
