@@ -18,7 +18,7 @@
  *   - l'horloge lente est calibree a un moment choisi du cycle, loin des emissions (logique.h), et non par Zephyr ;
  *   - au reveil, si la tension est basse, la puce se rendort deux secondes (chien de garde), une fois ;
  *   - apres une coupure d'alimentation, le tag repart au plus bas : 0 dBm, pas d'ecoute ni de calibrage la premiere
- *     minute, puis il remonte tant que la tension tient ;
+ *     minute, puis il remonte tant que la tension tient ; si la pile est vide (sous 2,0 V), il s'eteint aussitot ;
  *   - sous 2,0 V au repos deux minutes de suite, le tag s'eteint ; le chargeur le rallume.
  * Variante d'essai (rafale.conf, CONFIG_TAG_RAFALE) : une rafale de porteuse pure de 0,25 ms par cycle, pour l'ecoute
  * a bande etroite (docs/ESSAI_BANDE_ETROITE.md).
@@ -372,9 +372,17 @@ int main(void)
 	/* chien de garde de 10 s, nourri toutes les 2 s ; il compte aussi pendant le sommeil (le tag dort presque tout le temps) */
 	struct wdt_timeout_cfg wc = { .window = { 0, 10000 }, .flags = WDT_FLAG_RESET_SOC };
 	if (device_is_ready(wdt) && (canal_wdt = wdt_install_timeout(wdt, &wc)) >= 0) wdt_setup(wdt, WDT_OPT_PAUSE_HALTED_BY_DBG);
+	/* le demarrage a tire sur les condensateurs : la pile les recharge avant la premiere mesure, faite au repos */
+	k_sleep(K_MSEC(200));
 	mesurer();
-	if (depart_prudent()) { puis_prudent(&puis); ecoute_suspendre(&ec); calib.pause = CAL_PAUSE_DEPART; }
-	else { puis_depart(&puis, repos_mv()); ecoute_depart(&ec); }
+	if (depart_prudent()) {
+		/* Apres une coupure : une seconde de plus sans radio, et une seconde mesure. Deux mesures sous 2,0 V : la pile
+		 * est vide, le tag s'eteint (le chargeur le rallume) au lieu d'enchainer les coupures jusqu'a la vider tout a fait. */
+		k_sleep(K_SECONDS(1));
+		mesurer_pile();
+		if (a_plat && !sur_chargeur) eteindre();
+		puis_prudent(&puis); ecoute_suspendre(&ec); calib.pause = CAL_PAUSE_DEPART;
+	} else { puis_depart(&puis, repos_mv()); ecoute_depart(&ec); }
 
 	int64_t debut = k_uptime_ticks() + CYCLE_TICS / PAS_PAR_CYCLE;
 	for (uint32_t n = 0; ; n++, debut += CYCLE_TICS) {

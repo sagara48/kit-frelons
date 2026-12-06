@@ -151,7 +151,7 @@ simulée. **Il n'a jamais tourné sur une carte.**
 | Horloge | recalée par la pile Bluetooth, à un moment quelconque (15 ms de quartz) | recalée par le firmware toutes les 4 s, à une place fixe du cycle, loin des émissions, tension surveillée |
 | Mesures | à un moment quelconque | toutes les 2 s, 83 ms après une trame, jamais dans un cycle d'écoute |
 | Réveil | la radio démarre tout de suite | sous 2,3 V, la puce se rendort 2 s avant de démarrer (une fois) |
-| Après une coupure d'alimentation | repart à plein régime | repart à 0 dBm, sans écoute ni calibrage la première minute, puis remonte tant que la tension tient |
+| Après une coupure d'alimentation | repart à plein régime | repart à 0 dBm, sans écoute ni calibrage la première minute, puis remonte tant que la tension tient ; pile vide (sous 2,0 V) : extinction, sans enchaîner les coupures |
 | Pile vide | rien | extinction sous 2,0 V au repos ; le chargeur rallume le tag |
 
 **Les ordres : pas comme je l'avais annoncé.** J'avais proposé que le tag écoute 0,25 ms juste après sa trame et que le

@@ -1,6 +1,7 @@
 /* Essais du tag (firmware/tag, firmware 6) sans materiel : paquet d'annonce relu par le lecteur des recepteurs, plan
- * des emissions, puissance et ecoute reglees sur les creux de tension, ordres signes, et une pile simulee
- * (600 ohms, condensateurs) qui suit le plan d'emission du firmware en boucle fermee. */
+ * des emissions, puissance et ecoute reglees sur les creux de tension, calibrage de l'horloge, ordres signes, et une
+ * pile simulee (600 ohms, condensateurs) qui suit le plan du firmware en boucle fermee.
+ * DETAIL=1 ./construit/essai_tag : dit dans quel cas une coupure simulee est arrivee. */
 #include "essai.h"
 #include "tag.h"
 #include "../tag/src/logique.h"
@@ -264,7 +265,7 @@ static void essai_ordres(void)
  * et la boucle est fermee : un creux sous 1,9 V est rapporte a puis_suite(), une alerte a ecoute_suite() ou a
  * cal_suite(), la tension au repos est mesuree par paliers de 0,1 V comme le comparateur d'alimentation.
  * Tout ce qui tire du courant y est : trames, rafales, ecoutes, mesures toutes les 2 s, mesure de la pile chaque
- * minute, calibrage de l'horloge toutes les 8 s, verification de la signature d'un ordre recu. */
+ * minute, calibrage de l'horloge toutes les 4 s, verification de la signature d'un ordre recu. */
 typedef struct { double fem, r, c_uf, v, vmin, charge_uc; int creux, coupures; } pile_t;
 #define I_CPU 4.0
 /* veille : 1,7 uA (fiche : 1,2 uA horloge lente en marche, plus la memoire conservee et le chien de garde).

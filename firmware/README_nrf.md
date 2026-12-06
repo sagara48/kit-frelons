@@ -87,8 +87,8 @@ radio directement :
   place dans le cycle, les pilotes de Zephyr qui les feraient de leur côté ne sont pas compilés (`prj.conf`, vérifié à
   la compilation) ;
 - après une coupure d'alimentation (ou une mise sous tension), le tag repart au plus bas : 0 dBm, sans écoute ni
-  calibrage la première minute, puis +4 et +8 dBm à une minute d'intervalle si la tension tient. Après une
-  programmation au J-Link ou un réveil par le chargeur, il démarre normalement ;
+  calibrage la première minute, puis +4 et +8 dBm à une minute d'intervalle si la tension tient ; pile vide, il
+  s'éteint aussitôt. Après une programmation au J-Link ou un réveil par le chargeur, il démarre normalement ;
 - ordres (ping, recherche, fin, extinction) : une fenêtre d'écoute de 0,5 à 1,5 ms toutes les 2 s. Il faut un toit ou
   un portatif en 1.9.0, qui diffusent l'ordre assez serré. « loin » et « pres » n'existent plus ;
 - mode recherche : 4 trames par seconde sur chaque canal ; sur le chargeur : une trame toutes les 5 s, à 0 dBm ;

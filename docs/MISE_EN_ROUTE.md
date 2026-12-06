@@ -213,8 +213,9 @@ Brochage V4.2 vérifié sur la table Nordic : capteur de lumière sur P0.00 (bil
 **Départ prudent.** Quand l'alimentation vient d'être branchée (ou après une coupure), le tag repart au plus bas : 0 dBm
 et pas d'écoute des ordres la première minute, +4 dBm ensuite, +8 dBm au bout de deux minutes, et l'écoute retrouve sa
 pleine fenêtre en cinq minutes environ. C'est voulu : après une coupure de tension, il ne recommence pas ce qui l'a
-causée. Après une programmation au J-Link ou un réveil par le chargeur, il démarre normalement. Pour les vérifications
-ci-dessus, attendre donc trois minutes si l'alimentation vient d'être branchée.
+causée. Si la pile est vide (sous 2,0 V au repos), il s'éteint aussitôt : le poser sur le chargeur le rallume. Après
+une programmation au J-Link ou un réveil par le chargeur, il démarre normalement. Pour les vérifications ci-dessus,
+attendre donc trois minutes si l'alimentation vient d'être branchée.
 
 ### Consommation du tag
 
