@@ -1,0 +1,142 @@
+{
+ "pieces_imprimees": {
+  "console_tete": {
+   "volume_cm3": 144.9,
+   "masse_g": 65,
+   "encombrement_mm": [
+    130,
+    40,
+    60
+   ]
+  },
+  "console_pot": {
+   "volume_cm3": 195.8,
+   "masse_g": 88,
+   "encombrement_mm": [
+    186,
+    40,
+    60
+   ]
+  },
+  "coupelle_pot": {
+   "volume_cm3": 35.1,
+   "masse_g": 27,
+   "encombrement_mm": [
+    96,
+    96,
+    28
+   ]
+  },
+  "plateau_pose": {
+   "volume_cm3": 55.2,
+   "masse_g": 43,
+   "encombrement_mm": [
+    150,
+    150,
+    10
+   ]
+  },
+  "boitier": {
+   "volume_cm3": 137.4,
+   "masse_g": 106,
+   "encombrement_mm": [
+    204,
+    96,
+    42
+   ]
+  },
+  "couvercle": {
+   "volume_cm3": 84.2,
+   "masse_g": 65,
+   "encombrement_mm": [
+    215,
+    101,
+    32
+   ]
+  },
+  "appui_panneau": {
+   "volume_cm3": 123.5,
+   "masse_g": 66,
+   "encombrement_mm": [
+    71,
+    40,
+    72
+   ]
+  },
+  "mors_panneau": {
+   "volume_cm3": 10.8,
+   "masse_g": 8,
+   "encombrement_mm": [
+    26,
+    40,
+    26
+   ]
+  },
+  "corps_oeil": {
+   "volume_cm3": 147.0,
+   "masse_g": 113,
+   "encombrement_mm": [
+    80,
+    80,
+    126
+   ]
+  },
+  "cuvette_oeil": {
+   "volume_cm3": 17.1,
+   "masse_g": 13,
+   "encombrement_mm": [
+    62,
+    62,
+    20
+   ]
+  },
+  "bague_dome": {
+   "volume_cm3": 12.0,
+   "masse_g": 9,
+   "encombrement_mm": [
+    80,
+    80,
+    5
+   ]
+  }
+ },
+ "masse_imprimee_g": 603,
+ "masse_commerce_g": 1630,
+ "masse_totale_g": 2233,
+ "hauteurs_mm": {
+  "plateau_de_pose": 1200.0,
+  "objectif_camera_appat": 1483.5,
+  "dessus_longeron": 1720.0,
+  "objectif_oeil": 1820.0,
+  "arete_haute_panneau": 1668.8
+ },
+ "surface_au_vent_m2": 0.063,
+ "vent": {
+  "60": {
+   "poussee_N": 12.9,
+   "moment_au_sol_Nm": 18.7
+  },
+  "100": {
+   "poussee_N": 35.8,
+   "moment_au_sol_Nm": 52.0
+  },
+  "130": {
+   "poussee_N": 60.6,
+   "moment_au_sol_Nm": 87.8
+  }
+ },
+ "collisions": [],
+ "pose": {
+  "console_tete": "couchée sur un flanc",
+  "console_pot": "couchée sur un flanc",
+  "appui_panneau": "couché sur un flanc",
+  "mors_panneau": "couché sur un flanc",
+  "plateau_pose": "dessus contre le plateau (surface lisse), jupe en l'air",
+  "bague_dome": "retournée, logement de la collerette en l'air",
+  "boitier": "fond sur le plateau",
+  "couvercle": "dessous sur le plateau, crochets en l'air",
+  "coupelle_pot": "fond sur le plateau",
+  "corps_oeil": "debout, fourreau en bas",
+  "cuvette_oeil": "fond sur le plateau"
+ }
+}
