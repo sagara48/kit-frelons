@@ -313,16 +313,16 @@ nomenclature.
 
   Le poids ne retient que 29 N·m. Une ancre à visser tient plusieurs fois ces 223 N.
 - **Résistance** (ordres de grandeur, même calcul pessimiste). Le vent de face donne au pied du mât un moment de
-  44 N·m à 60 km/h, 79 N·m à 80 km/h, 123 N·m à 100 km/h. À 80 km/h tout a une marge de 2 ou plus. **À 100 km/h trois
-  points sont près de leur limite** : l'assemblage du pied du mât (une vis M8 et trois équerres, que j'estime bon pour
+  44 N·m à 60 km/h, 79 N·m à 80 km/h, 123 N·m à 100 km/h. À 80 km/h le pied du mât et le plateau de tête ont une marge
+  de 2 ou plus. **À 100 km/h trois points sont près de leur limite** : l'assemblage du pied du mât (une vis M8 et trois équerres, que j'estime bon pour
   170 N·m), le plateau de tête (23 MPa pour un bouleau qui en supporte 40) et le plateau tournant, donné pour 120 kg
-  posés à plat et non pour un couple. Les pattes du pied sont loin de la leur (13 MPa, 4 mm de flèche).
+  posés à plat et non pour un couple : c'est le point que je connais le moins. Les pattes du pied sont loin de la leur (13 MPa, 4 mm de flèche).
 - **Donc** : la station est dessinée pour rester montée jusqu'à 80 km/h. Tempête annoncée : débrancher le connecteur
-  sous le pied, retirer les trois ancres, coucher la station (14 kg). Pour la laisser dehors par tous les temps, il
+  sous le pied, retirer les trois ancres, coucher la station (13 kg). Pour la laisser dehors par tous les temps, il
   faudrait un plateau tournant de Ø 300 et un plateau de tête doublé : ce n'est pas dessiné.
 
 Ce que le modèle ne dit pas : la tenue réelle des pièces imprimées au soleil et au gel, l'étanchéité des nacelles, le
-comportement de la courroie imprimée-contre-caoutchouc dans la poussière, la réaction des frelons à la jupe.
+comportement de la poulie imprimée sous la courroie, dans la poussière, la réaction des frelons à la jupe.
 
 ## 11. Ce qui reste à faire
 
