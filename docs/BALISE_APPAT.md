@@ -36,6 +36,9 @@ prix relevés le 6 décembre 2026. Ce qui est estimé est marqué « est. ».
 - **L'inconnue principale** : la simulation suppose qu'un frelon qui repart prend le cap du nid dès qu'il a fini sa
   boucle, à quelques mètres du pot. C'est ce que suppose aussi la méthode à la main, mais je n'ai trouvé aucune
   mesure faite à 10 m. L'essai coûte ≈ 60 € : l'œil seul, posé près d'un pot à mèche fréquenté (§ 11).
+- **Un zoom** (une seconde caméra à focale plus longue) suit le frelon jusqu'à 65 ou 150 m au lieu de 11, mais ne
+  place pas mieux le nid : il ne sert que si le frelon tarde à prendre son cap, et c'est alors un zoom court qu'il
+  faut (≈ 62 €, § 13).
 
 ## 1. D'où venait le prix de la station à plateau
 
@@ -406,7 +409,9 @@ Ce que les calculs ne disent pas :
 
 - **Le comportement au départ.** Les guides notent qu'un frelon relâché décrit des cercles ou des huit avant de
   prendre son cap, et que les insectes suivent volontiers haies, ruisseaux et chemins. Si le cap ne se fixe qu'au-delà
-  de 15 m, un œil qui porte à 11 m ne suffit pas : il faudra la caméra HQ (17 m), ou deux yeux.
+  de 15 m, un œil qui porte à 11 m ne suffit pas : la direction passe de 2,5° à 4,6-5,2°. Deux parades sont simulées
+  au § 13 (« Avec un zoom ») : laisser l'œil allumé pour voir aussi les arrivées, puis ajouter une lunette courte
+  (≈ 62 €, qui suit le frelon jusqu'à 65 m).
 - **Le fond.** Ciel uni, la portée tient ; ciel pommelé, feuilles qui bougent, autres insectes : plus de fausses
   pistes. Le tri se fait par le lien avec un départ vu à l'appât, pas par la forme.
 - **La lecture des marques** par une petite carte, en plein air, sous un toit : à voir sur photos.
@@ -446,6 +451,7 @@ tiers d'un frelon à l'autre, et son séjour au nid.
 | Porte, un seul frelon marqué et 20 vols | | 21 m (35 m) | 34 m (52 m) |
 | le même frelon avec un tag | un tag | 13 m (24 m) | 26 m (39 m) |
 | Porte, et deux autres balises à 250 m | ≈ 720 € en tout | — | 20 m (32 m) |
+| Lunette de 16 mm ajoutée à la balise (un zoom, voir plus bas) | ≈ 155 € | inchangée | 62 m (119 m), contre 62 m (120 m) sans elle sur les mêmes vols |
 | Station à plateau (rappel) | ≈ 2 000 € | 12 à 20 m | 22 m (34 m) |
 
 ### La porte de vitesse
@@ -512,9 +518,88 @@ Ce qu'elle suppose, et ce qui la met en défaut :
 - **Pour un nid lointain**, avancer la balise de 300 à 400 m sur la ligne : toutes les erreurs diminuent avec la
   distance (16 m pour un nid à 200 m).
 
+### Avec un zoom : la lunette
+
+Question (6 décembre, suite) : et avec un zoom ?
+
+Un objectif plus long voit plus loin, mais dans une fenêtre : la portée grandit comme la focale, le champ rétrécit
+d'autant. Il ne peut donc pas remplacer l'œil, qui doit voir tous les départs, tout autour, sans rien pointer. Il s'y
+ajoute : une seconde caméra, la « lunette », sur le même longeron, tournée à la main vers la direction que l'œil a
+trouvée sur les dix premiers départs. Trois versions simulées (`HYP='{"lunetteMm":16}'` ; objectifs supposés aussi
+nets que celui de la caméra HQ du § 3) :
+
+| Lunette | Champ | Frelon perdu, de dos à de profil | Prix, avec son Raspberry Pi |
+|---|---|---|---|
+| **Courte** : Camera Module 3 (4,74 mm), mise au point bloquée à l'infini | 66° × 41° (68° × 42° dans le calcul) | 57 à 81 m | ≈ 62 € |
+| **Longue** : caméra HQ et objectif de 16 mm | 22° × 17° | 173 à 248 m | ≈ 155 € |
+| **Longue qui suit le frelon** : 25 mm sur deux axes motorisés (la poursuite de `ETUDE_POURSUITE.md`), borne haute | 14° × 11°, déplacé avec le frelon | 270 à 388 m | ≈ 250 € (est.) |
+
+Résultat pour un nid à 400 m. À gauche de « contre », la balise avec sa lunette ; à droite, l'œil seul sur les mêmes
+vols. La dernière colonne est le cas à 30 départs.
+
+| | Départ suivi jusqu'à | Écart d'un départ | Direction, 30 départs | 60 départs et 60 arrivées | Nid placé, une balise |
+|---|---|---|---|---|---|
+| Œil seul (rappel) | 11 m | 11,5° | | | |
+| Lunette courte | 65 m | 7,2° | 2,4° (4,6°) contre 2,5° (4,9°) | 2,0° (4,2°) contre 2,0° (4,1°) | 66 m contre 70 m |
+| Lunette longue | 152 m | 5,0° | 2,1° (4,2°) contre 2,5° (4,7°) | 2,3° (4,4°) contre 2,2° (4,3°) | 69 m contre 68 m |
+| Lunette qui suit le frelon | 148 m | 5,8° | 2,0° (3,9°) contre 2,4° (4,5°) | 2,1° (3,9°) contre 2,2° (4,2°) | 65 m contre 65 m |
+| Arbres jusqu'à 10°, lunette courte | 34 m | 8,5° | 2,4° (4,8°) contre 2,4° (5,1°) | 2,2° (4,3°) contre 2,1° (4,3°) | 68 m contre 69 m |
+| Arbres jusqu'à 10°, lunette longue | 36 m | 6,6° | 2,5° (4,9°) contre 2,5° (4,7°) | 2,4° (4,8°) contre 2,5° (4,4°) | 69 m contre 68 m |
+
+- **Chaque vol est mieux mesuré, le nid n'est pas mieux placé.** L'écart d'un départ tombe de 11,5° à 5-7°, mais la
+  direction gagne au plus 0,4° avec 30 départs, rien avec 120 vols, et le nid reste à 65-70 m du vrai. Deux raisons.
+  Ce qui limite la direction est commun à tous les vols d'un site : le détour (3° par hypothèse), le nord (1°),
+  l'index de la lunette (1°). Et ce qui limite la position d'une balise est la distance (≈ 60 m), qu'un zoom ne
+  touche pas.
+- **Trois balises, chacune avec sa lunette longue** (250 m d'écart, 30 départs et 30 arrivées) : 24 m (39 m) contre
+  27 m (39 m) sans elles sur les mêmes vols ; avec des lunettes qui suivent le frelon, 22 m (36 m) contre 24 m
+  (38 m). Deux à trois mètres pour plus de 450 €.
+- **L'horizon coupe avant l'optique.** En terrain plat et dégagé, un frelon qui vole entre 4 et 12 m de haut
+  (hypothèse) passe sous 2,5° de hauteur entre 57 et 240 m : la lunette de 25 mm, qui porterait à 270 m, s'arrête à
+  148 m en médiane. Avec des arbres à 10° tout autour, toutes s'arrêtent vers 35 m.
+- **Une lunette longue perd des vols** : son champ de 22° en laisse sortir par le côté un sur huit à un sur six ;
+  ceux-là gardent le cap donné par l'œil.
+- **Un zoom ne donne pas la distance.** Dans l'axe du vol, une caméra seule voit le frelon rapetisser, pas avancer.
+  Tirer sa vitesse de la taille de la tache demanderait de connaître la taille vraie de l'insecte et son attitude, et
+  vu de dos il ne montre pas sa longueur. Non simulé ; je n'en attends pas mieux que 15 à 20 %, quand la porte de
+  vitesse donne 4 %.
+- **Le zoom numérique** (lire une fenêtre du capteur sans regrouper les points) n'allonge pas la portée : c'est
+  l'objectif qui la fixe (§ 3).
+
+**Le seul cas où elle sert : un frelon qui tarde à prendre son cap.** Tout ce qui précède suppose que le frelon prend
+le cap du nid dès la sortie de sa boucle ; c'est l'inconnue principale (§ 11). S'il erre d'abord (`"erranceDeg":40` :
+zigzag de 40° à la sortie de la boucle, qui retombe à 10° en 15 ou 30 m), l'œil, qui le perd à 11 m, ne voit que
+l'errance :
+
+| Le frelon erre sur | Œil seul, 30 départs | avec la lunette courte | avec la lunette longue | Œil seul, 30 départs et 30 arrivées | avec la lunette courte |
+|---|---|---|---|---|---|
+| 15 m | 4,6° (9,3°) | **2,8° (5,5°)** | 3,3° (6,5°) | 2,5° (5,2°) | 2,3° (4,3°) |
+| 30 m | 5,2° (10,2°) | **3,0° (5,7°)** | 3,7° (9,2°) | 3,0° (5,3°) | 2,3° (4,3°) |
+
+- L'œil seul passe de 2,5° à 4,6-5,2°, et le nid de 70 m à 82-84 m du vrai.
+- **Première parade, presque gratuite : voir aussi les arrivées.** Le frelon qui arrive vole droit vers le pot
+  (hypothèse, elle aussi à vérifier). Œil allumé en continu, donc deuxième panneau (≈ 12 €), la direction revient à
+  2,5-3,0°.
+- **Deuxième parade : la lunette courte.** 2,8-3,0° avec les départs seuls, 2,3° avec les arrivées ; le nid revient à
+  69-72 m.
+- **Pas la lunette longue** : un vol errant sur cinq sort de son champ, et elle fait moins bien que la courte.
+
+**Avis : ne pas construire de lunette maintenant.** L'essai de l'œil seul près d'un pot fréquenté (§ 11, étape 2)
+tranche : si le cap est pris en moins de 11 m, un zoom n'apporte rien de mesurable ; sinon, voir d'abord les
+arrivées, puis ajouter la lunette courte, jamais la longue. Pour la précision, le même argent va d'abord à la porte
+de vitesse (≈ 90 € : le nid passe de 61 m à 26 m).
+
+Si on la construit : un second Raspberry Pi Zero (une seule prise de caméra par carte), le logiciel de l'œil en
+2304 × 1296, quatre fils de plus dans le longeron, un collier tournant gradué au degré. À la demande, elle consomme
+autant que l'œil (5,4 Wh par jour) : un panneau suffit de mars à septembre, il en faut deux en octobre et novembre.
+Boîtier non dessiné ; netteté à 60 m à mesurer. Prix relevés le 6 décembre 2026 : Camera Module 3 à 30,90 € et caméra
+HQ à 58,50 € chez Kubii, objectif de 16 mm à 64,95 € chez Elektor (68,90 € chez Gotronic) ; Raspberry Pi Zero 2 W,
+carte microSD et nappe comme au § 8.
+
 ### Ce qui n'apporte rien
 
 - Un meilleur œil ou la caméra HQ : la direction ne change pas.
+- Un zoom, tant que le frelon prend son cap en moins de 11 m : la lunette ci-dessus, courte, longue ou motorisée.
 - Un œil qui verrait aussi vers le bas (« 540° » : tout autour, plus le haut et le bas). L'œil de 200° voit déjà les
   360° du tour d'horizon et tout le ciel, jusqu'à 10° sous l'horizon. Dans la simulation, les frelons suivis sont
   entre 5° et 25° au-dessus de l'horizon, et masquer les 10° du bas ne change pas la direction (2,4°). Plus bas, ce
@@ -534,6 +619,10 @@ HYP='{"porteM":50}' npx tsx scripts/sim_balise.ts 300 400                 # avec
 RAPIDE=1 HYP='{"porteM":50,"porte2M":100,"demarrageS":3,"freinageM":24}' npx tsx scripts/sim_balise.ts 300 400   # deux portes, frelons lents à démarrer
 RAPIDE=1 HYP='{"porteM":50,"porteType":"telephone","porteHautM":0.1}' npx tsx scripts/sim_balise.ts 300 400      # un téléphone pour porte
 RAPIDE=1 HYP='{"etalonne":true}' CAS='[[60,60,6,"six frelons"]]' npx tsx scripts/sim_balise.ts 300 400         # règle étalonnée, six frelons
+RAPIDE=1 HYP='{"lunetteMm":16}' CAS='[[30,0,3,"30 départs"],[60,60,6,"60 et 60"]]' npx tsx scripts/sim_balise.ts 300 400   # lunette longue (zoom)
+RAPIDE=1 HYP='{"lunetteMm":4.74,"lunettePixelUm":1.4,"lunettePx":[4608,2592]}' CAS='[[30,0,3,"30 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # lunette courte
+RAPIDE=1 HYP='{"lunetteMm":25,"lunetteSuit":true}' CAS='[[30,0,3,"30 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # lunette qui suit le frelon
+RAPIDE=1 HYP='{"erranceDeg":40,"erranceM":15,"lunetteMm":4.74,"lunettePixelUm":1.4,"lunettePx":[4608,2592]}' CAS='[[30,0,3,"30 départs"],[30,30,3,"30 et 30"]]' npx tsx scripts/sim_balise.ts 300 400   # frelon qui erre sur 15 m
 npx tsx scripts/calc_balise.ts                        # énergie, images, données
 TRACE=1 npx tsx scripts/sim_balise.ts 300 400 > ../materiel/balise/plans/trace_oeil.json   # douze départs vus par l'œil : la figure du suivi (§ 7)
 
@@ -561,4 +650,8 @@ python3 plans_balise.py                               # plans et images
 - Panneau 5,5 V 6 W : https://www.waveshare.com/product/modules/solar-panel-5.5v-6w.htm
 - Convertisseur : https://www.pololu.com/product/2891
 - Accus : https://www.nkon.nl/en/samsung-inr18650-35e.html
+- Lunette (§ 13) : Camera Module 3, https://www.kubii.com/en/cameras-sensors/3878-camera-module-v3-raspberry-pi-3272496313699.html ;
+  caméra HQ, https://kubii.com/en/cameras-sensors/2950-official-hq-camera-c-to-cs-mount-5056561800127.html ;
+  objectif de 16 mm, https://www.elektor.com/products/16-mm-c-mount-lens-10-mp-for-raspberry-pi-hq-camera-module et
+  https://gotronic.fr/download-product-page/33799
 - Vitesses de vol, longueur des suivis à l'œil : voir les sources de `ETUDE_STEREO.md`.

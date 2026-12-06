@@ -20,10 +20,15 @@
  * "porte2M":100 en ajoute une seconde : la vitesse est prise entre les deux, en plein vol. "demarrageS" et "freinageM"
  * règlent ce que le frelon met à prendre sa vitesse et à la perdre : c'est ce qui fausse une porte seule.
  * HYP='{"etalonne":true}' remplace la règle des vitesses moyennes par une règle apprise sur des nids trouvés.
+ * HYP='{"lunetteMm":16}' ajoute une « lunette » : une seconde caméra à focale plus longue (un zoom), fixe, visée à la
+ * main dans la direction que l'œil a trouvée sur les dix premiers départs. Elle voit plus loin, dans une fenêtre.
+ * "lunetteSuit":true la fait suivre le frelon (deux axes motorisés) : plus de limite de champ, c'est la borne haute.
+ * HYP='{"erranceDeg":40}' fait errer le frelon à la sortie de sa boucle : il ne prend son cap qu'au bout de quinze à
+ * trente mètres. C'est le cas où un œil qui porte à 11 m ne suffit plus.
  * TRACE=1 n'écrit que douze départs tels que l'œil les voit, en JSON (SITE=n pour changer de site) : c'est la matière
  * de la figure `materiel/balise/plans/suivi_oeil.png` (plans_balise.py suivi), à ranger dans plans/trace_oeil.json.
  */
-import { angleParPoint, contraste, directionNid, portee, versAnneau, versLigne, SURFACE_FRELON, type DirectionNid, type Optique, type V3 } from '../src/calc/stereo';
+import { angleParPoint, champDeg, contraste, directionNid, portee, versAnneau, versLigne, SURFACE_FRELON, type DirectionNid, type Optique, type V3 } from '../src/calc/stereo';
 import { estFuse } from '../src/calc/estim';
 import { KY, distM, kxOf } from '../src/calc/geo';
 
@@ -36,6 +41,9 @@ const HYP = {
   auNidS: 50, auNidTrajetS: 15, auNidIndividuS: 8, vitesseTrajet: 0.05, vitesseRoute: 0.05,
   ventBoucleM: 0,       // déplacement commun à toutes les boucles d'orientation d'un site (0 = boucles sans préférence)
   demarrageS: 1.5,      // temps que met le frelon à prendre sa vitesse de route après sa boucle
+  // errance : le frelon ne prend pas son cap dès la sortie de sa boucle. Son zigzag vaut erranceDeg au départ et retombe à
+  // zigzagDeg avec la distance (échelle erranceM). 0 = pas d'errance (hypothèse de base).
+  erranceDeg: 0, erranceM: 15,
   freinageM: 12,        // distance de l'appât à partir de laquelle le frelon qui arrive ralentit
   // image
   bruit: 0.015, seuil: 5, horizonDeg: 2.5, sigPx: 0.4, ips: 10,
@@ -56,9 +64,20 @@ const HYP = {
   porteConnueM: 0.5,    // position de la porte connue à 0,5 m près (décamètre ; azimut relevé par l'œil de la balise sur un repère lumineux)
   porteHauteurM: 6,     // hauteur de vol supposée au-dessus de la porte quand la taille de la tache ne donne pas la distance
   sigPorte: 0.08,       // erreur relative annoncée sur la distance quand les vitesses sont mesurées
+  // lunette : une seconde caméra à focale plus longue sur la balise (un « zoom »), fixe, visée à la main dans la direction
+  // que l'œil a trouvée sur les premiers départs (0 = pas de lunette). Par défaut le capteur de la caméra HQ.
+  lunetteMm: 0, lunettePixelUm: 1.55, lunettePx: [4056, 3040], lunetteFlou: 3,
+  lunetteApres: 10,     // départs suivis par l'œil seul avant de viser la lunette
+  lunetteViseeDeg: 3,   // erreur de visée à la main
+  lunetteRefDeg: 1,     // erreur sur l'azimut de la lunette par rapport à celui de l'œil (index gradué), commune à tous les vols
+  lunetteSuit: false,   // true : la lunette suit le frelon sur deux axes motorisés, sans limite de champ (borne haute)
   ...JSON.parse(process.env.HYP ?? '{}'),
 };
-const LIMITE = Math.max(95, Math.max(HYP.porteM, HYP.porte2M) + 45);   // on ne simule que le voisinage de l'appât (et des portes)
+const LUNETTE: Oeil | null = HYP.lunetteMm > 0 ? { nom: `lunette de ${HYP.lunetteMm} mm`, opt: { focaleMm: HYP.lunetteMm, pixelUm: HYP.lunettePixelUm, largeurPx: HYP.lunettePx[0], hauteurPx: HYP.lunettePx[1] }, flou: HYP.lunetteFlou } : null;
+/** Distance où la lunette perd le frelon sur fond de ciel : vu de dos, vu de profil. */
+const PORTEE_LUNETTE = LUNETTE ? [SURFACE_FRELON.face + 0.14 * SURFACE_FRELON.profil, SURFACE_FRELON.profil].map((s) => portee(LUNETTE.opt, s, HYP.seuil * HYP.bruit, LUNETTE.flou)) : [0, 0];
+// on ne simule que le voisinage de l'appât (et des portes ; avec une lunette, jusqu'où elle porte)
+const LIMITE = Math.max(95, Math.max(HYP.porteM, HYP.porte2M) + 45, LUNETTE ? Math.min(320, PORTEE_LUNETTE[1] + 15) : 0);
 const OEIL_POS: V3 = [0, 0, 1.5];  // l'œil est 0,5 m au-dessus du pot (pot à 1 m dans le modèle)
 
 let g = 20261206;
@@ -80,27 +99,28 @@ const moyAz = (v: number[]) => Math.atan2(moy(v.map(Math.sin)), moy(v.map(Math.c
 type Ech = { t: number; p: V3; v: V3 };
 const DT = 1 / 60;
 function depart(capNid: number, D: number, biais: number, vC: number, hC: number, vent: [number, number]): Ech[] {
-  const out: Ech[] = [], nid = [D * Math.sin(capNid), D * Math.cos(capNid)];
+  const out: Ech[] = [], nid = [D * Math.sin(capNid), D * Math.cos(capNid)], lim = Math.min(LIMITE, D - 10), tMax = LUNETTE ? Math.max(90, LIMITE) : 90;
   const t1 = 1.5 + 2.5 * alea(), r1 = 1 + 1.5 * alea(), om = (alea() < 0.5 ? -1 : 1) * (2 + alea()), ph = 2 * Math.PI * alea(), h1 = 1.5 + 1.5 * alea();
   let t = 0, x = 0, y = 0, h = 1;
   for (; t < t1; t += DT) {
     const f = t / t1, nx = r1 * f * Math.cos(ph + om * t) + f * vent[0], ny = r1 * f * Math.sin(ph + om * t) + f * vent[1], nh = 1 + (h1 - 1) * f;
     out.push({ t, p: [nx, ny, nh], v: [(nx - x) / DT, (ny - y) / DT, (nh - h) / DT] }); x = nx; y = ny; h = nh;
   }
-  let w = HYP.zigzagDeg * R * gauss();
-  while (Math.hypot(x, y) < LIMITE && t < 90) {
+  const zz = (d: number) => (HYP.erranceDeg > 0 ? HYP.zigzagDeg + (HYP.erranceDeg - HYP.zigzagDeg) * Math.exp(-d / HYP.erranceM) : HYP.zigzagDeg);
+  let w = zz(Math.hypot(x, y)) * R * gauss();
+  while (Math.hypot(x, y) < lim && t < tMax) {
     const cap = Math.atan2(nid[0] - x, nid[1] - y) + biais + w, vit = 0.8 + (vC - 0.8) * (1 - Math.exp(-(t - t1) / HYP.demarrageS));
     const vh = ((hC - h) / 20) * vit, vx = vit * Math.sin(cap), vy = vit * Math.cos(cap);
     x += vx * DT; y += vy * DT; h += vh * DT; t += DT;
-    w += (-w * DT) / HYP.zigzagS + HYP.zigzagDeg * R * Math.sqrt((2 * DT) / HYP.zigzagS) * gauss();
+    w += (-w * DT) / HYP.zigzagS + zz(Math.hypot(x, y)) * R * Math.sqrt((2 * DT) / HYP.zigzagS) * gauss();
     out.push({ t, p: [x, y, h], v: [vx, vy, vh] });
   }
   return out;
 }
-function arrivee(capNid: number, biais: number, vC: number, hC: number): Ech[] {
-  const out: Ech[] = [], a0 = capNid + biais;
-  let x = LIMITE * Math.sin(a0), y = LIMITE * Math.cos(a0), h = hC, t = 0, w = HYP.zigzagDeg * R * gauss();
-  while (Math.hypot(x, y) > 1 && t < 120) {
+function arrivee(capNid: number, biais: number, vC: number, hC: number, lim = LIMITE): Ech[] {
+  const out: Ech[] = [], a0 = capNid + biais, tMax = LUNETTE ? 120 + LIMITE : 120;
+  let x = lim * Math.sin(a0), y = lim * Math.cos(a0), h = hC, t = 0, w = HYP.zigzagDeg * R * gauss();
+  while (Math.hypot(x, y) > 1 && t < tMax) {
     const d = Math.hypot(x, y), cap = Math.atan2(-x, -y) + w * Math.min(1, d / 15), vit = d > HYP.freinageM ? vC : Math.max(1, (vC * d) / HYP.freinageM);
     const cible = d > 30 ? hC : 1 + ((hC - 1) * d) / 30, vh = borne((cible - h) / 0.5, -3, 3), vx = vit * Math.sin(cap), vy = vit * Math.cos(cap);
     x += vx * DT; y += vy * DT; h += vh * DT; t += DT;
@@ -126,12 +146,16 @@ const TELEPHONE: Oeil = { nom: 'téléphone posé au sol, vidéo 4K', opt: { foc
 type Det = { t: number; az: number; el: number; rEst: number; dH: number; tache: number };
 /** champ : pour un appareil qui ne voit pas tout le ciel, demi-angles autour du zénith, en travers et le long de l'azimut az. */
 type Champ = { az: number; travers: number; long: number };
-function voir(o: Oeil, vol: Ech[], pos: V3 = OEIL_POS, champ?: Champ): Det[] {
+/** visee : pour une caméra visée vers l'horizon (la lunette), son axe et ses demi-champs, en radians. */
+type Visee = { az: number; el: number; demiH: number; demiV: number };
+const horsAxe = (az: number, el: number, v: Visee) => Math.abs(Math.atan2(Math.sin(az - v.az), Math.cos(az - v.az))) * Math.cos(el);
+function voir(o: Oeil, vol: Ech[], pos: V3 = OEIL_POS, champ?: Champ, visee?: Visee): Det[] {
   const out: Det[] = [], pas = Math.max(1, Math.round(60 / HYP.ips)), ifov = angleParPoint(o.opt);
   for (let i = Math.floor(alea() * pas); i < vol.length; i += pas) {
     const e = vol[i], p: V3 = [e.p[0] - pos[0], e.p[1] - pos[1], e.p[2] - pos[2]];
     const dist = Math.hypot(p[0], p[1], p[2]), el = Math.asin(p[2] / dist);
     if (el / R < HYP.horizonDeg) continue;                                          // sous l'horizon : pas de fond de ciel
+    if (visee && (horsAxe(Math.atan2(p[0], p[1]), el, visee) > visee.demiH || Math.abs(el - visee.el) > visee.demiV)) continue;
     if (champ) {
       const lo = p[0] * Math.sin(champ.az) + p[1] * Math.cos(champ.az), tr = p[0] * Math.cos(champ.az) - p[1] * Math.sin(champ.az);
       if (Math.atan2(Math.abs(lo), p[2]) / R > champ.long || Math.atan2(Math.abs(tr), p[2]) / R > champ.travers) continue;
@@ -151,20 +175,32 @@ function dernierMorceau(d: Det[]): Det[] {
   while (i > 0 && d[i].t - d[i - 1].t <= 1) i--;
   return d.slice(i);
 }
+/** Pour la lunette, qui porte loin : le dernier morceau d'au moins cinq images et une demi-seconde. Au bout de sa portée
+ *  le frelon n'est plus vu que par à-coups ; ces images isolées ne ferment pas la piste, elles n'en font pas partie. */
+function dernierMorceauSuivi(d: Det[]): Det[] | null {
+  for (let fin = d.length; fin > 0; ) {
+    let i = fin - 1;
+    while (i > 0 && d[i].t - d[i - 1].t <= 1) i--;
+    if (fin - i >= 5 && d[fin - 1].t - d[i].t >= 0.5) return d.slice(i, fin);
+    fin = i;
+  }
+  return null;
+}
 /** Départ : azimut du point où l'œil perd le frelon, brut et corrigé du point de sortie de la boucle. */
-function capDepart(o: Oeil, det: Det[]): { brut: number; corrige: number; loin: number } | null {
+function capDepart(o: Oeil, det: Det[]): { brut: number; corrige: number; loin: number; sortie: [number, number] | null } | null {
   const m = dernierMorceau(det);
   if (m.length < 5 || m[m.length - 1].t - m[0].t < 0.5) return null;
   const tFin = m[m.length - 1].t, fin = m.filter((q) => q.t >= tFin - 0.4), azFin = moyAz(fin.map((q) => q.az));
   // dernier point dont la taille donne encore la distance, pris après la boucle (à plus de 2,5 m)
   const pres = m.filter((q) => Number.isFinite(q.rEst) && q.rEst >= 2.5);
-  let corrige = azFin;
+  let corrige = azFin, sortie: [number, number] | null = null;
   if (pres.length) {
     const q = pres[pres.length - 1], rh = q.rEst * Math.cos(q.el), x3 = rh * Math.sin(q.az), y3 = rh * Math.cos(q.az);
     const rf = Math.max(rh + 1, portee(o.opt, SURFACE_FRELON.face + 0.14 * SURFACE_FRELON.profil, HYP.seuil * HYP.bruit, o.flou));
     corrige = Math.atan2(rf * Math.sin(azFin) - x3, rf * Math.cos(azFin) - y3);
+    sortie = [x3, y3];
   }
-  return { brut: azFin, corrige, loin: m[m.length - 1].dH };
+  return { brut: azFin, corrige, loin: m[m.length - 1].dH, sortie };
 }
 /** Arrivée : azimut du point où l'œil accroche le frelon qui vient se poser. */
 function capArrivee(det: Det[]): number | null {
@@ -182,7 +218,9 @@ const K_ETALONNE = (() => {
   for (let i = 0; i < n; i++) somme += 1 / (borne(HYP.vAller[0] + HYP.vAller[1] * gauss(), 1.8, 8) * (1 + HYP.vitesseRoute * gauss())) + 1 / (borne(HYP.vRetour[0] + HYP.vRetour[1] * gauss(), 2.5, 12) * (1 + HYP.vitesseRoute * gauss()));
   return n / somme;
 })();
-type Mes = { brut: DirectionNid | null; corr: DirectionNid | null; loin: number[]; suivis: number; ecartsVol: number[]; nord: number };
+type Mes = { brut: DirectionNid | null; corr: DirectionNid | null; loin: number[]; suivis: number; ecartsVol: number[]; nord: number;
+  parVol: (number | null)[]; sorties: ([number, number] | null)[]; parArr: (number | null)[] };   // par départ, par arrivée : cap (°) et sortie de boucle
+type Lun = { dir: DirectionNid | null; part: number; sortis: number; loin: number[]; ev: number[] };
 type Porte = { nDep: number; nArr: number; eA: number[]; eR: number[]; r: number; sig: number; rTag: number; dir: DirectionNid | null };
 function appat(site: number, D: number, nDep: number, nArr: number, nFrelons: number, cap?: number) {
   graine(site, 'vols');
@@ -197,7 +235,7 @@ function appat(site: number, D: number, nDep: number, nArr: number, nFrelons: nu
   for (let k = 0; k < Math.max(nDep, nArr, 10); k++) {
     const f = frelons[k % nFrelons], va = f.vA * (1 + HYP.vitesseTrajet * gauss()), vr = f.vR * (1 + HYP.vitesseTrajet * gauss());
     if (k < Math.max(nDep, 10)) deps.push(depart(capNid, D, biaisSite + HYP.biaisVolDeg * R * gauss(), va, h(), vent));
-    if (k < nArr) arrs.push(arrivee(capNid, biaisSite + HYP.biaisVolDeg * R * gauss(), vr, h()));
+    if (k < nArr) arrs.push(arrivee(capNid, biaisSite + HYP.biaisVolDeg * R * gauss(), vr, h(), Math.min(LIMITE, D - 10)));
     f.T.push(D / (va * f.fA) + D / (vr * f.fR) + Math.max(15, f.pInd + HYP.auNidTrajetS * gauss()));
     vaVol.push(va); vrVol.push(vr); tAller.push(D / (va * f.fA)); tRetour.push(D / (vr * f.fR));
   }
@@ -216,19 +254,71 @@ function appat(site: number, D: number, nDep: number, nArr: number, nFrelons: nu
   const mes: Mes[] = OEILS.map((o) => {
     graine(site, o.nom);
     const nord = HYP.nordDeg * gauss(), brut: number[] = [], corr: number[] = [], loin: number[] = [], ev: number[] = [];
+    const parVol: (number | null)[] = [], sorties: ([number, number] | null)[] = [], parArr: (number | null)[] = [];
     for (const v of deps.slice(0, nDep)) {
       const c = capDepart(o, voir(o, v));
+      parVol.push(c ? c.corrige / R + nord : null); sorties.push(c ? c.sortie : null);
       if (!c) continue;
       brut.push(c.brut / R + nord); corr.push(c.corrige / R + nord); loin.push(c.loin); ev.push(ecart(c.corrige / R, capNid / R));
     }
     for (const v of arrs) {
       const c = capArrivee(voir(o, v));
+      parArr.push(c === null ? null : c / R + nord);
       if (c === null) continue;
       brut.push(c / R + nord); corr.push(c / R + nord);
     }
     const dn = (c: number[]) => directionNid(c.map((x) => ({ capDeg: (x + 720) % 360, sigDeg: 4 })));
-    return { brut: dn(brut), corr: dn(corr), loin, suivis: brut.length, ecartsVol: ev, nord };
+    return { brut: dn(brut), corr: dn(corr), loin, suivis: brut.length, ecartsVol: ev, nord, parVol, sorties, parArr };
   });
+
+  /* lunette : l'œil donne la direction sur les premiers départs, on vise, et la lunette mesure les vols suivants.
+     Un vol qu'elle ne voit pas, ou qui sort par le côté de son champ, garde le cap donné par l'œil. */
+  let lun: Lun | null = null;
+  if (LUNETTE && mes[0].corr) {
+    graine(site, 'lunette');
+    const o0 = mes[0], n0 = Math.min(HYP.lunetteApres, nDep), ch = champDeg(LUNETTE.opt);
+    const premiers = o0.parVol.slice(0, n0).filter((x): x is number => x !== null);
+    const d0 = premiers.length >= 3 ? directionNid(premiers.map((x) => ({ capDeg: (x + 720) % 360, sigDeg: 4 }))) : null;
+    if (d0) {
+      const ref = HYP.lunetteRefDeg * gauss();
+      const visee: Visee | undefined = HYP.lunetteSuit ? undefined
+        : { az: (d0.capDeg - o0.nord + HYP.lunetteViseeDeg * gauss()) * R, el: (HYP.horizonDeg - 1 + ch.h / 2) * R, demiH: (ch.l / 2) * R, demiV: (ch.h / 2) * R };
+      // fin de suivi supposée, quand la taille de la tache ne la donne pas : la portée, ou l'endroit où un vol à 8 m passe sous l'horizon
+      const Lsup = Math.min(PORTEE_LUNETTE[0], 6.5 / Math.tan(HYP.horizonDeg * R));
+      const caps: { capDeg: number; sigDeg: number }[] = [], loin: number[] = [], ev: number[] = [], PRES_M = 12;
+      let parLunette = 0, sortis = 0, total = 0;
+      const parOeil = (x: number | null) => { if (x !== null) caps.push({ capDeg: (x + 720) % 360, sigDeg: 4 }); };
+      const parLun = (az: number) => { parLunette++; caps.push({ capDeg: (az / R + o0.nord + ref + 720) % 360, sigDeg: 2.5 }); };
+      for (let k = 0; k < n0; k++) parOeil(o0.parVol[k]);
+      for (let k = n0; k < nDep; k++) {
+        total++;
+        const m = dernierMorceauSuivi(voir(LUNETTE, deps[k], OEIL_POS, undefined, visee));
+        let cap: number | null = null;
+        // une piste qui s'arrête en grosse tache, à moins de 12 m, n'a pas quitté le voisinage du pot : la lunette n'apprend rien
+        if (m && !(m[m.length - 1].rEst < PRES_M)) {
+          const der = m[m.length - 1], azFin = moyAz(m.filter((q) => q.t >= der.t - 0.4).map((q) => q.az));
+          if (visee && horsAxe(azFin, der.el, visee) > 0.85 * visee.demiH) sortis++;
+          else {
+            const L = Number.isFinite(der.rEst) ? der.rEst * Math.cos(der.el) : Lsup, s = o0.sorties[k];
+            cap = s ? Math.atan2(L * Math.sin(azFin) - s[0], L * Math.cos(azFin) - s[1]) : azFin;
+            loin.push(der.dH); ev.push(ecart(cap / R, capNid / R));
+          }
+        }
+        if (cap !== null) parLun(cap); else parOeil(o0.parVol[k]);
+      }
+      for (let k = 0; k < arrs.length; k++) {
+        total++;
+        const m = dernierMorceauSuivi(voir(LUNETTE, arrs[k], OEIL_POS, undefined, visee));
+        let cap: number | null = null;
+        if (m && !(m[0].rEst < PRES_M)) {
+          const az = moyAz(m.filter((q) => q.t <= m[0].t + 0.4).map((q) => q.az));
+          if (visee && horsAxe(az, m[0].el, visee) > 0.85 * visee.demiH) sortis++; else cap = az;
+        }
+        if (cap !== null) parLun(cap); else parOeil(o0.parArr[k]);
+      }
+      lun = { dir: caps.length >= 3 ? directionNid(caps) : null, part: parLunette / Math.max(1, total), sortis: sortis / Math.max(1, total), loin, ev };
+    }
+  }
 
   /* porte de vitesse (seulement pour l'appât étudié, pas pour les balises ajoutées autour) */
   let porte: Porte | null = null;
@@ -292,7 +382,7 @@ function appat(site: number, D: number, nDep: number, nArr: number, nFrelons: nu
     porte = { nDep: eA.length, nArr: eR.length, eA, eR, r, sig: HYP.sigPorte * r, rTag: med(tr),
       dir: caps.length >= 3 ? directionNid(caps.map((x) => ({ capDeg: (x + 720) % 360, sigDeg: 3 }))) : null };
   }
-  return { capNid, mainDir, rChrono, sigChrono, mes, porte };
+  return { capNid, mainDir, rChrono, sigChrono, mes, porte, lun };
 }
 
 /* ---------- tableaux ---------- */
@@ -352,6 +442,21 @@ for (const [nDep, nArr, nFrelons, titre] of CAS) {
   });
 
   const lat0 = 45.05, lon0 = 3.88, kx = kxOf(lat0), ll = (p: number[]) => ({ lat: lat0 + p[1] / KY, lon: lon0 + p[0] / kx });
+  /* ---------- lunette ---------- */
+  if (LUNETTE) {
+    const avec = faits.filter((a) => a.lun && a.lun.dir), dL: number[] = [], dO: number[] = [], loinL: number[] = [], evL: number[] = [], pos0: number[] = [], pos1: number[] = [], ch = champDeg(LUNETTE.opt);
+    for (const a of avec) {
+      const l = a.lun as Lun, n = ll([DIST * Math.sin(a.capNid), DIST * Math.cos(a.capNid)]), o0 = ll([0, 0]);
+      dL.push(ecart((l.dir as DirectionNid).capDeg, a.capNid / R)); dO.push(ecart((a.mes[0].corr as DirectionNid).capDeg, a.capNid / R)); loinL.push(...l.loin); evL.push(...l.ev);
+      const place = (d: DirectionNid) => { const e = estFuse([versLigne(o0.lat, o0.lon, d)], [], [versAnneau(o0.lat, o0.lon, a.rChrono, a.sigChrono)]); return e.ok ? distM(e.lat, e.lon, n.lat, n.lon) : NaN; };
+      const x0 = place(a.mes[0].corr as DirectionNid), x1 = place(l.dir as DirectionNid);
+      if (Number.isFinite(x0)) pos0.push(x0); if (Number.isFinite(x1)) pos1.push(x1);
+    }
+    console.log(`${LUNETTE.nom} (champ ${f0(ch.l)}° × ${f0(ch.h)}°, frelon perdu de dos à ${f0(PORTEE_LUNETTE[0])} m, de profil à ${f0(PORTEE_LUNETTE[1])} m)${HYP.lunetteSuit ? ', qui suit le frelon' : `, fixe, visée après ${Math.min(HYP.lunetteApres, nDep)} départs`} :\n` +
+      `        vols mesurés par la lunette ${f0(100 * moy(avec.map((a) => (a.lun as Lun).part)))} %, sortis par le côté ${f0(100 * moy(avec.map((a) => (a.lun as Lun).sortis)))} % ; départs suivis jusqu'à ${f0(med(loinL))} m (1 sur 4 au-delà de ${f0(pct(loinL, 0.75))} m) ; écart d'un départ ${f1(Math.sqrt(moy(evL.map((x) => x * x))))}°\n` +
+      `        direction ${f1(med(abs(dL)))}° (8 sur 10 sous ${f1(pct(abs(dL), 0.8))}°) contre ${f1(med(abs(dO)))}° (${f1(pct(abs(dO), 0.8))}°) pour l'œil seul sur les mêmes vols, obtenue sur ${avec.length}/${N} sites\n` +
+      `        une balise, nid placé à ${f0(med(pos1))} m (8 sur 10 sous ${f0(pct(pos1, 0.8))} m) contre ${f0(med(pos0))} m (${f0(pct(pos0, 0.8))} m) avec la direction de l'œil seul`);
+  }
   /* ---------- porte de vitesse ---------- */
   if (HYP.porteM > 0) {
     const avec = faits.filter((a) => a.porte), pD: number[] = [], pA: number[] = [], eA: number[] = [], eR: number[] = [], rP: number[] = [], rT: number[] = [], dP: number[] = [], pos1: number[] = [], posT: number[] = [], posD: number[] = [];
@@ -372,7 +477,7 @@ for (const [nDep, nArr, nFrelons, titre] of CAS) {
 
   /* ---------- une, deux ou trois balises, versées dans l'estimation unique de l'appli ---------- */
   for (const ecartM of RAPIDE ? [] : [150, 250, 400]) {
-    const e1: number[] = [], e2: number[] = [], e3: number[] = [], a3: number[] = [];
+    const e1: number[] = [], e2: number[] = [], e3: number[] = [], a3: number[] = [], o2: number[] = [], o3: number[] = [];   // o2, o3 : avec une lunette, l'œil seul sur les mêmes vols
     for (let i = 0; i < Math.min(N, 200); i++) {
       const a = faits[i], capNid = a.capNid, nid = [DIST * Math.sin(capNid), DIST * Math.cos(capNid)];
       const pos = [[0, 0], [ecartM * Math.sin(capNid + Math.PI / 2), ecartM * Math.cos(capNid + Math.PI / 2)], [ecartM * Math.sin(capNid - Math.PI / 3), ecartM * Math.cos(capNid - Math.PI / 3)]];
@@ -381,18 +486,23 @@ for (const [nDep, nArr, nFrelons, titre] of CAS) {
         return appat(1000000 * k + i, Math.hypot(nid[0] - b[0], nid[1] - b[1]), nDep, nArr, nFrelons, Math.atan2(nid[0] - b[0], nid[1] - b[1]));
       });
       if (vues.some((v) => !v.mes[0].corr)) continue;
-      const lignes = vues.map((v, k) => versLigne(ll(pos[k]).lat, ll(pos[k]).lon, v.mes[0].corr as DirectionNid));
+      const lignes = vues.map((v, k) => versLigne(ll(pos[k]).lat, ll(pos[k]).lon, (v.lun?.dir ?? v.mes[0].corr) as DirectionNid));   // avec une lunette : sa direction
       // avec une porte de vitesse à la première balise, son anneau est celui des vitesses mesurées
       const anneaux = vues.map((v, k) => (k === 0 && v.porte ? versAnneau(ll(pos[k]).lat, ll(pos[k]).lon, v.porte.r, v.porte.sig) : versAnneau(ll(pos[k]).lat, ll(pos[k]).lon, v.rChrono, v.sigChrono)));
       const n = ll(nid), err = (k: number) => { const r = estFuse(lignes.slice(0, k), [], anneaux.slice(0, k)); return r.ok ? distM(r.lat, r.lon, n.lat, n.lon) : NaN; };
       const [x1, x2, x3] = [err(1), err(2), err(3)];
       if (Number.isFinite(x1)) e1.push(x1); if (Number.isFinite(x2)) e2.push(x2); if (Number.isFinite(x3)) e3.push(x3);
+      if (LUNETTE) {
+        const lo = vues.map((v, k) => versLigne(ll(pos[k]).lat, ll(pos[k]).lon, v.mes[0].corr as DirectionNid));
+        for (const [k, o] of [[2, o2], [3, o3]] as [number, number[]][]) { const r = estFuse(lo.slice(0, k), [], anneaux.slice(0, k)); if (r.ok) o.push(distM(r.lat, r.lon, n.lat, n.lon)); }
+      }
       const sansOeil = estFuse([], [], anneaux);                                    // trois balises sans œil : les anneaux du chrono seuls
       if (sansOeil.ok) a3.push(distM(sansOeil.lat, sansOeil.lon, n.lat, n.lon));
     }
-    if (ecartM === 150) console.log(`estimation unique de l'appli, ${OEILS[0].nom}${HYP.porteM > 0 ? ', porte de vitesse à la première balise' : ''} : une balise, nid à ${f0(med(e1))} m du vrai (8 sur 10 sous ${f0(pct(e1, 0.8))} m)`);
+    if (ecartM === 150) console.log(`estimation unique de l'appli, ${OEILS[0].nom}${HYP.porteM > 0 ? ', porte de vitesse à la première balise' : ''}${LUNETTE ? `, ${LUNETTE.nom} sur chaque balise` : ''} : une balise, nid à ${f0(med(e1))} m du vrai (8 sur 10 sous ${f0(pct(e1, 0.8))} m)`);
     console.log(`        balises écartées de ${ecartM} m : deux, ${f0(med(e2))} m (8 sur 10 sous ${f0(pct(e2, 0.8))} m) ; trois, ${f0(med(e3))} m (8 sur 10 sous ${f0(pct(e3, 0.8))} m)` +
-      (HYP.porteM > 0 ? '' : ` ; trois sans œil (chrono seul), ${f0(med(a3))} m (8 sur 10 sous ${f0(pct(a3, 0.8))} m)`));
+      (HYP.porteM > 0 ? '' : ` ; trois sans œil (chrono seul), ${f0(med(a3))} m (8 sur 10 sous ${f0(pct(a3, 0.8))} m)`) +
+      (LUNETTE ? ` ; avec l'œil seul sur les mêmes vols : deux, ${f0(med(o2))} m (${f0(pct(o2, 0.8))} m) ; trois, ${f0(med(o3))} m (${f0(pct(o3, 0.8))} m)` : ''));
   }
 }
 console.log('\nhypothèses : ' + JSON.stringify(HYP));
