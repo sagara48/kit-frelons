@@ -7,6 +7,9 @@ import { distM, niveauPct } from '../src/calc/geo';
 import { estRoundtrip } from '../src/calc/estim';
 import { chronoVide, lacher, resume, tic, trameToit } from '../src/calc/appat';
 import * as ST from '../src/calc/stereo';
+import { distanceAppatSeul, distanceSansMarque } from '../src/calc/chronoSansMarque';
+import { HYP_NAVETTES, observerNavettes, type Vol } from '../src/sim/navettes';
+import * as LB from '../src/calc/lobe';
 
 const VRAIS: Record<number, [number, number]> = { 7: [45.0483716, 3.8839642], 12: [45.0547042, 3.8780927] };
 const lignes: Record<number, Ligne[]> = {};
@@ -113,6 +116,58 @@ chk(rt.ok && Math.abs(rt.r - (3.4 * 245) / 2) < 1, 'estRoundtrip');
   // visibilité : un frelon de dos se perd vers 36 m au 6 mm, 95 m au 16 mm
   const dos = ST.SURFACE_FRELON.face + 0.14 * ST.SURFACE_FRELON.profil;
   chk(Math.round(ST.portee(ST.optique(6), dos)) === 36 && Math.round(ST.portee(ST.optique(16), dos)) === 95 && ST.contraste(ST.optique(16), 5, dos) === 1, 'stéréo : portée sur fond de ciel');
+}
+// chrono sans marque (calc/chronoSansMarque.ts) : frelons simulés de sim/navettes.ts, graines fixes
+{
+  const nu = (v: Vol[]) => v.map(({ t, v: vit }) => ({ t, v: vit }));
+  const dit = (r: ReturnType<typeof distanceSansMarque>) => (r ? `${r.distM.toFixed(1)} m ± ${r.sigM.toFixed(1)}, ${r.couples} couples, rapport ${r.rapport.toFixed(2)}${r.sure ? ', sûre' : ''}` : 'pas de réponse');
+  // trois frelons en navette régulière, nid à 400 m, une heure sur le couloir
+  const a = observerNavettes(400, 3, 3600, 0.15, true, 3), ra = distanceSansMarque(nu(a.departs), nu(a.arrivees));
+  chk(!!ra && Math.abs(ra.distM - 400) < 2 * ra.sigM && ra.couples >= 15 && ra.sure && ra.ressemblance === null && Math.abs(ra.mParS - 2.5) < 0.5, `chrono sans marque : nid à 400 m, 3 frelons, 1 h (${dit(ra)})`);
+  const ra2 = distanceSansMarque(nu(a.departs), nu(a.arrivees));
+  chk(!!ra && !!ra2 && ra2.distM === ra.distM && ra2.rapport === ra.rapport, 'chrono sans marque : même entrée, même sortie');
+  // mêmes départs, retours sans lien avec eux (chacun déplacé de 7 à 23 minutes selon son rang) ; trop peu de vols
+  const sansLien = nu(a.arrivees).map((x, i) => ({ ...x, t: x.t + 420 + ((i * 337) % 960) }));
+  chk(distanceSansMarque(nu(a.departs), sansLien) === null && distanceSansMarque(nu(a.departs).slice(0, 2), nu(a.arrivees)) === null && distanceSansMarque([], []) === null, 'chrono sans marque : retours sans lien ou trop peu de vols, pas de réponse');
+  // un seul frelon très régulier : son deuxième retour donnerait le double trajet (vers 1 000 m)
+  const c = observerNavettes(400, 1, 7200, 0, true, 2), rc = distanceSansMarque(nu(c.departs), nu(c.arrivees));
+  chk(!!rc && Math.abs(rc.distM - 400) < 2 * rc.sigM && rc.sure, `chrono sans marque : un frelon régulier, pas le double trajet (${dit(rc)})`);
+  // nid lointain ; hors de la distance cherchée : pas de réponse plutôt qu'une réponse fausse
+  const h = observerNavettes(1200, 3, 7200, 0.15, true, 2), rh = distanceSansMarque(nu(h.departs), nu(h.arrivees));
+  chk(!!rh && Math.abs(rh.distM - 1200) < 2.5 * rh.sigM && distanceSansMarque(nu(h.departs), nu(h.arrivees), { maxM: 800 }) === null, `chrono sans marque : nid à 1 200 m (${dit(rh)}), rien si on ne cherche que jusqu'à 800 m`);
+  // frelons peu assidus : l'empreinte des vitesses resserre la réponse, et la ressemblance dit si elle a le droit de servir
+  const d = observerNavettes(400, 4, 7200, 0.67, true, 3), rd = distanceSansMarque(d.departs, d.arrivees), re = distanceSansMarque(d.departs, d.arrivees, { empreinte: true });
+  chk(!!rd && !!re && Math.abs(re.distM - 400) < 2 * re.sigM && re.rapport > rd.rapport && (re.ressemblance ?? 0) > 0.9, `chrono sans marque : empreinte (${dit(rd)} ; avec : ${dit(re)}, ressemblance ${re?.ressemblance?.toFixed(2)})`);
+  const d2 = observerNavettes(400, 4, 7200, 0.67, false, 1), r2 = distanceSansMarque(d2.departs, d2.arrivees);
+  chk(!!r2 && Math.abs(r2.distM - 400) < 2 * r2.sigM && r2.ressemblance !== null && r2.ressemblance < 0.3 && distanceSansMarque(d2.departs, d2.arrivees, { empreinte: true }) === null,
+    `chrono sans marque : vitesses qui ne se répètent pas, ressemblance ${r2?.ressemblance?.toFixed(2)}, empreinte inutilisable`);
+  // caméra d'appât seule : ordre de grandeur
+  const e = observerNavettes(400, 3, 10800, 0.15, true, 2, { ...HYP_NAVETTES, vu: 1 }), rs = distanceAppatSeul(e.departs.map((x) => x.t), e.arrivees.map((x) => x.t));
+  chk(!!rs && Math.abs(rs.distM - 400) < 400 / 3, `chrono sans marque : caméra d'appât seule (${dit(rs)})`);
+}
+// relèvement radio par le lobe de l'antenne (calc/lobe.ts) : mêmes lobes que le firmware du portatif
+{
+  const D = LB.ANTENNE_DIRECTIVE, P = LB.ANTENNE_PARABOLE;
+  chk(LB.gainLobe(0, D) === 0 && Math.abs(LB.gainLobe(30, D) + 3) < 1e-9 && Math.abs(LB.gainLobe(-30, D) + 3) < 1e-9 && LB.gainLobe(90, D) === -15 && Math.abs(LB.gainLobe(6, P) + 3) < 1e-9 && LB.gainLobe(40, P) === -22
+    && LB.ecartDeg(350, 10) === -20 && LB.ecartDeg(10, 350) === 20, 'lobe : −3 dB à une demi-ouverture, plancher, écart d\'angles autour du nord');
+  // deux séjours au nid, niveaux différents de 6 dB, balayage de ± 60° autour de 100° ; nid à 112,25°
+  const balayage = (nid: number, centre: number, niveau: number, passe: number, de = -60, a = 60) => { const T: LB.TrameAz[] = []; for (let x = de; x <= a; x += 4) T.push({ azDeg: centre + x, niveauDb: niveau + LB.gainLobe(LB.ecartDeg(centre + x, nid), D), passe }); return T; };
+  const r = LB.ajusterLobe([...balayage(112.25, 100, 30, 0), ...balayage(112.25, 100, 24, 1)]);
+  chk(!!r && Math.abs(r.azDeg - 112.25) < 0.13 && r.passes === 2 && r.n === 62 && !r.auBord && r.sigDeg === 5 && r.ecartDb < 0.1, `lobe : nid retrouvé sur deux séjours (${r?.azDeg.toFixed(2)}°, annoncé ± ${r?.sigDeg}°)`);
+  // un séjour vu à gauche, l'autre à droite, 6 dB d'écart : sans niveau libre par passe, la direction serait tirée vers le plus fort
+  const moities = [...balayage(100, 100, 24, 0, -60, 0), ...balayage(100, 100, 30, 1, 0, 60)];
+  const r2 = LB.ajusterLobe(moities), r3 = LB.ajusterLobe(moities.map((t) => ({ ...t, passe: 0 })));
+  chk(!!r2 && !!r3 && Math.abs(r2.azDeg - 100) < 0.3 && Math.abs(LB.ecartDeg(r3.azDeg, 100)) > 5, `lobe : niveau libre pour chaque passe (${r2?.azDeg.toFixed(2)}° ; sans : ${r3?.azDeg.toFixed(1)}°)`);
+  // nid hors du secteur balayé : signalé ; autour du nord ; trop peu de trames
+  const r4 = LB.ajusterLobe(balayage(180, 100, 30, 0)), r5 = LB.ajusterLobe(balayage(2, 355, 30, 0));
+  chk(!!r4 && r4.auBord && !!r5 && Math.abs(LB.ecartDeg(r5.azDeg, 2)) < 0.26 && LB.ajusterLobe(balayage(100, 100, 30, 0).slice(0, 3)) === null, `lobe : bord du secteur signalé, nord (${r5?.azDeg.toFixed(2)}°), trop peu de trames`);
+  // parabole : tag entendu dans le faisceau seulement
+  const fin: LB.TrameAz[] = []; for (let x = -9; x <= 9; x += 1.5) fin.push({ azDeg: 247 + x, niveauDb: 8 + LB.gainLobe(x - 0.6, P) });
+  const r6 = LB.ajusterLobe(fin, P);
+  chk(!!r6 && Math.abs(r6.azDeg - 247.6) < 0.13 && r6.sigDeg === 2, `lobe : parabole, secteur étroit (${r6?.azDeg.toFixed(2)}°)`);
+  // caméras et radio : moyenne pondérée, désaccord
+  const c = LB.croiserDirections({ capDeg: 100, sigDeg: 3 }, { capDeg: 118, sigDeg: 5 }), c0 = LB.croiserDirections({ capDeg: 358, sigDeg: 3 }, { capDeg: 4, sigDeg: 3 });
+  chk(Math.abs(c.capDeg - 104.76) < 0.01 && Math.abs(c.sigDeg - 2.572) < 0.001 && c.ecartDeg === 18 && Math.abs(c.desaccord - 3.087) < 0.001 && Math.abs(c0.capDeg - 1) < 1e-9 && Math.abs(c0.desaccord - 1.414) < 0.001, 'lobe : caméras et radio croisées, désaccord');
 }
 console.log(ok ? 'OK' : 'ÉCHEC');
 if (!ok) process.exit(1);
