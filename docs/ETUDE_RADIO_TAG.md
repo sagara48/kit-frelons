@@ -200,8 +200,8 @@ toute carte) :
   redémarrage par le chien de garde remet à zéro. Une pile restée sous 2,3 V aurait fait attendre le tag sans fin. Le
   témoin est maintenant le registre des causes de redémarrage, que ce redémarrage conserve : une seule attente, puis
   le tag démarre quoi qu'il arrive.
-- *Zephyr recalait l'horloge de son côté*, toutes les 4 s, à un moment quelconque : 15 ms de quartz, qui creusent la
-  tension de 0,16 V avec les condensateurs à leur valeur et de 0,27 V s'ils en ont perdu plus de la moitié (§ 1.2).
+- *Zephyr recalait l'horloge de son côté*, toutes les 4 à 8 s, à un moment quelconque : 15 ms de quartz, qui creusent
+  la tension de 0,16 V avec les condensateurs à leur valeur et de 0,27 V s'ils en ont perdu plus de la moitié (§ 1.2).
   Environ une fois sur quatre, ce creux serait tombé sur une émission. Et son pilote de température effaçait le signal
   que la mesure du firmware attendait : 4 ms de processeur éveillé (4 mA) chaque minute, soit 0,3 V de creux, 0,6 V
   avec des condensateurs diminués, et la coupure à mi-pile en dessous de 15 µF. Les deux pilotes ne sont plus compilés
