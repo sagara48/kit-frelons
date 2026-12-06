@@ -20,6 +20,8 @@
  * "porte2M":100 en ajoute une seconde : la vitesse est prise entre les deux, en plein vol. "demarrageS" et "freinageM"
  * règlent ce que le frelon met à prendre sa vitesse et à la perdre : c'est ce qui fausse une porte seule.
  * HYP='{"etalonne":true}' remplace la règle des vitesses moyennes par une règle apprise sur des nids trouvés.
+ * TRACE=1 n'écrit que douze départs tels que l'œil les voit, en JSON (SITE=n pour changer de site) : c'est la matière
+ * de la figure `materiel/balise/plans/suivi_oeil.png` (plans_balise.py suivi), à ranger dans plans/trace_oeil.json.
  */
 import { angleParPoint, contraste, directionNid, portee, versAnneau, versLigne, SURFACE_FRELON, type DirectionNid, type Optique, type V3 } from '../src/calc/stereo';
 import { estFuse } from '../src/calc/estim';
@@ -121,7 +123,7 @@ const OEILS: Oeil[] = [
   { nom: 'caméra HQ 12 Mpx, objectif de 190° (1,45 mm)', opt: { focaleMm: 1.45, pixelUm: 1.55, largeurPx: 4056, hauteurPx: 3040 }, flou: 3 },
 ];
 const TELEPHONE: Oeil = { nom: 'téléphone posé au sol, vidéo 4K', opt: { focaleMm: 4.3, pixelUm: 1.55, largeurPx: 3840, hauteurPx: 2160 }, flou: 2 };
-type Det = { t: number; az: number; el: number; rEst: number; dH: number };
+type Det = { t: number; az: number; el: number; rEst: number; dH: number; tache: number };
 /** champ : pour un appareil qui ne voit pas tout le ciel, demi-angles autour du zénith, en travers et le long de l'azimut az. */
 type Champ = { az: number; travers: number; long: number };
 function voir(o: Oeil, vol: Ech[], pos: V3 = OEIL_POS, champ?: Champ): Det[] {
@@ -139,7 +141,7 @@ function voir(o: Oeil, vol: Ech[], pos: V3 = OEIL_POS, champ?: Champ): Det[] {
     if (snr + gauss() < HYP.seuil) continue;
     const s = HYP.sigPx * (1 + 4 / snr) * ifov, tache = 0.028 / dist / ifov;
     out.push({ t: e.t, az: Math.atan2(p[0], p[1]) + (s * gauss()) / Math.max(0.2, Math.cos(el)), el: el + s * gauss(),
-      rEst: tache >= HYP.tacheMinPx ? dist * (1 + HYP.tailleRel * gauss()) : NaN, dH: Math.hypot(e.p[0], e.p[1]) });
+      rEst: tache >= HYP.tacheMinPx ? dist * (1 + HYP.tailleRel * gauss()) : NaN, dH: Math.hypot(e.p[0], e.p[1]), tache });
   }
   return out;
 }
@@ -297,6 +299,27 @@ function appat(site: number, D: number, nDep: number, nArr: number, nFrelons: nu
 const N = Number(process.argv[2] ?? 300), DIST = Number(process.argv[3] ?? 400), RAPIDE = process.env.RAPIDE === '1';   // RAPIDE=1 : sans les balises multiples
 const f0 = (x: number) => x.toFixed(0), f1 = (x: number) => x.toFixed(1), abs = (v: number[]) => v.map(Math.abs);
 const boite = (dirDeg: number[], r: number[]) => (4 * DIST * Math.sin(pct(abs(dirDeg), 0.8) * R) * pct(abs(r), 0.8)) / 10000;
+
+/* TRACE=1 : douze départs d'un même site, tels que l'œil les voit, en JSON sur la sortie, puis on s'arrête (figure suivi_oeil) */
+if (process.env.TRACE) {
+  const o = OEILS[0], a3 = (x: number) => Math.round(x * 1000) / 1000, a2 = (x: number) => Math.round(x * 100) / 100;
+  graine(Number(process.env.SITE ?? 0), 'trace');
+  const capNid = 2 * Math.PI * alea(), biaisSite = HYP.biaisSiteDeg * R * gauss();
+  const azVent = 2 * Math.PI * alea(), vent: [number, number] = [HYP.ventBoucleM * Math.sin(azVent), HYP.ventBoucleM * Math.cos(azVent)];
+  const vols = Array.from({ length: 12 }, () => {
+    const va = borne(HYP.vAller[0] + HYP.vAller[1] * gauss(), 1.8, 8), hC = HYP.hauteur[0] + (HYP.hauteur[1] - HYP.hauteur[0]) * alea();
+    const v = depart(capNid, DIST, biaisSite + HYP.biaisVolDeg * R * gauss(), va, hC, vent), det = voir(o, v), c = capDepart(o, det);
+    return {
+      vol: v.filter((e, i) => i % 6 === 0 && Math.hypot(e.p[0], e.p[1]) < 30).map((e) => [a2(e.t), a2(e.p[0]), a2(e.p[1]), a2(e.p[2])]),
+      det: det.map((q) => [a3(q.t), a3(q.az), a3(q.el), a3(q.tache), Number.isFinite(q.rEst) ? a3(q.rEst) : null]),
+      cap: c && { brut: a3(c.brut), corrige: a3(c.corrige), loin: a3(c.loin) },
+    };
+  });
+  const porteeDos = portee(o.opt, SURFACE_FRELON.face + 0.14 * SURFACE_FRELON.profil, HYP.seuil * HYP.bruit, o.flou);
+  console.log(JSON.stringify({ oeil: o.nom, pointRad: angleParPoint(o.opt), oeilPos: OEIL_POS, tacheMinPx: HYP.tacheMinPx,
+    porteeDos: a3(porteeDos), capNid: a3(capNid), distance: DIST, vols }));
+  process.exit(0);
+}
 
 console.log('--- portée de l\'œil (ombre de 5 fois le bruit, sur fond de ciel) ---');
 for (const o of OEILS) {

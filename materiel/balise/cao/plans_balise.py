@@ -1,4 +1,5 @@
-"""Plans et images de la balise : `python3 plans_balise.py [ensemble profil tete pieces cablage]` écrit dans ../plans."""
+"""Plans et images de la balise : `python3 plans_balise.py [ensemble profil tete pieces cablage suivi]` écrit dans ../plans."""
+import json
 import os
 import sys
 
@@ -237,8 +238,137 @@ def cablage():
     enregistre(fig, "cablage.png")
 
 
+
+def suivi_oeil(numero=None):
+    """Un départ simulé, tel que l'œil le voit et vu de dessus. Lit ../plans/trace_oeil.json, écrit depuis appli/ par
+    `TRACE=1 npx tsx scripts/sim_balise.ts 300 400 > ../materiel/balise/plans/trace_oeil.json`. Les étiquettes sont
+    placées pour ce fichier-là : avec un autre site (SITE=n), les déplacer."""
+    from matplotlib.lines import Line2D
+
+    d = json.load(open(os.path.join(SORTIE, "trace_oeil.json"), encoding="utf-8"))
+    oeil, nid, portee_dos = np.array(d["oeilPos"]), d["capNid"], d["porteeDos"]
+    VERT, GRIS, PALE = "#2f7d32", "#8a9099", "#b9c7d6"
+    ecart = lambda a, b: np.degrees(np.angle(np.exp(1j * (a - b))))
+    deg = lambda a: np.degrees(a) % 360
+
+    def analyse(v):
+        """Le calcul de capDepart (sim_balise.ts), refait ici pour pouvoir le dessiner."""
+        det = np.array([[q[0], q[1], q[2], q[3], np.nan if q[4] is None else q[4]] for q in v["det"]])
+        k = len(det) - 1
+        while k > 0 and det[k, 0] - det[k - 1, 0] <= 1:
+            k -= 1
+        m = det[k:]
+        fin = m[m[:, 0] >= m[-1, 0] - 0.4]
+        az_fin = np.arctan2(np.sin(fin[:, 1]).mean(), np.cos(fin[:, 1]).mean())
+        pres = m[np.isfinite(m[:, 4]) & (m[:, 4] >= 2.5)]
+        q = pres[-1]
+        rh = q[4] * np.cos(q[2])
+        sortie = np.array([rh * np.sin(q[1]), rh * np.cos(q[1])])
+        bout = max(rh + 1, portee_dos) * np.array([np.sin(az_fin), np.cos(az_fin)])
+        corrige = np.arctan2(bout[0] - sortie[0], bout[1] - sortie[1])
+        assert abs(ecart(corrige, v["cap"]["corrige"])) < 0.1, "le calcul ne retrouve pas celui de la simulation"
+        return det, q, sortie, bout, az_fin, corrige
+
+    caps = np.array([w["cap"]["corrige"] for w in d["vols"] if w["cap"]])
+    moyenne = np.arctan2(np.sin(caps).mean(), np.cos(caps).mean())
+    if numero is None:  # un départ ordinaire : celui dont l'erreur de cap est la médiane (basse) des douze
+        e = [abs(ecart(w["cap"]["corrige"], nid)) if w["cap"] else 99 for w in d["vols"]]
+        numero = int(np.argsort(e)[(len(e) - 1) // 2])
+    v = d["vols"][numero]
+    vol = np.array(v["vol"])
+    det, q, sortie, bout, az_fin, corrige = analyse(v)
+    rel = vol[:, 1:4] - oeil
+    az_v, el_v = np.arctan2(rel[:, 0], rel[:, 1]), np.degrees(np.arcsin(rel[:, 2] / np.linalg.norm(rel, axis=1)))
+    pts = np.column_stack([np.interp(det[:, 0], vol[:, 0], vol[:, 1]), np.interp(det[:, 0], vol[:, 0], vol[:, 2])])
+    ciel = lambda az, el: np.array([(90 - el) * np.sin(az), (90 - el) * np.cos(az)])
+    lisible = np.isfinite(det[:, 4])
+    boite = dict(boxstyle="round,pad=0.25", fc="white", ec=PALE, lw=0.8, alpha=0.96)
+
+    def note(axe, point, texte, vers, couleur=ENCRE, ha="center"):
+        axe.annotate(texte, point, vers, color=couleur, fontsize=13, ha=ha, va="center", zorder=8, bbox=boite,
+                     arrowprops=dict(arrowstyle="-", color=couleur, lw=0.9, shrinkA=3, shrinkB=5))
+
+    fig = plt.figure(figsize=(17.6, 10.2), dpi=100)
+    fig.text(0.5, 0.968, "Le suivi d'un départ par l'œil : un vol simulé, dix images par seconde", ha="center", va="center", fontsize=21, weight="bold", color=ENCRE)
+
+    # --- à gauche : l'image du ciel ---
+    ax = fig.add_axes([0.012, 0.115, 0.47, 0.80])
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_xlim(-108, 108)
+    ax.set_ylim(-108, 108)
+    ax.set_title("Ce que voit l'œil : tout le ciel, zénith au centre, redressé comme une carte", fontsize=15, color=ENCRE, pad=4)
+    a = np.linspace(0, 2 * np.pi, 361)
+    ax.fill(90 * np.sin(a), 90 * np.cos(a), color="#eaf2fb", ec=ENCRE, lw=1.4)
+    for el in (30, 60):
+        ax.plot((90 - el) * np.sin(a), (90 - el) * np.cos(a), color=PALE, lw=0.8)
+        ax.text(0, -(90 - el) - 1.5, f"{el}° au-dessus de l'horizon", ha="center", va="top", fontsize=11, color="#7d8b9a")
+    ax.plot(0, 0, marker="+", ms=12, mew=1.2, color="#7d8b9a")
+    for nom, az in (("N", 0), ("E", 90), ("S", 180), ("O", 270)):
+        ax.text(98 * np.sin(np.radians(az)), 98 * np.cos(np.radians(az)), nom, ha="center", va="center", fontsize=17, weight="bold", color=ENCRE)
+    haut = el_v > 0
+    ax.plot(*ciel(az_v[haut], el_v[haut]), color=GRIS, lw=1.0, ls=(0, (4, 3)), zorder=2)
+    for sel, coul in ((lisible, BLEU), (~lisible, ENCRE)):
+        ax.scatter(*ciel(det[sel, 1], np.degrees(det[sel, 2])), s=np.clip(det[sel, 3], 1.6, 12) ** 2 * 2.4, color=coul, zorder=3, lw=0)
+    ax.plot([0, 90 * np.sin(corrige)], [0, 90 * np.cos(corrige)], color=ROUGE, lw=1.4, ls=(0, (6, 4)), zorder=1)
+    ax.plot([83 * np.sin(nid), 97 * np.sin(nid)], [83 * np.cos(nid), 97 * np.cos(nid)], color=VERT, lw=4.5, zorder=4)
+    boucle = det[np.argmin(np.abs(det[:, 0] - (det[0, 0] + 0.8)))]
+    note(ax, ciel(det[0, 1], np.degrees(det[0, 2])), f"apparaît au-dessus de l'horizon,\n{det[0, 0]:.1f} s après le décollage".replace(".", ","), (66, 88))
+    note(ax, ciel(boucle[1], np.degrees(boucle[2])), f"boucle de départ : à {boucle[3] and 0.028 / boucle[3] / d['pointRad']:.1f} m de l'œil,\nla tache fait {boucle[3]:.0f} points de long".replace(".", ","), (-47, -47))
+    note(ax, ciel(q[1], np.degrees(q[2])), f"dernier point où la taille\nde la tache donne la distance\n(à {q[4]:.0f} m de l'œil)", (24, -17))
+    note(ax, ciel(det[-1, 1], np.degrees(det[-1, 2])), f"perdu à {v['cap']['loin']:.0f} m (tache de {det[-1, 3]:.0f} points),\naprès {det[-1, 0] - det[0, 0]:.1f} s de suivi".replace(".", ","), (66, -46))
+
+    # --- à droite : le même vol vu de dessus ---
+    bx = fig.add_axes([0.535, 0.16, 0.45, 0.735])
+    bx.set_aspect("equal")
+    bx.set_title("Le même départ vu de dessus, en mètres", fontsize=15, color=ENCRE, pad=8)
+    R_T = 16.0
+    centre = np.array([np.sin(nid), np.cos(nid)]) * 6.5
+    bx.set_xlim(centre[0] - 11.5, centre[0] + 11.5)
+    bx.set_ylim(centre[1] - 10.2, centre[1] + 10.2)
+    bx.grid(color="#dfe5ec", lw=0.8)
+    bx.tick_params(labelsize=12, colors="#5b6672")
+    bx.set_xticks(np.arange(-5, 20, 5))
+    bx.set_yticks(np.arange(-5, 15, 5))
+    for bord in bx.spines.values():
+        bord.set_color(PALE)
+    pres_v = np.hypot(vol[:, 1], vol[:, 2]) < 30
+    bx.plot(vol[pres_v, 1], vol[pres_v, 2], color=GRIS, lw=1.0, ls=(0, (4, 3)), zorder=2)
+    for sel, coul in ((lisible, BLEU), (~lisible, ENCRE)):
+        bx.scatter(pts[sel, 0], pts[sel, 1], s=26, color=coul, zorder=3, lw=0)
+    bx.plot([0, 30 * np.sin(nid)], [0, 30 * np.cos(nid)], color=VERT, lw=2.4, zorder=1)
+    bx.plot([0, bout[0]], [0, bout[1]], color=GRIS, lw=1.0, zorder=1)
+    loin = sortie + (bout - sortie) / np.hypot(*(bout - sortie)) * 30
+    bx.plot([sortie[0], loin[0]], [sortie[1], loin[1]], color=ROUGE, lw=1.6, ls=(0, (6, 4)), zorder=4)
+    bx.plot(*sortie, marker="x", ms=13, mew=2.6, color=ROUGE, zorder=5)
+    bx.plot(*bout, marker="o", ms=9, mfc="white", mec=ROUGE, mew=2, zorder=5)
+    bx.plot(0, 0, marker="s", ms=11, color=ENCRE, zorder=6)
+    arc = nid + np.radians(np.linspace(-34, 34, 60))
+    bx.plot(R_T * np.sin(arc), R_T * np.cos(arc), color=PALE, lw=0.8, zorder=1)
+    trait = lambda c, demi, **k: bx.plot([(R_T - demi) * np.sin(c), (R_T + demi) * np.sin(c)], [(R_T - demi) * np.cos(c), (R_T + demi) * np.cos(c)], **k)
+    for c in caps:
+        trait(c, 0.45, color=ROUGE, lw=1.2, alpha=0.6, zorder=4)
+    trait(moyenne, 0.9, color=ROUGE, lw=3.2, zorder=5)
+    note(bx, (0, 0), "balise", (-2.6, 1.6))
+    note(bx, sortie, "sortie de boucle, placée grâce\nà la taille de la tache", (sortie[0] - 3.4, sortie[1] + 4.0), ROUGE)
+    note(bx, bout, f"fin de suivi supposée à {np.hypot(*bout):.0f} m,\ndans l'azimut des derniers points", (bout[0] - 1.2, bout[1] - 5.2), ROUGE)
+    note(bx, pts[-1], f"perdu en réalité à {v['cap']['loin']:.0f} m", (pts[-1, 0] - 3.4, pts[-1, 1] + 3.0))
+    note(bx, R_T * np.array([np.sin(moyenne), np.cos(moyenne)]), f"les douze départs du site :\nmoyenne {deg(moyenne):.0f}°, nid à {deg(nid):.0f}°", (centre[0] + 6.6, centre[1] - 7.6), ROUGE)
+
+    fig.legend(handles=[
+        Line2D([], [], marker="o", ls="", ms=11, color=BLEU, label="frelon vu, tache d'au moins 4 points : sa taille donne la distance"),
+        Line2D([], [], marker="o", ls="", ms=6, color=ENCRE, label="frelon vu, tache plus petite : la direction seule"),
+        Line2D([], [], color=GRIS, lw=1.2, ls=(0, (4, 3)), label="le vol réel, vu ou non"),
+        Line2D([], [], color=ROUGE, lw=1.6, ls=(0, (6, 4)), label=f"cap retenu pour ce vol : {deg(corrige):.0f}° (de la sortie de boucle à la fin de suivi)"),
+        Line2D([], [], color=GRIS, lw=1.2, label=f"azimut du point de perte, sans correction : {deg(az_fin):.0f}°"),
+        Line2D([], [], color=VERT, lw=3, label=f"direction vraie du nid : {deg(nid):.0f}°"),
+    ], loc="lower center", ncol=2, fontsize=13, frameon=False, bbox_to_anchor=(0.5, 0.005), columnspacing=3, handlelength=2.6)
+    enregistre(fig, "suivi_oeil.png")
+    return dict(numero=numero, brut=deg(az_fin), corrige=deg(corrige), nid=deg(nid), moyenne=deg(moyenne), perdu=v["cap"]["loin"], duree=det[-1, 0] - det[0, 0], images=len(det))
+
+
 if __name__ == "__main__":
-    quoi = sys.argv[1:] or ["ensemble", "profil", "tete", "pieces", "cablage"]
+    quoi = sys.argv[1:] or ["ensemble", "profil", "tete", "pieces", "cablage", "suivi"]
     el = balise.assemble() if {"ensemble", "profil", "tete"} & set(quoi) else None
     if "ensemble" in quoi:
         vue_ensemble(el)
@@ -250,3 +380,5 @@ if __name__ == "__main__":
         pieces_imprimees()
     if "cablage" in quoi:
         cablage()
+    if "suivi" in quoi:
+        suivi_oeil()

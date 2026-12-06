@@ -255,6 +255,55 @@ Rien n'est écrit. Répartition prévue :
 - **Données** : ≈ 10 Mo par mois (événements, une trentaine de liaisons par jour, une douzaine de vignettes) : le
   forfait à 2 € ou la carte prépayée du dossier (§ 5.4) conviennent.
 
+### Comment l'œil suit un frelon
+
+L'œil ne bouge pas et ne vise rien. Il photographie tout le ciel dix fois par seconde ; c'est le logiciel qui relie,
+d'une image à la suivante, les points qui se déplacent. La figure montre un départ tiré de la simulation, tel que
+l'œil le verrait (à gauche) et vu de dessus (à droite) : celui des douze départs d'un site dont l'erreur de cap est la
+médiane.
+
+![le suivi d'un départ par l'œil](../materiel/balise/plans/suivi_oeil.png)
+
+1. **Le départ est annoncé.** La caméra d'appât voit le frelon quitter le plateau : elle donne l'instant à l'œil, et
+   la couleur de la marque s'il en porte une. L'œil, allumé quand le frelon s'est posé (§ 6), est prêt quand il repart.
+2. **Ce qui bouge.** L'œil garde une image moyenne du ciel des dernières secondes (le « fond glissant ») et la
+   soustrait de chaque nouvelle image. Ciel, nuages lents, branches immobiles s'effacent ; restent de petites taches
+   sombres. Une tache compte si son ombre dépasse cinq fois le bruit de l'image.
+3. **La piste.** Le frelon décolle sous l'œil, hors de sa vue. Il apparaît au bord du disque, juste au-dessus de
+   l'horizon, entre une demi-seconde et quatre secondes après le décollage : tout près, donc en grosse tache (14 à 27
+   points de long dans l'exemple). Cette tache ouvre une piste ; à chaque image, la tache la plus proche de l'endroit
+   où sa vitesse la place prolonge la piste. Pendant la boucle, elle saute jusqu'à un dixième du disque d'une image à
+   l'autre (8 % en médiane), mais c'est alors la plus grosse tache du ciel ; en fin de piste elle ne se déplace
+   presque plus (0,15 % du disque par image). Un trou de plus d'une seconde ferme la piste.
+4. **La distance, tant qu'il est près.** À moins de 5 m, la tache s'étend sur 4 points ou plus : sa longueur donne
+   l'éloignement, à 20 % près (hypothèse). L'œil situe donc le frelon dans l'espace pendant sa boucle et à sa sortie.
+5. **La perte.** Vers 11 m (de 10 à 15 m selon qu'il se présente de dos ou de travers), la tache ne fait plus que
+   deux points et se noie dans le bruit. Le frelon file alors presque dans l'axe du regard : l'azimut de ses derniers
+   points (moyenne des quatre dixièmes de seconde qui précèdent la perte) est celui de l'endroit où il a disparu.
+6. **Le cap du vol.** Ce n'est pas tout à fait cet azimut : le frelon n'est pas parti de l'œil, mais de la sortie de
+   sa boucle, à quelques mètres de là. Le cap retenu est la droite qui va de la sortie de boucle (étape 4) au point de
+   perte, supposé à 10 m dans l'azimut des derniers points. Dans l'exemple : 65° sans correction, 68° corrigé, nid à
+   75°.
+7. **La direction du nid.** Un départ seul se trompe couramment de 10° (zigzag, écart d'un vol à l'autre, erreur sur
+   la sortie de boucle) : les douze de la figure s'étalent de 57 à 97°, et leur moyenne tombe à 76°. C'est la moyenne
+   de 20 à 60 départs, et des arrivées quand l'œil reste allumé, qui donne les 2,4 à 2,9° du § 3. Le nord vient du
+   passage du soleil dans l'image.
+
+Un départ est suivi trois à dix secondes, soit 30 à 90 images. Ce que l'œil ne fait pas :
+
+- **Il ne reconnaît rien** : un point est un point. Le lien avec un frelon, et avec *ce* frelon marqué, c'est l'heure
+  du décollage donnée par la caméra d'appât. Une piste qui ne naît pas au bord du disque, en grosse tache, dans les
+  secondes qui suivent un décollage (oiseau, autre insecte, feuille) est écartée.
+- **Il n'accompagne pas le frelon jusqu'au nid** : il donne une direction. La distance vient du chrono des absences
+  (§ 3), affiné par la porte de vitesse (§ 13).
+
+Ce que la simulation ne contient pas : **le chaînage lui-même**. Elle suppose que toutes les images où le frelon
+dépasse le seuil sont rattachées à sa piste, et à elle seule (`voir`, `dernierMorceau` et `capDepart` dans
+`sim_balise.ts`). Deux frelons qui décollent ensemble, des feuilles agitées devant l'horizon, un ciel pommelé, les
+sauts d'une image à l'autre pendant la boucle : rien de cela n'est simulé. De même, la distance y est tirée de la
+taille d'une seule tache ; un vrai suivi la lisserait sur plusieurs images. C'est l'objet des étapes 1 et 2 du § 11
+et de l'enregistrement brut prévu sur le Raspberry Pi.
+
 ## 8. Liste de commande
 
 Prix TTC relevés le 6 décembre 2026 ; « est. » = estimation. Port non compté (≈ 25 € sur l'ensemble).
@@ -486,6 +535,7 @@ RAPIDE=1 HYP='{"porteM":50,"porte2M":100,"demarrageS":3,"freinageM":24}' npx tsx
 RAPIDE=1 HYP='{"porteM":50,"porteType":"telephone","porteHautM":0.1}' npx tsx scripts/sim_balise.ts 300 400      # un téléphone pour porte
 RAPIDE=1 HYP='{"etalonne":true}' CAS='[[60,60,6,"six frelons"]]' npx tsx scripts/sim_balise.ts 300 400         # règle étalonnée, six frelons
 npx tsx scripts/calc_balise.ts                        # énergie, images, données
+TRACE=1 npx tsx scripts/sim_balise.ts 300 400 > ../materiel/balise/plans/trace_oeil.json   # douze départs vus par l'œil : la figure du suivi (§ 7)
 
 cd ../materiel/balise/cao                             # CadQuery 2.8, numba, matplotlib
 python3 balise.py                                     # contrôles, STL, STEP, bilan.json

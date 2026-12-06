@@ -6,7 +6,7 @@ la 4G. Étude, simulation, câblage, liste d'achat et montage dans `docs/BALISE_
 
 | Dossier | Contenu |
 |---|---|
-| `plans/` | vue d'ensemble, profil coté, tête ouverte, pièces à imprimer, câblage |
+| `plans/` | vue d'ensemble, profil coté, tête ouverte, pièces à imprimer, câblage ; `suivi_oeil.png`, un départ simulé vu par l'œil (tracé depuis `trace_oeil.json`, que `sim_balise.ts` écrit avec `TRACE=1`) |
 | `stl/`, `step/` | les 11 pièces à imprimer (ASA clair ; `plateau_pose` et `couvercle` en blanc), posées comme sur le plateau ; `step/balise_assemblee.step` : l'ensemble monté |
 | `bilan.json` | masses, encombrements, hauteurs, prise au vent, collisions, pose des pièces : sorti du modèle |
 | `cao/` | sources paramétrées (CadQuery) : `cotes.py` porte toutes les cotes |
