@@ -8,11 +8,13 @@ n'ai pas le plan sont signalées « à vérifier ».
 
 ## 1. En bref
 
-- Le modèle complet est dans `materiel/station/` : sources paramétrées, 28 pièces à imprimer (STL, STEP), 6 plaques à
+- Le modèle complet est dans `materiel/station/` : sources paramétrées, 31 pièces à imprimer (STL, STEP), 8 plaques à
   usiner (DXF), plans cotés, schéma de câblage, nomenclature.
 - Ce qu'il faut acheter est dans `COMMANDE_STATION.md` : **environ 2 000 €** tout compris, contre 1 280 € au dossier.
-- Trois choses changent par rapport au dossier : une courroie entre le moteur et l'axe (le câble 12 V passe ainsi au
-  centre), une tête de 10 kg et non 3, et des ancres au sol obligatoires (§ 3).
+- Trois choses changent par rapport au dossier : une courroie entre le moteur et l'axe, une tête de 10 kg et non 3, et
+  des ancres au sol obligatoires (§ 3).
+- **Le vent passe par de l'acier** : la tête tourne sur un tube d'acier fixe par deux roulements à billes espacés de
+  15 cm, et non sur un plateau tournant. Marge d'au moins 2,9 partout à 100 km/h, 1,7 à 130 km/h (§ 10).
 - La cage et le distributeur ne se montent pas en même temps (§ 4.8 et 4.9).
 - Avant d'usiner et d'imprimer : la table d'essai, puis la mesure de six pièces du commerce (§ 9).
 
@@ -25,7 +27,9 @@ Repère : origine au sol sur l'axe de rotation, Z vers le haut, X vers l'avant (
 | Niveau | Z (mm) |
 |---|---|
 | Dessus du pied (réglable par les trois pieds filetés) | 150 |
-| Dessus du plateau de tête, pied du mât | 178 |
+| Roulement bas, sous le plateau de tête | 185 à 192 |
+| Dessus du plateau de tête, pied du mât | 203 |
+| Plateau haut (roulement haut, appui de la barre) | 337 à 355 |
 | Axe de la barre des caméras | 370 |
 | Axe de basculement des caméras | 426 |
 | Dessous et dessus du boîtier d'électronique | 390 et 540 |
@@ -39,7 +43,7 @@ Repère : origine au sol sur l'axe de rotation, Z vers le haut, X vers l'avant (
 | Sommet (dôme de la caméra de veille) | 1577 |
 
 Emprise au sol : pied en étoile de 823 x 722 mm, pieds filetés sur un cercle de Ø 860. Barre : 1 m. Le mât est à 55 mm
-derrière l'axe de rotation, le moteur à 58,6 mm devant.
+derrière l'axe de rotation, le moteur à 63,1 mm devant.
 
 ![Élévation de face](../materiel/station/plans/plan_face.png)
 
@@ -49,12 +53,13 @@ derrière l'axe de rotation, le moteur à 58,6 mm devant.
 
 | | Dossier | Conception | Conséquence |
 |---|---|---|---|
-| Entraînement | moteur dans l'axe, accouplé à un moignon | moteur à côté de l'axe, courroie GT2 sur une poulie fixe de 60 dents | réduction totale 80,55:1 ; jeu ramené de 1° à 0,33° sur la tête ; le centre de l'axe est libre |
-| Passage du 12 V | boucle de câble à l'extérieur | câble dans l'axe, qui se vrille de ± 190° sur 27 cm | rien ne pend, rien ne s'accroche |
+| Entraînement | moteur dans l'axe, accouplé à un moignon | moteur à côté de l'axe, courroie GT2 sur une poulie fixe de 80 dents | réduction totale 107,4:1 ; jeu ramené de 1° à 0,25° sur la tête ; le centre de l'axe est libre |
+| Ce qui porte la tête | un roulement à plateau | un tube d'acier fixe et deux roulements à billes espacés de 152 mm | le vent ne fait plus fléchir ni contreplaqué ni plateau tournant |
+| Passage du 12 V | boucle de câble à l'extérieur | câble dans le tube, qui se vrille de ± 190° sur 28 cm | rien ne pend, rien ne s'accroche |
 | Codeur du moteur | sur l'arbre arrière | aucun : ce moteur n'a pas d'arbre arrière | les pas perdus se voient au repère d'origine et au recalage sur le paysage |
-| Masse de la tête | 2,9 kg | 10,1 kg (10,6 avec le distributeur) | voir le vent |
+| Masse de la tête | 2,9 kg | 10,2 kg (10,8 avec le distributeur) | voir le vent |
 | Inertie de la tête | 0,10 kg·m² | 0,21 kg·m² | 0,22 N·m pour accélérer à 60 °/s² : toujours très peu pour ce moteur |
-| Renversement à 100 km/h | 24 N·m | 80 à 160 N·m | **ancres obligatoires** (sans elles la station bascule un peu au-dessus de 40 km/h) ; tenue garantie jusqu'à 80 km/h seulement (§ 10) |
+| Renversement à 100 km/h | 24 N·m | 136 N·m | **ancres obligatoires** (sans elles la station bascule vers 47 km/h) ; avec elles, marge de 2,9 ou plus (§ 10) |
 | Budget | ≈ 1 280 € | ≈ 2 000 € | détail dans `COMMANDE_STATION.md` |
 
 La tête pèse plus parce que le dossier ne comptait ni le portique, ni les plateaux, ni les boîtiers garnis, ni la
@@ -62,46 +67,57 @@ visserie. Elle reste équilibrée : son centre de gravité tombe à 7 mm de l'ax
 
 ## 4. Les sous-ensembles
 
-### 4.1 Pied et plateau tournant
+### 4.1 Pied, axe fixe et roulements
 
-- **Pied** : étoile à trois pattes en contreplaqué filmé de 18 mm. Au bout de chaque patte, un pied fileté M10 (mise à
-  niveau) ; 60 mm avant, un trou de Ø 14 pour une ancre de sol.
-- **Plateau tournant** du commerce, à billes, en aluminium : Ø 200, intérieur 145, épaisseur 10 (à vérifier). Une
-  couronne se visse sur le pied, l'autre sous le plateau de tête ; un trou d'accès dans le pied permet de serrer les vis
-  de la tête une par une en la tournant.
-- **Plateau de tête** : disque de Ø 240 en contreplaqué de 18 mm. Il porte le mât, le moteur, le coulisseau de butée.
+![Coupe de l'axe](../materiel/station/plans/coupe_axe.png)
+
+- **Pied** : étoile à trois pattes en contreplaqué filmé de 18 mm, doublée au centre par un disque de Ø 200 collé
+  dessous. Au bout de chaque patte, un pied fileté M10 (mise à niveau) ; 60 mm avant, un trou de Ø 14 pour une ancre.
+- **Axe fixe** : une bride de sol de plomberie (fonte galvanisée, 4 trous) boulonnée à travers le pied et son renfort,
+  et un tube d'acier fileté 33/42 (1"1/4) de 200 mm vissé à fond dedans. Le tube s'arrête 3 mm sous la barre ; le
+  recouper si la bride reçue le fait monter plus haut. Le câble 12 V passe à l'intérieur.
+- **Deux roulements à billes 6810** (50 x 65 x 7), à 152 mm l'un de l'autre. Chacun est tenu dans une cage imprimée
+  vissée sous un plateau, et tourne sur une bague imprimée enfilée sur le tube : la bague basse est posée sur le
+  bossage de la bride et porte le poids de la tête ; la bague haute est collée sur le tube.
+- **Plateau de tête** (disque de Ø 240, roulement bas) et **plateau haut** (134 x 200 mm, roulement haut) : le mât
+  traverse le plateau haut par un trou carré, et la barre des caméras est posée dessus.
+- **Chemin du vent** : mât → les deux plateaux, poussés dans leur plan → roulements → tube → bride → pied → ancres.
+  Aucune pièce de contreplaqué ne travaille plus en flexion autour du mât.
 
 ![Pied vu de dessus](../materiel/station/plans/plan_pied.png)
 
 ### 4.2 Entraînement
 
-![Entraînement et butée](../materiel/station/plans/vue_entrainement.png)
+![Axe, entraînement et butée](../materiel/station/plans/vue_entrainement.png)
 
-- **Moyeu fixe** imprimé, vissé sur le pied et centré dans son trou de Ø 20. Il traverse le plateau de tête, porte une
-  **poulie GT2 de 60 dents** et laisse un passage de Ø 16 pour le câble.
+- **Poulie fixe de 80 dents**, imprimée, enfilée sur le tube : elle repose sur la bague basse et se bloque par deux
+  vis pointeau M4. Sa denture est large de 12,5 mm : elle accepte une courroie de 6 ou de 10 mm.
 - **Motoréducteur** 26,85:1 dans la tête, arbre vers le bas, sur une table imprimée. Poulie de 20 dents, **courroie
-  fermée de 200 mm**, entraxe 58,6 mm. Quand le moteur tourne, il roule autour de la poulie fixe et emmène la tête.
+  fermée de 232 mm** (116 dents), entraxe 63,1 mm. Quand le moteur tourne, il roule autour de la poulie fixe et emmène
+  la tête.
 - Les quatre lumières de la table tendent la courroie (± 4,5 mm).
-- Réduction totale 80,55:1. En huitièmes de pas : 128 880 micropas par tour, soit 0,0028° par micropas. À 60 °/s le
-  moteur tourne à 805 tr/min ; s'il chante, descendre à 45 °/s.
-- La courroie sert aussi de limiteur : au-delà d'un couple de l'ordre de 1 à 2 N·m sur la tête (estimation, à mesurer)
-  elle saute une dent au lieu de forcer le réducteur, donné pour 3 N·m. La tête se recale ensuite sur son origine.
-- Vent de côté à 100 km/h : 1,8 N·m autour de l'axe (calcul pessimiste). Moteur coupé, la tête tient par le couple de
-  cran du moteur multiplié par 80.
+- Réduction totale 107,4:1. En huitièmes de pas : 171 840 micropas par tour, soit 0,0021° par micropas. À 45 °/s le
+  moteur tourne à 805 tr/min ; 60 °/s lui en demandent 1 074, à essayer.
+- **Par grand vent la tête se met d'elle-même face au vent.** Le vent de biais la fait tourner avec 1,1 N·m à
+  60 km/h, 2,0 N·m à 80, 3,2 N·m à 100. Moteur coupé, ce qui est son état de repos, elle ne résiste qu'à 1,5 à
+  2,5 N·m (estimation : couple de cran du moteur multiplié par 107). Vers 70 à 90 km/h elle pivote donc jusqu'à
+  présenter sa face, le mât derrière comme la queue d'une girouette : elle y offre 15 % de prise en moins que de
+  trois quarts, et ni la courroie ni le réducteur ne forcent. Elle se recale sur son origine au réveil.
 
 ### 4.3 Butée et origine
 
 - **Butée à ± 189°** : un poteau fixe porte un doigt qui passe au-dessus du bord du plateau de tête. Il ne rencontre
   qu'un **coulisseau** qui glisse de 36° dans une lumière en arc du plateau : c'est ce jeu qui donne plus d'un tour.
-- **Origine** : un capteur à effet Hall sous le bord du plateau de tête passe au-dessus d'un aimant logé dans le pied du
-  poteau, au milieu de la course. L'approcher toujours du même côté, lentement.
+- **Origine** : un capteur à effet Hall sous le bord du plateau de tête passe au-dessus d'un aimant logé dans le socle
+  du poteau, au milieu de la course. L'approcher toujours du même côté, lentement.
 
 ### 4.4 Mât, barre et nacelles des caméras
 
-- **Mât** : profilé 30 x 30 de 904 mm, à 55 mm derrière l'axe. En bas : une vis M8 par dessous dans son âme taraudée et
-  trois équerres. En haut : même principe sous le plateau d'appât.
-- **Barre** : profilé de 1 m, contre la face avant du mât. Une vis la traverse en son milieu et se prend dans la rainure
-  du mât ; une équerre la soutient par dessous.
+- **Mât** : profilé 30 x 30 de 879 mm, à 55 mm derrière l'axe. En bas : une vis M8 par dessous dans son âme taraudée et
+  deux équerres ; ce pied n'a plus de couple à tenir, seulement une poussée. Au passage du plateau haut : deux
+  équerres dessous. En haut : une vis M8 et trois équerres sous le plateau d'appât.
+- **Barre** : profilé de 1 m, contre la face avant du mât et posée sur le plateau haut. Une vis la traverse en son
+  milieu et se prend dans la rainure du mât ; deux vis montent du plateau haut dans sa rainure du dessous.
 - **Quatre nacelles** imprimées, sur la rainure du dessus de la barre : elles coulissent (l'écartement se règle),
   basculent de 0 à 40° et pivotent de quelques degrés. Position de départ : longues focales à ± 450 mm, inclinées de 8° ;
   grands champs à ± 250 mm, inclinés de 25°.
@@ -116,7 +132,7 @@ visserie. Elle reste équilibrée : son centre de gravité tombe à 7 mm de l'ax
 ### 4.5 Boîtier d'électronique
 
 - Boîtier étanche de 200 x 150 x 77 mm, dos contre la face avant du mât (deux vis dans la rainure), fond 5 mm
-  au-dessus de la barre. L'axe de rotation passe dedans : le câble 12 V monte droit depuis le moyeu.
+  au-dessus de la barre. L'axe de rotation passe dedans : le câble 12 V monte droit depuis le sommet du tube.
 - **Passe-câbles** en deux demi-plaques imprimées, à l'intérieur, sur une découpe du fond : quatre fentes pour les
   nappes, huit encoches pour les câbles ronds. Le fond regarde la barre : la pluie n'y arrive pas.
 - **Platine** imprimée au dos : plots du Raspberry Pi 5 (58 x 49 mm) et du modem (58 x 23 mm), grille de trous au pas
@@ -187,9 +203,9 @@ protège la batterie. Dimensionnement : dossier, § 3.
 
 Liste complète, cotes des perçages, pose sur le plateau de l'imprimante : `materiel/station/NOMENCLATURE.md`.
 
-- **6 plaques** : cinq en contreplaqué filmé de 18 mm (un demi-panneau suffit), une en polycarbonate de 3 mm. Saturer
+- **8 plaques** : sept en contreplaqué filmé de 18 mm (un demi-panneau suffit), une en polycarbonate de 3 mm. Saturer
   les chants (époxy ou peinture).
-- **28 modèles imprimés, 53 pièces, 0,65 kg d'ASA clair.** La plus grande est la jupe (174 x 204 x 105 mm) ; la
+- **31 modèles imprimés, 57 pièces, 0,69 kg d'ASA clair.** La plus grande est la jupe (174 x 204 x 105 mm) ; la
   platine fait 186 x 136 mm.
 
 ![Plaques à usiner](../materiel/station/plans/planches_cnc.png)
@@ -248,35 +264,43 @@ La nuit il ne reste que le Pico, son abaisseur et le pilote au repos : de l'ordr
 
 ## 7. Montage
 
-1. **Profilés** : couper le mât à 904 mm (la chute donne le potelet de 84), les poteaux à 340, la traverse à 300.
+1. **Profilés** : couper le mât à 879 mm (la chute donne le potelet de 84), les poteaux à 340, la traverse à 300.
    Tarauder les âmes (M8 si le trou fait 6,8 mm, sinon M6) : mât aux deux bouts, poteaux en bas, traverse aux deux
    bouts, potelet en bas. Percer à Ø 8,5 chaque poteau à 325 mm du bas et la traverse en son milieu ; percer à Ø 5,5
    le milieu de la barre.
-2. **Pied** : douilles à frapper et pieds filetés, moyeu (4 vis M4 x 30 à tête fraisée), couronne fixe du plateau tournant, poteau de
-   butée (2 vis M5 x 35) avec son aimant collé.
-3. **Plateau de tête** : inserts, mât (vis M8 x 40 par dessous, rondelle large, trois équerres), puis pose sur la
-   couronne par le trou d'accès. Coulisseau : vis M5 x 35 (pas plus longue : il n'y a que 10 mm sous le plateau), rondelle
-   large et écrou frein bas dessous, serrés sur le pion et non sur le bois. Porte-capteur vissé dessous.
-4. **Entraînement** : moteur sur sa table (4 vis M3 x 10 par dessous), poulie, courroie, table sur ses quatre inserts.
-5. **Barre** : vis M5 x 40 au travers, équerre dessous, chapes, nacelles (inserts à chaud M4), goulotte.
-6. **Boîtier** : percer le dos (2 trous) et découper le fond (28 x 124 mm, la demi-plaque sert de gabarit), platine,
+2. **Pied** : coller le renfort sous le centre, percer les quatre trous d'après la bride, boulonner la bride
+   (4 boulons M6 x 60, rondelles larges dessous). Visser le tube à fond avec du frein-filet. Douilles à frapper et
+   pieds filetés ; poteau de butée (2 vis M5 x 35) avec son aimant collé.
+3. **Roulement bas** : bague basse sur le tube, posée sur le bossage. Roulement dans sa cage, cage vissée sous le
+   plateau de tête (4 vis à bois 4 x 16), méplat du côté du mât. Descendre le plateau : le roulement coiffe la bague.
+4. **Sur le plateau de tête** : inserts, mât (vis M8 x 40 par dessous, rondelle large, deux équerres), coulisseau
+   (vis M5 x 45, rondelle large et écrou frein dessous, serrés sur le pion et non sur le bois), porte-capteur dessous.
+5. **Entraînement** : poulie fixe sur le tube, collier en haut, posée sur la bague basse ; ses deux vis pointeau.
+   Moteur sur sa table (4 vis M3 x 10 par dessous), poulie, courroie, table sur ses quatre inserts.
+6. **Roulement haut** : bague haute collée sur le tube (époxy), son dessus à 9 mm sous le sommet. Cage et roulement
+   sous le plateau haut ; enfiler le plateau sur le mât et sur le tube, deux équerres dessous, puis vérifier que la
+   tête tourne librement avant de tout serrer.
+7. **Barre** : posée sur le plateau haut (2 vis M5 x 25 par dessous), vis M5 x 40 au travers vers le mât ; chapes,
+   nacelles (inserts à chaud M4), goulotte.
+8. **Boîtier** : percer le dos (2 trous) et découper le fond (28 x 124 mm, la demi-plaque sert de gabarit), platine,
    passe-câbles, casquette.
-7. **Haut** : plateau d'appât (vis M8 fraisée dans l'âme du mât, trois équerres dessous), poteaux (vis M8 par
+9. **Haut** : plateau d'appât (vis M8 fraisée dans l'âme du mât, trois équerres dessous), poteaux (vis M8 par
    dessous, deux équerres chacun), traverse (vis M8 x 50 à travers les poteaux, deux goussets), potelet (vis M8 x 50 à
    travers la traverse, une équerre), antenne, caméra de veille.
-8. **Appât** : colonnes et disque (3 vis M5 x 110 fraisées), ou cales du distributeur. Cage : pinces et tiges, tirants
-   et plafond, jupe, servomoteur, manivelle, biellette.
-9. **Câbles** : nappes dans la goulotte, les autres le long du mât par des attaches imprimées, toujours avec une
-   goutte d'eau avant d'entrer dans un boîtier. Mastic sur les fentes des nacelles.
+10. **Appât** : colonnes et disque (3 vis M5 x 110 fraisées), ou cales du distributeur. Cage : pinces et tiges,
+    tirants et plafond, jupe, servomoteur, manivelle, biellette.
+11. **Câbles** : nappes dans la goulotte, les autres le long du mât par des attaches imprimées, toujours avec une
+    goutte d'eau avant d'entrer dans un boîtier. Mastic sur les fentes des nacelles.
 
-Visserie inox : M3 x 10, 12, 16 ; M4 x 10, 12 et 30 ; M5 x 10, 12, 16, 20, 35, 40, 110 ; M6 x 16 et 30 fraisées ; M8 x 40
-et 50 ; vis M2 et M2,5 pour les cartes ; rondelles larges ; écrous frein.
+Visserie inox : M3 x 10, 12, 16 ; M4 x 10, 12 et 30 ; M5 x 10, 12, 16, 20, 25, 35, 40, 45, 110 ; M6 x 16, 30 fraisées
+et 60 ; M8 x 40 et 50 ; vis à bois 4 x 16 ; vis M2 et M2,5 pour les cartes ; rondelles larges ; écrous frein.
 
 ## 8. Réglages
 
-- **Aplomb** : niveau à bulle sur le plateau de tête, dans deux directions, par les pieds filetés ; puis les ancres.
-- **Centrage du moyeu** : courroie en place, faire faire un tour à la tête à la main. Si la tension varie, desserrer
-  le moyeu, le pousser du côté tendu, resserrer. Puis tendre : la courroie doit fléchir de 3 mm sous le doigt.
+- **Aplomb** : niveau à bulle sur le plateau de tête, dans deux directions, par les pieds filetés ; puis les ancres,
+  vissées en biais et tendues par une sangle ou un fil sur chaque patte.
+- **Courroie** : la poulie fixe est centrée par le tube, il n'y a rien à régler que la tension : la courroie doit
+  fléchir de 3 mm sous le doigt. Faire faire un tour à la tête à la main : elle doit tourner sans point dur.
 - **Origine** : régler la hauteur de l'aimant pour que le capteur bascule franchement ; noter l'azimut de l'origine à
   l'étalonnage (dossier, § 8).
 - **Caméras** : site au rapporteur, puis l'étalonnage fait le reste. Mise au point avant de coller les vitres.
@@ -287,7 +311,7 @@ et 50 ; vis M2 et M2,5 pour les cartes ; rondelles larges ; écrous frein.
 
 | Pièce du commerce | Ce qu'il faut mesurer | Ce que ça commande |
 |---|---|---|
-| Plateau tournant | diamètres, épaisseur, perçage des deux couronnes | quatre cotes de `parametres.py`, calques « A_VERIFIER » des DXF |
+| Bride de sol et tube | diamètre et perçage de la bride, hauteur de son bossage, diamètre réel du tube | cinq cotes de `parametres.py`, calques « A_VERIFIER » des DXF, hauteur de la bague basse, alésage des bagues et de la poulie |
 | Motoréducteur | face du réducteur : centrage (Ø 22 ?), vis (4 M3 sur Ø 28 ?) | la table du moteur |
 | Cartes des caméras | entraxe des quatre trous (34 mm ?), hauteur des objectifs | corps et capots des nacelles |
 | Carte Camarray | place de ses connecteurs une fois sur le Raspberry | longueur des nappes : s'il manque du mou, rapprocher les longues focales à 0,86 m ou essayer des nappes de 600 mm |
@@ -299,37 +323,53 @@ nomenclature.
 
 ## 10. Ce que le modèle a vérifié
 
-- **Collisions** : aucune entre les 90 éléments, cage ouverte ou fermée, ni dans la variante « distributeur ».
+- **Collisions** : aucune entre les 100 éléments, cage ouverte ou fermée, ni dans la variante « distributeur ».
 - **Rotation** : sur ± 190°, aucune pièce de la tête ne rencontre une pièce fixe, sauf le doigt de butée et le
   coulisseau, qui sont faits pour.
-- **Masses** : tête 10,1 kg avec la cage, 10,6 kg avec le distributeur garni ; partie fixe 4,1 kg.
-- **Vent**, en comptant la surface de chaque pièce sans qu'elles se masquent (pessimiste) :
+- **Masses** : tête 10,2 kg avec la cage, 10,8 kg avec le distributeur garni ; partie fixe 4,4 kg.
 
-  | Vent | Poussée | Renversement | Traction sur une ancre |
-  |---|---|---|---|
-  | 60 km/h | 75 N | 58 N·m | 49 N |
-  | 80 km/h | 133 N | 102 N·m | 125 N |
-  | 100 km/h | 207 N | 160 N·m | 223 N |
+### Tenue au vent
 
-  Le poids ne retient que 29 N·m. Une ancre à visser tient plusieurs fois ces 223 N.
-- **Résistance** (ordres de grandeur, même calcul pessimiste). Le vent de face donne au pied du mât un moment de
-  44 N·m à 60 km/h, 79 N·m à 80 km/h, 123 N·m à 100 km/h. À 80 km/h le pied du mât et le plateau de tête ont une marge
-  de 2 ou plus. **À 100 km/h trois points sont près de leur limite** : l'assemblage du pied du mât (une vis M8 et trois équerres, que j'estime bon pour
-  170 N·m), le plateau de tête (23 MPa pour un bouleau qui en supporte 40) et le plateau tournant, donné pour 120 kg
-  posés à plat et non pour un couple : c'est le point que je connais le moins. Les pattes du pied sont loin de la leur (13 MPa, 4 mm de flèche).
-- **Donc** : la station est dessinée pour rester montée jusqu'à 80 km/h. Tempête annoncée : débrancher le connecteur
-  sous le pied, retirer les trois ancres, coucher la station (13 kg). Pour la laisser dehors par tous les temps, il
-  faudrait un plateau tournant de Ø 300 et un plateau de tête doublé : ce n'est pas dessiné.
+Le calcul prend, pour douze directions de vent, la surface réellement exposée de chaque pièce (ce qui est masqué ne
+compte pas) et lui donne son coefficient de traînée : 2 pour un profilé carré, 1,2 ailleurs. Le pire est le vent de
+trois quarts : 0,39 m² de surface de traînée, contre 0,33 de face et 0,21 de côté.
 
-Ce que le modèle ne dit pas : la tenue réelle des pièces imprimées au soleil et au gel, l'étanchéité des nacelles, le
-comportement de la poulie imprimée sous la courroie, dans la poussière, la réaction des frelons à la jupe.
+| Vent | Poussée | Renversement | Dans le tube, au ras de la bride | Roulement le plus chargé | Dans le mât, au plateau haut | Traction sur une ancre |
+|---|---|---|---|---|---|---|
+| 60 km/h | 66 N | 49 N·m | 38 N·m | 243 N | 28 N·m | 32 N |
+| 80 km/h | 117 N | 87 N·m | 67 N·m | 431 N | 50 N·m | 97 N |
+| 100 km/h | 183 N | 136 N·m | 104 N·m | 674 N | 79 N·m | 181 N |
+| 130 km/h | 310 N | 230 N·m | 177 N·m | 1 139 N | 133 N·m | 341 N |
+
+Marges, c'est-à-dire limite d'élasticité divisée par l'effort :
+
+| Vent | Tube d'acier | Roulements et leurs bagues | Mât | Pattes du pied | Ancres |
+|---|---|---|---|---|---|
+| 80 km/h | 4,6 | 8,1 | 5,7 | 4,2 | 10 |
+| 100 km/h | 2,9 | 5,2 | 3,7 | 3,0 | 5,5 |
+| 130 km/h | 1,7 | 3,1 | 2,2 | 1,9 | 2,9 |
+
+- Limites prises : 306 N·m pour le tube au fond de son filet (acier à 195 MPa), 3 500 N pour une bague imprimée,
+  288 N·m pour le mât, 35 MPa pour le contreplaqué, 1 000 N pour une ancre à visser.
+- **Sans ancres la station bascule vers 47 km/h** : le poids ne retient que 30 N·m. Si le sol refuse les ancres, lester
+  chaque patte : 9 kg pour tenir 80 km/h, 17 kg pour 100 km/h.
+- La station peut donc rester montée dans les coups de vent de la saison. Le premier à céder serait le tube d'acier,
+  qui plierait sans casser vers 140 à 170 km/h selon les rafales ; si plus de 130 km/h sont annoncés, la coucher
+  reste prudent.
+- Ce calcul remplace celui de la première version (plateau tournant du commerce), où trois points étaient à leur
+  limite à 100 km/h et où il fallait coucher la station avant une tempête.
+
+Ce que le calcul ne dit pas : les rafales secouent plus qu'un vent régulier (compter un tiers de marge en moins) ; les
+coefficients de traînée sont ceux des formes simples ; le module de flexion du profilé est à lire sur sa fiche. Et le
+modèle ne dit rien de la tenue des pièces imprimées au soleil et au gel, de l'étanchéité des nacelles, du
+comportement de la poulie imprimée sous la courroie dans la poussière, de la réaction des frelons à la jupe.
 
 ## 11. Ce qui reste à faire
 
 1. La table d'essai (dossier, § 11) : c'est elle qui dit si la suite vaut la dépense.
 2. Mesurer les pièces du § 9, corriger les paramètres, refaire les fichiers.
-3. Imprimer d'abord une nacelle, le moyeu et la table du moteur : ce sont les trois pièces qui peuvent demander une
-   retouche.
+3. Imprimer d'abord une nacelle, les deux bagues, la poulie fixe et la table du moteur : ce sont les pièces qui
+   peuvent demander une retouche.
 4. Écrire le programme du superviseur (§ 6) et le logiciel de la station (dossier, § 6).
 
 ## 12. Refaire les fichiers
@@ -339,7 +379,7 @@ cd materiel/station/cao
 pip install cadquery ezdxf matplotlib numba
 python3 station.py        # vérifications, STL, STEP, DXF, bilan.json   (≈ 2 min)
 python3 nomenclature.py   # NOMENCLATURE.md
-python3 plans.py          # plans et vues                                (≈ 4 min)
+python3 plans.py          # plans et vues                                (≈ 5 min)
 python3 cablage.py        # schéma de câblage
 python3 commande.py       # docs/COMMANDE_STATION.md
 ```

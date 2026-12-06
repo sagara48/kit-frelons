@@ -11,7 +11,10 @@ RACINE = os.path.dirname(ICI)
 # face posée sur le plateau de l'imprimante, et supports éventuels
 POSE = dict(
     gousset_portique=("à plat", "non"),
-    moyeu_poulie=("bride à plat, dents en haut", "non"),
+    poulie_fixe=("collier à plat, dents vers le bas (pièce retournée)", "non"),
+    bague_basse=("grand diamètre à plat", "non"),
+    bague_haute=("à plat", "non"),
+    cage_palier=("collerette à plat", "non"),
     support_moteur=("table à plat (pièce retournée)", "non"),
     butee_poteau=("sur le flanc (le profil en L à plat)", "non"),
     butee_coulisseau=("bloc à plat, pion vers le haut", "non"),
@@ -54,7 +57,7 @@ def ecrit():
     t = ["# Station de rucher — pièces à fabriquer", "",
          "Fichier écrit par `cao/nomenclature.py` à partir du modèle : ne pas le corriger à la main.", "",
          "## Plaques à usiner (dossier `dxf/`)", "",
-         "Contreplaqué bouleau filmé de 18 mm (tout tient dans un demi-panneau de 1250 x 1250 mm), sauf le plafond de la cage en",
+         "Contreplaqué bouleau filmé de 18 mm (les sept plaques tiennent dans un demi-panneau de 1250 x 1250 mm), sauf le plafond de la cage en",
          "polycarbonate de 3 mm. Origine des DXF : l'axe de rotation de la station ; X vers l'avant.", "",
          "| Plaque | Matière | Encombrement (mm) | Masse | Rôle |", "|---|---|---|---|---|"]
     for p in usinees:
@@ -76,14 +79,14 @@ def ecrit():
     nb = sum(p["quantite"] for p in imprimees)
     t += ["## Pièces à imprimer (dossiers `stl/` et `step/`)", "",
           f"{len(imprimees)} modèles, {nb} pièces, environ {total:.0f} g d'ASA clair (blanc ou gris clair : il chauffe moins au soleil).",
-          "Réglages : buse de 0,4 mm, couches de 0,2 mm, 4 parois, remplissage de 25 %. La poulie du moyeu gagne à être imprimée en",
+          "Réglages : buse de 0,4 mm, couches de 0,2 mm, 4 parois, remplissage de 25 %. La poulie fixe gagne à être imprimée en",
           "couches de 0,12 mm. Les masses supposent ces réglages.", "",
           "| Pièce | Qté | Encombrement (mm) | Masse l'une | Pose sur le plateau | Supports | Rôle |", "|---|---|---|---|---|---|---|"]
     for p in imprimees:
         d = p["dimensions"]
         pose, supports = POSE[p["nom"]]
         t.append(f"| `{p['nom']}` | {p['quantite']} | {d[0]:.0f} x {d[1]:.0f} x {d[2]:.0f} | {p['masse_g']:.0f} g | {pose} | {supports} | {p['role']} |")
-    t += ["", "`jupe_cage` et `moyeu_poulie` n'ont pas de fichier STEP (plusieurs mégaoctets chacun) : le STL suffit à l'impression, et",
+    t += ["", "`jupe_cage` et `poulie_fixe` n'ont pas de fichier STEP (plusieurs mégaoctets chacun) : le STL suffit à l'impression, et",
           "`python3 station.py` les régénère.", ""]
     with open(os.path.join(RACINE, "NOMENCLATURE.md"), "w") as f:
         f.write("\n".join(t))

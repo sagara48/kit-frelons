@@ -5,11 +5,11 @@ Le dessin complet de la station : mode d'emploi dans `docs/CONCEPTION_STATION.md
 
 | Dossier | Contenu |
 |---|---|
-| `plans/` | vue d'ensemble, élévations cotées, pied et entraînement, portique, variante distributeur, plaques, pièces imprimées, câblage |
-| `stl/`, `step/` | les 28 pièces à imprimer (ASA clair) |
-| `dxf/` | les 6 plaques à usiner ; un calque par diamètre de perçage, calques `A_VERIFIER` à ne percer qu'après mesure |
+| `plans/` | vue d'ensemble, élévations cotées, coupe de l'axe, pied et entraînement, portique, variante distributeur, plaques, pièces imprimées, câblage |
+| `stl/`, `step/` | les 31 pièces à imprimer (ASA clair) |
+| `dxf/` | les 8 plaques à usiner ; un calque par diamètre de perçage, calques `A_VERIFIER` à ne percer qu'après mesure |
 | `NOMENCLATURE.md` | pièces à fabriquer : quantités, cotes, perçages, pose sur le plateau de l'imprimante |
-| `bilan.json` | masses, inertie, vent, collisions : sorti du modèle |
+| `bilan.json` | masses, inertie, efforts du vent et marges, collisions : sorti du modèle |
 | `cao/` | sources paramétrées (CadQuery) : `parametres.py` porte toutes les cotes |
 
 Avant d'usiner ou d'imprimer : mesurer les pièces du commerce listées au § 9 de la conception, corriger

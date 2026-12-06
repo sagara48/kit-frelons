@@ -36,8 +36,14 @@ class Plaque:
         return s.translate((0, 0, self.z0))
 
 
+def _trous_bride(p):
+    p.trou(0, 0, 30.0, quoi="passage du câble 12 V sous la bride")
+    for i in range(4):
+        p.a_verifier.append((*pol(BRIDE_PCD / 2, 45 + 90 * i), 7.0, "boulon M6 de la bride de sol (à percer d'après la bride)"))
+
+
 def pied():
-    """Pied en étoile à trois pattes : pieds filetés de mise à niveau au bout, piquets juste avant."""
+    """Pied en étoile à trois pattes : pieds filetés de mise à niveau au bout, ancres juste avant, bride de l'axe au centre."""
     s = W().circle(PIED_R_DISQUE).extrude(CP)
     r1 = PIED_R_PATTE - 35
     for az in AZIMUTS_PATTES:
@@ -45,36 +51,54 @@ def pied():
                  .union(W().center(r1, 0).circle(35).extrude(CP)))
         s = s.union(tourne(patte, az))
     p = Plaque("pied", "cp", CP, Z_PIED_DESSUS - CP, s, "Pied en étoile ; chants à saturer (époxy ou peinture)")
-    p.trou(0, 0, 20.0, quoi="passage du câble 12 V et centrage du moyeu")
-    for i in range(4):
-        p.trou(*pol(32, 45 + 90 * i), 4.5, quoi="vis du moyeu fixe (4 x 30, écrous dessous)")
+    _trous_bride(p)
     for az in AZIMUTS_PATTES:
         p.trou(*pol(PIED_R_VERIN, az), 12.0, quoi="douille à frapper M10 du pied fileté")
-        p.trou(*pol(PIED_R_PIQUET, az), 14.0, quoi="piquet d'ancrage")
+        p.trou(*pol(PIED_R_PIQUET, az), 14.0, quoi="ancre de sol")
     for t in (-32, 32):
         x, y = pol(138, BUTEE_AZ_PIED)
         p.trou(x - t * sin(radians(BUTEE_AZ_PIED)), y + t * cos(radians(BUTEE_AZ_PIED)), 5.5, quoi="vis M5 du poteau de butée")
-    for i in range(4):
-        p.a_verifier.append((*pol(ROULEMENT_PCD_FIXE / 2, 45 + 90 * i), 5.5, "vis de la couronne fixe du plateau tournant"))
-    p.a_verifier.append((*pol(ROULEMENT_PCD_TETE / 2, 0), 22.0, "trou d'accès aux vis de la couronne de tête"))
     return p
 
 
+def renfort_pied():
+    """Renfort collé et boulonné sous le centre du pied : double l'épaisseur là où la bride de l'axe fait levier."""
+    p = Plaque("renfort_pied", "cp", CP, Z_PIED_DESSUS - 2 * CP, W().circle(100).extrude(CP), "Renfort sous le centre du pied")
+    _trous_bride(p)
+    return p
+
+
+def _trous_palier(p):
+    p.trou(0, 0, TROU_TETE, quoi="cage du roulement (emmanchée par dessous)")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p.trou(sx * 29, sy * 29, 3.0, quoi="avant-trou d'une vis à bois 4 x 16 de la cage du roulement")
+
+
 def plateau_tete():
-    """Plateau de tête : porte le mât, le moteur et la butée ; tourne sur le plateau à billes."""
+    """Plateau de tête : porte le roulement bas, le pied du mât, le moteur et la butée."""
     p = Plaque("plateau_tete", "cp", CP, Z_TETE_DESSOUS, W().circle(TETE_D / 2).extrude(CP), "Plateau de tête")
-    p.trou(0, 0, TROU_TETE, quoi="passage du moyeu fixe")
+    _trous_palier(p)
     p.trou(X_MAT, 0, 8.5, quoi="vis M8 dans l'âme du mât (tête dessous)")
-    p.trou(X_MAT - PROFIL / 2 - 14, 0, 9.5, 14, "insert à visser M6 : équerre arrière du mât")
     for s in (-1, 1):
         p.trou(X_MAT, s * (PROFIL / 2 + 14), 9.5, 14, "insert à visser M6 : équerre latérale du mât")
-        for dx in (-20, 20):
+        for dx in (-20, 16):
             p.trou(X_MOTEUR + dx, s * 38, 8.0, 13, "insert à visser M5 : support du moteur")
     p.trou(*pol(103, BUTEE_AZ_PIED), 5.0, quoi="passage des fils du capteur d'origine")
     p.lumieres.append(lumiere_arc(BUTEE_R, BUTEE_LUMIERE, BUTEE_AZ_TETE - BUTEE_COURSE / 2,
                                   BUTEE_AZ_TETE + BUTEE_COURSE / 2, -0.1, CP + 0.1))
-    for i in range(4):
-        p.a_verifier.append((*pol(ROULEMENT_PCD_TETE / 2, 45 + 90 * i), 5.5, "vis de la couronne de tête du plateau tournant"))
+    return p
+
+
+def plateau_haut():
+    """Plateau haut : porte le roulement haut, enserre le mât et sert d'appui à la barre des caméras."""
+    s = boite(X_MAT - 33, 46, -100, 100, 0, CP)
+    p = Plaque("plateau_haut", "cp", CP, Z_PLATEAU_HAUT, s, "Plateau haut, sous la barre")
+    _trous_palier(p)
+    for sg in (-1, 1):
+        p.trou(X_BARRE, sg * 80, 5.5, quoi="vis M5 x 25 vers un écrou en T de la rainure du dessous de la barre")
+        p.trou(X_MAT, sg * (PROFIL / 2 + 14), 6.5, quoi="boulon M6 de l'équerre du mât, sous le plateau")
+    p.lumieres.append(boite(X_MAT - 15.2, X_MAT + 15.2, -15.2, 15.2, -0.1, CP + 0.1))      # le mât passe au travers
     return p
 
 
@@ -122,37 +146,59 @@ def plafond_cage():
     return p
 
 
-PLAQUES = [pied, plateau_tete, plateau_appat, disque_appat, casquette, plafond_cage]
+PLAQUES = [pied, renfort_pied, plateau_tete, plateau_haut, plateau_appat, disque_appat, casquette, plafond_cage]
 
 # ====================================================================================================================
 #  Pièces imprimées
 # ====================================================================================================================
 
 
-def moyeu_poulie():
-    """Moyeu fixe : se visse sur le pied, traverse le plateau de tête, porte la poulie de 60 dents et laisse passer le câble."""
-    z0 = Z_PIED_DESSUS
-    bas_dents = Z_COURROIE - 4.5 - z0
-    points, _ = contour_gt2(DENTS_FIXE)
-    s = (cyl(MOYEU_BRIDE_D, 0, 6).union(cyl(40, 6, bas_dents - 1.5)).union(cyl(43, bas_dents - 1.5, bas_dents))
-         .union(W().polyline(points).close().extrude(9.5).translate((0, 0, bas_dents)))
-         .union(cyl(19.8, -4, 0)))
-    s = s.cut(cyl(PASSAGE_CABLE, -5, 60))
-    for i in range(4):
-        x, y = pol(32, 45 + 90 * i)
-        fraisure = W().circle(4.4).workplane(offset=-2.4).circle(2.25).loft().translate((x, y, 6.01))
-        s = s.cut(cyl(4.5, -1, 7, x, y)).cut(fraisure)       # vis M4 à tête fraisée : rien ne dépasse sous le plateau de tête
-    return s.translate((0, 0, z0))
+def poulie_fixe():
+    """Poulie fixe de 80 dents, enfilée sur le tube : elle repose sur la bague basse et se bloque par deux vis pointeau."""
+    points, r_ext = contour_gt2(DENTS_FIXE)
+    z0 = Z_TETE_DESSOUS + ROULEMENT[2]                      # dessus de la bague basse
+    zd = Z_COURROIE - 6.25                                  # bas de la denture, large de 12,5 (courroie de 6 ou de 10)
+    s = (cyl(48, z0, zd - 1.5).union(cyl(2 * r_ext + 5, zd - 1.5, zd))
+         .union(W().polyline(points).close().extrude(12.5).translate((0, 0, zd)))
+         .union(cyl(58, zd + 12.5, zd + 24.5)))
+    s = s.cut(cyl(ALESAGE_TUBE, z0 - 1, zd + 26))
+    for az in (135, 225):                                   # deux inserts M4 pour les vis pointeau, côté mât
+        s = s.cut(tourne(cyl_x(5.6, ALESAGE_TUBE / 2 + 1.5, 30, 0, zd + 18.5), az))
+        s = s.cut(tourne(cyl_x(4.2, ALESAGE_TUBE / 2 - 1, 30, 0, zd + 18.5), az))
+    return s
+
+
+def bague_basse():
+    """Bague basse : posée sur le bossage de la bride, elle porte le roulement bas et, par lui, le poids de la tête."""
+    s = cyl(56, Z_BOSSAGE, Z_TETE_DESSOUS).union(cyl(ROULEMENT[0], Z_TETE_DESSOUS, Z_TETE_DESSOUS + ROULEMENT[2]))
+    return s.cut(cyl(ALESAGE_TUBE, Z_BOSSAGE - 1, Z_TETE_DESSOUS + ROULEMENT[2] + 1))
+
+
+def bague_haute():
+    """Bague haute : collée sur le tube, elle centre le roulement haut."""
+    return cyl(ROULEMENT[0], Z_PLATEAU_HAUT - 2, Z_PLATEAU_HAUT + 9).cut(cyl(ALESAGE_TUBE, Z_PLATEAU_HAUT - 3, Z_PLATEAU_HAUT + 10))
+
+
+def cage_palier():
+    """Cage d'un roulement (repère propre : z = 0 sous le plateau) : collerette vissée sous le plateau, corps dans son trou."""
+    d, de, b = ROULEMENT
+    s = cyl(92, -4, 0).cut(boite(-60, -39, -60, 60, -5, 1))                     # méplat du côté du mât
+    s = s.union(cyl(TROU_TETE - 0.2, 0, b + 2))
+    s = s.cut(cyl(de + 0.1, -4.1, b)).cut(cyl(de - 4, b - 0.1, b + 2.1))        # siège du roulement, puis lèvre de 2 mm
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            s = s.cut(cyl(4.5, -4.1, 0.1, sx * 29, sy * 29))
+    return s
 
 
 def support_moteur():
     """Table du motoréducteur (arbre vers le bas) ; ses lumières tendent la courroie."""
     x, zt, zf = X_MOTEUR, Z_TETE_DESSUS, Z_FACE_REDUCTEUR
-    s = boite(x - 30, x + 30, -31, 31, zf - 6, zf)
+    s = boite(x - 30, x + 26, -31, 31, zf - 6, zf)
     for sg in (-1, 1):
-        s = s.union(boite(x - 30, x + 30, sg * 25, sg * 31, zt, zf - 6))
-        s = s.union(boite(x - 30, x + 30, sg * 31, sg * 47, zt, zt + 5))
-        for dx in (-20, 20):
+        s = s.union(boite(x - 30, x + 26, sg * 25, sg * 31, zt, zf - 6))
+        s = s.union(boite(x - 30, x + 26, sg * 31, sg * 47, zt, zt + 5))
+        for dx in (-20, 16):
             s = s.cut(boite(x + dx - 4.5, x + dx + 4.5, sg * 38 - 2.75, sg * 38 + 2.75, zt - 1, zt + 6))
             for bout in (-4.5, 4.5):
                 s = s.cut(cyl(5.5, zt - 1, zt + 6, x + dx + bout, sg * 38))
@@ -164,13 +210,13 @@ def support_moteur():
 
 
 def butee_poteau():
-    """Poteau fixe sur le pied : son doigt arrête le coulisseau de la tête ; sa languette porte l'aimant d'origine."""
-    z0 = Z_PIED_DESSUS
-    s = (boite(-15, 15, -150, -124, z0, z0 + 46)
-         .union(boite(-7, 7, -124, -106, z0 + 34, z0 + 46))
-         .union(boite(-12, 12, -124, -104, z0, z0 + 2.5))
+    """Poteau fixe sur le pied : son doigt arrête le coulisseau de la tête ; son socle porte l'aimant d'origine."""
+    z0, haut, socle = Z_PIED_DESSUS, Z_TETE_DESSUS + 18, Z_TETE_DESSOUS - 7.5
+    s = (boite(-15, 15, -150, -124, z0, haut)
+         .union(boite(-7, 7, -124, -106, haut - 12, haut))
+         .union(boite(-12, 12, -124, -104, z0, socle))
          .union(boite(-45, 45, -150, -126, z0, z0 + 6)))
-    s = s.cut(cyl(6.2, z0 + 0.4, z0 + 3, 0, -CAPTEUR_R))
+    s = s.cut(cyl(6.2, socle - 2.1, socle + 0.1, 0, -CAPTEUR_R))
     for t in (-32, 32):
         s = s.cut(cyl(5.5, z0 - 1, z0 + 7, t, -138))
     return tourne(s, BUTEE_AZ_PIED - 270)
@@ -508,7 +554,7 @@ def gousset_portique(cote=1):
     return s if cote > 0 else s.mirror("XZ")
 
 
-IMPRIMEES = [gousset_portique, moyeu_poulie, support_moteur, butee_poteau, butee_coulisseau, porte_capteur, nacelle_corps, nacelle_capot_g,
+IMPRIMEES = [poulie_fixe, bague_basse, bague_haute, cage_palier, gousset_portique, support_moteur, butee_poteau, butee_coulisseau, porte_capteur, nacelle_corps, nacelle_capot_g,
              nacelle_capot_t, nacelle_chape, passe_cables_a, passe_cables_b, support_casquette, platine_electronique,
              colonne_appat, cale_distributeur, chariot_camera, boitier_camera, pince_tige, jupe_cage, support_servo,
              manivelle, biellette, platine_antenne, boitier_veille, bague_dome, attache_cable, boitier_bouton]

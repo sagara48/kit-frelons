@@ -111,7 +111,7 @@ def vue_ensemble(el, mail):
         ((X_BARRE, -400, Z_BARRE), "barre des caméras", (g, 280), "left"),
         ((X_MOTEUR, 0, Z_FACE_REDUCTEUR + 60), "motoréducteur", (dr, 330), "right"),
         ((0, -138, Z_PIED_DESSUS + 30), "butée ±190°", (g, 150), "left"),
-        ((90, 60, Z_TETE_DESSUS), "plateau tournant", (dr, 215), "right"),
+        ((14, -16, (Z_TETE_DESSUS + Z_PLATEAU_HAUT) / 2 + 20), "axe d'acier et\ndeux roulements", (dr, 215), "right"),
         ((*pol(PIED_R_VERIN, 330), 40), "pied fileté", (dr, 60), "right"),
         ((*pol(PIED_R_PIQUET, 330), 100), "ancre de sol", (dr, 130), "right"),
         ((*pol(300, 210), Z_PIED_DESSUS), "pied en étoile", (g, 40), "left"),
@@ -179,10 +179,10 @@ def plan_profil(mail):
 
 
 def plan_pied(el):
-    bas = [e for e in el if e.bb.zmin < 215 and e.nom not in ("barre",)]
+    bas = [e for e in el if e.bb.zmin < Z_FACE_REDUCTEUR + 5 and e.nom not in ("barre",)]
     mail = rendu.maillage(bas, tol=0.25)
     img, cadre = rendu.rend(mail, "dessus", cadre=(-470, 470, -330, 540), px_par_mm=1.35)
-    fig, ax = feuille(img, cadre, "Pied et plateau tournant, vus de dessus (l'avant est à droite)", 0.045)
+    fig, ax = feuille(img, cadre, "Pied et plateau de tête, vus de dessus (l'avant est à droite)", 0.045)
     for r, t, c in ((PIED_R_VERIN, f"pieds filetés M10 sur Ø {2 * PIED_R_VERIN:.0f}", BLEU), (PIED_R_PIQUET, f"ancres de sol sur Ø {2 * PIED_R_PIQUET:.0f}", ENCRE)):
         ax.add_patch(Circle((0, 0), r, fill=False, ec=c, lw=0.9, ls=(0, (6, 4))))
         ax.text(*pol(r, 42), t, color=c, fontsize=14, ha="center", va="center", rotation=-48,
@@ -196,26 +196,66 @@ def plan_pied(el):
     etiquette(ax, pol(137, BUTEE_AZ_PIED), "poteau de butée (fixe)\ndoigt, aimant d'origine", (-290, -250))
     etiquette(ax, (X_MAT, 0), "mât", (-210, 60))
     etiquette(ax, (X_MOTEUR + 5, -30), "moteur sur sa table\n(4 lumières : tension)", (300, -200))
-    etiquette(ax, (22, -14), "moyeu fixe, poulie 60 dents\ncâble 12 V dans l'axe", (300, -290))
+    etiquette(ax, (22, -14), "tube d'acier, poulie de 80 dents\ncâble 12 V dans le tube", (300, -290))
     etiquette(ax, pol(PIED_R_VERIN, 90), "patte", (150, 500))
     enregistre(fig, "plan_pied.png")
-    # vue 3D de l'entraînement
-    proche = [e for e in bas if not e.nom.startswith(("pied_filete", "piquet"))]
-    vue = (-35, 32)
-    img, cadre = rendu.rend(rendu.maillage(proche, tol=0.15), vue, cadre=(-175, 190, 15, 285), px_par_mm=3.4)
-    fig, ax = feuille(img, cadre, "Entraînement et butée", 0.05)
+    # vue 3D de l'axe, des roulements et de l'entraînement
+    exclus = ("barre", "pied_filete", "piquet", "nacelle", "vitre", "boitier", "passe", "platine", "casquette", "support_casquette", "attache")
+    proche = [e for e in el if e.bb.zmin < Z_PLATEAU_HAUT + 9 and not e.nom.startswith(exclus)]
+    vue = (-35, 30)
+    img, cadre = rendu.rend(rendu.maillage(proche, tol=0.15), vue, cadre=(-190, 205, 20, 420), px_par_mm=3.2)
+    fig, ax = feuille(img, cadre, "Axe, roulements, entraînement et butée", 0.045)
     for p3, texte, vers in (
-            ((0, 0, Z_COURROIE + 5), "moyeu fixe : poulie de 60 dents,\ncâble 12 V par le centre", (-95, 262)),
-            ((X_MOTEUR / 2, -14, Z_COURROIE), "courroie GT2 fermée\n200 mm x 6", (95, 262)),
-            ((X_MOTEUR, 22, Z_FACE_REDUCTEUR + 70), "motoréducteur 26,85:1\narbre vers le bas", (128, 215)),
-            ((X_MOTEUR + 20, -38, Z_TETE_DESSUS + 5), "lumières de tension", (110, 60)),
-            ((0, -115, Z_PIED_DESSUS + 40), "doigt de butée (fixe)", (-100, 55)),
-            ((0, BUTEE_R, Z_TETE_DESSUS + 10), "coulisseau", (150, 150)),
-            ((X_MAT, 0, Z_TETE_DESSUS + 60), "mât", (-135, 160)),
-            ((-60, -90, Z_TETE_DESSUS), "plateau de tête", (-120, 100)),
-            ((120, -100, Z_PIED_DESSUS), "pied", (60, 35))):
+            ((0, -21, Z_TUBE_HAUT - 4), "tube d'acier fileté 1\"1/4, fixe\n(le câble 12 V passe dedans)", (-112, 398)),
+            ((30, -70, Z_PLATEAU_HAUT + 18), "plateau haut : roulement haut,\nappui de la barre", (118, 398)),
+            ((0, -29, Z_COURROIE + 12), "poulie fixe de 80 dents", (-130, 300)),
+            ((X_MOTEUR / 2 + 6, -12, Z_COURROIE), "courroie GT2 fermée\nde 232 mm", (140, 95)),
+            ((X_MOTEUR, 22, Z_FACE_REDUCTEUR + 70), "motoréducteur 26,85:1\narbre vers le bas", (150, 300)),
+            ((0, -115, Z_TETE_DESSUS + 12), "doigt de butée (fixe)", (-125, 70)),
+            ((0, BUTEE_R, Z_TETE_DESSUS + 10), "coulisseau", (160, 215)),
+            ((X_MAT, -15, Z_TETE_DESSUS + 80), "mât", (-150, 235)),
+            ((-60, -90, Z_TETE_DESSUS), "plateau de tête :\nroulement bas dessous", (-135, 150)),
+            ((150, -100, Z_PIED_DESSUS), "pied", (150, 150))):
         etiquette(ax, projette(vue, p3), texte, vers)
     enregistre(fig, "vue_entrainement.png")
+
+
+class _Seul:
+    def __init__(self, solide, couleur=station.IMPRIME):
+        self.solide, self.couleur = solide, couleur
+
+
+def coupe_axe(el):
+    """Coupe par le plan de symétrie : l'empilement de l'axe fixe, des roulements et de la poulie."""
+    from outils import boite
+    demi = boite(-400, 400, 0, 400, 0, 500)
+    garde = [e for e in el if e.bb.zmin < Z_BARRE + 20 and e.bb.zmax > 100 and abs((e.bb.xmin + e.bb.xmax) / 2) < 140
+             and e.bb.ymax > 1 and not e.nom.startswith(("nacelle", "vitre", "boitier", "passe", "platine", "equerre_mat_droite"))]
+    coupes = []
+    for e in garde:
+        s = e.solide.intersect(demi)
+        if s.vals() and s.val().Volume() > 1:
+            coupes.append(_Seul(s, e.couleur))
+    img, cadre = rendu.rend(rendu.maillage(coupes, tol=0.1, ang=0.2), "profil", cadre=(-185, 175, 100, 400), px_par_mm=3.6)
+    fig, ax = feuille(img, cadre, "Coupe de l'axe (plan de symétrie, l'avant est à droite)", 0.05)
+    zb, zh = Z_TETE_DESSOUS + ROULEMENT[2] / 2, Z_PLATEAU_HAUT + ROULEMENT[2] / 2
+    for point, texte, vers in (
+            ((TUBE_D / 2 - 1.5, 290), "tube d'acier 33/42 fileté,\nvissé dans la bride", (118, 300)),
+            ((BRIDE_D / 2 - 8, Z_PIED_DESSUS + 3), "bride de sol, boulonnée\nà travers pied et renfort", (118, 122)),
+            ((-70, Z_PIED_DESSUS - 27), "renfort collé sous le pied", (-112, 110)),
+            ((26, Z_BOSSAGE + 4), "bague basse, posée\nsur le bossage", (118, 172)),
+            ((29, zb), "roulement bas 6810", (118, 205)),
+            ((39, Z_TETE_DESSOUS - 2), "cage du roulement,\nvissée sous le plateau", (-118, 160)),
+            ((-100, Z_TETE_DESSOUS + 9), "plateau de tête", (-140, 222)),
+            ((26, Z_COURROIE), "poulie fixe de 80 dents", (118, 248)),
+            ((X_MOTEUR, Z_FACE_REDUCTEUR + 40), "moteur", (140, 345)),
+            ((29, zh), "roulement haut 6810\net sa bague collée", (118, 385)),
+            ((-80, Z_PLATEAU_HAUT + 9), "plateau haut", (-140, 322)),
+            ((X_BARRE, Z_BARRE), "barre", (-140, 385)),
+            ((X_MAT, 270), "mât", (-140, 270))):
+        etiquette(ax, point, texte, vers)
+    cote(ax, (-165, zb), (-165, zh), 0, f"{zh - zb:.0f} entre roulements")
+    enregistre(fig, "coupe_axe.png")
 
 
 def plan_portique():
@@ -286,8 +326,8 @@ def vue_distributeur():
 
 def planches_cnc():
     plaques = [f() for f in P.PLAQUES]
-    fig, axes = plt.subplots(3, 2, figsize=(13, 19.5), dpi=100)
-    fig.suptitle("Plaques à usiner (cotes en mm) — les fichiers DXF font foi", fontsize=21, weight="bold", color=ENCRE, y=0.985)
+    fig, axes = plt.subplots(4, 2, figsize=(13, 26), dpi=100)
+    fig.suptitle("Plaques à usiner (cotes en mm) — les fichiers DXF font foi", fontsize=21, weight="bold", color=ENCRE, y=0.99)
     teintes = {}
     palette = ["#0b5cad", "#b6191d", "#2e7d32", "#8e24aa", "#ef6c00", "#00838f", "#6d4c41", "#c2185b"]
     for ax, p in zip(axes.flat, plaques):
@@ -333,13 +373,8 @@ def planches_cnc():
             ax.text(x, y + max(d / 2, 2.2) + 0.012 * b.ylen, f"{d:g}", fontsize=11, ha="center", va="bottom", color=teintes[(d, prof)])
     fig.text(0.5, 0.012, "Disque plein : trou borgne percé par le dessus.   Trait rouge : lumière du coulisseau.\n"
              "Cercle pointillé gris : à percer d'après la pièce du commerce reçue (plateau tournant).", fontsize=13.5, ha="center", color=ENCRE)
-    fig.tight_layout(rect=(0, 0.035, 1, 0.975))
+    fig.tight_layout(rect=(0, 0.028, 1, 0.98))
     enregistre(fig, "planches_cnc.png")
-
-
-class _Seul:
-    def __init__(self, solide, couleur=station.IMPRIME):
-        self.solide, self.couleur = solide, couleur
 
 
 def pieces_imprimees():
@@ -374,7 +409,7 @@ def pieces_imprimees():
 
 
 if __name__ == "__main__":
-    quoi = sys.argv[1:] or ["ensemble", "face", "profil", "pied", "portique", "distributeur", "cnc", "imprimees"]
+    quoi = sys.argv[1:] or ["ensemble", "face", "profil", "pied", "coupe", "portique", "distributeur", "cnc", "imprimees"]
     el = station.assemble("cage")
     mail = rendu.maillage(el)
     if "ensemble" in quoi:
@@ -385,6 +420,8 @@ if __name__ == "__main__":
         plan_profil(mail)
     if "pied" in quoi:
         plan_pied(el)
+    if "coupe" in quoi:
+        coupe_axe(el)
     if "portique" in quoi:
         plan_portique()
     if "distributeur" in quoi:

@@ -24,7 +24,7 @@ ALU, BOIS, IMPRIME, BOITE, SOMBRE, ACIER, VERRE, BLANC = ((196, 200, 205), (158,
                                                           (64, 66, 72), (150, 156, 163), (150, 196, 222), (245, 245, 245))
 
 # masses des pièces du commerce, en grammes (fiches des marchands quand elles existent, sinon estimation)
-MASSE = dict(equerre=30, roulement_demi=190, moteur=570, poulie=12, courroie=6, boitier=450, electronique=420,
+MASSE = dict(equerre=30, tube=630, bride=800, roulement=51, moteur=570, poulie=12, courroie=6, boitier=450, electronique=420,
              boitier_rx=180, recepteur=130, carte_camera=28, vitre=3, servo=75, antenne=210, coaxial=70, camera_appat=40,
              camera_veille=45, pied_filete=140, piquet=450, distributeur=1700, coupelle=250, cables=350, visserie=350)
 
@@ -51,7 +51,7 @@ def courroie():
         pts += [(c + (r2 + e) * cos(a), (r2 + e) * sin(a)) for a in [-b + 2 * b * i / 16 for i in range(17)]]
         return W().polyline(pts).close().extrude(6)
 
-    return ruban(1.4).cut(ruban(0.0).translate((0, 0, -0.1)).union(ruban(0.0).translate((0, 0, 0.1)))).translate((0, 0, Z_COURROIE - 3))
+    return ruban(1.45).cut(ruban(0.05).translate((0, 0, -0.1)).union(ruban(0.05).translate((0, 0, 0.1)))).translate((0, 0, Z_COURROIE - 3))
 
 
 def moteur():
@@ -88,15 +88,24 @@ def assemble(config="cage", cage_fermee=False):
                couleur=ACIER, masse=MASSE["pied_filete"])
         x, y = pol(PIED_R_PIQUET, az)
         ajoute(f"piquet_{i+1}", cyl(12, 0, Z_PIED_DESSUS + 25, x, y), groupe="fixe", couleur=SOMBRE, masse=MASSE["piquet"])
-    ajoute("roulement_fixe", cyl(ROULEMENT_DE, Z_PIED_DESSUS, Z_TETE_DESSOUS - 0.5).cut(cyl(174, Z_PIED_DESSUS - 1, Z_TETE_DESSOUS)),
-           groupe="fixe", couleur=ACIER, masse=MASSE["roulement_demi"])
-    ajoute("moyeu_poulie", P.moyeu_poulie(), "imp", "fixe", IMPRIME)
+    ajoute("renfort_pied", plaques["renfort_pied"].solide(), "cnc", "fixe", BOIS)
+    bride = cyl(BRIDE_D, Z_PIED_DESSUS, Z_PIED_DESSUS + BRIDE_E).union(cyl(BOSSAGE_D, Z_PIED_DESSUS + BRIDE_E, Z_BOSSAGE))
+    ajoute("bride", bride.cut(cyl(TUBE_D, Z_PIED_DESSUS - 1, Z_BOSSAGE + 1)), groupe="fixe", couleur=ACIER, masse=MASSE["bride"])
+    ajoute("tube", cyl(TUBE_D, Z_BOSSAGE - 18, Z_TUBE_HAUT).cut(cyl(TUBE_DI, Z_BOSSAGE - 19, Z_TUBE_HAUT + 1)), groupe="fixe",
+           couleur=ACIER, masse=MASSE["tube"], cx=1.2)
+    ajoute("bague_basse", P.bague_basse(), "imp", "fixe", IMPRIME)
+    ajoute("poulie_fixe", P.poulie_fixe(), "imp", "fixe", IMPRIME)
+    ajoute("bague_haute", P.bague_haute(), "imp", "fixe", IMPRIME)
     ajoute("butee_poteau", P.butee_poteau(), "imp", "fixe", IMPRIME)
+    d, de, b = ROULEMENT
+    for nom, z in (("bas", Z_TETE_DESSOUS), ("haut", Z_PLATEAU_HAUT)):       # bague intérieure fixe, bague extérieure avec la tête
+        ajoute(f"roulement_{nom}_int", cyl(d + 5.5, z, z + b).cut(cyl(d, z - 1, z + b + 1)), groupe="fixe", couleur=ACIER, masse=MASSE["roulement"] / 2)
+        ajoute(f"roulement_{nom}_ext", cyl(de, z, z + b).cut(cyl(de - 5.5, z - 1, z + b + 1)), couleur=ACIER, masse=MASSE["roulement"] / 2)
+        imp(f"cage_palier_{nom}", P.cage_palier().translate((0, 0, z)))
 
-    # ----- tête : plateau, entraînement, butée -----
-    ajoute("roulement_tete", cyl(172, Z_PIED_DESSUS + 0.5, Z_TETE_DESSOUS).cut(cyl(ROULEMENT_DI, Z_PIED_DESSUS, Z_TETE_DESSOUS + 1)),
-           couleur=ACIER, masse=MASSE["roulement_demi"])
+    # ----- tête : plateaux, entraînement, butée -----
     ajoute("plateau_tete", plaques["plateau_tete"].solide(), "cnc", couleur=BOIS)
+    ajoute("plateau_haut", plaques["plateau_haut"].solide(), "cnc", couleur=BOIS)
     imp("support_moteur", P.support_moteur())
     ajoute("moteur", moteur(), couleur=SOMBRE, masse=MASSE["moteur"])
     d20 = DENTS_MOTEUR * PAS_GT2 / pi - 0.6
@@ -110,12 +119,12 @@ def assemble(config="cage", cage_fermee=False):
     # ----- mât, barre, nacelles -----
     ajoute("mat", profil(L_MAT).translate((X_MAT, 0, Z_TETE_DESSUS)), masse=L_MAT * PROFIL_G_PAR_MM, cx=2.0)
     eq = equerre()
-    ajoute("equerre_mat_arriere", tourne(eq, 180).translate((X_MAT - 15, 0, Z_TETE_DESSUS)), masse=MASSE["equerre"])
     ajoute("equerre_mat_gauche", tourne(eq, 90).translate((X_MAT, 15, Z_TETE_DESSUS)), masse=MASSE["equerre"])
     ajoute("equerre_mat_droite", tourne(eq, -90).translate((X_MAT, -15, Z_TETE_DESSUS)), masse=MASSE["equerre"])
     ajoute("barre", profil_y(L_BARRE, X_BARRE, Z_BARRE), masse=L_BARRE * PROFIL_G_PAR_MM, cx=2.0)
     bas = tourne(eq, 180, (1, 0, 0))                    # aile vers +X, l'autre vers le bas
-    ajoute("equerre_barre", bas.translate((X_MAT + 15, 0, Z_BARRE - 15)), masse=MASSE["equerre"])
+    ajoute("equerre_haut_gauche", tourne(bas, 90).translate((X_MAT, 15, Z_PLATEAU_HAUT)), masse=MASSE["equerre"])
+    ajoute("equerre_haut_droite", tourne(bas, -90).translate((X_MAT, -15, Z_PLATEAU_HAUT)), masse=MASSE["equerre"])
     zp = Z_BARRE_DESSUS + H_PIVOT
     for nom, y, site, longue in (("t_gauche", Y_T, SITE_T, True), ("g_gauche", Y_G, SITE_G, False),
                                  ("g_droite", -Y_G, SITE_G, False), ("t_droite", -Y_T, SITE_T, True)):
@@ -261,41 +270,99 @@ def balayage(el):
     return trouve
 
 
+# ====================================================================================================================
+#  Vent : surface réellement exposée, direction par direction (ajout du 6 décembre, voir CONCEPTION_STATION.md § 10)
+# ====================================================================================================================
+
+def vent_projete(el, pas_deg=30, z_ref=0.0, px_par_mm=1.0):
+    """Pour chaque direction de vent : surface de traînée (Cx.S, en m2) de ce qui est réellement exposé, hauteur de poussée,
+    moment de la tête par rapport au sol, moment de ce qui est au-dessus de `z_ref`, couple autour de l'axe.
+    Les pièces masquées par d'autres ne comptent pas ; chaque pièce garde son coefficient de traînée (2 pour un profilé carré)."""
+    import numpy as np
+    import rendu
+    tris, _, ids = rendu.maillage(el)
+    cx = np.array([0.0] + [e.cx for e in el])
+    tete = np.array([False] + [e.groupe == "tete" for e in el])
+    zeros = np.zeros(len(ids))
+    normales = np.zeros((len(ids), 3))
+    lignes = []
+    for az in range(0, 360, pas_deg):
+        c, d, h = rendu.repere((az, 0.0))                  # le vent vient de l'azimut az
+        u, v, w = tris @ d, tris @ h, -(tris @ c)
+        u0, v1 = u.min() - 5, v.max() + 5
+        larg, haut = int((u.max() + 5 - u0) * px_par_mm) + 1, int((v1 - v.min() + 5) * px_par_mm) + 1
+        _, idb, _, _ = rendu._trame((u - u0) * px_par_mm, (v1 - v) * px_par_mm, w, zeros, ids.astype(np.int32), normales, larg, haut)
+        py, px = np.nonzero(idb)
+        k = idb[py, px]
+        poids = cx[k] / px_par_mm ** 2 * 1e-6              # m2 de Cx.S par point d'image
+        zz = (v1 - (py + 0.5) / px_par_mm) * 1e-3          # hauteur du point, en m
+        uu = (u0 + (px + 0.5) / px_par_mm) * 1e-3          # écart à l'axe, en m
+        t = tete[k]
+        dessus = t & (zz > z_ref * 1e-3)                    # ce qui charge le mât au-dessus de la hauteur de référence
+        lignes.append(dict(az=az, cxs=float(poids.sum()), hauteur=float((poids * zz).sum() / poids.sum()),
+                           cxs_tete=float(poids[t].sum()), m0_tete=float((poids[t] * zz[t]).sum()),
+                           moment_tete=float((poids[dessus] * (zz[dessus] - z_ref * 1e-3)).sum()),
+                           couple_axe=float((poids * uu).sum()), renversement=float((poids * zz).sum())))
+    return lignes
+
+
+# résistances retenues pour les marges (limites d'élasticité, pas de rupture)
+TUBE_RACINE_D = 38.95                 # fond de filet du tube 1"1/4, là où il sort du bossage : la section la plus faible
+TUBE_MPA = 195.0                      # acier de tube courant
+MAT_W, MAT_MPA = 1800.0, 160.0        # module de flexion du profilé 30 x 30 (mm3, À VÉRIFIER sur sa fiche) et son aluminium
+PALIER_N = 3500.0                     # ce que les bagues et cages imprimées encaissent sans marquer (10 MPa sur 50 x 7 mm)
+BOIS_MPA = 35.0                       # contreplaqué de bouleau en flexion
+ANCRE_N = 1000.0                      # tenue à l'arrachement prise pour une ancre à visser de 40 cm (ordre de grandeur)
+
+
 def bilan(el):
-    """Masse, centre de gravité, inertie et prise au vent de la tête ; tenue au renversement de la station."""
+    """Masse, centre de gravité et inertie de la tête ; efforts du vent et marges, direction la plus défavorable."""
     tete = [e for e in el if e.groupe == "tete"]
     fixe = [e for e in el if e.groupe == "fixe"]
     m_tete = sum(e.masse for e in tete) + MASSE["cables"] + MASSE["visserie"]
-    m_fixe = sum(e.masse for e in fixe)
+    m_fixe = sum(e.masse for e in fixe if not e.nom.startswith("piquet"))
     gx = sum(e.masse * (e.bb.xmin + e.bb.xmax) / 2 for e in tete) / m_tete
     gy = sum(e.masse * (e.bb.ymin + e.bb.ymax) / 2 for e in tete) / m_tete
     gz = sum(e.masse * (e.bb.zmin + e.bb.zmax) / 2 for e in tete) / m_tete
     inertie = sum(e.masse * (((e.bb.xmin + e.bb.xmax) / 2) ** 2 + ((e.bb.ymin + e.bb.ymax) / 2) ** 2
                              + (e.bb.xlen ** 2 + e.bb.ylen ** 2) / 12) for e in tete) * 1e-9          # kg.m2
-    # vent : surface au maître-couple de chaque pièce, sans compter qu'elles se masquent (pessimiste)
-    sx = sum(e.bb.ylen * e.bb.zlen * e.plein * e.cx for e in tete) * 1e-6                             # m2, vent de face
-    sy = sum(e.bb.xlen * e.bb.zlen * e.plein * e.cx for e in tete) * 1e-6                             # m2, vent de côté
-    hx = sum(e.bb.ylen * e.bb.zlen * e.plein * e.cx * (e.bb.zmin + e.bb.zmax) / 2 for e in tete) * 1e-9 / sx
-    hy = sum(e.bb.xlen * e.bb.zlen * e.plein * e.cx * (e.bb.zmin + e.bb.zmax) / 2 for e in tete) * 1e-9 / sy
-    # couple autour de l'axe par vent de côté : chaque surface pousse à son abscisse x
-    cz = sum(e.bb.xlen * e.bb.zlen * e.plein * e.cx * (e.bb.xmin + e.bb.xmax) / 2 for e in tete) * 1e-9  # m3
+    z_bas, z_haut = Z_TETE_DESSOUS + ROULEMENT[2] / 2, Z_PLATEAU_HAUT + ROULEMENT[2] / 2
+    entre = (z_haut - z_bas) * 1e-3
+    vent = vent_projete(el, z_ref=z_haut)
     poids = (m_tete + m_fixe) * 9.81e-3
-    bras = PIED_R_VERIN / 2 * 1e-3 - hypot(gx, gy) * 1e-3 * m_tete / (m_tete + m_fixe)               # cas le plus défavorable
+    bras = PIED_R_VERIN / 2 * 1e-3 - hypot(gx, gy) * 1e-3 * m_tete / (m_tete + m_fixe)
     rappel = poids * bras
+    w_tube = pi * (TUBE_RACINE_D ** 4 - TUBE_DI ** 4) / (32 * TUBE_RACINE_D)                          # mm3
+    largeur_patte = 124 - 54 * (PIED_R_DISQUE - 40) / (PIED_R_PATTE - 35 - 40)
+    w_patte = largeur_patte * CP ** 2 / 6
     lignes = []
-    for kmh in (40, 60, 80, 100):
+    for kmh in (60, 80, 100, 130):
         q = 0.613 * (kmh / 3.6) ** 2
-        f = q * max(sx, sy)
-        renv = q * max(sx * hx, sy * hy)
-        lignes.append(dict(kmh=kmh, pression=round(q), effort_N=round(f), renversement_Nm=round(renv, 1),
-                           couple_axe_Nm=round(abs(q * cz), 2), arrachement_N=round(max(0.0, (renv - rappel) / ((PIED_R_PIQUET + PIED_R_VERIN / 2) * 1e-3)))))
-    v_bascule = sqrt(rappel / (0.613 * max(sx * hx, sy * hy))) * 3.6
+        pire = max(vent, key=lambda l: l["renversement"])
+        renv = q * pire["renversement"]
+        m_racine = q * max(l["m0_tete"] - l["cxs_tete"] * Z_BOSSAGE * 1e-3 for l in vent)             # dans le tube, au ras du bossage
+        m_bas = max(vent, key=lambda l: l["m0_tete"] - l["cxs_tete"] * z_bas * 1e-3)
+        f_haut = q * (m_bas["m0_tete"] - m_bas["cxs_tete"] * z_bas * 1e-3) / entre                     # roulement haut
+        f_bas = abs(f_haut - q * m_bas["cxs_tete"])                                                   # roulement bas
+        m_mat = q * max(l["moment_tete"] for l in vent)                                               # dans le mât, au plateau haut
+        appui = renv / ((PIED_R_VERIN * 1.5) * 1e-3) + poids / 3                                      # patte sous le vent
+        sigma_patte = appui * (PIED_R_VERIN - PIED_R_DISQUE) / w_patte
+        ancre = max(0.0, (renv - rappel) / ((PIED_R_PIQUET + PIED_R_VERIN / 2) * 1e-3))
+        lignes.append(dict(kmh=kmh, poussee_N=round(q * pire["cxs"]), renversement_Nm=round(renv, 1), couple_axe_Nm=round(q * max(abs(l["couple_axe"]) for l in vent), 2),
+                           tube_Nm=round(m_racine, 1), roulement_haut_N=round(f_haut), roulement_bas_N=round(f_bas), mat_Nm=round(m_mat, 1),
+                           patte_MPa=round(sigma_patte, 1), ancre_N=round(ancre),
+                           marge_tube=round(w_tube * TUBE_MPA * 1e-3 / m_racine, 1), marge_roulements=round(PALIER_N / max(f_haut, f_bas), 1),
+                           marge_mat=round(MAT_W * MAT_MPA * 1e-3 / m_mat, 1), marge_patte=round(BOIS_MPA / sigma_patte, 1),
+                           marge_ancre=round(ANCRE_N / ancre, 1) if ancre > 0 else None))
+    v_bascule = sqrt(rappel / (0.613 * max(l["renversement"] for l in vent))) * 3.6
     alpha = radians(60.0)                                # accélération du dossier : 60 °/s²
     return dict(masse_tete_kg=round(m_tete / 1000, 2), masse_fixe_kg=round(m_fixe / 1000, 2),
                 centre_gravite_tete_mm=[round(gx), round(gy), round(gz)], inertie_kgm2=round(inertie, 3),
-                couple_acceleration_Nm=round(inertie * alpha, 2), surface_face_m2=round(sx, 3), surface_cote_m2=round(sy, 3),
-                hauteur_poussee_m=round(max(hx, hy), 2), couple_rappel_Nm=round(rappel, 1), vent_de_bascule_sans_piquets_kmh=round(v_bascule),
-                vent=lignes, rapport_total=round(RAPPORT_REDUCTEUR * DENTS_FIXE / DENTS_MOTEUR, 2), entraxe_courroie_mm=round(ENTRAXE, 2))
+                couple_acceleration_Nm=round(inertie * alpha, 2), entraxe_roulements_mm=round(entre * 1e3),
+                surface_trainee_m2={str(l["az"]): round(l["cxs"], 3) for l in vent}, hauteur_poussee_m=round(max(l["hauteur"] for l in vent), 2),
+                couple_rappel_Nm=round(rappel, 1), vent_de_bascule_sans_ancres_kmh=round(v_bascule),
+                tube_limite_Nm=round(w_tube * TUBE_MPA * 1e-3), mat_limite_Nm=round(MAT_W * MAT_MPA * 1e-3), vent=lignes,
+                rapport_total=round(RAPPORT_REDUCTEUR * DENTS_FIXE / DENTS_MOTEUR, 2), entraxe_courroie_mm=round(ENTRAXE, 2))
 
 
 # ====================================================================================================================
@@ -353,7 +420,7 @@ def ecrit_dxf(plaque, chemin):
     doc.saveas(chemin)
 
 
-QUANTITES = dict(gousset_portique=2, nacelle_corps=4, nacelle_capot_g=2, nacelle_capot_t=2, nacelle_chape=4, colonne_appat=3, cale_distributeur=3,
+QUANTITES = dict(cage_palier=2, gousset_portique=2, nacelle_corps=4, nacelle_capot_g=2, nacelle_capot_t=2, nacelle_chape=4, colonne_appat=3, cale_distributeur=3,
                  pince_tige=2, attache_cable=12)
 
 
@@ -366,7 +433,7 @@ def fabrique():
         s = a_l_origine(f())
         nom = f.__name__
         cq.exporters.export(s, os.path.join(RACINE, "stl", nom + ".stl"), tolerance=0.03, angularTolerance=0.2)
-        if nom not in ("jupe_cage", "moyeu_poulie"):        # ces deux-là pèsent plusieurs Mo en STEP : le STL suffit
+        if nom not in ("jupe_cage", "poulie_fixe"):        # ces deux-là pèsent plusieurs Mo en STEP : le STL suffit
             cq.exporters.export(s, os.path.join(RACINE, "step", nom + ".step"))
         b = s.val().BoundingBox()
         table.append(dict(nom=nom, sorte="imprimée", quantite=QUANTITES.get(nom, 1), role=f.__doc__.strip().split("\n")[0],

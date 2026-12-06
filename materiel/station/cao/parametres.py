@@ -16,7 +16,7 @@ REMPLISSAGE = 0.45    # pièces imprimées : 4 parois + 25 % de remplissage, soi
 PROFIL = 30.0
 RAINURE = 6.0
 PROFIL_G_PAR_MM = 0.9         # g/mm (à lire sur la fiche du profilé acheté)
-L_MAT = 904.0                 # mât : du plateau de tête au plateau d'appât
+L_MAT = 879.0                 # mât : du plateau de tête au plateau d'appât
 L_BARRE = 1000.0              # barre des caméras (une longueur du commerce, sans coupe)
 L_POTEAU = 340.0              # deux poteaux du portique
 L_TRAVERSE = 300.0            # traverse du portique, entre les poteaux
@@ -25,16 +25,25 @@ EQUERRE = 28.0                # équerre de série 30 : ailes de 28 mm, trou à 
 
 # ---------- niveaux (Z) ----------
 Z_PIED_DESSUS = 150.0         # dessus du pied (réglable par les trois pieds filetés)
-ROULEMENT_H = 10.0            # plateau tournant en aluminium Ø 200 / 145, épaisseur 10  (À VÉRIFIER)
-ROULEMENT_DE = 200.0
-ROULEMENT_DI = 145.0
-ROULEMENT_PCD_FIXE = 185.0    # cercle des vis de la couronne fixée au pied  (À VÉRIFIER : percer d'après la pièce)
-ROULEMENT_PCD_TETE = 160.0    # cercle des vis de la couronne fixée à la tête (À VÉRIFIER)
-Z_TETE_DESSOUS = Z_PIED_DESSUS + ROULEMENT_H      # 160
-Z_TETE_DESSUS = Z_TETE_DESSOUS + CP               # 178 : pied du mât
+
+# ---------- axe fixe : tube d'acier fileté 1"1/4 vissé dans une bride de sol, deux roulements 6810 ----------
+TUBE_D = 42.4                 # tube « 33/42 » (1"1/4), série moyenne : épaisseur 3,2
+TUBE_DI = 36.0
+BRIDE_D = 100.0               # bride de sol ronde à 4 trous  (À VÉRIFIER : 92 à 106 mm selon les marques)
+BRIDE_E = 6.0                 # épaisseur de son disque       (À VÉRIFIER)
+BOSSAGE_D = 58.0              # son bossage taraudé           (À VÉRIFIER)
+BOSSAGE_H = 20.0              # hauteur du bossage au-dessus du disque (À VÉRIFIER : règle la hauteur de la bague basse)
+BRIDE_PCD = 76.0              # cercle de ses 4 trous         (À VÉRIFIER : percer d'après la pièce)
+ROULEMENT = (50.0, 65.0, 7.0) # roulement 6810-2RS (61810) : alésage, diamètre extérieur, largeur
+ALESAGE_TUBE = TUBE_D + 0.4   # alésage des bagues et de la poulie enfilées sur le tube (à ajuster au tube reçu)
+Z_BOSSAGE = Z_PIED_DESSUS + BRIDE_E + BOSSAGE_H   # 176 : dessus du bossage, où se pose la bague basse
+Z_TETE_DESSOUS = Z_PIED_DESSUS + 35.0             # 185 : dessous du plateau de tête, et du roulement bas
+Z_TETE_DESSUS = Z_TETE_DESSOUS + CP               # 203 : pied du mât
 Z_BARRE = 370.0               # axe de la barre
 Z_BARRE_DESSUS = Z_BARRE + PROFIL / 2             # 385
 Z_BOITIER = Z_BARRE_DESSUS + 5.0                  # 390 : dessous du boîtier d'électronique
+Z_PLATEAU_HAUT = Z_BARRE - PROFIL / 2 - CP        # 337 : dessous du plateau haut (la barre est posée dessus) et du roulement haut
+Z_TUBE_HAUT = Z_BARRE - PROFIL / 2 - 3.0          # 352 : sommet du tube, 3 mm sous la barre (le recouper si besoin)
 Z_APPAT = Z_TETE_DESSUS + L_MAT + CP              # 1100 : dessus du plateau d'appât
 H_APPAT = 85.0                # le plan d'appât est 85 mm au-dessus du plateau (hauteur du distributeur, À VÉRIFIER)
 Z_PLAN_APPAT = Z_APPAT + H_APPAT                  # 1185 : là où se pose le frelon
@@ -58,7 +67,7 @@ PIED_R_VERIN = 430.0          # pieds filetés M10 de mise à niveau
 PIED_R_PIQUET = 370.0
 AZIMUTS_PATTES = (90.0, 210.0, 330.0)
 TETE_D = 240.0
-TROU_TETE = 46.0              # passage du moyeu fixe à travers le plateau de tête
+TROU_TETE = 70.2              # logement de la cage du roulement dans le plateau de tête et le plateau haut
 
 # ---------- entraînement : motoréducteur dans la tête, courroie GT2 sur une poulie fixe ----------
 MOTEUR_CARRE = 42.3
@@ -70,14 +79,12 @@ ARBRE_L = 20.0
 REDUCTEUR_CENTRAGE_D = 22.0   # bossage de centrage sur la face du réducteur
 REDUCTEUR_ENTRAXE_VIS = 28.0  # 4 vis M3 sur un cercle de 28 mm
 RAPPORT_REDUCTEUR = 26.85
-DENTS_FIXE = 60               # poulie fixe imprimée, solidaire du pied
+DENTS_FIXE = 80               # poulie fixe imprimée, serrée sur le tube
 DENTS_MOTEUR = 20             # poulie du commerce, alésage 8
-COURROIE_DENTS = 100          # courroie fermée GT2 de 200 mm, largeur 6
+COURROIE_DENTS = 116          # courroie fermée GT2 de 232 mm, largeur 6 (ou 10)
 PAS_GT2 = 2.0
-Z_COURROIE = 189.0            # plan médian de la courroie
-PASSAGE_CABLE = 16.0          # trou dans l'axe pour le câble 12 V
-MOYEU_BRIDE_D = 80.0
-Z_FACE_REDUCTEUR = 206.0      # face d'appui du réducteur (arbre vers le bas)
+Z_COURROIE = Z_TETE_DESSUS + 11.0      # 214 : plan médian de la courroie
+Z_FACE_REDUCTEUR = Z_TETE_DESSUS + 28.0  # 231 : face d'appui du réducteur (arbre vers le bas)
 
 
 def entraxe_courroie(dents=COURROIE_DENTS, z1=DENTS_FIXE, z2=DENTS_MOTEUR, pas=PAS_GT2):
@@ -88,7 +95,7 @@ def entraxe_courroie(dents=COURROIE_DENTS, z1=DENTS_FIXE, z2=DENTS_MOTEUR, pas=P
     return (b + sqrt(b * b - 2 * (d1 - d2) ** 2)) / 4
 
 
-ENTRAXE = entraxe_courroie()  # 58,6 mm : distance entre l'axe de rotation et l'arbre du moteur
+ENTRAXE = entraxe_courroie()  # 63,1 mm : distance entre l'axe de rotation et l'arbre du moteur
 X_MOTEUR = ENTRAXE            # le moteur est devant l'axe, sous le boîtier
 
 # ---------- butées ±190° et repère d'origine ----------

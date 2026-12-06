@@ -1,127 +1,281 @@
 {
  "cage": {
-  "masse_tete_kg": 10.06,
-  "masse_fixe_kg": 4.07,
+  "masse_tete_kg": 10.17,
+  "masse_fixe_kg": 4.41,
   "centre_gravite_tete_mm": [
    -7,
    1,
-   732
+   735
   ],
-  "inertie_kgm2": 0.206,
+  "inertie_kgm2": 0.207,
   "couple_acceleration_Nm": 0.22,
-  "surface_face_m2": 0.438,
-  "surface_cote_m2": 0.263,
-  "hauteur_poussee_m": 0.85,
-  "couple_rappel_Nm": 29.1,
-  "vent_de_bascule_sans_piquets_kmh": 43,
+  "entraxe_roulements_mm": 152,
+  "surface_trainee_m2": {
+   "0": 0.331,
+   "30": 0.379,
+   "60": 0.329,
+   "90": 0.212,
+   "120": 0.333,
+   "150": 0.385,
+   "180": 0.342,
+   "210": 0.387,
+   "240": 0.335,
+   "270": 0.213,
+   "300": 0.329,
+   "330": 0.377
+  },
+  "hauteur_poussee_m": 0.74,
+  "couple_rappel_Nm": 30.1,
+  "vent_de_bascule_sans_ancres_kmh": 47,
+  "tube_limite_Nm": 306,
+  "mat_limite_Nm": 288,
   "vent": [
    {
-    "kmh": 40,
-    "pression": 76,
-    "effort_N": 33,
-    "renversement_Nm": 25.6,
-    "couple_axe_Nm": 0.29,
-    "arrachement_N": 0
-   },
-   {
     "kmh": 60,
-    "pression": 170,
-    "effort_N": 75,
-    "renversement_Nm": 57.5,
-    "couple_axe_Nm": 0.65,
-    "arrachement_N": 49
+    "poussee_N": 66,
+    "renversement_Nm": 48.9,
+    "couple_axe_Nm": 1.13,
+    "tube_Nm": 37.6,
+    "roulement_haut_N": 243,
+    "roulement_bas_N": 184,
+    "mat_Nm": 28.4,
+    "patte_MPa": 5.7,
+    "ancre_N": 32,
+    "marge_tube": 8.1,
+    "marge_roulements": 14.4,
+    "marge_mat": 10.2,
+    "marge_patte": 6.2,
+    "marge_ancre": 31.1
    },
    {
     "kmh": 80,
-    "pression": 303,
-    "effort_N": 133,
-    "renversement_Nm": 102.3,
-    "couple_axe_Nm": 1.16,
-    "arrachement_N": 125
+    "poussee_N": 117,
+    "renversement_Nm": 86.9,
+    "couple_axe_Nm": 2.02,
+    "tube_Nm": 66.8,
+    "roulement_haut_N": 431,
+    "roulement_bas_N": 328,
+    "mat_Nm": 50.4,
+    "patte_MPa": 8.4,
+    "ancre_N": 97,
+    "marge_tube": 4.6,
+    "marge_roulements": 8.1,
+    "marge_mat": 5.7,
+    "marge_patte": 4.2,
+    "marge_ancre": 10.3
    },
    {
     "kmh": 100,
-    "pression": 473,
-    "effort_N": 207,
-    "renversement_Nm": 159.8,
-    "couple_axe_Nm": 1.81,
-    "arrachement_N": 223
+    "poussee_N": 183,
+    "renversement_Nm": 135.8,
+    "couple_axe_Nm": 3.15,
+    "tube_Nm": 104.4,
+    "roulement_haut_N": 674,
+    "roulement_bas_N": 512,
+    "mat_Nm": 78.8,
+    "patte_MPa": 11.9,
+    "ancre_N": 181,
+    "marge_tube": 2.9,
+    "marge_roulements": 5.2,
+    "marge_mat": 3.7,
+    "marge_patte": 3.0,
+    "marge_ancre": 5.5
+   },
+   {
+    "kmh": 130,
+    "poussee_N": 310,
+    "renversement_Nm": 229.5,
+    "couple_axe_Nm": 5.32,
+    "tube_Nm": 176.5,
+    "roulement_haut_N": 1139,
+    "roulement_bas_N": 865,
+    "mat_Nm": 133.1,
+    "patte_MPa": 18.5,
+    "ancre_N": 341,
+    "marge_tube": 1.7,
+    "marge_roulements": 3.1,
+    "marge_mat": 2.2,
+    "marge_patte": 1.9,
+    "marge_ancre": 2.9
    }
   ],
-  "rapport_total": 80.55,
-  "entraxe_courroie_mm": 58.62,
+  "rapport_total": 107.4,
+  "entraxe_courroie_mm": 63.11,
   "collisions": [],
   "balayage": [
    [
     "butee_poteau",
     "butee_coulisseau",
     14.4,
-    194.0
+    220.0
    ]
   ]
  },
  "distributeur": {
-  "masse_tete_kg": 10.64,
-  "masse_fixe_kg": 4.07,
+  "masse_tete_kg": 10.76,
+  "masse_fixe_kg": 4.41,
   "centre_gravite_tete_mm": [
    -6,
    0,
-   745
+   748
   ],
   "inertie_kgm2": 0.224,
-  "couple_acceleration_Nm": 0.23,
-  "surface_face_m2": 0.423,
-  "surface_cote_m2": 0.253,
-  "hauteur_poussee_m": 0.82,
-  "couple_rappel_Nm": 30.4,
-  "vent_de_bascule_sans_piquets_kmh": 45,
+  "couple_acceleration_Nm": 0.24,
+  "entraxe_roulements_mm": 152,
+  "surface_trainee_m2": {
+   "0": 0.319,
+   "30": 0.359,
+   "60": 0.318,
+   "90": 0.206,
+   "120": 0.325,
+   "150": 0.369,
+   "180": 0.331,
+   "210": 0.369,
+   "240": 0.326,
+   "270": 0.206,
+   "300": 0.319,
+   "330": 0.359
+  },
+  "hauteur_poussee_m": 0.72,
+  "couple_rappel_Nm": 31.4,
+  "vent_de_bascule_sans_ancres_kmh": 50,
+  "tube_limite_Nm": 306,
+  "mat_limite_Nm": 288,
   "vent": [
    {
-    "kmh": 40,
-    "pression": 76,
-    "effort_N": 32,
-    "renversement_Nm": 23.8,
-    "couple_axe_Nm": 0.28,
-    "arrachement_N": 0
-   },
-   {
     "kmh": 60,
-    "pression": 170,
-    "effort_N": 72,
-    "renversement_Nm": 53.5,
-    "couple_axe_Nm": 0.63,
-    "arrachement_N": 40
+    "poussee_N": 63,
+    "renversement_Nm": 44.6,
+    "couple_axe_Nm": 1.15,
+    "tube_Nm": 33.9,
+    "roulement_haut_N": 218,
+    "roulement_bas_N": 163,
+    "mat_Nm": 25.1,
+    "patte_MPa": 5.5,
+    "ancre_N": 23,
+    "marge_tube": 9.0,
+    "marge_roulements": 16.0,
+    "marge_mat": 11.5,
+    "marge_patte": 6.4,
+    "marge_ancre": 44.1
    },
    {
     "kmh": 80,
-    "pression": 303,
-    "effort_N": 128,
-    "renversement_Nm": 95.2,
-    "couple_axe_Nm": 1.12,
-    "arrachement_N": 111
+    "poussee_N": 112,
+    "renversement_Nm": 79.3,
+    "couple_axe_Nm": 2.05,
+    "tube_Nm": 60.2,
+    "roulement_haut_N": 388,
+    "roulement_bas_N": 290,
+    "mat_Nm": 44.7,
+    "patte_MPa": 7.9,
+    "ancre_N": 82,
+    "marge_tube": 5.1,
+    "marge_roulements": 9.0,
+    "marge_mat": 6.4,
+    "marge_patte": 4.4,
+    "marge_ancre": 12.2
    },
    {
     "kmh": 100,
-    "pression": 473,
-    "effort_N": 200,
-    "renversement_Nm": 148.7,
-    "couple_axe_Nm": 1.74,
-    "arrachement_N": 202
+    "poussee_N": 175,
+    "renversement_Nm": 124.0,
+    "couple_axe_Nm": 3.21,
+    "tube_Nm": 94.1,
+    "roulement_haut_N": 606,
+    "roulement_bas_N": 453,
+    "mat_Nm": 69.8,
+    "patte_MPa": 11.1,
+    "ancre_N": 158,
+    "marge_tube": 3.2,
+    "marge_roulements": 5.8,
+    "marge_mat": 4.1,
+    "marge_patte": 3.2,
+    "marge_ancre": 6.3
+   },
+   {
+    "kmh": 130,
+    "poussee_N": 295,
+    "renversement_Nm": 209.5,
+    "couple_axe_Nm": 5.42,
+    "tube_Nm": 159.0,
+    "roulement_haut_N": 1025,
+    "roulement_bas_N": 765,
+    "mat_Nm": 118.0,
+    "patte_MPa": 17.2,
+    "ancre_N": 304,
+    "marge_tube": 1.9,
+    "marge_roulements": 3.4,
+    "marge_mat": 2.4,
+    "marge_patte": 2.0,
+    "marge_ancre": 3.3
    }
   ],
-  "rapport_total": 80.55,
-  "entraxe_courroie_mm": 58.62,
+  "rapport_total": 107.4,
+  "entraxe_courroie_mm": 63.11,
   "collisions": [],
   "balayage": [
    [
     "butee_poteau",
     "butee_coulisseau",
     14.4,
-    194.0
+    220.0
    ]
   ]
  },
  "pieces": [
+  {
+   "nom": "poulie_fixe",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Poulie fixe de 80 dents, enfilée sur le tube : elle repose sur la bague basse et se bloque par deux vis pointeau.",
+   "dimensions": [
+    58.1,
+    58.1,
+    40.4
+   ],
+   "volume_cm3": 27.0,
+   "masse_g": 20
+  },
+  {
+   "nom": "bague_basse",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Bague basse : posée sur le bossage de la bride, elle porte le roulement bas et, par lui, le poids de la tête.",
+   "dimensions": [
+    56.0,
+    56.1,
+    16.1
+   ],
+   "volume_cm3": 12.9,
+   "masse_g": 10
+  },
+  {
+   "nom": "bague_haute",
+   "sorte": "imprimée",
+   "quantite": 1,
+   "role": "Bague haute : collée sur le tube, elle centre le roulement haut.",
+   "dimensions": [
+    50.0,
+    50.0,
+    11.1
+   ],
+   "volume_cm3": 5.8,
+   "masse_g": 4
+  },
+  {
+   "nom": "cage_palier",
+   "sorte": "imprimée",
+   "quantite": 2,
+   "role": "Cage d'un roulement (repère propre : z = 0 sous le plateau) : collerette vissée sous le plateau, corps dans son trou.",
+   "dimensions": [
+    85.1,
+    92.1,
+    13.1
+   ],
+   "volume_cm3": 17.6,
+   "masse_g": 13
+  },
   {
    "nom": "gousset_portique",
    "sorte": "imprimée",
@@ -136,43 +290,30 @@
    "masse_g": 15
   },
   {
-   "nom": "moyeu_poulie",
-   "sorte": "imprimée",
-   "quantite": 1,
-   "role": "Moyeu fixe : se visse sur le pied, traverse le plateau de tête, porte la poulie de 60 dents et laisse passer le câble.",
-   "dimensions": [
-    80.0,
-    80.1,
-    48.0
-   ],
-   "volume_cm3": 67.4,
-   "masse_g": 32
-  },
-  {
    "nom": "support_moteur",
    "sorte": "imprimée",
    "quantite": 1,
    "role": "Table du motoréducteur (arbre vers le bas) ; ses lumières tendent la courroie.",
    "dimensions": [
-    60.0,
+    56.0,
     94.0,
     28.0
    ],
-   "volume_cm3": 43.3,
-   "masse_g": 21
+   "volume_cm3": 40.2,
+   "masse_g": 19
   },
   {
    "nom": "butee_poteau",
    "sorte": "imprimée",
    "quantite": 1,
-   "role": "Poteau fixe sur le pied : son doigt arrête le coulisseau de la tête ; sa languette porte l'aimant d'origine.",
+   "role": "Poteau fixe sur le pied : son doigt arrête le coulisseau de la tête ; son socle porte l'aimant d'origine.",
    "dimensions": [
     90.0,
     46.0,
-    46.0
+    71.0
    ],
-   "volume_cm3": 48.4,
-   "masse_g": 23
+   "volume_cm3": 79.9,
+   "masse_g": 38
   },
   {
    "nom": "butee_coulisseau",
@@ -490,50 +631,22 @@
    "nom": "pied",
    "sorte": "usinée",
    "quantite": 1,
-   "role": "Pied en étoile à trois pattes : pieds filetés de mise à niveau au bout, piquets juste avant.",
+   "role": "Pied en étoile à trois pattes : pieds filetés de mise à niveau au bout, ancres juste avant, bride de l'axe au centre.",
    "matiere": "cp",
    "dimensions": [
     823.4,
     722.5,
     18.0
    ],
-   "volume_cm3": 2928.3,
-   "masse_g": 2050,
+   "volume_cm3": 2922.4,
+   "masse_g": 2046,
    "percages": [
     {
      "x": 0,
      "y": 0,
-     "d": 20.0,
+     "d": 30.0,
      "profondeur": null,
-     "quoi": "passage du câble 12 V et centrage du moyeu"
-    },
-    {
-     "x": 22.6,
-     "y": 22.6,
-     "d": 4.5,
-     "profondeur": null,
-     "quoi": "vis du moyeu fixe (4 x 30, écrous dessous)"
-    },
-    {
-     "x": -22.6,
-     "y": 22.6,
-     "d": 4.5,
-     "profondeur": null,
-     "quoi": "vis du moyeu fixe (4 x 30, écrous dessous)"
-    },
-    {
-     "x": -22.6,
-     "y": -22.6,
-     "d": 4.5,
-     "profondeur": null,
-     "quoi": "vis du moyeu fixe (4 x 30, écrous dessous)"
-    },
-    {
-     "x": 22.6,
-     "y": -22.6,
-     "d": 4.5,
-     "profondeur": null,
-     "quoi": "vis du moyeu fixe (4 x 30, écrous dessous)"
+     "quoi": "passage du câble 12 V sous la bride"
     },
     {
      "x": 0.0,
@@ -547,7 +660,7 @@
      "y": 370.0,
      "d": 14.0,
      "profondeur": null,
-     "quoi": "piquet d'ancrage"
+     "quoi": "ancre de sol"
     },
     {
      "x": -372.4,
@@ -561,7 +674,7 @@
      "y": -185.0,
      "d": 14.0,
      "profondeur": null,
-     "quoi": "piquet d'ancrage"
+     "quoi": "ancre de sol"
     },
     {
      "x": 372.4,
@@ -575,7 +688,7 @@
      "y": -185.0,
      "d": 14.0,
      "profondeur": null,
-     "quoi": "piquet d'ancrage"
+     "quoi": "ancre de sol"
     },
     {
      "x": -32.0,
@@ -594,34 +707,77 @@
    ],
    "a_verifier": [
     {
-     "x": 65.4,
-     "y": 65.4,
-     "d": 5.5,
-     "quoi": "vis de la couronne fixe du plateau tournant"
+     "x": 26.9,
+     "y": 26.9,
+     "d": 7.0,
+     "quoi": "boulon M6 de la bride de sol (à percer d'après la bride)"
     },
     {
-     "x": -65.4,
-     "y": 65.4,
-     "d": 5.5,
-     "quoi": "vis de la couronne fixe du plateau tournant"
+     "x": -26.9,
+     "y": 26.9,
+     "d": 7.0,
+     "quoi": "boulon M6 de la bride de sol (à percer d'après la bride)"
     },
     {
-     "x": -65.4,
-     "y": -65.4,
-     "d": 5.5,
-     "quoi": "vis de la couronne fixe du plateau tournant"
+     "x": -26.9,
+     "y": -26.9,
+     "d": 7.0,
+     "quoi": "boulon M6 de la bride de sol (à percer d'après la bride)"
     },
     {
-     "x": 65.4,
-     "y": -65.4,
-     "d": 5.5,
-     "quoi": "vis de la couronne fixe du plateau tournant"
+     "x": 26.9,
+     "y": -26.9,
+     "d": 7.0,
+     "quoi": "boulon M6 de la bride de sol (à percer d'après la bride)"
+    }
+   ]
+  },
+  {
+   "nom": "renfort_pied",
+   "sorte": "usinée",
+   "quantite": 1,
+   "role": "Renfort collé et boulonné sous le centre du pied : double l'épaisseur là où la bride de l'axe fait levier.",
+   "matiere": "cp",
+   "dimensions": [
+    200.0,
+    200.0,
+    18.0
+   ],
+   "volume_cm3": 552.8,
+   "masse_g": 387,
+   "percages": [
+    {
+     "x": 0,
+     "y": 0,
+     "d": 30.0,
+     "profondeur": null,
+     "quoi": "passage du câble 12 V sous la bride"
+    }
+   ],
+   "a_verifier": [
+    {
+     "x": 26.9,
+     "y": 26.9,
+     "d": 7.0,
+     "quoi": "boulon M6 de la bride de sol (à percer d'après la bride)"
     },
     {
-     "x": 80.0,
-     "y": 0.0,
-     "d": 22.0,
-     "quoi": "trou d'accès aux vis de la couronne de tête"
+     "x": -26.9,
+     "y": 26.9,
+     "d": 7.0,
+     "quoi": "boulon M6 de la bride de sol (à percer d'après la bride)"
+    },
+    {
+     "x": -26.9,
+     "y": -26.9,
+     "d": 7.0,
+     "quoi": "boulon M6 de la bride de sol (à percer d'après la bride)"
+    },
+    {
+     "x": 26.9,
+     "y": -26.9,
+     "d": 7.0,
+     "quoi": "boulon M6 de la bride de sol (à percer d'après la bride)"
     }
    ]
   },
@@ -629,22 +785,50 @@
    "nom": "plateau_tete",
    "sorte": "usinée",
    "quantite": 1,
-   "role": "Plateau de tête : porte le mât, le moteur et la butée ; tourne sur le plateau à billes.",
+   "role": "Plateau de tête : porte le roulement bas, le pied du mât, le moteur et la butée.",
    "matiere": "cp",
    "dimensions": [
     240.0,
     240.0,
     18.0
    ],
-   "volume_cm3": 766.0,
-   "masse_g": 536,
+   "volume_cm3": 726.7,
+   "masse_g": 509,
    "percages": [
     {
      "x": 0,
      "y": 0,
-     "d": 46.0,
+     "d": 70.2,
      "profondeur": null,
-     "quoi": "passage du moyeu fixe"
+     "quoi": "cage du roulement (emmanchée par dessous)"
+    },
+    {
+     "x": -29,
+     "y": -29,
+     "d": 3.0,
+     "profondeur": null,
+     "quoi": "avant-trou d'une vis à bois 4 x 16 de la cage du roulement"
+    },
+    {
+     "x": -29,
+     "y": 29,
+     "d": 3.0,
+     "profondeur": null,
+     "quoi": "avant-trou d'une vis à bois 4 x 16 de la cage du roulement"
+    },
+    {
+     "x": 29,
+     "y": -29,
+     "d": 3.0,
+     "profondeur": null,
+     "quoi": "avant-trou d'une vis à bois 4 x 16 de la cage du roulement"
+    },
+    {
+     "x": 29,
+     "y": 29,
+     "d": 3.0,
+     "profondeur": null,
+     "quoi": "avant-trou d'une vis à bois 4 x 16 de la cage du roulement"
     },
     {
      "x": -55.0,
@@ -654,13 +838,6 @@
      "quoi": "vis M8 dans l'âme du mât (tête dessous)"
     },
     {
-     "x": -84.0,
-     "y": 0,
-     "d": 9.5,
-     "profondeur": 14,
-     "quoi": "insert à visser M6 : équerre arrière du mât"
-    },
-    {
      "x": -55.0,
      "y": -29.0,
      "d": 9.5,
@@ -668,14 +845,14 @@
      "quoi": "insert à visser M6 : équerre latérale du mât"
     },
     {
-     "x": 38.6,
+     "x": 43.1,
      "y": -38,
      "d": 8.0,
      "profondeur": 13,
      "quoi": "insert à visser M5 : support du moteur"
     },
     {
-     "x": 78.6,
+     "x": 79.1,
      "y": -38,
      "d": 8.0,
      "profondeur": 13,
@@ -689,14 +866,14 @@
      "quoi": "insert à visser M6 : équerre latérale du mât"
     },
     {
-     "x": 38.6,
+     "x": 43.1,
      "y": 38,
      "d": 8.0,
      "profondeur": 13,
      "quoi": "insert à visser M5 : support du moteur"
     },
     {
-     "x": 78.6,
+     "x": 79.1,
      "y": 38,
      "d": 8.0,
      "profondeur": 13,
@@ -710,32 +887,87 @@
      "quoi": "passage des fils du capteur d'origine"
     }
    ],
-   "a_verifier": [
+   "a_verifier": []
+  },
+  {
+   "nom": "plateau_haut",
+   "sorte": "usinée",
+   "quantite": 1,
+   "role": "Plateau haut : porte le roulement haut, enserre le mât et sert d'appui à la barre des caméras.",
+   "matiere": "cp",
+   "dimensions": [
+    134.0,
+    200.0,
+    18.0
+   ],
+   "volume_cm3": 393.5,
+   "masse_g": 275,
+   "percages": [
     {
-     "x": 56.6,
-     "y": 56.6,
-     "d": 5.5,
-     "quoi": "vis de la couronne de tête du plateau tournant"
+     "x": 0,
+     "y": 0,
+     "d": 70.2,
+     "profondeur": null,
+     "quoi": "cage du roulement (emmanchée par dessous)"
     },
     {
-     "x": -56.6,
-     "y": 56.6,
-     "d": 5.5,
-     "quoi": "vis de la couronne de tête du plateau tournant"
+     "x": -29,
+     "y": -29,
+     "d": 3.0,
+     "profondeur": null,
+     "quoi": "avant-trou d'une vis à bois 4 x 16 de la cage du roulement"
     },
     {
-     "x": -56.6,
-     "y": -56.6,
-     "d": 5.5,
-     "quoi": "vis de la couronne de tête du plateau tournant"
+     "x": -29,
+     "y": 29,
+     "d": 3.0,
+     "profondeur": null,
+     "quoi": "avant-trou d'une vis à bois 4 x 16 de la cage du roulement"
     },
     {
-     "x": 56.6,
-     "y": -56.6,
+     "x": 29,
+     "y": -29,
+     "d": 3.0,
+     "profondeur": null,
+     "quoi": "avant-trou d'une vis à bois 4 x 16 de la cage du roulement"
+    },
+    {
+     "x": 29,
+     "y": 29,
+     "d": 3.0,
+     "profondeur": null,
+     "quoi": "avant-trou d'une vis à bois 4 x 16 de la cage du roulement"
+    },
+    {
+     "x": -25.0,
+     "y": -80,
      "d": 5.5,
-     "quoi": "vis de la couronne de tête du plateau tournant"
+     "profondeur": null,
+     "quoi": "vis M5 x 25 vers un écrou en T de la rainure du dessous de la barre"
+    },
+    {
+     "x": -55.0,
+     "y": -29.0,
+     "d": 6.5,
+     "profondeur": null,
+     "quoi": "boulon M6 de l'équerre du mât, sous le plateau"
+    },
+    {
+     "x": -25.0,
+     "y": 80,
+     "d": 5.5,
+     "profondeur": null,
+     "quoi": "vis M5 x 25 vers un écrou en T de la rainure du dessous de la barre"
+    },
+    {
+     "x": -55.0,
+     "y": 29.0,
+     "d": 6.5,
+     "profondeur": null,
+     "quoi": "boulon M6 de l'équerre du mât, sous le plateau"
     }
-   ]
+   ],
+   "a_verifier": []
   },
   {
    "nom": "plateau_appat",

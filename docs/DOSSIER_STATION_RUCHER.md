@@ -334,9 +334,10 @@ possible, avec un réducteur plus court.
 ### 4.4 Mécanique retenue
 
 - **Tête** : 2,9 kg, inertie 0,10 kg·m² autour de l'axe (la barre et ses caméras en font les neuf dixièmes).
-  *Conception détaillée : 10,1 kg et 0,21 kg·m², avec le portique, les plateaux et les boîtiers garnis ; 0,22 N·m
-  suffisent encore pour accélérer à 60 °/s². Une courroie (rapport 3) s'ajoute au réducteur : 80,55:1 en tout, et le
-  moteur n'est plus dans l'axe. Il n'a pas d'arbre arrière : pas de codeur. Voir `CONCEPTION_STATION.md`, § 3.*
+  *Conception détaillée : 10,2 kg et 0,21 kg·m², avec le portique, les plateaux et les boîtiers garnis ; 0,22 N·m
+  suffisent encore pour accélérer à 60 °/s². Une courroie (rapport 4) s'ajoute au réducteur : 107,4:1 en tout, et le
+  moteur n'est plus dans l'axe. La tête ne repose plus sur un roulement à plateau mais sur un tube d'acier fixe et
+  deux roulements à billes. Il n'a pas d'arbre arrière : pas de codeur. Voir `CONCEPTION_STATION.md`, § 3.*
 - **Moteur pas à pas à réducteur planétaire 26,85:1**, dans la tête, axe vers le bas, accouplé à un moignon fixe du
   pied. La tête repose sur un roulement à plateau ; le moteur ne porte rien.
 - **Tenue moteur coupé** : ≈ 0,5 N·m (couple de cran × réduction). Un vent de 60 km/h sur une tête mal équilibrée
@@ -472,9 +473,10 @@ dépannage se fait sur place en Wi-Fi, comme pour l'écran de la voiture.
   | 130 km/h | 770 N, dont 60 kg vers le haut | piquets |
 
   Donc quatre ancres à visser pour le châssis du panneau, trois piquets pour le trépied.
-  *Conception détaillée : la tête dessinée prend bien plus de vent que cette première estimation, 58 N·m de
-  renversement à 60 km/h et jusqu'à 160 N·m à 100 km/h pour 29 N·m de retenue. Les trois ancres sont obligatoires, et
-  la station se couche quand une tempête est annoncée (`CONCEPTION_STATION.md`, § 10).*
+  *Conception détaillée : la tête dessinée prend bien plus de vent que cette première estimation, 49 N·m de
+  renversement à 60 km/h et 136 N·m à 100 km/h pour 30 N·m de retenue. Les trois ancres sont obligatoires. La tête
+  tourne sur un tube d'acier par deux roulements : marge de 2,9 à 100 km/h, de 1,7 à 130 km/h
+  (`CONCEPTION_STATION.md`, § 10).*
 - **Chaleur** : un boîtier de 200 × 150 × 75 mm qui dissipe 8 W monte de 8 °C à l'ombre. En plein soleil par 35 °C :
   52 °C s'il est blanc (processeur vers 77 °C), 70 °C s'il est sombre (processeur vers 95 °C, il se bride à 80-85 °C).
   Donc boîtier blanc, sous une plaque d'ombre (le plateau de l'appât peut en servir).
