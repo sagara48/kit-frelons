@@ -8,8 +8,12 @@ référence et ne changent pas. Ce document décrit ce que l'appli ne voit pas :
 
 ## 1. Annonce des tags (BLE 1M, non connectable)
 
-Toutes les 500 ms par défaut, sur les 3 canaux d'annonce. La puissance dépend de la pile (+8 dBm à partir de 50 %, +4 dBm à
-partir de 16 %, 0 dBm en dessous). Un seul champ « données du fabricant » :
+**Firmware 6 du tag** (`firmware/tag`, radio pilotée directement). Le cycle dure 500 ms. Une émission ne porte qu'un
+paquet, sur un seul canal : canal 37 au début du cycle, canal 38 à 167 ms, canal 39 à 333 ms. La pile du tag (600 Ω) ne
+peut pas payer trois paquets à la suite (`docs/ETUDE_RADIO_TAG.md`, § 1). Les trois paquets d'un cycle portent le même
+compteur : un récepteur voit, comme avant, une trame toutes les 500 ms sur chaque canal.
+
+Un seul champ « données du fabricant » :
 
 | Octet | Contenu |
 |---|---|
@@ -17,55 +21,70 @@ partir de 16 %, 0 dBm en dessous). Un seul champ « données du fabricant » :
 | 2-3 | « FR » (0x46 0x52) |
 | 4 | version du format : 2 |
 | 5 | numéro du tag (1 à 250) |
-| 6 | compteur de trames (0 à 255, + 1 à chaque annonce) |
-| 7 | pile : tension en dizaines de mV − 200 (ex. 100 = 3,00 V) |
+| 6 | compteur de trames (0 à 255), le même sur les trois canaux d'un cycle |
+| 7 | pile : tension en dizaines de mV − 200 (ex. 95 = 2,95 V) |
 | 8 | état, au format de l'appli (`calc/activite.ts`) : bit 7 = obscurité (au nid), bits 0-6 = température + 40 °C (0 = inconnue) |
 | 9 | accusé d'ordre : numéro du dernier ordre exécuté (0 = aucun) |
-| 10 | drapeaux : bit 0 = posé sur le chargeur, bit 1 = mode recherche, bits 2-3 = puissance d'émission (0 : +8 dBm, 1 : +4 dBm, 2 : 0 dBm), bits 4-7 = version du firmware du tag |
-| 11 | (tag firmware 5) chrono du tag : durée codée de la période précédente — dehors : dernier séjour au nid ; au nid : dernière sortie |
-| 12 | (tag firmware 5) chrono du tag : durée codée écoulée dans l'état actuel (au nid ou dehors, bit 7 de l'état) |
+| 10 | drapeaux : bit 0 = posé sur le chargeur, bit 1 = mode recherche, bits 2-3 = puissance d'émission (0 : +8 dBm, 1 : +4 dBm, 2 : 0 dBm), bits 4-7 = version du firmware du tag (6) |
+| 11 | chrono du tag : durée codée de la période précédente — dehors : dernier séjour au nid ; au nid : dernière sortie |
+| 12 | chrono du tag : durée codée écoulée dans l'état actuel (au nid ou dehors, bit 7 de l'état) |
 
-Les récepteurs recopient l'octet d'état tel quel dans le champ `etat` des lignes R. Le nom BLE est absent : on ne perd pas de place dans l'annonce, et le tag reste discret.
+Les récepteurs recopient l'octet d'état tel quel dans le champ `etat` des lignes R. Le nom BLE est absent : on ne perd
+pas de place dans l'annonce, et le tag reste discret.
 
-En **mode recherche** (ordre « rech », 10 min), le tag annonce toutes les 100 ms à +8 dBm.
+Ce que règle le tag lui-même :
 
-Le firmware 3 du tag ajoute :
+- **Puissance** : +8, +4 ou 0 dBm. Elle part de la tension au repos (+8 dBm à partir de 2,7 V, +4 dBm à partir de
+  2,6 V), baisse d'un cran dès que la tension passe sous 1,9 V pendant une émission, et remonte après une minute sans
+  creux. Après une coupure d'alimentation, elle repart de 0 dBm. Les voies, le chef (omni), le portatif et la nacelle
+  ajoutent `8 − puissance` au niveau reçu : les distances ne dérivent pas quand la pile baisse.
+- **Rythme** : le tag n'a pas de quartz d'horloge. Il recale son oscillateur sur le quartz de la radio toutes les 4 s,
+  à une place fixe du cycle (417 ms après la première trame, un cycle sur 8) : le cycle dure alors 500 ms à 0,05 %
+  près. Sous 2,5 V au repos, en mode recherche, la nuit au nid, sur le chargeur, ou si la tension faiblit pendant le
+  calibrage, il y renonce : le cycle peut s'écarter de quelques pour cent.
+- **Mode recherche** (ordre « rech », 10 min) : six trames par cycle au lieu de trois, soit 4 par seconde sur chaque
+  canal, avec deux compteurs par cycle. Le firmware 5 annonçait 10 trames par seconde, que la pile ne peut pas payer.
+- **Sur le chargeur** : un cycle toutes les 5 s, à 0 dBm. Le chargeur donne 3,0 V par 2,2 kΩ : un tag qui émet à plein
+  régime ne s'y remplirait pas.
+- **Pause la nuit** : après 1 h sans interruption dans le noir, un cycle toutes les 15 s, avec retour au rythme normal
+  dès qu'il y a de la lumière.
+- **Fin de vie** : sous 2,4 V (mesurés par paliers de 0,1 V), un cycle sur 3 ; sous 2,1 V, un sur 10 ; sous 2,0 V deux
+  minutes de suite, extinction (le chargeur rallume le tag).
+- **Chrono du tag** (toit et portatif 1.8.0) : le tag mesure lui-même ses périodes dans le noir et au jour, même hors
+  de portée. Code d'une durée : 0 = inconnue ; 1 à 150 = secondes ; 151 à 254 = 150 s + 10 s par pas (1 190 s au
+  plus) ; 255 = davantage. Le toit les ajoute à la fin de la ligne `R` (deux champs après `lp` ; 0 = pas entendu par
+  l'antenne centrale dans la période : le bus des voies ne les porte pas). Le portatif les donne dans sa ligne `st`
+  (`prec`, `cours`). L'appli en tire, au retour du frelon à l'appât, le séjour au nid et les deux trajets
+  (`calc/activite.ts`, `sejourDuTag`), sans qu'aucun récepteur ait entendu le tag au nid.
+- **Variante d'essai** (`rafale.conf`) : en plus, une rafale de porteuse pure de 0,25 ms par cycle, à 83 ms de la
+  première trame, sur 2476 MHz + (numéro du tag modulo 3). Voir `docs/ESSAI_BANDE_ETROITE.md`.
 
-- **Niveaux ramenés à +8 dBm** : les voies, le chef (omni), le portatif et la nacelle ajoutent `8 − puissance` au niveau reçu.
-  Les distances ne dérivent donc pas quand la pile baisse.
-- **Trame longue portée** : la même annonce part aussi en PHY codée S8 (annonce étendue), 10 fois moins souvent que
-  l'annonce 1M. La portée est environ 4 fois plus grande. Les récepteurs la reconnaissent au PHY.
-  Ordre « loin » (tag firmware 4) : une fois sur 2 au lieu d'une sur 10, soit une trame longue portée par seconde,
-  jusqu'à l'ordre « pres », à l'extinction, ou au bout de 2 h (firmware 5). Coût estimé : environ un tiers d'autonomie en moins (à mesurer).
-- **Écoute « loin »** (toit et portatif 1.6.0, voies 2.1.0, nacelle 1.2.0 ; `firmware/commun/include/ecoute.h`) : à deux
-  formats, la radio d'un récepteur partage son temps et manque environ une trame longue portée sur deux. Après 10 s sans
-  aucune trame 1M d'un tag, le récepteur n'écoute plus que la PHY codée. Retour à l'écoute double sur une trame codée
-  forte (−85 dBm : le tag est assez près pour le 1M) ou au bout de 60 s (pour 10 s au moins : un tag d'avant le firmware 3
-  n'émet qu'en 1M). Sur le toit, le chef décide pour l'omni et les 4 voies ensemble (commandes 0x12 / 0x13 du bus) :
-  les 4 voies entendent alors la même trame, et la ligne `R` d'une trame longue portée porte un relèvement
-  (qualité moins 10, 60 au plus) au lieu de −1.
+Côté récepteurs :
+
+- **Écoute en 1M seul** (toit 1.9.0, voies 2.3.0, portatif 1.9.0, nacelle 1.3.0) : le tag n'émet plus en PHY codée,
+  les récepteurs ne l'écoutent plus (`ECOUTE_CODEE` à 0 dans `firmware/commun/include/ecoute.h`). Ils écoutent le 1M en
+  continu, au lieu d'y passer la moitié de leur temps.
 - **Canal d'écoute commun** (toit 1.7.0, voies 2.2.0) : un tag envoie chaque trame sur les trois canaux d'annonce
   (2402, 2426 et 2480 MHz) et un récepteur n'en écoute qu'un à la fois. Chaque seconde, le chef fait passer l'omni et
   les 4 voies ensemble au canal suivant (commandes 0x14 à 0x16 du bus, commande « scan channel map » du contrôleur
   Nordic) : les antennes comparent alors des niveaux pris sur la même copie de la trame, à la même fréquence. Si une
   voie présente ne connaît pas la commande, toutes restent sur les trois canaux.
-- **Chrono du tag** (tag firmware 5, toit et portatif 1.8.0) : le tag mesure lui-même ses périodes dans le noir et au
-  jour, même hors de portée. Code d'une durée : 0 = inconnue ; 1 à 150 = secondes ; 151 à 254 = 150 s + 10 s par pas
-  (1 190 s au plus) ; 255 = davantage. Un récepteur plus ancien ignore ces deux octets (il lit les 11 premiers).
-  Le toit les ajoute à la fin de la ligne `R` (deux champs après `lp` ; 0 = pas entendu par l'antenne centrale dans la
-  période : le bus des voies ne les porte pas). Le portatif les donne dans sa ligne `st` (`prec`, `cours`).
-  L'appli en tire, au retour du frelon à l'appât, le séjour au nid et les deux trajets (`calc/activite.ts`,
-  `sejourDuTag`), sans qu'aucun récepteur ait entendu le tag au nid.
-- **Ordres en longue portée** (toit et portatif 1.7.0, tag firmware 4) : l'annonce d'un ordre part aussi en PHY codée
-  (annonce étendue, toutes les 50 ms) ; le tag écoute ce format 60 ms toutes les 8 s, en plus de ses 30 ms toutes les
-  2 s en 1M. Un ordre porte ainsi aussi loin que les trames longue portée du tag.
-- **Pause la nuit** : après 1 h sans interruption dans le noir, une annonce toutes les 15 s, avec retour au rythme normal dès
-  qu'il y a de la lumière.
-- **Fin de vie** : sous 2,4 V (mesurés par paliers de 0,1 V), l'intervalle est multiplié par 3 ; sous 2,1 V, par 10.
 
-## 2. Ordres aux tags (ping, rech, fin, off, loin, pres)
+**Ce qui a disparu avec le firmware 6 : la PHY codée.** Les firmwares 3 à 5 envoyaient aussi l'annonce en PHY codée S8
+(« trame longue portée », une fois sur 10, ou une fois sur 2 après l'ordre « loin »), écoutaient les ordres dans ce
+format, et les récepteurs passaient en écoute « loin » (PHY codée seule) après 10 s sans trame 1M. La carte V4.2 ne
+peut émettre ces trames que sur une alimentation de laboratoire. Le code des récepteurs reste (`ECOUTE_CODEE` à 1 pour
+le retrouver : écoute à deux formats, écoute « loin », commandes 0x12 et 0x13 du bus, relèvement des trames longue
+portée, ordres diffusés aussi en PHY codée toutes les 50 ms). Avec le réglage par défaut, le champ `lp` des lignes
+reste à 0.
 
-L'émetteur (chef du toit ou portatif) diffuse pendant 60 s au plus, toutes les 100 ms, une annonce non connectable :
+## 2. Ordres aux tags (ping, rech, fin, off)
+
+L'émetteur (chef du toit ou portatif) diffuse l'ordre pendant 60 s au plus, dans une annonce non connectable :
+
+- sur son jeu d'annonce habituel, toutes les 100 ms ;
+- et, depuis le toit 1.9.0 et le portatif 1.9.0, sur **4 jeux d'annonce supplémentaires à 20 ms** (l'intervalle le plus
+  court que le Bluetooth permet) : un paquet toutes les 6 ms en moyenne sur chaque canal.
 
 | Octet | Contenu |
 |---|---|
@@ -73,11 +92,34 @@ L'émetteur (chef du toit ou portatif) diffuse pendant 60 s au plus, toutes les 
 | 2-3 | « FO » (« Frelons Ordre ») |
 | 4 | numéro du tag visé |
 | 5 | numéro d'ordre (1 à 255, différent à chaque nouvel ordre) |
-| 6 | ordre : 1 ping, 2 rech, 3 fin, 4 off, 5 loin, 6 pres (tag firmware 4, toit et portatif 1.6.0) |
-| 7-10 | 4 premiers octets de HMAC-SHA256 (clé du kit, octets 2 à 6) : seul le kit peut éteindre un tag. Avec un appareil sans code, ces 4 octets valent 0 |
+| 6 | ordre : 1 ping, 2 rech, 3 fin, 4 off (5 loin et 6 pres : firmwares 4 et 5 seulement) |
+| 7-10 | 4 premiers octets de HMAC-SHA256 (clé du kit, octets 4 à 6) : seul le kit peut éteindre un tag. Avec un appareil sans code, ces 4 octets valent 0 |
 
-Après chaque annonce, le tag écoute 30 ms, toutes les 2 s. Quand il a exécuté un ordre, il en renvoie le numéro dans
-l'octet 9 de ses propres annonces. L'émetteur répond alors à l'appli `K,TAG,<tag>,<ordre>,ok,<ms>`, ou `echec` au bout de 60 s.
+**Écoute du tag (firmware 6).** La pile ne paie qu'une à deux millisecondes de réception d'affilée. Le tag ouvre donc
+une fenêtre courte sur un canal d'annonce, à tour de rôle sur les trois :
+
+- toutes les 2 s de jour et sur le chargeur, toutes les 4 s après une heure au nid, chaque seconde en mode recherche ;
+  jamais sous 2,5 V au repos ;
+- la fenêtre part de 0,5 ms et s'allonge par pas de 0,25 ms tant que la tension reste au-dessus de 2,1 V pendant
+  l'écoute, jusqu'à 1,5 ms (1,0 ms sous 2,7 V au repos). Une alerte : un pas en arrière, puis une minute de calme avant
+  de retenter. Alerte à 0,5 ms : écoute suspendue une minute ;
+- un paquet doit tomber en entier dans la fenêtre. Tirage au hasard (`firmware/essais/essai_tag.c`) : une fenêtre de
+  1,5 ms sur cinq en reçoit un, l'ordre arrive en 9 s en moyenne, 1 sur 1 000 est perdu en 60 s ; à 1,0 ms, 15 s et
+  3 % ; en mode recherche, 5 s. Avec un émetteur d'avant le 1.9.0 (un seul jeu à 100 ms), 7 ordres sur 10 sont perdus ;
+- la signature n'est vérifiée que pour un ordre adressé à ce tag et pas encore accusé, 40 ms après l'écoute (le
+  calcul prend une demi-milliseconde, que la pile ne doit pas payer au plus creux de la tension).
+
+Quand il a exécuté un ordre, le tag en renvoie le numéro dans l'octet 9 de ses propres annonces. L'émetteur répond
+alors à l'appli `K,TAG,<tag>,<ordre>,ok,<ms>`, ou `echec` au bout de 60 s.
+
+- **ping** : l'accusé suffit. **rech** : mode recherche pendant 10 min. **fin** : fin du mode recherche.
+- **off** : l'accusé part encore 5 s, puis le tag s'éteint ; le poser sur le chargeur le rallume. Un tag déjà sur le
+  chargeur reste allumé.
+- **loin**, **pres** : le toit 1.9.0 et le portatif 1.9.0 répondent `echec` tout de suite, sans rien diffuser. Un tag au
+  firmware 6 qui les reçoit quand même ne les accuse pas.
+
+Les firmwares 3 à 5 du tag écoutaient 30 ms toutes les 2 s (et 60 ms en PHY codée toutes les 8 s) : la pile ne peut
+pas le payer.
 
 ## 3. Bus du toit : chef ↔ voies (I2C, 100 kHz)
 

@@ -9,6 +9,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* PHY codee : le tag V4.2 ne peut pas l'emettre sur sa pile (docs/ETUDE_RADIO_TAG.md, section 1) et son firmware 6
+ * n'en envoie plus. Par defaut les recepteurs n'ecoutent donc que le 1M, en continu : ils ne passent plus la moitie de
+ * leur temps, ni des minutes entieres, sur un format que personne n'emet. Avec ECOUTE_CODEE a 1 on retrouve l'ecoute a
+ * deux formats et l'ecoute « loin » decrites ci-dessus (tags des firmwares 3 a 5 sur alimentation, futur tag). */
+#ifndef ECOUTE_CODEE
+#define ECOUTE_CODEE 0
+#endif
+
 #define ECOUTE_SANS_1M_MS 10000u
 #define ECOUTE_LOIN_MAX_MS 60000u
 #define ECOUTE_FORT_DBM (-85)
@@ -25,6 +33,7 @@ static inline void ecoute_trame(ecoute_t *e, bool codee, int rssi, uint32_t t)
 /* regulierement (boucle principale) : renvoie true quand l'ecoute doit changer (e->loin dit laquelle) */
 static inline bool ecoute_tick(ecoute_t *e, uint32_t t)
 {
+	if (!ECOUTE_CODEE) return false;                        /* 1M seul : l'ecoute ne change jamais */
 	bool veut = e->loin, fort = e->fort;
 	e->fort = false;
 	if (!e->loin) { if ((int32_t)(t - e->dernier_1m) >= (int32_t)ECOUTE_SANS_1M_MS && t - e->depuis >= ECOUTE_SANS_1M_MS) veut = true; }   /* ecart signe : une trame recue pendant ce calcul porte une heure plus recente que t */
@@ -34,3 +43,14 @@ static inline bool ecoute_tick(ecoute_t *e, uint32_t t)
 	if (!veut) e->dernier_1m = t;                          /* l'ecoute double a ses 10 s pour entendre du 1M */
 	return true;
 }
+
+#ifdef CONFIG_BT
+/* firmwares : reglages de bt_le_scan_start() pour l'ecoute voulue. En 1M seul, la fenetre occupe tout l'intervalle. */
+#include <zephyr/bluetooth/bluetooth.h>
+#define ECOUTE_OPTIONS_DEPART (ECOUTE_CODEE ? BT_LE_SCAN_OPT_CODED : BT_LE_SCAN_OPT_NONE)
+#define ECOUTE_FENETRE (ECOUTE_CODEE ? 0x0050 : 0x0060)
+static inline uint32_t ecoute_options(bool loin)
+{
+	return ECOUTE_CODEE ? (BT_LE_SCAN_OPT_CODED | (loin ? BT_LE_SCAN_OPT_NO_1M : 0)) : BT_LE_SCAN_OPT_NONE;
+}
+#endif
