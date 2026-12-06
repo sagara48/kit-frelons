@@ -9,6 +9,7 @@
  *  3. le soir : le tag ne bouge plus, il émet deux fois par seconde pendant une heure ; la tête fait des tours complets.
  * HYPOTHÈSES (HYP) : rien n'est mesuré. Trames toutes les 500 ms dont 10 % perdues et 3 dB d'une trame à l'autre
  * (comme l'essai du portatif) ; le niveau change de 4 dB d'un séjour à l'autre (le tag ne se présente jamais pareil) ;
+ * l'azimut vient du comptage des pas, avec 1° de jeu au réducteur (dossier § 4.4) ;
  * les reflets du site ajoutent une ondulation du niveau selon l'azimut, fixe pour un nid donné : c'est elle qui
  * limite, et son ampleur est inconnue (0, 1,5 ou 3 dB essayés).
  */
@@ -21,6 +22,7 @@ const HYP = {
   demiBalayageDeg: 60, vitesseDegS: 8,         // balayage de jour : ± 60° autour du couloir, 8 °/s
   couloirDeg: 6,                               // écart entre le couloir vu par les caméras et la direction du nid
   azimutDeg: 0.5,                              // erreur d'azimut de la tête (recalage sur le paysage), fixe pour une pose
+  jeuDeg: 1,                                  // jeu du réducteur : la tête est en retard d'un demi-jeu sur le moteur, dans le sens du mouvement
   tourS: 60,                                   // tour du soir
   ...JSON.parse(process.env.HYP ?? '{}'),
 };
@@ -83,7 +85,8 @@ function sejours(nid: number, a: Antenne, marge: number, n: number, site: Site, 
     for (let t = 2 + HYP.periodeS * alea(); t < duree; t += HYP.periodeS) {
       const u = ((t - 2) / periode) % 2, az = couloir - W + 2 * W * (u < 1 ? u : 2 - u);
       const niv = trame(az, nid, a, marge, decal, site);
-      if (niv !== null) T.push({ azDeg: az + biais, niveauDb: niv, passe: s });
+      // l'azimut connu est celui du moteur ; l'antenne est en retard d'un demi-jeu
+      if (niv !== null) T.push({ azDeg: az + biais + (u < 1 ? 1 : -1) * HYP.jeuDeg / 2, niveauDb: niv, passe: s });
     }
   }
   return T;
