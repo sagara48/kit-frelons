@@ -31,8 +31,8 @@ prix relevés le 6 décembre 2026. Ce qui est estimé est marqué « est. ».
 - **Ce qu'on perd** : la vitesse de chaque frelon, que seule la stéréo mesurait ; c'est elle qui donnait la distance à
   12-20 m près avec une seule station. On la remplace par une deuxième et une troisième balise.
 - **L'inconnue principale** : la simulation suppose qu'un frelon qui repart prend le cap du nid dès qu'il a fini sa
-  boucle, à quelques mètres du pot. C'est ce que suppose aussi la méthode à la main, mais personne ne l'a mesuré à
-  10 m. L'essai coûte ≈ 60 € : l'œil seul, posé près d'un pot à mèche (§ 11).
+  boucle, à quelques mètres du pot. C'est ce que suppose aussi la méthode à la main, mais je n'ai trouvé aucune
+  mesure faite à 10 m. L'essai coûte ≈ 60 € : l'œil seul, posé près d'un pot à mèche fréquenté (§ 11).
 
 ## 1. D'où venait le prix de la station à plateau
 
@@ -341,12 +341,13 @@ l'œil (hauteur de l'objectif, 18 mm supposés ; entraxe des trous, 21 × 12,5 s
 | Étape | Dépense | Ce qu'on apprend | Seuil pour continuer |
 |---|---|---|---|
 | **1. L'œil seul**, cet hiver | ≈ 60 € (Pi Zero, caméra, carte SD), sur une batterie USB | cadence réelle sur le Pi Zero ; netteté au bord du champ ; portée sur une bille noire de 25 mm pendue sous le drone, dont la télémétrie donne la distance | 10 images par seconde en 1640 × 1232 ; bille suivie à 8 m sur fond de ciel |
-| **2. La carte et la caméra d'appât** | ≈ 60 € | lecture des points de peinture sur des photos de frelons marqués ; consommation de jour et en sommeil ; 4G au rucher | 9 points sur 10 reconnus ; moins de 0,4 W de jour, moins de 0,02 W en sommeil |
-| **3. Une balise complète** au premier pot fréquenté | le reste, ≈ 90 € | **le frelon prend-il le cap du nid dans les dix premiers mètres ?** dispersion réelle des départs ; taux de départs accrochés | direction stable à 5° près d'un jour à l'autre, et juste sur le premier nid trouvé |
-| **4. Deux autres balises** | ≈ 420 € | la position à trois, comparée aux nids trouvés | — |
+| **2. Le même œil près d'un pot fréquenté**, une heure ou deux sur sa batterie USB | rien de plus | **le frelon prend-il le cap du nid dans les dix premiers mètres ?** dispersion réelle des départs ; enregistrements pour régler le suivi | cap moyen de vingt départs à moins de 10° d'une direction connue (nid déjà trouvé, ou relevé à la main) |
+| **3. La carte et la caméra d'appât** | ≈ 60 € | lecture des points de peinture sur des photos de frelons marqués ; consommation de jour et en sommeil ; 4G au rucher | 9 points sur 10 reconnus ; moins de 0,4 W de jour, moins de 0,02 W en sommeil |
+| **4. Une balise complète** | le reste, ≈ 90 € | direction et chrono sans personne ; taux de départs accrochés ; tenue dehors | direction stable à 5° près d'un jour à l'autre, et juste sur le premier nid trouvé |
+| **5. Deux autres balises** | ≈ 420 € | la position à trois, comparée aux nids trouvés | — |
 
-L'étape 1 peut se faire dès maintenant ; l'étape 3 attend les frelons (les fondatrices viennent au sirop dès le
-printemps).
+L'étape 1 peut se faire dès maintenant ; l'étape 2 attend les frelons (les fondatrices viennent au sirop dès le
+printemps). Si elle échoue, rien d'autre n'a été acheté.
 
 Ce que les calculs ne disent pas :
 
