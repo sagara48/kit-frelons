@@ -666,6 +666,40 @@ mouvements. C'est une borne haute. Détour local de 30 m, départs seuls, nid à
 - **Avis** : pas dans la première version. Si l'essai montre des frelons perdus haut au-dessus de l'horizon, donc
   une optique trop courte, c'est le zoom motorisé qu'il faudra regarder, plutôt qu'une tourelle.
 
+**Et une caméra motorisée sur tous les axes, avec son zoom.** Question (6 décembre, suite). C'est la version
+complète : une tourelle à deux axes et une longue focale, qui gardent le frelon au centre de l'image jusqu'à ce
+qu'il disparaisse (`"lunetteMm":50,"lunetteSuit":true,"limiteM":390`, suivi supposé parfait). Détour local de 30 m
+sauf mention, départs seuls, nid à 400 m :
+
+| Cas | Départ suivi jusqu'à | Écart d'un départ | Direction, 30 départs | 60 départs |
+|---|---|---|---|---|
+| 8 mm, fixe (rappel) | 96 m | 6,0° | 1,2° (2,4°) | 1,0° (2,0°) |
+| 50 mm sur tourelle, frelons volant entre 4 et 12 m (base) | 150 m | 5,3° | 1,1° (2,1°) | 0,9° (1,8°) |
+| la même, frelons volant entre 10 et 30 m | 390 m : jusqu'au nid | 2,1° | 0,7° (1,5°) | 0,7° (1,4°) |
+| la même, et le nord connu à 0,5° | 390 m | 2,1° | 0,5° (1,0°) | 0,4° (0,8°) |
+| vol bas, détour qui dure tout le trajet | 149 m | 5,8° | 1,9° (3,8°), contre 2,6° (4,6°) pour l'œil seul | 1,9° (3,6°), contre 2,3° (4,3°) |
+
+- **Tout dépend de la hauteur de vol.** Si le frelon vole bas, l'horizon l'arrête à 150 m comme les autres, et la
+  tourelle ne fait pas mieux qu'un zoom motorisé sur un support fixe. S'il vole assez haut pour rester sur fond de
+  ciel, elle le suit jusqu'au voisinage du nid : direction à 0,7°, soit 5 m en travers à 400 m, et à 0,4-0,5° si
+  le nord est soigné. La zone à fouiller passe de 1,4 ha à 0,3-0,5 ha, et la piste s'arrête près de l'arbre du nid.
+- **Elle ne donne toujours pas la distance** : une seule caméra, pas de vitesse. La bande à fouiller reste longue
+  de 120 à 250 m ; c'est la porte de vitesse qui la raccourcit.
+- **C'est ce qu'on a écarté en quittant la station à plateau** : une mécanique précise (un cap lu au dixième de
+  degré demande des moteurs pas à pas et des réducteurs sans jeu, pas des servos donnés à 1°), un calculateur plus
+  gros pour asservir, de l'énergie, de l'étanchéité.
+- **Ou l'acheter toute faite.** Un dôme PTZ de vidéosurveillance réunit tout cela dans un boîtier étanche : zoom de
+  25 fois, de 4,8 à 120 mm (champ de 52° à 2,7°), rotation jusqu'à 350° par seconde, 4 Mpx. Relevé le 6 décembre
+  2026 : 590 € pour un Dahua et 800 € pour un Hikvision chez LDLC (derniers prix affichés), 18 à 24 W de
+  consommation chez Abus. Rien ne dit qu'il sache suivre un frelon : la vidéo sort comprimée (un point de deux à
+  quatre pixels y survit-il ?), la commande passe par le réseau avec son retard, la position renvoyée n'est pas
+  garantie au dixième de degré, et 20 W demandent un panneau de 30 à 50 W. C'est une expérience à part entière,
+  pas un ajout à la balise.
+- **Avis.** À ne décider qu'après l'essai de l'œil et d'une lunette fixe, qui dira à quelle hauteur les frelons
+  partent et si le détour est local. S'ils volent bas, ou si l'horizon est bouché, une tourelle n'apporte rien de
+  plus qu'un 8 mm fixe. S'ils volent haut au-dessus d'un horizon dégagé, c'est elle qui suit le plus loin, et un
+  dôme d'occasion est la façon la moins chère d'essayer.
+
 **Autre cas où elle sert : un frelon qui tarde à prendre son cap.** Tout ce qui précède suppose que le frelon prend
 le cap du nid dès la sortie de sa boucle ; c'est l'inconnue principale (§ 11). S'il erre d'abord (`"erranceDeg":40` :
 zigzag de 40° à la sortie de la boucle, qui retombe à 10° en 15 ou 30 m), l'œil, qui le perd à 11 m, ne voit que
@@ -733,6 +767,7 @@ RAPIDE=1 HYP='{"lunetteMm":8,"detourM":30,"lunetteSeule":true,"lunetteRefDeg":0.
 RAPIDE=1 HYP='{"porteM":50,"detourM":30}' CAS='[[30,0,3,"30 départs"],[60,0,6,"60 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # détour local, œil relais à 50 m
 RAPIDE=1 HYP='{"lunetteMm":25,"lunetteSuit":true,"hauteur":[10,30],"detourM":30,"lunetteSeule":true,"lunetteRefDeg":0.2}' CAS='[[30,0,3,"30 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # téléobjectif motorisé, frelons qui volent haut
 RAPIDE=1 HYP='{"lunetteMm":5,"lunetteZoomMm":50,"detourM":30,"lunetteSeule":true,"lunetteRefDeg":0.2}' CAS='[[30,0,3,"30 départs"],[60,0,6,"60 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # objectif à zoom motorisé de 5 à 50 mm
+RAPIDE=1 HYP='{"lunetteMm":50,"lunetteSuit":true,"limiteM":390,"hauteur":[10,30],"detourM":30,"lunetteSeule":true,"lunetteRefDeg":0.2}' CAS='[[30,0,3,"30 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # caméra motorisée sur tous les axes, frelons qui volent haut
 npx tsx scripts/calc_balise.ts                        # énergie, images, données
 TRACE=1 npx tsx scripts/sim_balise.ts 300 400 > ../materiel/balise/plans/trace_oeil.json   # douze départs vus par l'œil : la figure du suivi (§ 7)
 
@@ -768,6 +803,9 @@ python3 plans_balise.py                               # plans et images
 - Zooms motorisés (§ 13) : Arducam, https://docs.arducam.com/Raspberry-Pi-Camera/Pan-Tilt-Zoom-Camera/PTZ/ et
   https://www.robotshop.com/products/arducam-imx477-12mp-ptz-camera-w-metal-pan-tilt-base-for-raspberry-pi-jetson-b0167b12 ;
   Kurokesu, https://www.kurokesu.com/shop/L085-DEVKIT
+- Dômes PTZ (§ 13) : https://www.ldlc.com/fr-be/fiche/PB00660751.html ; https://www.ldlc.com/fiche/PB00545011.html ;
+  https://www.abus.com/ch_fr/Archives/IP-PTZ-4-MPx-25x ;
+  https://www.uniview.com/fr/Products/PTZ_Cameras/Prime_Series/Prime_Series/IPC6424SR-X25-VF/
 - Radar harmonique (pistes de 96 ± 62 m, nids trouvés en 3 ± 2 positions du radar ; la direction des pistes n'y est
   pas comparée à celle du nid) : Lioy et al., 2021 — https://pmc.ncbi.nlm.nih.gov/articles/PMC8190064
 - Vitesses de vol, longueur des suivis à l'œil : voir les sources de `ETUDE_STEREO.md`.

@@ -83,13 +83,14 @@ const HYP = {
   // plus longue qui garde le frelon dans les 7/10 du champ. Zoom supposé parfait (ni retard, ni axe qui bouge) : borne haute.
   lunetteZoomMm: 0,
   lunettePerteZoom: 0.2, // part des images perdues pendant que le zoom bouge
+  limiteM: 0,            // > 0 : distance jusqu'où les vols sont simulés (sinon 95 m, ou la portée de la lunette, 320 m au plus)
   ...JSON.parse(process.env.HYP ?? '{}'),
 };
 const LUNETTE: Oeil | null = HYP.lunetteMm > 0 ? { nom: HYP.lunetteZoomMm > 0 ? `lunette à zoom motorisé de ${HYP.lunetteMm} à ${HYP.lunetteZoomMm} mm` : `lunette de ${HYP.lunetteMm} mm`, opt: { focaleMm: HYP.lunetteMm, pixelUm: HYP.lunettePixelUm, largeurPx: HYP.lunettePx[0], hauteurPx: HYP.lunettePx[1] }, flou: HYP.lunetteFlou } : null;
 /** Distance où la lunette perd le frelon sur fond de ciel : vu de dos, vu de profil. */
 const PORTEE_LUNETTE = LUNETTE ? [SURFACE_FRELON.face + 0.14 * SURFACE_FRELON.profil, SURFACE_FRELON.profil].map((s) => portee({ ...LUNETTE.opt, focaleMm: Math.max(HYP.lunetteMm, HYP.lunetteZoomMm) }, s, HYP.seuil * HYP.bruit, LUNETTE.flou)) : [0, 0];
 // on ne simule que le voisinage de l'appât (et des portes ; avec une lunette, jusqu'où elle porte)
-const LIMITE = Math.max(95, Math.max(HYP.porteM, HYP.porte2M) + 45, LUNETTE ? Math.min(320, PORTEE_LUNETTE[1] + 15) : 0);
+const LIMITE = HYP.limiteM > 0 ? HYP.limiteM : Math.max(95, Math.max(HYP.porteM, HYP.porte2M) + 45, LUNETTE ? Math.min(320, PORTEE_LUNETTE[1] + 15) : 0);
 const OEIL_POS: V3 = [0, 0, 1.5];  // l'œil est 0,5 m au-dessus du pot (pot à 1 m dans le modèle)
 
 let g = 20261206;
