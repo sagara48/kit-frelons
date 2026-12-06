@@ -248,8 +248,8 @@ Rien n'est écrit. Répartition prévue :
 | **Appli** | un écran « Balise » : état, frelons vus, direction et distance de chaque nid avec leur précision, versées dans l'estimation unique comme un relèvement et un anneau (`versLigne`, `versAnneau`) ; plusieurs balises se combinent sans rien de plus |
 
 - **Plusieurs nids** : les caps se rangent en groupes (`directionsNids`, déjà écrit pour la station à plateau). Les
-  départs vus par la balise sont plus dispersés (11° au lieu de 6 à 8°) : il faudra plus de vols, ou des nids plus
-  écartés, pour les séparer. Non simulé ici.
+  départs vus par la balise sont plus dispersés (11° au lieu de 6 à 8°). Simulé au § 13 (« Suivre dans plusieurs
+  directions ») : l'œil seul sépare deux nids dès 45° d'écart ; avec une lunette qui pivote, dès 25 à 35°.
 - **Frelons sans marque** : leurs départs comptent pour la direction ; seul le chrono demande une marque
   (`ETUDE_CHRONO_SANS_MARQUE.md` pour ce qu'on peut en tirer sans elle).
 - **Frelon asiatique ou européen** : c'est la caméra d'appât, en couleur et de près, qui tranche (pattes jaunes,
@@ -738,6 +738,45 @@ l'errance :
   69-72 m.
 - **Pas la lunette longue** : un vol errant sur cinq sort de son champ, et elle fait moins bien que la courte.
 
+**Suivre dans plusieurs directions.** Remarque (6 décembre, suite) : il y a souvent plusieurs nids, donc plusieurs
+directions à suivre en même temps.
+
+- **L'œil le fait déjà.** Il voit tout le tour d'horizon : chaque départ reçoit son cap, quelle que soit sa
+  direction, et l'appli range les caps en groupes, un par nid (`directionsNids`).
+- **La lunette fixe et la porte ne regardent qu'une ligne.** Il en faut une par direction, ou bien :
+- **Une lunette qui pivote** (`"lunettePivot":true`) : la même lunette de 8 mm, sur un seul axe motorisé. À chaque
+  départ, l'œil annonce le cap à une dizaine de degrés près ; la lunette, qui en voit 43, se tourne de ce côté et
+  reprend le frelon. Ce n'est pas une tourelle de poursuite : elle ne bouge plus pendant le vol, et sa mécanique n'a
+  pas à être précise, puisque son azimut est recalé à chaque vol sur l'œil par le frelon que les deux voient en même
+  temps (hypothèse : à 0,2° près). ≈ 20 à 30 € de plus (est.) : un petit moteur pas à pas, son pilote, un roulement.
+  Elle ne suit qu'un frelon à la fois ; les autres gardent le cap de l'œil.
+
+Plusieurs nids à 400 m autour du même pot, 30 départs vers chacun (`NIDS='[0,45]'`) :
+
+| Nids | Œil seul : tous trouvés, et eux seuls | Direction de chaque nid | Avec la lunette qui pivote | Direction de chaque nid |
+|---|---|---|---|---|
+| Deux, écartés de 25° | sur 16 % des sites | confondus | 92 % | 2,1° (4,4°) |
+| Deux, écartés de 35° | 75 % | 4,1° (7,2°) | 100 % | 2,0° (3,7°) |
+| Deux, écartés de 45° | 98 % | 2,7° (5,2°) | 100 % | 1,9° (3,7°) |
+| Deux, écartés de 60° | 99 % | 2,7° (5,0°) | 100 % | 1,9° (3,7°) |
+| Deux, écartés de 90° | 100 % | 2,5° (4,9°) | 100 % | 1,9° (3,7°) |
+| Trois, écartés de 70° et 90° | 99 % | 2,6° (4,9°) | 100 % | 2,0° (3,7°) |
+| Quatre, écartés de 80 à 100° | 99 % | 2,5° (5,0°) | 100 % | 2,1° (3,9°) |
+| Deux, écartés de 60°, détour local | 100 % | 2,3° (4,5°) | 100 % | 1,2° (2,3°) |
+
+- **L'œil seul sépare deux nids dès 45° d'écart.** À 35° il échoue une fois sur quatre, à 25° presque toujours : ses
+  caps sont dispersés de 11° d'un départ à l'autre.
+- **La lunette qui pivote les sépare dès 25 à 35°**, et donne chaque direction à 2° au lieu de 2,7° (1,2° au lieu de
+  2,3° si le détour est local). Pour plusieurs directions, c'est la version à retenir : un seul zoom, un moteur
+  simple.
+- **Pour la distance**, la porte de vitesse reste sur une ligne : une par nid (≈ 90 € chacune, ou un téléphone), ou
+  la même déplacée d'une séance à l'autre. À partir de deux ou trois nids, une deuxième balise devient le meilleur
+  achat : elle sert toutes les directions à la fois (§ 3 : deux balises placent un nid à 37 m, trois à 25 m). Savoir
+  quels caps vont ensemble d'une balise à l'autre, quand il y a plusieurs nids, reste à démêler par le chrono de
+  chaque groupe : non simulé.
+- **Non simulé non plus** : le moteur de la lunette et son temps de rotation (le frelon met deux à quatre secondes
+  à sortir de sa boucle, ce qui laisse le temps de tourner), ni deux départs au même instant dans deux directions.
+
 **Avis.** Pour placer le nid, la porte de vitesse reste le premier achat (≈ 90 € : 61 m → 26 m). Pour la direction,
 la lunette vaut le pari là où l'horizon est dégagé : ≈ 62 € pour la courte, ≈ 108 € pour la caméra HQ et un objectif
 de 8 mm. Si le pari est perdu elle ne coûte que son prix : dans les cas simulés, la courte et la moyenne ne font
@@ -745,7 +784,8 @@ jamais moins bien que l'œil à plus de 0,2° près, et elles couvrent aussi le 
 motorisée sont à écarter, sauf si l'essai montre des frelons perdus haut au-dessus de l'horizon ; c'est alors un
 objectif à zoom motorisé qu'il faudra regarder. Surtout, la lunette mesure elle-même ce qu'on ignore : posée avec l'œil dès l'essai de
 l'étape 2 (§ 11), elle donne pour chaque départ le cap vu à 10 m et le cap vu à 60 m ou plus. S'ils diffèrent, le
-détour est local (ou le frelon erre) et elle se justifie ; s'ils sont égaux, on l'enlève.
+détour est local (ou le frelon erre) et elle se justifie ; s'ils sont égaux, on l'enlève. S'il y a plusieurs nids,
+elle se monte sur un axe et pivote vers chaque départ.
 
 Si on la construit : un second Raspberry Pi Zero (une seule prise de caméra par carte), le logiciel de l'œil en
 2304 × 1296, quatre fils de plus dans le longeron, un collier tournant gradué au degré. À la demande, elle consomme
@@ -790,6 +830,7 @@ RAPIDE=1 HYP='{"lunetteMm":5,"lunetteZoomMm":50,"detourM":30,"lunetteSeule":true
 RAPIDE=1 HYP='{"lunetteMm":50,"lunetteSuit":true,"limiteM":390,"hauteur":[10,30],"detourM":30,"lunetteSeule":true,"lunetteRefDeg":0.2}' CAS='[[30,0,3,"30 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # caméra motorisée sur tous les axes, frelons qui volent haut
 npx tsx scripts/calc_balise.ts                        # énergie, images, données
 npx tsx scripts/sim_porte_trafic.ts                   # la porte de vitesse quand plusieurs frelons volent en même temps
+NIDS='[0,45]' HYP='{"lunetteMm":8,"lunettePivot":true,"lunetteRefDeg":0.2}' npx tsx scripts/sim_balise.ts 300 400   # deux nids écartés de 45° : œil seul, puis lunette qui pivote
 TRACE=1 npx tsx scripts/sim_balise.ts 300 400 > ../materiel/balise/plans/trace_oeil.json   # douze départs vus par l'œil : la figure du suivi (§ 7)
 
 cd ../materiel/balise/cao                             # CadQuery 2.8, numba, matplotlib
