@@ -486,9 +486,29 @@ Ce qu'elle suppose, et ce qui la met en défaut :
   même : c'est la différence des deux temps qui compte (non simulé à part).
 - **Le frelon passe à moins d'une douzaine de mètres au-dessus de la porte.** Plus haut, l'œil de 200° ne le voit
   plus ; le téléphone, lui, porte à 80 m mais voit moins large.
-- **On sait quel frelon est passé.** La porte ne lit pas les marques : le passage est attribué au frelon marqué
-  qui vient de quitter le pot (ou qui s'y pose quelques secondes après). Avec trois frelons assidus cela tient ;
-  devant un pot assiégé, il faudra écarter les passages douteux.
+- **Quand plusieurs frelons volent en même temps.** La porte ne lit pas les marques : elle date des passages. La
+  balise, elle, sait quel frelon marqué part et à quel instant, et voit aussi partir les autres. Trois façons de
+  rendre un passage à son frelon, comparées dans `sim_porte_trafic.ts` (trois frelons marqués, dix départs chacun,
+  des frelons sans marque sur la même ligne de vol, la porte datant 94 % des passages). Erreur médiane sur la
+  vitesse, puis part des frelons marqués mal mesurés (vitesse fausse de plus de 15 %) :
+
+  | Frelons sans marque sur la même ligne | Départs isolés | Le premier passage qui suit le départ | Les départs isolés seulement | Les délais empilés |
+  |---|---|---|---|---|
+  | 30 départs par heure (2 ou 3 frelons) | 53 % | 2 %, 1 % mal mesurés | 2 %, 3 % sans mesure | 2 %, aucun |
+  | 120 par heure (9 frelons) | 20 % | 2 %, 7 % | 3 %, 48 % sans mesure | 2 %, 1 % |
+  | 300 par heure (23 frelons) | 4 % | 4 %, 23 % | 96 % sans mesure | 2 %, 3 % |
+  | 600 par heure (45 frelons) | 1 % | 14 %, 49 % | aucune mesure | 2 %, 7 % |
+  | 1 200 par heure (90 frelons) | 1 % | 45 %, 76 % | aucune mesure | 2 %, 14 % |
+
+  Rendre le passage au frelon qui vient de partir ne tient que pour quelques frelons. Ne garder que les départs
+  isolés (aucun autre départ à moins de 20 s) est juste, mais il n'en reste plus dès une dizaine de frelons. La bonne
+  méthode est d'**empiler les délais** : pour un frelon marqué, on relève les délais entre chacun de ses départs et
+  tous les passages qui suivent. Les vrais tombent au même endroit, parce que sa vitesse change peu d'un vol à
+  l'autre ; les faux s'étalent ; on prend le sommet. Elle tient jusqu'à une vingtaine de frelons du même nid sur le
+  pot (3 % de frelons mal mesurés) et encore à 45 (7 %). Vingt départs par frelon au lieu de dix divisent ces ratés
+  par deux ou trois ; un téléphone, qui ne date que 6 passages sur 10, les double ; des frelons moins réguliers (10 %
+  d'un vol à l'autre) les doublent ou les triplent. Les frelons des autres nids ne comptent pas : ils ne passent pas
+  au-dessus de la porte. Les arrivées se traitent de la même façon (non simulé à part).
 - **Les arrivées doivent être vues** : pendant une séance de porte, l'œil de la balise reste allumé. Sans les
   arrivées, la vitesse de retour reste supposée et la distance retombe à 29 m (60 m).
 - **Les horloges** de la balise et de la porte sont accordées à 0,05 s près (Wi-Fi entre les deux, ou un module
@@ -769,6 +789,7 @@ RAPIDE=1 HYP='{"lunetteMm":25,"lunetteSuit":true,"hauteur":[10,30],"detourM":30,
 RAPIDE=1 HYP='{"lunetteMm":5,"lunetteZoomMm":50,"detourM":30,"lunetteSeule":true,"lunetteRefDeg":0.2}' CAS='[[30,0,3,"30 départs"],[60,0,6,"60 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # objectif à zoom motorisé de 5 à 50 mm
 RAPIDE=1 HYP='{"lunetteMm":50,"lunetteSuit":true,"limiteM":390,"hauteur":[10,30],"detourM":30,"lunetteSeule":true,"lunetteRefDeg":0.2}' CAS='[[30,0,3,"30 départs"]]' npx tsx scripts/sim_balise.ts 300 400   # caméra motorisée sur tous les axes, frelons qui volent haut
 npx tsx scripts/calc_balise.ts                        # énergie, images, données
+npx tsx scripts/sim_porte_trafic.ts                   # la porte de vitesse quand plusieurs frelons volent en même temps
 TRACE=1 npx tsx scripts/sim_balise.ts 300 400 > ../materiel/balise/plans/trace_oeil.json   # douze départs vus par l'œil : la figure du suivi (§ 7)
 
 cd ../materiel/balise/cao                             # CadQuery 2.8, numba, matplotlib
