@@ -36,7 +36,8 @@ Best regards,
 Nicolas
 
 ======================================================================================================================
-Version 2 - comme la version 1, avec la demande d'alignement des prix (à placer avant « Thank you for your help. »)
+Version 2 - comme la version 1, avec la demande d'alignement des prix (à placer avant « Thank you for your help. » ;
+sujet de la version 1 suivi de « , prices »)
 ======================================================================================================================
 4) Prices
 Several parts are quoted at a higher unit price than on our board dos_ecran (T-3FR12W1173826A), in the same order:
