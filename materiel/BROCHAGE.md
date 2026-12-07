@@ -301,7 +301,19 @@ Diodes et LED : sens électrique juste partout (LED : cathode à la masse ; SS34
 1N4148WS du portatif : cathode au 3,3 V). Les SS34 ont un trait de cathode en sérigraphie ; **les LED et les 1N4148WS n'ont
 aucun repère de polarité** : à préciser au monteur (cathode = pastille reliée à la masse pour les LED, au 3,3 V pour D1/D2).
 
-### Portatif : U2 (TP4056) en miroir, corrigé en V2.1.1
+Portatif, pastilles relevées dans le cuivre (coordonnées du fichier de placement) et données à PCBWay le 7 décembre
+(notice de l'archive, colonne « Notes » de la nomenclature, réponses au devis) :
+
+| Repère | Pastille à repérer | Sérigraphie |
+|---|---|---|
+| LED1 | cathode sur la pastille reliée à la masse, à Y = 77,55 mm (la plus éloignée de R11) | aucun repère |
+| D1, D2 | cathode sur la pastille de gauche, reliée au 3,3 V (D1 : X = 29,85 mm ; D2 : X = 46,35 mm) | côté gauche du cadre à peine plus épais (0,25 mm contre 0,16) : illisible |
+| LS1 (ALS-PT19) | collecteur (côté marqué du composant) sur la pastille de gauche, reliée au 3,3 V, à X = 60,55 mm ; émetteur vers R16 et P0.30 | un « C » imprimé, mais sous l'étiquette « LS1 lum. » |
+
+Les rotations du fichier de placement ne donnent pas ce sens de façon sûre (LED1 à 90 avec la cathode en bas, D1 et D2
+à 180 avec la cathode à gauche) : c'est la pastille désignée qui fait foi.
+
+### Portatif : U2 (TP4056) en miroir, corrigé en V2.1.1 (et en V2.1.2, qui la reprend)
 
 Posé selon le fichier de placement (rotation 180, point de broche 1 en haut à droite), le TP4056 de la V2.1 aurait eu VCC (4)
 sur la masse, BAT (5) sur le 5 V de l'USB, GND (3) sur la résistance de PROG et CE (8) sur la batterie : charge impossible
@@ -328,14 +340,31 @@ Les cartes ont été dessinées avec un ordre symétrique (NC, CC, D+, D−, D�
 - **D+/D−** (toit chef et portatif seulement) : les pastilles centrales réunies mettent D+ et D− en court-circuit. Aucun
   firmware n'utilise les données USB : sans effet aujourd'hui, mais l'USB données est inutilisable sur ces cartes.
 
-### Boutons TS-1102S : à confirmer au multimètre
+### Boutons TS-1102S : entrée et masse chacune d'un côté (corrigé sur le portatif en V2.1.2)
 
-Sur toutes les cartes, les deux pastilles d'un même côté du bouton sont sur le même signal (masse à gauche, entrée à
-droite). Si, comme sur la plupart des boutons 6 × 6, ce sont les pattes **face à face** (de part et d'autre du corps) qui
-sont reliées à l'intérieur, le bouton serait vu enfoncé en permanence. Test : sur un TS-1102S seul, mesurer la continuité
-entre les deux pattes d'un même côté. Continuité → câblage correct. Pas de continuité → retouche nécessaire.
+Sur le toit chef, le portatif jusqu'à la V2.1.1, le dos de l'écran et la nacelle, les deux pastilles d'un même côté du
+bouton sont sur le même signal (sur le portatif : entrée à gauche, masse à droite). Or, sur un bouton 6 × 6 ordinaire,
+ce sont les deux pattes **face à face** (de part et d'autre du corps) qui forment une même borne : dans la bibliothèque
+KiCad, les empreintes C&K PTS645, Omron B3S-1000, E-Switch TL3342 et l'empreinte générique 6 × 6 portent le même numéro
+de pastille à gauche et à droite. Le dessin de la fiche du TS-1102S n'a pas pu être lu ; s'il est fait comme les autres,
+chaque borne relie l'entrée à la masse et **le bouton est vu enfoncé en permanence**.
+
+- **Portatif V2.1.2** (`portatif/gerber_v212/`, `recepteur_v212_pcbway.zip`, script `portatif/corriger_boutons.py`) :
+  câblage en diagonale, sans toucher aux pastilles. La pastille haut gauche garde l'entrée (son via est juste au-dessus),
+  la pastille bas droite garde la masse ; les deux autres n'ont plus de liaison. Le bouton marche alors quel que soit le
+  sens des liaisons internes. Seul le cuivre de la face dessus change : deux bouts de piste retirés par bouton
+  (6,56 mm² en tout). Contrôles du script : rien d'ajouté, rien de retiré ailleurs, les 11 autres fichiers identiques à
+  la V2.1.1, 321 pastilles sur les mêmes liaisons, entrées toujours sur P1.10, P0.03, P0.29 et P0.31 ; fichier relu par
+  un second lecteur Gerber (232 îlots de cuivre au lieu de 224).
+- **Toit chef, dos de l'écran, nacelle (un bouton chacun) et portatif V2.1.1** : à la réception, bouton relâché, mesurer
+  au multimètre entre les deux côtés du bouton. Continuité → retouche : dessouder et relever deux pattes en diagonale
+  (une de chaque côté). Le cuivre peut aussi être corrigé de la même façon avant fabrication.
+- Contrôle automatique : `brochages_cartes.py` rend pour chaque bouton « OK » (marche dans les deux cas) ou « MEME COTE »
+  (enfoncé en permanence si les pattes face à face sont reliées).
+
 Par ailleurs, les pastilles (centre à ± 3,1 mm) sont plus rentrées que l'écartement des pattes du TS-1102S (8,6 mm hors tout) :
-soudure à surveiller sur les photos de pose.
+soudure à surveiller sur les photos de pose. Sur le portatif, les boutons sont au pas de 9 mm : il reste 0,4 mm entre
+les pattes de deux boutons voisins.
 
 ### Empreintes corrigées pour les prochaines révisions (`materiel/outils/empreintes.py`)
 
@@ -371,6 +400,17 @@ ME6211C33M5G-N) sont celles des numéros LCSC de la nomenclature : valeur, boît
 **Portatif** (`portatif/pcbway/`) : devis final du 7 décembre pour 2 cartes, les deux remplacements pris en compte :
 composants 136,66 $, assemblage 88 $, circuits imprimés 255,48 $, soit 480,14 $. Les mêmes références y sont comptées
 plus cher que sur le devis du dos de l'écran (module E73 : 12,35 $ contre 8,23 $ ; 14,73 $ d'écart en tout).
+Contrôles : les 68 composants montés du devis sont ceux de la nomenclature du dépôt, les six non montés aussi (U9, L1,
+D3, C6, R14, R15) ; seules les lignes U3 et FB1 ont changé depuis le devis du 2 décembre. Ce que PCBWay n'avait pas
+encore : le dossier d'origine (11 novembre) ne donnait pas le sens de LED1, D1 et D2, et ses Gerber sont ceux de la V2.1.
+- `reponses_2026-12-07.csv` et fichier `..._reply.xls` à renvoyer : U3 et FB1 confirmés (les anciens « NO » remplacés),
+  sens de LED1, D1, D2 et LS1, rappel sur la ligne U2 de ne pas fabriquer avec les Gerber V2.1.
+- Nomenclature **rev C** (`recepteur_v21_BOM.csv`) : U3 et FB1 tels qu'achetés, sens des composants sans repère en
+  colonne « Notes ».
+- Archives à joindre, reconstruites à l'identique par `portatif/dossier_pcbway.py` : `recepteur_v212_pcbway.zip`
+  (U2 et boutons corrigés) ou `recepteur_v211_pcbway.zip` (U2 seul) ; notice, 12 fichiers Gerber et perçages,
+  nomenclature, placement.
+- `mail_2026-12-07.txt` : les projets de mail.
 
 **Dos de l'écran** (`dos_ecran/pcbway/`) : devis du 7 décembre, 20 questions ; réponses dans `reponses_2026-12-07.csv`
 et dans le fichier `..._reply.xls` à renvoyer. Contrôles faits avant de répondre : nomenclature du devis identique à

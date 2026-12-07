@@ -1,6 +1,6 @@
 """Brochages attendus des cartes (fiches techniques + firmware) -> verifier_brochages.py.
 python3 brochages_cartes.py   (depuis n'importe ou)"""
-import sys, os
+import sys, os, math
 H = os.path.dirname(os.path.abspath(__file__)); M = os.path.join(H, "..")
 sys.path.insert(0, H)
 from verifier_brochages import Carte
@@ -29,6 +29,30 @@ def e22(C, ref, nss, sck, mosi, miso, nrst, busy, dio1, rxen):
                              [(9, "3V3"), (19, nss), (18, sck), (17, mosi), (16, miso), (15, nrst), (14, busy), (13, dio1), (6, rxen)],
                              "diff": [(21, "GND")]}, tol=0.6, nom="E22-900M22S")
 
+def bouton(C, ref):
+    """Bouton 6 x 6 a quatre pattes (TS-1102S), entree d'un cote et masse de l'autre. Sur un bouton 6 x 6 ordinaire,
+    les deux pattes face a face (de part et d'autre du corps) forment une meme borne. Rend :
+      OK          le cablage marche quel que soit le sens des liaisons internes (pastilles utiles en diagonale) ;
+      MEME COTE   il ne marche que si les deux pattes d'un meme cote forment une borne ; dans le cas ordinaire,
+                  chaque borne relie l'entree a la masse et le bouton est vu enfonce en permanence ;
+      FACE A FACE il ne marche que dans le cas ordinaire ;  INCOMPATIBLE  il ne marche dans aucun cas."""
+    x0, y0, bas, rot = C.cpl[ref]
+    P = sorted(C.pads[bas], key=lambda q: math.hypot(q[0] - x0, q[1] - y0))[:4]
+    ex = max(q[0] for q in P) - min(q[0] for q in P); ey = max(q[1] for q in P) - min(q[1] for q in P)
+    cote = (lambda q: q[0] > x0) if ex > ey else (lambda q: q[1] > y0)     # cote du corps d'ou sort la patte
+    rang = (lambda q: q[1] > y0) if ex > ey else (lambda q: q[0] > x0)     # rang le long de ce cote
+    libre = lambda q: sum(1 for qs in C.pads.values() for p in qs if p[3] == q[3]) == 1
+    def marche(cle):                                                       # une borne = les pastilles de meme cle
+        bornes = [{q[3] for q in P if cle(q) == v and not libre(q)} for v in (False, True)]
+        return all(len(b) == 1 for b in bornes) and bornes[0] != bornes[1]
+    face, meme = marche(rang), marche(cote)
+    etat = "OK" if face and meme else "MEME COTE" if meme else "FACE A FACE" if face else "INCOMPATIBLE"
+    detail = {"OK": "marche quel que soit le sens des liaisons internes",
+              "MEME COTE": "enfonce en permanence si les pattes face a face sont reliees (cas ordinaire)",
+              "FACE A FACE": "ne marche que si les pattes face a face sont reliees", "INCOMPATIBLE": "ne marche dans aucun cas"}[etat]
+    C.rapport.append((ref, "TS-1102S", etat, [detail], rot, bas))
+    return etat
+
 CARTES = {}
 def carte(nom, base, cpl):
     def deco(f): CARTES[nom] = (base, cpl, f); return f
@@ -41,7 +65,9 @@ def chef(C):
     C.controler("U5", "SOIC8W", {"egal": [(4, "GND"), (8, "3V3"), (1, u1("P0.06")), (2, u1("P0.26")), (5, u1("P1.09")), (6, u1("P0.08"))]}, nom="W25Q32")
     gps(C, "U10", u1("P0.10"), u1("P1.06")); esd(C, "U16")
     C.controler("Q1", "SOT23", {"egal": [(2, ("U6", 1)), (3, ("U2", 5))], "diff": [(1, 2), (1, 3)]}, nom="AO3401A")
+    bouton(C, "SW1")
 
+@carte("Portatif V2.1.2", "portatif/gerber_v212/recepteur_v212", "portatif/recepteur_v21_centroid.csv")
 @carte("Portatif", "portatif/gerber_v211/recepteur_v211", "portatif/recepteur_v21_centroid.csv")
 def portatif(C):
     C.controler("U1", "E73", E73_ALIM)
@@ -57,6 +83,7 @@ def portatif(C):
                                 "vers": [(4, "L4"), (3, "L3"), (1, "R19"), (6, "FB1")]}, tol=0.2, nom="SKY65405-21")
     gps(C, "U10", u1("P0.10"), u1("P1.06"), vcc=None); esd(C, "U16")
     for q in ("Q1", "Q2"): C.controler(q, "SOT23", {"egal": [(2, "GND")], "diff": [(1, 3), (1, "GND"), (3, "GND")]}, nom="S8050")
+    for sw in ("SW1", "SW2", "SW3", "SW4"): bouton(C, sw)
 
 @carte("Dos de l'ecran", "dos_ecran/gerber/dos_ecran", "dos_ecran/dos_ecran_centroid.csv")
 def dos(C):
@@ -65,6 +92,7 @@ def dos(C):
     tp4056(C, "U2"); protection(C, "U3", "U4"); ldo(C, "U6")
     C.controler("U9", "SOT236", {"egal": [(2, "GND"), (4, u1("P0.09"))], "diff": [(1, 5), (1, "GND"), (3, "GND"), (5, "GND")]}, nom="SX1308")
     C.controler("Q1", "SOT23", {"egal": [(2, ("U6", 1)), (3, ("U2", 5))], "diff": [(1, 2), (1, 3)]}, nom="AO3401A")
+    bouton(C, "SW1")
 
 @carte("Nacelle drone", "nacelle/gerber/nacelle_drone", "nacelle/nacelle_drone_centroid.csv")
 def nacelle(C):
@@ -73,9 +101,13 @@ def nacelle(C):
     tp4056(C, "U2", u1("P0.28")); ldo(C, "U6")
     C.controler("Q2", "SOT23", {"egal": [(1, u1("P1.13")), (2, "3V3")], "diff": [(3, "GND"), (3, "3V3")]}, nom="AO3401A")
     gps(C, "U5", u1("P0.01"), u1("P0.00"), vcc=("Q2", 3))
+    bouton(C, "SW1")
 
 # ecarts connus (materiel/BROCHAGE.md, controle du 2 decembre 2026) : le controle echoue seulement sur un ecart nouveau
-CONNUS = {("Toit chef", "U16"): "AMBIGU", ("Portatif", "U16"): "AMBIGU"}   # USBLC6 symetrique : sans consequence
+CONNUS = {("Toit chef", "U16"): "AMBIGU", ("Portatif", "U16"): "AMBIGU", ("Portatif V2.1.2", "U16"): "AMBIGU"}   # USBLC6 symetrique : sans consequence
+# boutons TS-1102S, controle du 7 decembre 2026 : entree et masse chacune sur les deux pastilles d'un meme cote (BROCHAGE.md)
+CONNUS.update({(c, sw): "MEME COTE" for c, sws in (("Toit chef", ["SW1"]), ("Portatif", ["SW1", "SW2", "SW3", "SW4"]),
+                                                  ("Dos de l'ecran", ["SW1"]), ("Nacelle drone", ["SW1"])) for sw in sws})
 
 def xc6206(C, ref): C.controler(ref, "SOT23", {"egal": [(1, "GND")], "diff": [(2, "GND"), (3, "GND"), (2, 3)]}, nom="XC6206")
 

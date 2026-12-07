@@ -23,3 +23,7 @@ jobs:
         run: python3 materiel/outils/brochages_cartes.py
       - name: Empreintes corrigees (USB-C, bouton, LED et diodes)
         run: python3 materiel/outils/empreintes.py
+      - name: Portatif V2.1.2 (boutons en diagonale, rien d'autre de change depuis la V2.1.1)
+        run: python3 materiel/portatif/corriger_boutons.py --verifier
+      - name: Archives PCBWay du portatif (identiques aux fichiers du depot)
+        run: python3 materiel/portatif/dossier_pcbway.py --verifier

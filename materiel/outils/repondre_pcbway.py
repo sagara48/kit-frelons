@@ -5,15 +5,20 @@ python3 repondre_pcbway.py devis.xls reponses.csv sortie.xls
 reponses.csv : deux colonnes séparées par un point-virgule, « Designator;Reply » ; le repère est écrit comme dans le
 devis (« R1,R2 ») ; une réponse qui contient un point-virgule se met entre guillemets. Le programme refuse d'écrire si un repère du CSV manque dans le devis ou si une ligne du devis qui
 porte une note de PCBWay reste sans réponse, puis il relit sa sortie : seules les cellules de réponse doivent différer.
+Mise en page : la colonne des réponses est élargie et les lignes des réponses longues sont agrandies, pour que tout
+le texte se lise sans cliquer dans la cellule (le devis d'origine a des hauteurs de ligne fixes).
 Dépendances : xlrd, xlwt, xlutils (pip install xlrd xlwt xlutils).
 """
 import csv
 import sys
+import textwrap
 
 import xlrd
 from xlutils.copy import copy
 
 COL_REPERE, COL_NOTE, COL_REPONSE = 1, 14, 15          # *Designator, *PCBWay Note, Customer Reply
+LARGEUR = 60                                           # largeur de la colonne des réponses, en caractères
+INTERLIGNE = 15                                        # points par ligne de texte
 
 
 def texte(v):
@@ -44,6 +49,12 @@ def repondre(devis, reponses_csv, sortie):
         page.write(r, COL_REPONSE, reponse)
         if style is not None:
             page._Worksheet__rows[r]._Row__cells[COL_REPONSE].xf_idx = style.xf_idx
+        nb = sum(max(1, len(textwrap.wrap(l, LARGEUR - 8))) for l in reponse.split("\n"))
+        rang = page.row(r)
+        if nb > 1 and nb * INTERLIGNE * 20 + 80 > rang.height:              # hauteurs en vingtièmes de point
+            rang.height_mismatch = True
+            rang.height = nb * INTERLIGNE * 20 + 80
+    page.col(COL_REPONSE).width = 256 * LARGEUR
     ecrit.save(sortie)
     # relecture : seules les réponses changent
     relu = xlrd.open_workbook(sortie).sheet_by_index(0)
