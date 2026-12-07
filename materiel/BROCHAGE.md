@@ -352,3 +352,29 @@ soudure à surveiller sur les photos de pose.
 - Portatif U5 (ME6211) : la broche 4 (non connectée) n'a pas de pastille ; sans effet électrique.
 - Buzzer BZ1 (MLT-8530) : « + » sur la pastille haut gauche, « − » en bas à gauche, pastilles factices à droite, comme la fiche Huaneng.
 - Connecteurs des voies (JST PH 6) : même empreinte et même ordre des deux côtés, câble droit.
+
+## Composants remplacés à la commande PCBWay (décembre 2026)
+
+PCBWay renvoie pour chaque carte un devis de composants (`.xls`) avec ses questions ; les réponses vont dans la colonne
+« Customer Reply ». Outil : `python3 materiel/outils/repondre_pcbway.py devis.xls reponses.csv sortie.xls` (il refuse
+d'écrire si une question reste sans réponse et vérifie que rien d'autre ne change). Fichiers dans `<carte>/pcbway/`.
+
+| Carte | Repère | Nomenclature | Retenu | Pourquoi |
+|---|---|---|---|---|
+| Portatif, dos de l'écran | U3 | Fortune FS8205A (C14212) | HXY MOSFET 8205A (LCSC C5148694), TSSOP-8 | FS8205A arrêté. Même brochage (1 et 8 drains ; 2, 3 source 1 ; 4 grille 1 ; 5 grille 2 ; 6, 7 source 2), 20 V, 6 A |
+| Portatif | FB1 | référence LCSC C1017 | Sunlord GZ1005D601TF (C14182), 0402, 600 Ω | la référence de la nomenclature était une perle en 0805 ; l'empreinte est en 0402 |
+| Dos de l'écran | U4 | DW01A | DW01A (ou DW01) de marque Slkor | proposé par PCBWay. Même brochage, seuil de surcharge de 4,25 à 4,30 V ; la broche 4 (TD) n'est reliée à rien sur la carte. La référence LCSC C351410 de la nomenclature est d'ailleurs un DW01A PUOLOP, pas Fortune |
+
+Les autres références d'achat proposées par PCBWay (résistances, condensateurs, LED, USB-C, TP4056-42-ESOP8,
+ME6211C33M5G-N) sont celles des numéros LCSC de la nomenclature : valeur, boîtier et tension relus une à une.
+
+**Portatif** (`portatif/pcbway/`) : devis final du 7 décembre pour 2 cartes, les deux remplacements pris en compte :
+composants 136,66 $, assemblage 88 $, circuits imprimés 255,48 $, soit 480,14 $. Les mêmes références y sont comptées
+plus cher que sur le devis du dos de l'écran (module E73 : 12,35 $ contre 8,23 $ ; 14,73 $ d'écart en tout).
+
+**Dos de l'écran** (`dos_ecran/pcbway/`) : devis du 7 décembre, 20 questions ; réponses dans `reponses_2026-12-07.csv`
+et dans le fichier `..._reply.xls` à renvoyer. Contrôles faits avant de répondre : nomenclature du devis identique à
+celle du dépôt (28 lignes) ; écartement des pastilles de chaque composant à deux broches relu dans les Gerber
+(0402, 0603, 0805, SMA, 4 × 4) ; câblage de la protection (U3, U4) relu. Sens de LED1, sans repère en sérigraphie :
+cathode sur la pastille reliée à la masse, à X = 140,4 mm (côté bord de carte) ; indiqué à PCBWay dans la réponse.
+Restent à chiffrer par PCBWay : U3, l'assemblage et les circuits imprimés.

@@ -1,0 +1,21 @@
+Designator;Reply
+U2;OK
+U3;Discontinued: please use the same replacement as on our board recepteur_v21 (T-3FR8W1173826A, U3) of this order, which you already quoted: 8205A, HXY MOSFET, TSSOP-8, LCSC C5148694 (dual N-MOSFET, common drain, 20 V 6 A, pinout 1,8 = D / 2,3 = S1 / 4 = G1 / 5 = G2 / 6,7 = S2).
+U4;OK: Slkor DW01A (or Slkor DW01) accepted, SOT-23-6, same pinout as Fortune DW01A (1 OD / 2 CS / 3 OC / 4 TD / 5 VCC / 6 GND), overcharge detection 4.25 to 4.30 V.
+U6;OK
+J1;OK
+J2;OK
+R1,R2;OK
+R3;OK
+R4,R5,R9;OK
+R6;OK
+R7,R8;OK
+R12;OK
+R14,R16,R17;OK
+R15;OK
+C3,C11;OK
+C1,C4;OK
+C5,C6;OK
+C7;OK
+C10;OK
+LED1;OK. Polarity (no mark on the silkscreen): cathode = pad connected to GND (pad at X = 140.4 mm, nearest to the board edge), anode = pad next to R9 (X = 138.8 mm).
