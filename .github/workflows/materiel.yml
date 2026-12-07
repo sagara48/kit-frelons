@@ -25,5 +25,7 @@ jobs:
         run: python3 materiel/outils/empreintes.py
       - name: Portatif V2.1.2 (boutons en diagonale, rien d'autre de change depuis la V2.1.1)
         run: python3 materiel/portatif/corriger_boutons.py --verifier
-      - name: Archives PCBWay du portatif (identiques aux fichiers du depot)
-        run: python3 materiel/portatif/dossier_pcbway.py --verifier
+      - name: Dos de l'ecran V1.1 et toit chef V1.1 (bouton en diagonale, rien d'autre de change)
+        run: python3 materiel/outils/boutons_diagonale.py --verifier
+      - name: Archives PCBWay (portatif, dos de l'ecran, toit chef) identiques aux fichiers du depot
+        run: python3 materiel/outils/dossier_pcbway.py --verifier

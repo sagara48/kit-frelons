@@ -5,16 +5,19 @@ python3 repondre_pcbway.py devis.xls reponses.csv sortie.xls
 reponses.csv : deux colonnes séparées par un point-virgule, « Designator;Reply » ; le repère est écrit comme dans le
 devis (« R1,R2 ») ; une réponse qui contient un point-virgule se met entre guillemets. Le programme refuse d'écrire si un repère du CSV manque dans le devis ou si une ligne du devis qui
 porte une note de PCBWay reste sans réponse, puis il relit sa sortie : seules les cellules de réponse doivent différer.
-Mise en page : la colonne des réponses est élargie et les lignes des réponses longues sont agrandies, pour que tout
-le texte se lise sans cliquer dans la cellule (le devis d'origine a des hauteurs de ligne fixes).
+Mise en page : la colonne des réponses est élargie, ses cellules passent en retour à la ligne automatique et les lignes
+des réponses longues sont agrandies, pour que tout le texte se lise sans cliquer dans la cellule (le devis d'origine a
+des hauteurs de ligne fixes, et selon les devis des cellules sans retour à la ligne). Le reste du style est conservé.
 Dépendances : xlrd, xlwt, xlutils (pip install xlrd xlwt xlutils).
 """
 import csv
 import sys
 import textwrap
+from copy import deepcopy
 
 import xlrd
-from xlutils.copy import copy
+import xlwt
+from xlutils.filter import XLRDReader, XLWTWriter, process
 
 COL_REPERE, COL_NOTE, COL_REPONSE = 1, 14, 15          # *Designator, *PCBWay Note, Customer Reply
 LARGEUR = 60                                           # largeur de la colonne des réponses, en caractères
@@ -41,14 +44,15 @@ def repondre(devis, reponses_csv, sortie):
     sans = [k for k, r in lignes.items() if texte(feuille.cell_value(r, COL_NOTE)) and k not in reponses and not texte(feuille.cell_value(r, COL_REPONSE))]
     if inconnus or sans:
         sys.exit(f"repères absents du devis : {inconnus} ; notes de PCBWay sans réponse : {sans}")
-    ecrit = copy(lu)
+    copieur = XLWTWriter()                               # copie du classeur, avec la table de ses styles
+    process(XLRDReader(lu, "devis.xls"), copieur)
+    ecrit, styles = copieur.output[0][1], copieur.style_list
     page = ecrit.get_sheet(0)
     for repere, reponse in reponses.items():
         r = lignes[repere]
-        style = page._Worksheet__rows[r]._Row__cells.get(COL_REPONSE)     # garder le style de la cellule d'origine
-        page.write(r, COL_REPONSE, reponse)
-        if style is not None:
-            page._Worksheet__rows[r]._Row__cells[COL_REPONSE].xf_idx = style.xf_idx
+        style = deepcopy(styles[feuille.cell_xf_index(r, COL_REPONSE)])   # style de la cellule d'origine...
+        style.alignment.wrap = xlwt.Alignment.WRAP_AT_RIGHT               # ... avec le retour à la ligne
+        page.write(r, COL_REPONSE, reponse, style)
         nb = sum(max(1, len(textwrap.wrap(l, LARGEUR - 8))) for l in reponse.split("\n"))
         rang = page.row(r)
         if nb > 1 and nb * INTERLIGNE * 20 + 80 > rang.height:              # hauteurs en vingtièmes de point

@@ -340,10 +340,10 @@ Les cartes ont été dessinées avec un ordre symétrique (NC, CC, D+, D−, D�
 - **D+/D−** (toit chef et portatif seulement) : les pastilles centrales réunies mettent D+ et D− en court-circuit. Aucun
   firmware n'utilise les données USB : sans effet aujourd'hui, mais l'USB données est inutilisable sur ces cartes.
 
-### Boutons TS-1102S : entrée et masse chacune d'un côté (corrigé sur le portatif en V2.1.2)
+### Boutons TS-1102S : entrée et masse chacune d'un côté (corrigé sur le portatif V2.1.2, le dos de l'écran V1.1 et le toit chef V1.1)
 
-Sur le toit chef, le portatif jusqu'à la V2.1.1, le dos de l'écran et la nacelle, les deux pastilles d'un même côté du
-bouton sont sur le même signal (sur le portatif : entrée à gauche, masse à droite). Or, sur un bouton 6 × 6 ordinaire,
+Sur les fichiers d'origine du toit chef, du dos de l'écran et de la nacelle, et sur le portatif jusqu'à la V2.1.1, les
+deux pastilles d'un même côté du bouton sont sur le même signal (sur le portatif : entrée à gauche, masse à droite). Or, sur un bouton 6 × 6 ordinaire,
 ce sont les deux pattes **face à face** (de part et d'autre du corps) qui forment une même borne : dans la bibliothèque
 KiCad, les empreintes C&K PTS645, Omron B3S-1000, E-Switch TL3342 et l'empreinte générique 6 × 6 portent le même numéro
 de pastille à gauche et à droite. Le dessin de la fiche du TS-1102S n'a pas pu être lu ; s'il est fait comme les autres,
@@ -356,9 +356,15 @@ chaque borne relie l'entrée à la masse et **le bouton est vu enfoncé en perma
   (6,56 mm² en tout). Contrôles du script : rien d'ajouté, rien de retiré ailleurs, les 11 autres fichiers identiques à
   la V2.1.1, 321 pastilles sur les mêmes liaisons, entrées toujours sur P1.10, P0.03, P0.29 et P0.31 ; fichier relu par
   un second lecteur Gerber (232 îlots de cuivre au lieu de 224).
-- **Toit chef, dos de l'écran, nacelle (un bouton chacun) et portatif V2.1.1** : à la réception, bouton relâché, mesurer
+- **Dos de l'écran V1.1 et toit chef V1.1** (`dos_ecran/gerber_v11/`, `toit_chef/gerber_v11/`, archives
+  `dos_ecran_v11_pcbway.zip` et `toit_chef_v11_pcbway.zip`, outil `outils/boutons_diagonale.py`) : même correction, un
+  bouton par carte, un bout de piste retiré de chaque côté. Dos de l'écran : entrée (P0.24) en bas à gauche, masse en
+  haut à droite, 1,56 mm² retirés. Toit chef : entrée (P0.29) en bas à droite, masse en haut à gauche, 0,74 mm² retirés.
+  Mêmes contrôles : rien d'ajouté, rien de retiré ailleurs, tous les autres fichiers identiques à ceux d'origine (ceux
+  que PCBWay a reçus), 204 et 215 pastilles sur les mêmes liaisons, relecture par un second lecteur Gerber.
+- **Nacelle (un bouton), et toute carte fabriquée avec les fichiers d'origine** : à la réception, bouton relâché, mesurer
   au multimètre entre les deux côtés du bouton. Continuité → retouche : dessouder et relever deux pattes en diagonale
-  (une de chaque côté). Le cuivre peut aussi être corrigé de la même façon avant fabrication.
+  (une de chaque côté).
 - Contrôle automatique : `brochages_cartes.py` rend pour chaque bouton « OK » (marche dans les deux cas) ou « MEME COTE »
   (enfoncé en permanence si les pattes face à face sont reliées).
 
@@ -393,6 +399,7 @@ d'écrire si une question reste sans réponse et vérifie que rien d'autre ne ch
 | Portatif, dos de l'écran | U3 | Fortune FS8205A (C14212) | HXY MOSFET 8205A (LCSC C5148694), TSSOP-8 | FS8205A arrêté. Même brochage (1 et 8 drains ; 2, 3 source 1 ; 4 grille 1 ; 5 grille 2 ; 6, 7 source 2), 20 V, 6 A |
 | Portatif | FB1 | référence LCSC C1017 | Sunlord GZ1005D601TF (C14182), 0402, 600 Ω | la référence de la nomenclature était une perle en 0805 ; l'empreinte est en 0402 |
 | Dos de l'écran | U4 | DW01A | DW01A (ou DW01) de marque Slkor | proposé par PCBWay. Même brochage, seuil de surcharge de 4,25 à 4,30 V ; la broche 4 (TD) n'est reliée à rien sur la carte. La référence LCSC C351410 de la nomenclature est d'ailleurs un DW01A PUOLOP, pas Fortune |
+| Toit chef | U3 | FS8205A (Fortune) | 8205A HXY MOSFET (C5148694), TSSOP-8 | même composant arrêté, même câblage : remplacé d'avance dans la nomenclature rev B jointe aux Gerber V1.1 |
 
 Les autres références d'achat proposées par PCBWay (résistances, condensateurs, LED, USB-C, TP4056-42-ESOP8,
 ME6211C33M5G-N) sont celles des numéros LCSC de la nomenclature : valeur, boîtier et tension relus une à une.
@@ -407,7 +414,7 @@ encore : le dossier d'origine (11 novembre) ne donnait pas le sens de LED1, D1 e
   sens de LED1, D1, D2 et LS1, rappel sur la ligne U2 de ne pas fabriquer avec les Gerber V2.1.
 - Nomenclature **rev C** (`recepteur_v21_BOM.csv`) : U3 et FB1 tels qu'achetés, sens des composants sans repère en
   colonne « Notes ».
-- Archives à joindre, reconstruites à l'identique par `portatif/dossier_pcbway.py` : `recepteur_v212_pcbway.zip`
+- Archives à joindre, reconstruites à l'identique par `outils/dossier_pcbway.py` : `recepteur_v212_pcbway.zip`
   (U2 et boutons corrigés) ou `recepteur_v211_pcbway.zip` (U2 seul) ; notice, 12 fichiers Gerber et perçages,
   nomenclature, placement.
 - `mail_2026-12-07.txt` : les projets de mail.
@@ -418,3 +425,12 @@ celle du dépôt (28 lignes) ; écartement des pastilles de chaque composant à 
 (0402, 0603, 0805, SMA, 4 × 4) ; câblage de la protection (U3, U4) relu. Sens de LED1, sans repère en sérigraphie :
 cathode sur la pastille reliée à la masse, à X = 140,4 mm (côté bord de carte) ; indiqué à PCBWay dans la réponse.
 Restent à chiffrer par PCBWay : U3, l'assemblage et les circuits imprimés.
+À envoyer avec les réponses : `dos_ecran_v11_pcbway.zip` (bouton corrigé ; nomenclature rev B : U3 = 8205A HXY, DW01A
+Slkor accepté, sens de LED1 en colonne « Notes »). Projets de mail dans `dos_ecran/pcbway/mail_2026-12-07.txt`.
+
+**Toit chef** (`toit_chef/pcbway/`) : pas encore en fabrication le 7 décembre, pas de devis de composants reçu. À envoyer :
+`toit_chef_v11_pcbway.zip` (bouton corrigé ; nomenclature rev B). Sa nomenclature d'origine portait le même FS8205A
+arrêté : il y est remplacé d'avance par le 8205A HXY (C5148694), le câblage de la protection étant le même que sur les
+deux autres cartes (contrôlé dans le cuivre, broche TD du DW01A sans liaison). Sens de LED1, sans repère en sérigraphie :
+cathode sur la pastille reliée à la masse, à Y = 36,6 mm (la plus éloignée de R9). Projet de mail dans
+`toit_chef/pcbway/mail_2026-12-07.txt`.

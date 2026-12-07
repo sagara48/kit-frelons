@@ -17,7 +17,7 @@ et les autres cartes ne se chargent que dans un sens de la fiche (défaut d'empr
 - [ ] Contrôle visuel : ponts de soudure, composants manquants, LED et diodes dans le bon sens (cathode côté masse pour les LED).
 - [ ] Boutons TS-1102S, **au multimètre, bouton relâché** : pas de continuité entre les deux côtés du bouton. Continuité permanente
       = bouton vu toujours appuyé : relever deux pattes en diagonale (voir `materiel/BROCHAGE.md`, « Boutons TS-1102S »).
-      Le portatif V2.1.2 est câblé pour marcher dans les deux cas.
+      Le portatif V2.1.2, le dos de l'écran V1.1 et le toit chef V1.1 sont câblés pour marcher dans les deux cas.
 - [ ] Résistance 3V3 ↔ GND et entrée accu ↔ GND : plus de quelques kΩ.
 
 **Platine de programmation (rev2)**

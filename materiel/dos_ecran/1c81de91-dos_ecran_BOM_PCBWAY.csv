@@ -3,8 +3,8 @@ Item,Qty per board,Designator,Manufacturer,Mfg Part #,Description / Value,Packag
 2,1,U7,Ebyte,E22-900M22S,E22-900M22S,Ebyte 14x20 castellated 22 pins,SMD,LCSC,C411293,
 3,2,"BT1,BT2",MYOUNG,BH-18650-A1AJ005,18650 holder BH-18650-A1AJ005,THT 2 pins (70 mm),THT,LCSC,C5290176,"Battery holder, + terminal on the side marked +"
 4,1,U2,Top Power,TP4056,TP4056,ESOP-8 (thermal pad GND),SMD,LCSC,C16581,
-5,1,U3,Fortune,FS8205A,FS8205A,TSSOP-8,SMD,LCSC,C14212,
-6,1,U4,Fortune,DW01A,DW01A,SOT-23-6,SMD,LCSC,C351410,
+5,1,U3,HXY MOSFET,8205A,8205A dual N-MOSFET (replaces FS8205A),TSSOP-8,SMD,LCSC,C5148694,
+6,1,U4,Fortune,DW01A,DW01A,SOT-23-6,SMD,LCSC,C351410,"Slkor DW01A accepted (PCBWay quotation of 2026-12-07)"
 7,1,U9,,SX1308,SX1308,SOT-23-6,SMD,LCSC,C78162,
 8,1,U6,Microne,ME6211C33M5G,ME6211C33M5G,SOT-23-5,SMD,LCSC,C82942,
 9,1,Q1,Alpha & Omega,AO3401A,AO3401A,SOT-23,SMD,LCSC,C15127,
@@ -26,4 +26,4 @@ Item,Qty per board,Designator,Manufacturer,Mfg Part #,Description / Value,Packag
 25,2,"C5,C6",,,22uF 0805,0805,SMD,LCSC,C45783,
 26,1,C7,,,1uF 0603,0603,SMD,LCSC,C15849,
 27,1,C10,,,10uF 0603,0603,SMD,LCSC,C19702,
-28,1,LED1,,,LED red 0603,0603,SMD,LCSC,C2286,
+28,1,LED1,,,LED red 0603,0603,SMD,LCSC,C2286,"No polarity mark on the board: cathode = pad connected to GND, at X = 140.4 mm (the pad nearest to the board edge)"

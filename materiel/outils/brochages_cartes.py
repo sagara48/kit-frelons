@@ -58,6 +58,7 @@ def carte(nom, base, cpl):
     def deco(f): CARTES[nom] = (base, cpl, f); return f
     return deco
 
+@carte("Toit chef V1.1", "toit_chef/gerber_v11/toit_chef_v11", "toit_chef/toit_chef_centroid.csv")
 @carte("Toit chef", "toit_chef/gerber/toit_chef", "toit_chef/toit_chef_centroid.csv")
 def chef(C):
     C.controler("U1", "E73", E73_ALIM)
@@ -85,6 +86,7 @@ def portatif(C):
     for q in ("Q1", "Q2"): C.controler(q, "SOT23", {"egal": [(2, "GND")], "diff": [(1, 3), (1, "GND"), (3, "GND")]}, nom="S8050")
     for sw in ("SW1", "SW2", "SW3", "SW4"): bouton(C, sw)
 
+@carte("Dos de l'ecran V1.1", "dos_ecran/gerber_v11/dos_ecran_v11", "dos_ecran/dos_ecran_centroid.csv")
 @carte("Dos de l'ecran", "dos_ecran/gerber/dos_ecran", "dos_ecran/dos_ecran_centroid.csv")
 def dos(C):
     C.controler("U1", "E73", E73_ALIM)
@@ -104,8 +106,9 @@ def nacelle(C):
     bouton(C, "SW1")
 
 # ecarts connus (materiel/BROCHAGE.md, controle du 2 decembre 2026) : le controle echoue seulement sur un ecart nouveau
-CONNUS = {("Toit chef", "U16"): "AMBIGU", ("Portatif", "U16"): "AMBIGU", ("Portatif V2.1.2", "U16"): "AMBIGU"}   # USBLC6 symetrique : sans consequence
-# boutons TS-1102S, controle du 7 decembre 2026 : entree et masse chacune sur les deux pastilles d'un meme cote (BROCHAGE.md)
+CONNUS = {(c, "U16"): "AMBIGU" for c in ("Toit chef", "Toit chef V1.1", "Portatif", "Portatif V2.1.2")}   # USBLC6 symetrique : sans consequence
+# boutons TS-1102S, controle du 7 decembre 2026 : entree et masse chacune sur les deux pastilles d'un meme cote (BROCHAGE.md).
+# Corrige par coupe du cuivre sur le portatif V2.1.2, le dos de l'ecran V1.1 et le toit chef V1.1 : ces cartes rendent OK.
 CONNUS.update({(c, sw): "MEME COTE" for c, sws in (("Toit chef", ["SW1"]), ("Portatif", ["SW1", "SW2", "SW3", "SW4"]),
                                                   ("Dos de l'ecran", ["SW1"]), ("Nacelle drone", ["SW1"])) for sw in sws})
 
