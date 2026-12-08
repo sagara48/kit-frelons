@@ -693,9 +693,9 @@ sur une carte.** Aucune ligne échangée avec l'appli ne change.
 
 - **Essayé sur ordinateur** : 25 vérifications de plus (458 pour le portatif). Points repris à l'identique, attente de
   l'heure, 13 heures après, autre tag, points effacés, données abîmées ; nid à 900 m, longues marches avec plus de
-  mesures que la mémoire n'en garde, estimation figée pendant une reconstruction, départ à plus de 16 km. Quinze
-  erreurs introduites exprès dans la logique sont détectées ; une seizième ne l'est pas, elle touche un contrôle
-  doublé par un autre.
+  mesures que la mémoire n'en garde, estimation figée pendant une reconstruction, départ à plus de 16 km. Quatorze
+  erreurs introduites exprès dans la logique sont détectées ; deux autres ne changent rien de visible (un contrôle
+  doublé par un autre, un arrondi du centre de la grille). Les essais nouveaux passent sur 120 tirages différents.
 - **Compilé** : portatif. Mémoire vive : 3,6 ko de plus pour les mesures, 0,8 ko pour les points.
 - **À faire à la première carte** (`MISE_EN_ROUTE.md`, « Portatif ») :
   - deux tours, deux points, extinction, rallumage : « 2 points de relevé repris », même nid ;
