@@ -8,6 +8,7 @@
 #include <zephyr/drivers/pwm.h>
 #include <zephyr/drivers/adc.h>
 #include <zephyr/drivers/display.h>
+#include <zephyr/pm/device.h>
 #include <zephyr/sys/poweroff.h>
 #include <hal/nrf_gpio.h>
 #include <math.h>
@@ -40,15 +41,27 @@ void poche(bool on)
 	else { display_blanking_off(ecran); }
 }
 
-void eteindre(void)
+/* L'extinction est demandee ici (touche, commande de l'appli, accu vide) et executee par la boucle principale : elle
+ * seule dessine a l'ecran, et une commande « off » arrivee pendant un dessin se serait croisee avec lui. */
+static volatile bool arret;
+void eteindre(void) { arret = true; }
+bool extinction_demandee(void) { return arret; }
+
+/* Boucle principale seulement. Tout ce qui reste alimente quand la puce s'eteint est mis au repos d'abord. */
+void extinction(void)
 {
+	k_mutex_lock(&g_verrou, K_FOREVER);                      /* plus aucune commande de l'appli */
 	ui_message("Extinction", 800);
-	for (int i = 0; i < 10; i++) { ui_tick(); k_msleep(50); }
+	for (int i = 0; i < 10; i++) { ui_tick(); chien(); k_msleep(50); }
+	cfg_flush();                                             /* reglages changes depuis moins de 5 s */
+	radio_arret();                                           /* preampli coupe */
+	capteurs_arret();                                        /* boussole au repos */
 	display_blanking_on(ecran);
+	pm_device_action_run(ecran, PM_DEVICE_ACTION_SUSPEND);   /* ecran en sommeil (commande « sleep in ») */
 	led_set_brightness(ret, 0, 0);
 	pwm_set_dt(&buz_pwm, 0, 0);
 	gpio_pin_set_dt(&vib, 0); gpio_pin_set_dt(&led, 0);
-	while (gpio_pin_get_dt(&sw[3]) == 1) k_msleep(20);       /* attendre que la touche soit relachee */
+	while (gpio_pin_get_dt(&sw[3]) == 1) { chien(); k_msleep(20); }   /* attendre que la touche soit relachee */
 	k_msleep(100);
 	nrf_gpio_cfg_sense_input(31, NRF_GPIO_PIN_PULLUP, NRF_GPIO_PIN_SENSE_LOW);   /* SW4 rallume */
 	sys_poweroff();
@@ -108,6 +121,7 @@ static void menu_choisir(int i)
 	case 7: rfcal_debut(); break;
 	case 8: antenne_choisir(!g_cfg.antenne); break;
 	case 9: mini_effacer(); ui_message("Mini-carte effacee", 1200); break;
+	case 10: ecoute_choisir(!g_cfg.ecoute); break;
 	default: break;
 	}
 }

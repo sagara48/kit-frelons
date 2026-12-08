@@ -75,8 +75,20 @@ static void gps_traiter(char *l)
 /* ---------- tags entendus pendant la periode ---------- */
 static struct { air_tag_t t[32]; int n; } V;
 static struct k_spinlock vl;
-/* ecoute « loin » (commun/include/ecoute.h) : PHY codee seule quand plus aucun tag n'arrive en 1M */
+/* Ecoute des tags (commun/include/ecoute.h) : 1M seul, sans interruption. La nacelle n'a pas de reglage : ECOUTE_AUTO
+ * a 1, a la compilation, rendrait l'ecoute double et « loin » des tags a PHY codee (comme avant la 1.3.0). */
+#define ECOUTE_AUTO 0
 static ecoute_t ecoute;
+static struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_NONE, .interval = 0x0060, .window = 0x0060 };
+static void ecoute_lancer(void)
+{
+	int f = ecoute_format(&ecoute);
+	bt_le_scan_stop();
+	/* 1M seul : ecoute continue (fenetre egale a l'intervalle). A deux formats, le controleur partage l'intervalle. */
+	sp.options = f == ECOUTE_1M ? BT_LE_SCAN_OPT_NONE : BT_LE_SCAN_OPT_CODED | (f == ECOUTE_CODEE ? BT_LE_SCAN_OPT_NO_1M : 0);
+	sp.window = f == ECOUTE_1M ? 0x0060 : 0x0050;
+	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }   /* format refuse : 1M seul */
+}
 static void recu(const struct bt_le_scan_recv_info *info, struct net_buf_simple *buf)
 {
 	tag_trame_t t;
@@ -224,19 +236,15 @@ int main(void)
 	if (bt_enable(NULL)) return 0;
 	bt_le_scan_cb_register(&scb);
 	ecoute_init(&ecoute, k_uptime_get_32());
-	struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_CODED, .interval = 0x0060, .window = 0x0050 };
-	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }
+	ecoute_regler(&ecoute, ECOUTE_AUTO, k_uptime_get_32());
+	ecoute_lancer();
 
 	int64_t t = k_uptime_get(), appui = -1;
 	for (;;) {
 		int periode = lent ? 2000 : 500;
 		t += periode;
 		cycle(t - periode);
-		if (ecoute_tick(&ecoute, k_uptime_get_32())) {
-			bt_le_scan_stop();
-			sp.options = BT_LE_SCAN_OPT_CODED | (ecoute.loin ? BT_LE_SCAN_OPT_NO_1M : 0);
-			if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_CODED; if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); } }
-		}
+		if (ecoute_tick(&ecoute, k_uptime_get_32())) ecoute_lancer();   /* reglage automatique seulement */
 		while (k_uptime_get() < t) {
 			char l[100];
 			while (!k_msgq_get(&nmea, l, K_NO_WAIT)) gps_traiter(l);

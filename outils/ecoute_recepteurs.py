@@ -3,6 +3,10 @@
 
 Calcul d'appui de docs/AMELIORATIONS.md (« Firmwares »). Rien n'est mesure : c'est le modele du controleur Bluetooth
 Nordic tel que sa documentation le decrit, a confirmer sur les cartes avec l'emetteur d'essai.
+« Versions publiees » : toit 1.8.0, voies 2.2.0, portatif 1.8.0, nacelle 1.2.0 (ecoute double).
+Versions suivantes (toit 1.9.0, voies 2.3.0, portatif 1.9.0, nacelle 1.3.0) : « 1M seul, continu » sur le portatif et
+la nacelle, « 1M seul, canal au top » sur le toit. Le canal impose n'a pas ete retenu pour un recepteur seul : il ne
+change presque rien (lignes « canal impose »).
 
 Modele du recepteur (controleur Nordic, nRF Connect SDK 3.1.0) :
   - l'ecoute est decoupee en intervalles (60 ms dans tous les firmwares du kit) ; le canal d'annonce change a chaque
@@ -57,12 +61,13 @@ def entendu(t, canal, phase, fenetre, canal_fixe=None, tourne_ms=None):
     return c == canal and (x - k * T) + PAQUET <= fenetre
 
 
-def recepteur_seul(tag, fenetre, canal_fixe=None, duree_s=20000, graine=1):
-    """Portatif, nacelle : trames entendues par seconde, part des cycles de 500 ms entendus, trous de plus de 1,2 s."""
+def recepteur_seul(tag, fenetre, canal_fixe=None, tourne_ms=None, duree_s=20000, graine=1):
+    """Portatif, nacelle : trames entendues par seconde, part des cycles de 500 ms entendus, trous de plus de 1,2 s.
+    tourne_ms : canal impose, change a ce rythme (1 s dans les firmwares) ; sinon canal change a chaque intervalle."""
     rng = random.Random(graine)
     P = paquets(tag, duree_s * 1000.0, rng, canal_fixe or 37)
     phase = rng.uniform(0, T)
-    vus = [(t, n) for t, c, n in P if entendu(t, c, phase, fenetre, canal_fixe)]
+    vus = [(t, n) for t, c, n in P if entendu(t, c, phase, fenetre, canal_fixe, tourne_ms)]
     cycles = len({n for _, n in vus})
     total = P[-1][2] + 1
     instants = sorted(t for t, _ in vus)
@@ -100,23 +105,25 @@ def toit(tag, fenetre, retard_max=200.0, secondes=20000, graine=2):
 def main():
     print("Recepteur seul (portatif, nacelle), canal tournant a chaque intervalle de 60 ms")
     print("  reglage                          tag   trames/s   cycles entendus   trous > 1,2 s par minute")
-    cas = [("double (aujourd'hui, 30 ms en 1M)", 30.0, None), ("1M seul, fenetre 50 ms", 50.0, None),
-           ("1M seul, continu", 60.0, None), ("1M seul, continu, canal 37 fixe", 60.0, 37)]
-    for nom, fen, fixe in cas:
+    cas = [("double (versions publiees)", 30.0, None), ("1M seul, fenetre 50 ms", 50.0, None),
+           ("1M seul, continu (1.9.0, 1.3.0)", 60.0, None), ("1M seul, canal impose 1 s", 60.0, 1000.0),
+           ("1M seul, canal impose 10 s", 60.0, 10000.0)]
+    for nom, fen, tourne in cas:
         for tag in (5, 6):
-            a, b, c = recepteur_seul(tag, fen, fixe)
+            a, b, c = recepteur_seul(tag, fen, None, tourne)
             print(f"  {nom:33s} fw {tag}   {a:5.2f}      {b:5.1f} %          {c:5.1f}")
     a, b, c = recepteur_seul(0, 60.0, 37)
     print(f"  {'canal unique (tag et recepteur)':33s} —      {a:5.2f}      {b:5.1f} %          {c:5.1f}")
 
     print("\nToit : 4 voies sur le meme canal pendant 1 s")
     print("  reglage                tag   trames entendues par les 4   secondes ou les 4 mesurent   ... la meme trame")
-    for nom, fen, ret in (("double (aujourd'hui)", 30.0, 200.0), ("1M seul, continu", 60.0, 200.0),
+    for nom, fen, ret in (("double (publiees)", 30.0, 200.0), ("1M seul, sans le top", 60.0, 200.0),
                           ("1M seul, canal au top", 60.0, 0.0)):
         for tag in (5, 6):
             a, b, c = toit(tag, fen, ret)
             print(f"  {nom:22s} fw {tag}        {a:5.1f} %                    {b:5.1f} %                 {c:5.1f} %")
-    print("  « canal au top » : les voies changent de canal a l'impulsion de synchro, pas au tour de boucle suivant.")
+    print("  « canal au top » (toit 1.9.0, voies 2.3.0) : les voies changent de canal a l'impulsion de synchro ;")
+    print("  « sans le top » : au tour suivant de leur boucle principale, comme les voies 2.2.0.")
 
     print("\nAucun tag en vue : 10 s d'ecoute double puis 60 s de PHY codee seule, en boucle (commun/include/ecoute.h).")
     print(f"  part du temps passee a ecouter le 1M : {100 * (10 * 0.5) / 70:.0f} % (double : la moitie de 10 s sur 70)")

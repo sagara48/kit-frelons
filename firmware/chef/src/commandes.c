@@ -9,8 +9,9 @@
 
 static void ligne_c(void)
 {
-	lien_printf("C,%.0f,%.0f,%.1f,%.1f,%.1f,%.1f,%.1f", (double)g_cfg.fwd, (double)g_cfg.beam, (double)g_cfg.gain[0], (double)g_cfg.gain[1],
-		    (double)g_cfg.gain[2], (double)g_cfg.gain[3], (double)g_cfg.vmin);
+	/* 9e champ (toit 1.9.0) : ecoute des tags, 0 = 1M seul, 1 = automatique (double et « loin ») */
+	lien_printf("C,%.0f,%.0f,%.1f,%.1f,%.1f,%.1f,%.1f,%u", (double)g_cfg.fwd, (double)g_cfg.beam, (double)g_cfg.gain[0], (double)g_cfg.gain[1],
+		    (double)g_cfg.gain[2], (double)g_cfg.gain[3], (double)g_cfg.vmin, g_cfg.ecoute);
 }
 static void ligne_v(void)
 {
@@ -46,6 +47,12 @@ static void executer(char *l)
 		lien_printf("K,ROT,%.0f,%.0f", (double)x, (double)g_cfg.fwd);
 	}
 	else if (!strcmp(c, "brut")) g_brut = x > 0;
+	else if (!strcmp(c, "ecoute") && n > 1) {
+		/* ecoute des tags : « 1m » (1M seul, par defaut) ou « auto » (double et « loin », pour des tags a PHY codee) */
+		bool autom = !strcmp(a[1], "auto");
+		if (!autom && strcmp(a[1], "1m")) { lien_printf("K,ERR,ecoute : 1m ou auto"); return; }
+		g_cfg.ecoute = autom; cfg_save(); ecoute_chef_regler(); ligne_c();
+	}
 	else if (!strcmp(c, "pat") && n > 1 && x == 0) { g_cfg.pat_ok = false; cfg_save(); ligne_c(); }   /* retour au modele */
 	else if (!strcmp(c, "nid") && n > 4) {
 		double la = strtod(a[1], NULL), lo = strtod(a[2], NULL);

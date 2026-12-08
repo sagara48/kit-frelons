@@ -35,9 +35,10 @@ float niveau_dist(float niveau, float p1m)
 /* ---------- lignes ---------- */
 void ligne_ver(void)
 {
-	/* rfc / lna / att / cmpc : etat des etalonnages, rappele a chaque connexion (appli : services/etalonnages.ts) */
-	lien_printf("{\"type\":\"ver\",\"fw\":\"%s\",\"proto\":%d,\"rst\":%u,\"up\":%u,\"rfc\":%d,\"lna\":%d,\"att\":%d,\"cmpc\":%d}", version_fw(), PROTO_PORTATIF,
-		    g_cause_rst, (unsigned)(k_uptime_get() / 1000), g_cfg.rf_ok, (int)lrintf(g_cfg.rf_gain[0]), (int)lrintf(g_cfg.rf_gain[2]), g_cfg.mag_ok);
+	/* rfc / lna / att / cmpc : etat des etalonnages, rappele a chaque connexion (appli : services/etalonnages.ts) ;
+	 * ecoute (1.9.0) : 0 = 1M seul, 1 = automatique (double et « loin ») */
+	lien_printf("{\"type\":\"ver\",\"fw\":\"%s\",\"proto\":%d,\"rst\":%u,\"up\":%u,\"rfc\":%d,\"lna\":%d,\"att\":%d,\"cmpc\":%d,\"ecoute\":%d}", version_fw(), PROTO_PORTATIF,
+		    g_cause_rst, (unsigned)(k_uptime_get() / 1000), g_cfg.rf_ok, (int)lrintf(g_cfg.rf_gain[0]), (int)lrintf(g_cfg.rf_gain[2]), g_cfg.mag_ok, g_cfg.ecoute);
 }
 void ligne_st(void)
 {
@@ -121,6 +122,11 @@ static void executer(char *l)
 	}
 	else if (!strcmp(c, "sweep")) tour_debut();
 	else if (!strcmp(c, "ant") && n > 1) antenne_choisir(!strcmp(a[1], "parabole") || x == 1);
+	else if (!strcmp(c, "ecoute") && n > 1) {
+		/* ecoute des tags : « 1m » (1M seul, par defaut) ou « auto » (double et « loin », pour des tags a PHY codee) */
+		if (!strcmp(a[1], "auto")) ecoute_choisir(1); else if (!strcmp(a[1], "1m")) ecoute_choisir(0);
+		ligne_ver();
+	}
 	else if (!strcmp(c, "carte")) g_page = PAGE_CARTE;
 	else if (!strcmp(c, "voit") && n > 2) { g_cfg.voit_lat = strtod(a[1], NULL); g_cfg.voit_lon = strtod(a[2], NULL); g_cfg.voit_utc = (uint32_t)gps_utc(); cfg_save(); }
 	else if (!strcmp(c, "retour")) {

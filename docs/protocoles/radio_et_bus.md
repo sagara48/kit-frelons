@@ -37,18 +37,32 @@ Le firmware 3 du tag ajoute :
   l'annonce 1M. La portée est environ 4 fois plus grande. Les récepteurs la reconnaissent au PHY.
   Ordre « loin » (tag firmware 4) : une fois sur 2 au lieu d'une sur 10, soit une trame longue portée par seconde,
   jusqu'à l'ordre « pres », à l'extinction, ou au bout de 2 h (firmware 5). Coût estimé : environ un tiers d'autonomie en moins (à mesurer).
-- **Écoute « loin »** (toit et portatif 1.6.0, voies 2.1.0, nacelle 1.2.0 ; `firmware/commun/include/ecoute.h`) : à deux
-  formats, la radio d'un récepteur partage son temps et manque environ une trame longue portée sur deux. Après 10 s sans
-  aucune trame 1M d'un tag, le récepteur n'écoute plus que la PHY codée. Retour à l'écoute double sur une trame codée
-  forte (−85 dBm : le tag est assez près pour le 1M) ou au bout de 60 s (pour 10 s au moins : un tag d'avant le firmware 3
-  n'émet qu'en 1M). Sur le toit, le chef décide pour l'omni et les 4 voies ensemble (commandes 0x12 / 0x13 du bus) :
-  les 4 voies entendent alors la même trame, et la ligne `R` d'une trame longue portée porte un relèvement
-  (qualité moins 10, 60 au plus) au lieu de −1.
+- **Écoute des récepteurs** (`firmware/commun/include/ecoute.h`). Depuis le toit 1.9.0, les voies 2.3.0, le portatif
+  1.9.0 et la nacelle 1.3.0, le réglage par défaut est **1M seul** : le récepteur n'écoute que le format 1M, sans
+  interruption. C'est le réglage des tags qui n'émettent pas en PHY codée (tag d'essai, firmware 6).
+  Commande `ecoute 1m` ou `ecoute auto` sur le toit et le portatif (menu du portatif aussi) ; le réglage est gardé. Le
+  toit le rappelle en 9ᵉ champ de sa ligne `C`, le portatif dans le champ `ecoute` de sa ligne `ver` (0 = 1M seul,
+  1 = automatique). La nacelle n'a pas de réglage : 1M seul.
+- **Écoute automatique, dite « loin »** (réglage `ecoute auto` ; seul comportement avant les versions ci-dessus) : pour
+  des tags qui émettent aussi en PHY codée. À deux formats, la radio d'un récepteur partage son temps et manque environ
+  une trame sur deux, dans chaque format. Après 10 s sans aucune trame 1M d'un tag, le récepteur n'écoute plus que la PHY
+  codée. Retour à l'écoute double sur une trame codée forte (−85 dBm : le tag est assez près pour le 1M) ou au bout de
+  60 s (pour 10 s au moins : un tag d'avant le firmware 3 n'émet qu'en 1M). Sur le toit, le chef décide pour l'omni et
+  les 4 voies ensemble (commandes 0x12 / 0x13 du bus) : les 4 voies entendent alors la même trame, et la ligne `R` d'une
+  trame longue portée porte un relèvement (qualité moins 10, 60 au plus) au lieu de −1.
+  **Un tag sans PHY codée est inaudible jusqu'à 60 s de suite avec ce réglage.**
 - **Canal d'écoute commun** (toit 1.7.0, voies 2.2.0) : un tag envoie chaque trame sur les trois canaux d'annonce
   (2402, 2426 et 2480 MHz) et un récepteur n'en écoute qu'un à la fois. Chaque seconde, le chef fait passer l'omni et
   les 4 voies ensemble au canal suivant (commandes 0x14 à 0x16 du bus, commande « scan channel map » du contrôleur
   Nordic) : les antennes comparent alors des niveaux pris sur la même copie de la trame, à la même fréquence. Si une
   voie présente ne connaît pas la commande, toutes restent sur les trois canaux.
+  Depuis le toit 1.9.0 et les voies 2.3.0, le changement se fait **à l'impulsion SYNC** : le chef annonce le canal
+  pendant une fenêtre, les voies et l'omni le prennent ensemble au début de la suivante. Chaque fenêtre de 200 ms se
+  fait ainsi sur un seul canal, le même pour toutes les antennes.
+- **Canal imposé sur le portatif et la nacelle** (portatif 1.9.0, nacelle 1.3.0, en 1M seul) : eux aussi imposent leur
+  canal d'annonce et en changent chaque seconde. Un tag qui émet un canal à la fois (firmware 6 : les trois canaux à
+  167 ms d'intervalle) est alors entendu une fois par cycle, à coup sûr ; avec un canal changé à chaque intervalle
+  d'écoute de 60 ms, il l'était zéro, une ou deux fois.
 - **Chrono du tag** (tag firmware 5, toit et portatif 1.8.0) : le tag mesure lui-même ses périodes dans le noir et au
   jour, même hors de portée. Code d'une durée : 0 = inconnue ; 1 à 150 = secondes ; 151 à 254 = 150 s + 10 s par pas
   (1 190 s au plus) ; 255 = davantage. Un récepteur plus ancien ignore ces deux octets (il lit les 11 premiers).
@@ -105,11 +119,17 @@ Le chef écrit un octet de commande, puis lit la réponse :
 | 0x02 RAPPORT | 1 octet n (au plus 12), 1 octet numéro de fenêtre, puis n × 7 octets : tag, RSSI max (int8), RSSI moyen (int8), nombre de trames, dernier compteur du tag, état du tag, pile du tag |
 | 0x03 RAPPORT_LP | même format, trames en PHY codée (longue portée) seulement |
 | 0x12 ECOUTE_LOIN | (protocole 3 des voies) aucune : la voie n'écoute plus que la PHY codée ; répétée toutes les 2 s |
-| 0x13 ECOUTE_DOUBLE | aucune : retour à l'écoute des deux formats (aussi sans SYNC du chef depuis 2 s) |
+| 0x13 ECOUTE_DOUBLE | aucune : écoute des deux formats (c'était l'écoute par défaut jusqu'au protocole 4) |
 | 0x14 à 0x16 CANAL_37 à CANAL_39 | (protocole 4 des voies, 2.2.0) aucune : la voie n'écoute plus que ce canal d'annonce |
 | 0x17 CANAL_TOUS | aucune : retour aux trois canaux à tour de rôle (aussi sans SYNC du chef depuis 2 s) |
+| 0x18 ECOUTE_1M | (protocole 5 des voies, 2.3.0) aucune : la voie n'écoute que le 1M, sans interruption. C'est son écoute par défaut, au démarrage et sans SYNC du chef depuis 2 s ; une voie plus ancienne ignore la commande |
 | 0x10 MAJ | la voie passe 10 min en mode mise à jour (nom `VOIE-AV-MAJ`…, SMP), puis redémarre |
 | 0x11 RAZ | redémarrage de la voie |
+
+**Protocole 5 (voies 2.3.0).** Une commande d'écoute (0x12 à 0x18) n'est plus appliquée à sa réception mais à
+l'impulsion SYNC suivante, par les 4 voies ensemble. Le chef (1.9.0) fait de même pour l'omni. En 1M seul, il ne lit
+plus les rapports longue portée (0x03). Avec une voie d'un protocole plus ancien, il lui demande l'écoute double et le
+signale à l'appli par une ligne `K,ERR,voie … a mettre a jour`.
 
 Le chef lit les 4 rapports juste après chaque SYNC. Une voie qui ne répond pas est comptée absente dans `voiesOk` de la ligne S.
 Si une voie redémarre (sa cause de redémarrage change), le chef envoie la ligne `E,voie,...`.

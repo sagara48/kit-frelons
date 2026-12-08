@@ -98,14 +98,27 @@ static const uint8_t *fab(const uint8_t *ad, int len, int *l)
 	}
 	return NULL;
 }
-/* ecoute « loin » (commun/include/ecoute.h) : PHY codee seule quand plus aucun tag n'arrive en 1M */
+/* Ecoute des tags (commun/include/ecoute.h). Reglage garde (g_cfg.ecoute ; menu ou commande « ecoute ») :
+ *   - 1M seul (0, par defaut) : ecoute continue du format 1M ;
+ *   - automatique (1) : ecoute double, puis PHY codee seule quand plus aucun tag n'arrive en 1M, comme avant la 1.9.0.
+ *     Pour des tags qui emettent aussi en PHY codee.
+ * Les trois canaux d'annonce sont ecoutes a tour de role, un par intervalle (60 ms), dans les deux reglages. */
 static ecoute_t ecoute;
-static struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_CODED, .interval = 0x0060, .window = 0x0050 };
+static struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_NONE, .interval = 0x0060, .window = 0x0060 };
 static void ecoute_appliquer(void)
 {
+	int f = ecoute_format(&ecoute);
 	bt_le_scan_stop();
-	sp.options = BT_LE_SCAN_OPT_CODED | (ecoute.loin ? BT_LE_SCAN_OPT_NO_1M : 0);
-	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_CODED; if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); } }
+	/* 1M seul : ecoute continue (fenetre egale a l'intervalle). A deux formats, le controleur partage l'intervalle. */
+	sp.options = f == ECOUTE_1M ? BT_LE_SCAN_OPT_NONE : BT_LE_SCAN_OPT_CODED | (f == ECOUTE_CODEE ? BT_LE_SCAN_OPT_NO_1M : 0);
+	sp.window = f == ECOUTE_1M ? 0x0060 : 0x0050;
+	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }   /* format refuse : 1M seul */
+}
+void ecoute_choisir(int autom)
+{
+	g_cfg.ecoute = autom ? 1 : 0; cfg_save();
+	if (ecoute_regler(&ecoute, g_cfg.ecoute == 1, k_uptime_get_32())) ecoute_appliquer();
+	ui_message(g_cfg.ecoute ? "Ecoute : automatique\n(tags a longue portee)" : "Ecoute : 1M seul", 2500);
 }
 static void recu(const struct bt_le_scan_recv_info *info, struct net_buf_simple *buf)
 {
@@ -302,9 +315,22 @@ void radio_init(void)
 	rf_mode(g_cfg.lna_mode);
 	bt_le_scan_cb_register(&scb);
 	ecoute_init(&ecoute, k_uptime_get_32());
-	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }
+	ecoute_regler(&ecoute, g_cfg.ecoute == 1, k_uptime_get_32());
+	ecoute_appliquer();
 	struct bt_le_adv_param p = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY, 0xA0, 0xA0, NULL);
 	bt_le_ext_adv_create(&p, NULL, &diff);
 	struct bt_le_adv_param pl = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_EXT_ADV | BT_LE_ADV_OPT_CODED, 0x50, 0x50, NULL);   /* 50 ms */
 	if (bt_le_ext_adv_create(&pl, NULL, &diff_lp)) diff_lp = NULL;
+}
+
+/* Avant l'extinction : ecoute et diffusions arretees, plus aucune sortie RF a l'etat haut. Le preampli est alimente par
+ * la sortie rf_mod (materiel/BROCHAGE.md) et une sortie garde son etat quand la puce s'eteint : sans cela il resterait
+ * alimente, portatif eteint (12 mA d'apres sa fiche), puisque la voie preampli est celle du portatif sans tag entendu. */
+void radio_arret(void)
+{
+	bt_le_scan_stop();
+	if (diff) bt_le_ext_adv_stop(diff);
+	if (diff_lp) bt_le_ext_adv_stop(diff_lp);
+	gpio_pin_set_dt(&rf_mod, 0);
+	gpio_pin_set_dt(&rf_ant, 0);
 }

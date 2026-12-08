@@ -162,7 +162,7 @@ static void essai_longue_portee(void)
 	const double g0[4] = { 0, 0, 0, 0 }; float niv[4]; graine = 777; mesures(40, -90, 0, 70, g0, 0, niv);
 	for (int mode = 0; mode < 3; mode++) {
 		/* 0 : ecoute double ; 1 : ecoute loin etablie ; 2 : ecoute loin mais une voie ancienne */
-		essai_ms += 60000; ecoute_init(&g_ecoute, (uint32_t)essai_ms);
+		essai_ms += 60000; ecoute_init(&g_ecoute, (uint32_t)essai_ms); ecoute_regler(&g_ecoute, true, (uint32_t)essai_ms);   /* reglage automatique */
 		if (mode) { g_ecoute.loin = true; g_ecoute.depuis = (uint32_t)essai_ms - 5000; }
 		voies_v3 = mode != 2;
 		derniere[0] = 0;

@@ -19,6 +19,10 @@ typedef struct {
 	float vmin;                  /* vitesse mini pour faire confiance au cap GPS (km/h) */
 	int auto_min;                /* extinction apres coupure du contact (min), 0 = jamais */
 	uint8_t cle[32]; bool cle_ok;
+	/* ecoute des tags : 0 = 1M seul, 1 = automatique (ecoute double et « loin », commun/include/ecoute.h). Loge dans un
+	 * octet libre de la structure : sa taille ne change pas, les reglages gardes par un firmware plus ancien restent
+	 * lus (ils donnent 0). */
+	uint8_t ecoute;
 	uint32_t n_releves;
 	/* diagramme mesure de chaque voie (etalonnage), par secteur de 10 deg autour de son axe, en demi-dB ; pat_ok = utilise */
 	int8_t pat[NV][36]; bool pat_ok;
@@ -49,22 +53,27 @@ extern uint8_t g_voie_fw[NV], g_voie_proto[NV];
 extern uint16_t g_voie_rst[NV];             /* cause du dernier redemarrage de chaque voie (masque hwinfo) */
 void voies_init(void);
 void voies_sync(void);                       /* impulsion SYNC (debut d'une fenetre) */
-void voies_lire(rapport_t r[NV], rapport_t lp[NV]);   /* rapports de la fenetre qui vient de se fermer */
+/* rapports de la fenetre qui vient de se fermer ; codee : lire aussi les rapports longue portee (inutile en 1M seul) */
+void voies_lire(rapport_t r[NV], rapport_t lp[NV], bool codee);
 void voies_info(void);
+bool voies_a_relire(void);                   /* une voie vient d'apparaitre : appeler voies_info sans attendre */
 int voies_maj(void);
 void voies_reset(void);
-void voies_ecoute(bool loin);                 /* ecoute de la PHY codee seule (voies de protocole 3 au moins) */
-bool voies_canal(uint8_t canal);             /* les voies sur un seul canal d'annonce (protocole 4), 0 = les trois */
+/* format d'ecoute des voies (ECOUTE_1M, ECOUTE_DOUBLE, ECOUTE_CODEE) et canal d'annonce (protocole 4, 0 = les trois) :
+ * les voies de protocole 5 les appliquent a l'impulsion SYNC suivante, toutes ensemble */
+void voies_ecoute(uint8_t format);
+bool voies_canal(uint8_t canal);
 bool voies_ecoute_possible(void);            /* toutes les voies presentes savent changer d'ecoute */
 
 /* ---------- radio du chef : voie omni et ordres aux tags (omni.c) ---------- */
 void omni_init(void);
 void omni_fenetre(rapport_t *r, rapport_t *lp);       /* bascule de fenetre */
-void omni_ecoute(bool loin);
-/* ecoute « loin » (commun/include/ecoute.h) : decidee ici pour l'omni et les 4 voies ensemble */
+/* ecoute des tags (commun/include/ecoute.h) : format et canal decides ici pour l'omni et les 4 voies ensemble */
 #include "ecoute.h"
 extern ecoute_t g_ecoute;
-void ecoute_chef_tick(void);
+void ecoute_chef_regler(void);                        /* applique le reglage garde (g_cfg.ecoute) */
+void ecoute_chef_tick(void);                          /* a chaque fenetre : annonce aux voies le format et le canal suivants */
+void omni_top(void);                                  /* juste apres l'impulsion SYNC : l'omni les prend en meme temps qu'elles */
 int ordre_lancer(uint8_t tag, uint8_t ordre);         /* 0 : parti, -1 : occupe */
 void ordre_tick(void);
 void nid_diffuser(double lat, double lon, float err, uint8_t tag);

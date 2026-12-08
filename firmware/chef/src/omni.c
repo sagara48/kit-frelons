@@ -68,38 +68,53 @@ static void recu(const struct bt_le_scan_recv_info *info, struct net_buf_simple 
 static struct bt_le_scan_cb scb = { .recv = recu };
 
 ecoute_t g_ecoute;
-static struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_CODED, .interval = 0x0060, .window = 0x0050 };
-static uint8_t canal;                                    /* canal d'ecoute commun a l'omni et aux voies (0 : les trois) */
-void omni_ecoute(bool loin)
+static struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_NONE, .interval = 0x0060, .window = 0x0060 };
+/* Format (ECOUTE_1M, ECOUTE_DOUBLE, ECOUTE_CODEE) et canal d'annonce (37 a 39, 0 = les trois a tour de role) communs a
+ * l'omni et aux voies : ceux annonces aux voies, puis ceux en cours sur l'omni. */
+static uint8_t canal_voulu, canal, format;
+/* relance l'ecoute de l'omni dans le format du moment, sur le canal annonce aux voies */
+static void omni_ecoute(void)
 {
+	format = (uint8_t)ecoute_format(&g_ecoute); canal = canal_voulu;
 	bt_le_scan_stop();
-	sdc_hci_cmd_vs_scan_channel_map_set_t cm = { .channel_map = { 0xFF, 0xFF, 0xFF, 0xFF, canal ? (uint8_t)(0x1F | BIT(canal - 32)) : 0xFF } };
+	sdc_hci_cmd_vs_scan_channel_map_set_t cm;
+	ecoute_carte_canaux(canal, cm.channel_map);
 	hci_vs_sdc_scan_channel_map_set(&cm);
-	sp.options = BT_LE_SCAN_OPT_CODED | (loin ? BT_LE_SCAN_OPT_NO_1M : 0);
-	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_CODED; if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); } }
+	/* 1M seul : ecoute continue (fenetre egale a l'intervalle). A deux formats, le controleur partage l'intervalle. */
+	sp.options = format == ECOUTE_1M ? BT_LE_SCAN_OPT_NONE : BT_LE_SCAN_OPT_CODED | (format == ECOUTE_CODEE ? BT_LE_SCAN_OPT_NO_1M : 0);
+	sp.window = format == ECOUTE_1M ? 0x0060 : 0x0050;
+	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }   /* format refuse : 1M seul */
 }
-/* a chaque fenetre : change l'ecoute de l'omni et des voies ensemble ; la commande est repetee toutes les 2 s aux voies
- * (une voie redemarree repart en ecoute double) */
+/* Juste apres l'impulsion SYNC : l'omni prend le format et le canal annonces aux voies pendant la fenetre precedente,
+ * au moment ou elles les prennent elles-memes (voies de protocole 5). Chaque fenetre se fait ainsi sur un seul canal,
+ * le meme pour toutes les antennes. */
+void omni_top(void)
+{
+	if (format != ecoute_format(&g_ecoute) || canal != canal_voulu) omni_ecoute();
+}
+void ecoute_chef_regler(void) { ecoute_regler(&g_ecoute, g_cfg.ecoute == 1, k_uptime_get_32()); }
+/* A chaque fenetre : annonce aux voies le format et le canal de la fenetre suivante. Le format est repete toutes les
+ * 2 s (une voie redemarree repart en 1M seul sur les trois canaux). */
 void ecoute_chef_tick(void)
 {
-	static uint8_t n, tour;
-	bool change = ecoute_tick(&g_ecoute, k_uptime_get_32());
+	static uint8_t n, tour, format_dit = 0xFF;
+	ecoute_tick(&g_ecoute, k_uptime_get_32());
 	/* toutes les secondes (5 fenetres), l'omni et les 4 voies passent ensemble au canal d'annonce suivant : dans une
 	 * meme seconde, toutes les antennes mesurent la meme copie de chaque trame, sur la meme frequence */
 	if (++tour >= 5) {
 		tour = 0;
-		uint8_t suivant = canal >= 37 && canal < 39 ? canal + 1 : 37;
-		uint8_t nouveau = voies_canal(suivant) ? suivant : 0;
-		if (nouveau != canal) { canal = nouveau; change = true; }
+		uint8_t suivant = ecoute_canal_suivant(canal_voulu);
+		canal_voulu = voies_canal(suivant) ? suivant : 0;
 	}
-	if (change) omni_ecoute(g_ecoute.loin);
-	if (change || ++n >= 10) { n = 0; voies_ecoute(g_ecoute.loin); }
+	uint8_t f = (uint8_t)ecoute_format(&g_ecoute);
+	if (f != format_dit || ++n >= 10) { n = 0; format_dit = f; voies_ecoute(f); }
 }
 void omni_init(void)
 {
 	ecoute_init(&g_ecoute, k_uptime_get_32());
+	ecoute_chef_regler();
 	bt_le_scan_cb_register(&scb);
-	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }
+	omni_ecoute();
 	struct bt_le_adv_param p = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY, 0xA0, 0xA0, NULL);   /* 100 ms */
 	bt_le_ext_adv_create(&p, NULL, &diff);
 	struct bt_le_adv_param pl = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_EXT_ADV | BT_LE_ADV_OPT_CODED, 0x50, 0x50, NULL);   /* 50 ms */

@@ -37,7 +37,8 @@ static lv_obj_t *menu_l;
 bool g_menu; int g_menu_i;
 const char *const MENU[] = { "Tag suivi : mode recherche", "Tag suivi : fin de recherche", "Tag suivi : repond-il ?",
 			     "Retour a la voiture", "Voiture garee ici", "Mode poche", "Etalonner la boussole",
-			     "Etalonner la radio", "Antenne : directive / parabole", "Effacer la mini-carte", "Fermer" };
+			     "Etalonner la radio", "Antenne : directive / parabole", "Effacer la mini-carte",
+			     "Ecoute : 1M seul / auto", "Fermer" };
 const int NMENU = sizeof MENU / sizeof MENU[0];
 
 void ui_message(const char *txt, int ms)

@@ -8,6 +8,7 @@
  *   majok      -> K,MAJOK,OK|ERR  (service de mise a jour SMP ouvert 10 min)
  * Appareil protege : une connexion non authentifiee ne recoit que les lignes de securite et ses commandes sont ignorees. */
 #include "lien.h"
+#include "envoi.h"
 #include "sha256.h"
 #include <zephyr/kernel.h>
 #include <zephyr/sys/util.h>
@@ -75,26 +76,31 @@ static void repondre(cx_t *c, const char *l)
 	char b[80]; int n = snprintf(b, sizeof b, "%s\n", l);
 	for (int k = 0; k < 50 && c->c; k++) { if (!bt_nus_send(c->c, b, n)) return; k_msleep(10); }
 }
+/* La file part par paquets vers les connexions qui recoivent les lignes ; chacune ne recoit un paquet qu'une fois
+ * (commun/include/envoi.h). La connexion est relue a chaque appel : elle peut tomber entre deux instructions. */
+static bool tx_recoit(int i, void *u) { return recoit(&C[i]); }
+static int tx_taille(int i, void *u) { struct bt_conn *c = C[i].c; return c ? (int)bt_nus_get_mtu(c) : ENVOI_MINI; }
+static int tx_envoyer(int i, const uint8_t *b, int n, void *u) { struct bt_conn *c = C[i].c; return c ? bt_nus_send(c, b, n) : -ENOTCONN; }
+static int tx_regarder(uint8_t *b, int max, void *u)
+{
+	k_mutex_lock(&mx, K_FOREVER);
+	int n = (int)ring_buf_peek(&tx, b, max);
+	k_mutex_unlock(&mx);
+	return n;
+}
+static void tx_retirer(int n, void *u) { k_mutex_lock(&mx, K_FOREVER); ring_buf_get(&tx, NULL, n); k_mutex_unlock(&mx); }
+static const envoi_ops_t tx_ops = { .nc = NC, .recoit = tx_recoit, .taille = tx_taille, .envoyer = tx_envoyer,
+				    .regarder = tx_regarder, .retirer = tx_retirer };
 static void tache_tx(void)
 {
 	static uint8_t b[244];
+	static envoi_t env;
 	for (;;) {
 		k_sem_take(&tx_sem, K_MSEC(100));
 		for (;;) {
-			uint32_t mtu = 244;
-			for (int i = 0; i < NC; i++) if (recoit(&C[i])) mtu = MIN(mtu, bt_nus_get_mtu(C[i].c));
-			if (mtu < 20) mtu = 20;
-			k_mutex_lock(&mx, K_FOREVER);
-			uint32_t n = ring_buf_peek(&tx, b, mtu);
-			k_mutex_unlock(&mx);
-			if (!n) break;
-			int err = 0;
-			for (int i = 0; i < NC; i++) if (recoit(&C[i])) {
-				int e = bt_nus_send(C[i].c, b, n);
-				if (e == -ENOMEM || e == -EAGAIN) err = e;        /* tampons pleins : on reessaie tout le paquet */
-			}
-			if (err) { k_msleep(8); continue; }
-			k_mutex_lock(&mx, K_FOREVER); ring_buf_get(&tx, NULL, n); k_mutex_unlock(&mx);
+			int r = envoi_avancer(&env, &tx_ops, b, sizeof b, NULL);
+			if (r == ENVOI_VIDE) break;
+			if (r == ENVOI_ATTENDRE) k_msleep(8);            /* tampons pleins : seules les connexions en attente sont reessayees */
 		}
 	}
 }
