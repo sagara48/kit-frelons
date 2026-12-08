@@ -142,7 +142,7 @@ void est_tick(void)
 		if (d > err) err = d;
 	}
 	bool bord = bi == 0 || bj == 0 || bi == G - 1 || bj == G - 1;
-	g_est.lat = la0 + (cy + my) / 110540.0; g_est.lon = lo0 + (cx + mx) / kx; g_est.err = err;
+	g_est.lat = la0 + ((double)cy + my) / 110540.0; g_est.lon = lo0 + ((double)cx + mx) / kx; g_est.err = err;
 	g_est.ok = N >= 15 && g_est.marche >= 50 && err < 80 && !bord;
 	float p = S1[bi][bj] / N;
 	lien_printf("{\"type\":\"est\",\"tag\":%d,\"lat\":%.7f,\"lon\":%.7f,\"err\":%.0f,\"ok\":%d,\"n\":%d,\"marche\":%.0f,\"p1m\":%.0f}",

@@ -22,6 +22,13 @@ les propositions sont donc classées par le moment où elles peuvent se faire, p
    et du dos de l'écran, et le changement de canal du toit à l'impulsion de synchro. **Ces points sont codés** (toit
    1.9.0, voies 2.3.0, portatif 1.9.0, dos de l'écran 1.3.0 ; compilés, essayés sur ordinateur, non publiés).
    L'écoute des récepteurs en 1M seul, que la revue demandait aussi, était déjà faite avec le tag 6.0.0 (§ 9, « État »).
+8. **Suite du 8 décembre**, dans les mêmes versions non publiées :
+   - tag 6.0.0 relu en entier, trois corrections (§ 10) ;
+   - toit : une voie muette ou un bus bloqué fait relancer les voies, et une voie ne garde une nouvelle image qu'après
+     avoir échangé avec le chef. En chemin, un défaut des voies publiées : au-delà de 8 tags entendus ensemble, le bus
+     des voies se bloquait (§ 11) ;
+   - portatif : les points de relèvement survivent à une extinction, et le nid en marchant est trouvé même à plus de
+     600 m du départ (§ 12).
 
 ## 1. Tant que les cartes ne sont pas lancées : l'USB-C
 
@@ -136,8 +143,10 @@ portatif, nacelle, dos de l'écran, tag 5.0.1, tag d'essai 0.1.0, code commun. S
 Les points sont classés par ce qu'ils changent aux premiers essais.
 
 **État.** La revue a été écrite sans rien modifier. Les points 1 à 3 (§ 9.2 à 9.4) ont ensuite été codés le même jour,
-à la demande : chaque paragraphe dit ce qui a été fait et ce qui s'est écarté de la proposition. Le reste n'est pas
-commencé. Résumé des versions : `firmware/README_nrf.md`, « Versions non publiées ».
+à la demande : chaque paragraphe dit ce qui a été fait et ce qui s'est écarté de la proposition. Le soir même ont
+suivi l'émetteur d'essai (§ 2), la relecture du tag 6.0.0 (§ 10), la voie muette et l'image des voies (§ 11), les
+points gardés et le nid en marchant du portatif (§ 12). Le reste n'est pas commencé (§ 9.11). Résumé des versions :
+`firmware/README_nrf.md`, « Versions non publiées ».
 
 **Corrigé le même jour, à la fusion.** La revue et le code ont été écrits sur une branche partie avant le travail du
 6 décembre sur le tag (`ETUDE_RADIO_TAG.md`, § 1.4), que la branche principale avait déjà reçu. Ce travail contenait
@@ -163,8 +172,9 @@ suivent sont corrigés en conséquence, et le § 9.7 a été relu contre le firm
 3. **Extinction** : le portatif laisse son préampli alimenté, le dos de l'écran laisse son module LoRa en réception
    (§ 9.4). **Fait.**
 4. **Toit** : relance d'une voie muette, mise à jour des voies plus sûre, changement de canal au top de synchro,
-   réglages protégés à la mise à jour (§ 9.5). Les deux derniers sont faits.
+   réglages protégés à la mise à jour (§ 9.5). **Fait** (les deux premiers : § 11).
 5. **Portatif** : points de relèvement gardés à l'extinction, calcul du nid en marchant limité à 600 m (§ 9.6).
+   **Fait** (§ 12).
 6. **Tag** : le firmware 6.0.0 a déjà le chien de garde, le processeur endormi pendant l'émission et les ordres.
    Restent le canal unique, qui triple les trames utiles ou double presque l'autonomie, et le rythme identique de
    tous les tags (§ 9.7).
@@ -417,7 +427,11 @@ Firmware 5.0.1 : à ne pas programmer.
   rien n'y endort un pilote sans qu'on le demande. À confirmer quand même à la première mise sous tension (GPS, écran).
 - **À mesurer sur les cartes** : la part réelle des trames reçues dans chaque écoute, la simultanéité du changement de
   canal sur le toit, les consommations à l'arrêt.
-- **Pas commencé** : tout le reste de cette revue (§ 9.5 à 9.8, hors points marqués « fait »).
+- **Codé ensuite, le même soir** : § 10 (tag), § 11 (toit), § 12 (portatif). Chacun dit ce qui est essayé sur
+  ordinateur et ce qui reste à voir sur les cartes.
+- **Pas commencé** : l'étalonnage du toit (§ 9.5) ; la parabole dans le calcul en marchant, les tours et les points de
+  marche gardés à l'extinction (§ 9.6) ; le canal unique et le rythme propre à chaque tag (§ 9.7) ; la nacelle et le
+  dos de l'écran (§ 9.8).
 
 ### 9.12 Sources
 
