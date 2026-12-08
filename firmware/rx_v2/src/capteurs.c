@@ -126,6 +126,12 @@ void capteurs_init(void)
 	rtc_lire();
 	jauge_tick();
 }
+/* Avant l'extinction : la boussole passe de la mesure continue (50 Hz) au repos. Elle reste alimentee, comme le
+ * reste de la carte, quand la puce s'eteint. */
+void capteurs_arret(void)
+{
+	if (mag_ok) ecr(MAG, 0x60, 0x03);
+}
 void capteurs_tick(void)
 {
 	static int n;

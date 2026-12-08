@@ -71,17 +71,30 @@ static struct bt_le_scan_cb scb = { .recv = recu };
 
 ecoute_t g_ecoute;
 static struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = ECOUTE_OPTIONS_DEPART, .interval = 0x0060, .window = ECOUTE_FENETRE };
-static uint8_t canal;                                    /* canal d'ecoute commun a l'omni et aux voies (0 : les trois) */
-void omni_ecoute(bool loin)
+/* Canal d'annonce (37 a 39, 0 = les trois a tour de role) et ecoute « loin », communs a l'omni et aux voies : le canal
+ * annonce aux voies, puis ce qui est en cours sur l'omni. */
+static uint8_t canal_voulu, canal;
+static bool loin;
+/* relance l'ecoute de l'omni dans le format du moment, sur le canal annonce aux voies */
+static void omni_ecoute(void)
 {
+	loin = g_ecoute.loin; canal = canal_voulu;
 	bt_le_scan_stop();
-	sdc_hci_cmd_vs_scan_channel_map_set_t cm = { .channel_map = { 0xFF, 0xFF, 0xFF, 0xFF, canal ? (uint8_t)(0x1F | BIT(canal - 32)) : 0xFF } };
+	sdc_hci_cmd_vs_scan_channel_map_set_t cm;
+	ecoute_carte_canaux(canal, cm.channel_map);
 	hci_vs_sdc_scan_channel_map_set(&cm);
 	sp.options = ecoute_options(loin);
 	if (bt_le_scan_start(&sp, NULL)) { sp.options = ECOUTE_OPTIONS_DEPART; if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); } }
 }
-/* a chaque fenetre : change l'ecoute de l'omni et des voies ensemble ; la commande est repetee toutes les 2 s aux voies
- * (une voie redemarree repart en ecoute double) */
+/* Juste apres l'impulsion SYNC : l'omni prend le canal et le format annonces aux voies pendant la fenetre precedente,
+ * au moment ou elles les prennent elles-memes (voies de protocole 5). Chaque fenetre se fait ainsi sur un seul canal,
+ * le meme pour toutes les antennes. */
+void omni_top(void)
+{
+	if (loin != g_ecoute.loin || canal != canal_voulu) omni_ecoute();
+}
+/* A chaque fenetre : annonce aux voies le canal et le format de la fenetre suivante. Le format est repete toutes les
+ * 2 s (une voie redemarree repart dans son ecoute de depart, sur les trois canaux). */
 void ecoute_chef_tick(void)
 {
 	static uint8_t n, tour;
@@ -90,11 +103,9 @@ void ecoute_chef_tick(void)
 	 * meme seconde, toutes les antennes mesurent la meme copie de chaque trame, sur la meme frequence */
 	if (++tour >= 5) {
 		tour = 0;
-		uint8_t suivant = canal >= 37 && canal < 39 ? canal + 1 : 37;
-		uint8_t nouveau = voies_canal(suivant) ? suivant : 0;
-		if (nouveau != canal) { canal = nouveau; change = true; }
+		uint8_t suivant = ecoute_canal_suivant(canal_voulu);
+		canal_voulu = voies_canal(suivant) ? suivant : 0;
 	}
-	if (change) omni_ecoute(g_ecoute.loin);
 	if (change || ++n >= 10) { n = 0; voies_ecoute(g_ecoute.loin); }
 }
 void omni_init(void)

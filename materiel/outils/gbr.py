@@ -59,3 +59,17 @@ def percages(path):
         m = re.match(r'X(-?[\d.]+)Y(-?[\d.]+)', l)
         if m: out.append((float(m.group(1)), float(m.group(2)), cur))
     return out
+
+def ecrire_regions(path, geom, func):
+    """ecrit une couche de cuivre sous forme de regions : un polygone par ile, du plus grand au plus petit, chacun
+    suivi de ses evidements (LPC). Meme ecriture que portatif/corriger_u2.py. func : par exemple "Copper,L1,Top"."""
+    fmt = lambda v: str(int(round(v * 1e6)))
+    def region(r):
+        c = list(r.coords)
+        return "G36*\n" + f"X{fmt(c[0][0])}Y{fmt(c[0][1])}D02*\n" + "\n".join(f"X{fmt(x)}Y{fmt(y)}D01*" for x, y in c[1:]) + "\nG37*\n"
+    polys = sorted([q for q in getattr(geom, "geoms", [geom]) if q.geom_type == "Polygon" and not q.is_empty], key=lambda q: -q.area)
+    s = "\n".join(["%FSLAX46Y46*%", "%MOMM*%", f"%TF.FileFunction,{func}*%", "%LPD*%", "G01*"]) + "\n"
+    for q in polys:
+        s += "%LPD*%\n" + region(q.exterior)
+        for h in q.interiors: s += "%LPC*%\n" + region(h)
+    open(path, "w").write(s + "%LPD*%\nM02*\n")

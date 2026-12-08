@@ -5,6 +5,7 @@
 
 cfg_t g_cfg = { .nexp = 2.5f, .son = true, .tag = -1, .rf_gain = { 14, 0, -20 } };
 static struct k_work_delayable w;
+static volatile bool a_ecrire;
 
 /* Les reglages ne sont relus que si leur taille est celle de cfg_t : un champ ajoute doit tenir dans les octets libres
  * de la fin, sinon etalonnages et code du kit seraient perdus a la mise a jour. */
@@ -17,7 +18,7 @@ static int lire(const char *nom, size_t len, settings_read_cb rd, void *arg)
 }
 SETTINGS_STATIC_HANDLER_DEFINE(porta, "porta", NULL, lire, NULL, NULL);
 
-static void ecrire(struct k_work *x) { settings_save_one("porta/cfg", &g_cfg, sizeof g_cfg); }
+static void ecrire(struct k_work *x) { a_ecrire = false; settings_save_one("porta/cfg", &g_cfg, sizeof g_cfg); }
 
 void cfg_init(void)
 {
@@ -30,4 +31,11 @@ void cfg_init(void)
 	if (g_cfg.tag < -1 || g_cfg.tag > 255) g_cfg.tag = -1;
 	if (g_cfg.antenne > 1) g_cfg.antenne = 0;
 }
-void cfg_save(void) { k_work_reschedule(&w, K_SECONDS(5)); }
+void cfg_save(void) { a_ecrire = true; k_work_reschedule(&w, K_SECONDS(5)); }
+/* Avant l'extinction : sans cela, un reglage change dans les 5 dernieres secondes serait perdu. */
+void cfg_flush(void)
+{
+	if (!a_ecrire) return;
+	k_work_cancel_delayable(&w);
+	ecrire(NULL);
+}

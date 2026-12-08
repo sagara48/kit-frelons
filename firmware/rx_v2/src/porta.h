@@ -30,6 +30,7 @@ typedef struct {
 extern cfg_t g_cfg;
 void cfg_init(void);
 void cfg_save(void);              /* differe de quelques secondes (usure de la memoire) */
+void cfg_flush(void);             /* ecrit tout de suite ce qui attend (avant l'extinction) */
 
 /* ---------- GPS (gps.c) ---------- */
 typedef struct { bool fix; int sats; double lat, lon; float cap, kmh, hdop; int64_t utc, utc_ms, vu_ms; } gps_t;
@@ -47,6 +48,7 @@ extern float g_vbat;
 extern bool g_charge;
 void capteurs_init(void);
 void capteurs_tick(void);         /* 20 Hz */
+void capteurs_arret(void);        /* avant l'extinction : boussole au repos */
 void cmpcal_debut(void);
 bool cmpcal_actif(void);
 int64_t rtc_utc(void);
@@ -71,6 +73,7 @@ extern tagv_t g_tags[NT];
 extern uint8_t g_voie;            /* voie RF actuelle : 0 preampli, 1 direct, 2 attenuateur */
 extern bool g_brut;
 void radio_init(void);
+void radio_arret(void);           /* avant l'extinction : ecoute et diffusions arretees, preampli coupe */
 extern int8_t g_toit_rssi;        /* niveau du toit (annonce TOIT-Frelons) entendu, -128 si pas entendu depuis 3 s */
 void radio_tick(void);            /* 10 Hz */
 tagv_t *tag_trouver(int id);
@@ -151,7 +154,10 @@ void voiture_auto(void);          /* idem, quand le toit est entendu tout pres (
 /* ---------- divers ---------- */
 extern uint16_t g_cause_rst;
 const char *version_fw(void);
-void eteindre(void);
+void eteindre(void);              /* demande l'extinction (de n'importe quel fil) : la boucle principale l'execute */
+bool extinction_demandee(void);
+void extinction(void);            /* boucle principale seulement ; ne revient pas */
+void chien(void);                 /* recharge le chien de garde (attentes longues) */
 float niveau_dist(float niveau, float p1m);    /* distance estimee (m) ; -1 si p1m inconnu */
 static inline float ecart_deg(float a, float b) { float d = a - b; while (d > 180) d -= 360; while (d < -180) d += 360; return d; }
 extern struct k_mutex g_verrou;

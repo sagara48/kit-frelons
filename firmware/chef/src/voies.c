@@ -11,8 +11,12 @@ uint8_t g_voies_ok, g_voie_fw[NV], g_voie_proto[NV];
 uint16_t g_voie_rst[NV];
 static uint8_t echecs[NV];
 static bool info_lue[NV];
+static bool a_relire;                                        /* une voie vient d'apparaitre : son protocole est a lire sans attendre */
 
 enum { CMD_INFO = 1, CMD_RAPPORT = 2, CMD_RAPPORT_LP = 3, CMD_MAJ = 0x10, CMD_RAZ = 0x11, CMD_ECOUTE_LOIN = 0x12, CMD_ECOUTE_DOUBLE = 0x13, CMD_CANAL_37 = 0x14, CMD_CANAL_TOUS = 0x17 };
+/* protocole du bus a partir duquel une voie n'ecoute que le 1M (sans ECOUTE_CODEE) et change d'ecoute a l'impulsion SYNC */
+#define PROTO_1M 5
+static const char *const NOM_VOIE[NV] = { "AV", "DR", "AR", "GA" };
 
 void voies_init(void)
 {
@@ -51,14 +55,22 @@ void voies_info(void)
 		if (info_lue[v] && up + 5 < up_avant[v])
 			lien_printf("E,voie,%d,%u,%s", v, rc, rc & 0x10 ? "chien de garde" : rc & 0x100 ? "blocage" : rc & 0x4 ? "baisse de tension" : "redemarrage");
 		up_avant[v] = up; info_lue[v] = true;
+		/* voie d'avant le protocole 5 (2.2.0 et plus anciennes) : elle ne sait pas ecouter le 1M seul et reste a deux
+		 * formats (elle manque alors une partie des trames 1M, a son rythme). Dit une fois a l'appli. */
+		static uint8_t prevenu;
+		if (!ECOUTE_CODEE && g_voie_proto[v] < PROTO_1M && !(prevenu & BIT(v)) && lien_connecte()) {
+			prevenu |= BIT(v);
+			lien_printf("K,ERR,voie %s a mettre a jour : elle ecoute encore deux formats", NOM_VOIE[v]);
+		}
 	}
 }
 void voies_lire(rapport_t r[NV], rapport_t lp[NV])
 {
 	for (int v = 0; v < NV; v++) {
 		if (!lire_rapport(v, CMD_RAPPORT, &r[v])) {
-			lire_rapport(v, CMD_RAPPORT_LP, &lp[v]);
-			if (!(g_voies_ok & BIT(v))) { g_voies_ok |= BIT(v); }
+			/* rapport des trames en PHY codee : en 1M seul il est toujours vide, la lecture est economisee */
+			if (ECOUTE_CODEE) lire_rapport(v, CMD_RAPPORT_LP, &lp[v]); else lp[v].n = 0;
+			if (!(g_voies_ok & BIT(v))) { g_voies_ok |= BIT(v); a_relire = true; }
 			echecs[v] = 0;
 		} else {
 			r[v].n = lp[v].n = 0;
@@ -66,6 +78,9 @@ void voies_lire(rapport_t r[NV], rapport_t lp[NV])
 		}
 	}
 }
+/* Une voie est apparue depuis le dernier appel : tant que son protocole n'est pas lu (voies_info), le chef ne sait pas
+ * si elle suit le canal impose, et toutes les antennes restent sur les trois canaux. */
+bool voies_a_relire(void) { bool r = a_relire; a_relire = false; return r; }
 int voies_maj(void)
 {
 	int n = 0;
@@ -78,16 +93,17 @@ bool voies_ecoute_possible(void)
 	for (int v = 0; v < NV; v++) if ((g_voies_ok & BIT(v)) && g_voie_proto[v] < 3) return false;
 	return true;
 }
-/* une voie plus ancienne ignore la commande (elle reste en ecoute double) */
+/* une voie plus ancienne ignore la commande (elle reste en ecoute double). Sans ECOUTE_CODEE, « loin » n'est jamais
+ * demande et une voie de protocole 5 n'ecoute que le 1M : la commande ne lui fait rien changer. */
 void voies_ecoute(bool loin)
 {
 	for (int v = 0; v < NV; v++) { uint8_t c = loin ? CMD_ECOUTE_LOIN : CMD_ECOUTE_DOUBLE; if (g_voies_ok & BIT(v)) i2c_write(bus, &c, 1, 0x30 + v); }
 }
 /* canal d'ecoute des voies (37 a 39, 0 = les trois a tour de role) ; false si une voie presente ne sait pas le faire :
- * elles restent alors toutes sur les trois canaux */
+ * elles restent alors toutes sur les trois canaux. Sans aucune voie, l'omni garde son canal impose (true). */
 bool voies_canal(uint8_t canal)
 {
-	bool ok = g_voies_ok != 0;
+	bool ok = true;
 	for (int v = 0; v < NV; v++) if ((g_voies_ok & BIT(v)) && g_voie_proto[v] < 4) ok = false;
 	uint8_t c = ok && canal ? CMD_CANAL_37 + (canal - 37) : CMD_CANAL_TOUS;
 	for (int v = 0; v < NV; v++) if ((g_voies_ok & BIT(v)) && g_voie_proto[v] >= 4) i2c_write(bus, &c, 1, 0x30 + v);

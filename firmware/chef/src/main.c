@@ -85,13 +85,14 @@ int main(void)
 		k_mutex_lock(&g_verrou, K_FOREVER);
 		voies_sync();                                       /* les voies ferment leur fenetre et en ouvrent une autre */
 		memset(r, 0, sizeof r); memset(lp, 0, sizeof lp);
+		omni_fenetre(&r[NV], &lp[NV]);                      /* l'omni ferme la sienne au meme instant */
+		omni_top();                                         /* ... et prend le canal et le format annonces aux voies */
 		voies_lire(r, lp);
-		omni_fenetre(&r[NV], &lp[NV]);
 		releve_fenetre(r, lp);
 		ecoute_chef_tick();
 		ordre_tick();
 		if (tour % 5 == 0) { energie_tick(); ligne_s(); }
-		if (tour % 50 == 7) voies_info();
+		if (tour % 50 == 7 || voies_a_relire()) voies_info();
 		k_mutex_unlock(&g_verrou);
 
 		bouton_tick();

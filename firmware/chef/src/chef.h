@@ -49,22 +49,26 @@ extern uint8_t g_voie_fw[NV], g_voie_proto[NV];
 extern uint16_t g_voie_rst[NV];             /* cause du dernier redemarrage de chaque voie (masque hwinfo) */
 void voies_init(void);
 void voies_sync(void);                       /* impulsion SYNC (debut d'une fenetre) */
-void voies_lire(rapport_t r[NV], rapport_t lp[NV]);   /* rapports de la fenetre qui vient de se fermer */
+/* rapports de la fenetre qui vient de se fermer ; ceux de la longue portee ne sont lus qu'avec ECOUTE_CODEE */
+void voies_lire(rapport_t r[NV], rapport_t lp[NV]);
 void voies_info(void);
+bool voies_a_relire(void);                   /* une voie vient d'apparaitre : appeler voies_info sans attendre */
 int voies_maj(void);
 void voies_reset(void);
-void voies_ecoute(bool loin);                 /* ecoute de la PHY codee seule (voies de protocole 3 au moins) */
-bool voies_canal(uint8_t canal);             /* les voies sur un seul canal d'annonce (protocole 4), 0 = les trois */
+/* ecoute de la PHY codee seule (voies de protocole 3 au moins) et canal d'annonce (protocole 4, 0 = les trois) : les
+ * voies de protocole 5 les appliquent a l'impulsion SYNC suivante, toutes ensemble */
+void voies_ecoute(bool loin);
+bool voies_canal(uint8_t canal);
 bool voies_ecoute_possible(void);            /* toutes les voies presentes savent changer d'ecoute */
 
 /* ---------- radio du chef : voie omni et ordres aux tags (omni.c) ---------- */
 void omni_init(void);
 void omni_fenetre(rapport_t *r, rapport_t *lp);       /* bascule de fenetre */
-void omni_ecoute(bool loin);
-/* ecoute « loin » (commun/include/ecoute.h) : decidee ici pour l'omni et les 4 voies ensemble */
+/* ecoute des tags (commun/include/ecoute.h) : canal et format decides ici pour l'omni et les 4 voies ensemble */
 #include "ecoute.h"
 extern ecoute_t g_ecoute;
-void ecoute_chef_tick(void);
+void ecoute_chef_tick(void);                          /* a chaque fenetre : annonce aux voies le canal et le format suivants */
+void omni_top(void);                                  /* juste apres l'impulsion SYNC : l'omni les prend en meme temps qu'elles */
 int ordre_lancer(uint8_t tag, uint8_t ordre);         /* 0 : parti, -1 : occupe */
 void ordre_tick(void);
 void nid_diffuser(double lat, double lon, float err, uint8_t tag);

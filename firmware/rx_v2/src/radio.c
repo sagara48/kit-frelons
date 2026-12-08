@@ -337,3 +337,17 @@ void radio_init(void)
 		if (bt_le_ext_adv_create(&pl, NULL, &diff_lp)) diff_lp = NULL;
 	}
 }
+
+/* Avant l'extinction : ecoute et diffusions arretees (ordre en cours compris), plus aucune sortie RF a l'etat haut. Le
+ * preampli est alimente par la sortie rf_mod (materiel/BROCHAGE.md) et une sortie garde son etat quand la puce
+ * s'eteint : sans cela il resterait alimente, portatif eteint (12 mA d'apres sa fiche), puisque la voie preampli est
+ * celle du portatif sans tag entendu. */
+void radio_arret(void)
+{
+	bt_le_scan_stop();
+	if (diff) bt_le_ext_adv_stop(diff);
+	arreter_ordre();
+	if (diff_lp) bt_le_ext_adv_stop(diff_lp);
+	gpio_pin_set_dt(&rf_mod, 0);
+	gpio_pin_set_dt(&rf_ant, 0);
+}

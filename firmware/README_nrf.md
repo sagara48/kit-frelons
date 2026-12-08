@@ -6,15 +6,41 @@
 | `voie/` | toit, 4 voies directives | 2.3.0 | `voie` | VOIE-AV/DR/AR/GA-MAJ (mise à jour) |
 | `rx_v2/` | récepteur portatif (le nom du dossier est celui que l'appli attend dans le paquet) | 1.9.0 | `rx_v2` → portatif | RX-Frelons |
 | `nacelle/` | nacelle du drone | 1.3.0 | `nacelle` | NACELLE-MAJ (bouton tenu 5 s à l'allumage) |
-| `sol/` | dos de l'écran (station au sol) | 1.2.0 | `sol` | SOL-Frelons, SOL-MAJ (commande `maj`) |
+| `sol/` | dos de l'écran (station au sol) | 1.3.0 | `sol` | SOL-Frelons, SOL-MAJ (commande `maj`) |
 | `tag/` | tag V4.2 (nRF52820) | 6.0.0 | J-Link seulement | aucun (annonce sans nom) |
 | `chargeur/` | chargeur 6 places (CH32V003) | 1.0.0 | WCH-LinkE seulement | — |
 
-Versions du dépôt au 6 décembre 2026 ; celles qui sont publiées sont dans les versions GitHub (`docs/PUBLICATION.md`).
-Toit 1.9.0, voies 2.3.0, portatif 1.9.0, nacelle 1.3.0 et tag 6.0.0 ne sont pas publiés.
+Versions du dépôt au 8 décembre 2026 ; celles qui sont publiées sont dans les versions GitHub (`docs/PUBLICATION.md`).
+Toit 1.9.0, voies 2.3.0, portatif 1.9.0, nacelle 1.3.0, dos de l'écran 1.3.0 et tag 6.0.0 ne sont pas publiés
+(dernières publiées : toit 1.8.0, voies 2.2.0, portatif 1.8.0, nacelle 1.2.0, dos de l'écran 1.2.0).
 
 Code commun : `commun/` (trames des tags, ordres, SHA-256/HMAC, liaison Bluetooth sécurisée `lien.c`). Carte : `boards/frelons/frelons_e73`.
 Protocoles : `docs/protocoles/radio_et_bus.md` et `appli/src/proto/toit.ts` (référence).
+
+## Versions non publiées : ce qu'elles changent
+
+Toit 1.9.0 (chef) et 2.3.0 (voies), portatif 1.9.0, nacelle et dos de l'écran 1.3.0, tag 6.0.0. Compilées, essayées sur
+ordinateur pour leur logique (`firmware/essais`), jamais sur les cartes. Raisons : `docs/ETUDE_RADIO_TAG.md` pour le
+tag, `docs/AMELIORATIONS.md`, § 9, pour les récepteurs.
+
+- **Tag 6.0.0** : radio pilotée directement, un paquet à la fois, plus de PHY codée (section « Tags »).
+- **Écoute des tags en 1M seul**, sans interruption, sur le toit, le portatif et la nacelle (`ECOUTE_CODEE` à 0 dans
+  `commun/include/ecoute.h`, choix fait à la compilation). Les versions publiées écoutent deux formats : sans tag
+  entendu depuis 10 s, elles n'écoutent plus que la PHY codée pendant 60 s.
+- **Ordres aux tags** (toit, portatif) : diffusés aussi sur 4 jeux d'annonce à 20 ms, pour la fenêtre d'écoute courte
+  du tag 6.0.0.
+- **Toit : canal changé à l'impulsion de synchro.** L'omni et les 4 voies passent au canal suivant au même instant
+  (protocole 5 du bus des voies), au lieu de le faire chacune à son tour dans les 200 ms.
+  - Le chef et les voies se mettent à jour ensemble. Avec une voie restée en 2.2.0, le toit marche mais cette voie
+    écoute encore deux formats ; le chef le dit à l'appli (« voie … à mettre à jour »).
+- **Liaison Bluetooth** (toit, portatif, dos de l'écran) : avec deux appareils connectés, un paquet n'est plus renvoyé à
+  celui qui l'avait déjà reçu. Avant, des morceaux de lignes pouvaient arriver en double pendant un envoi en rafale.
+- **Extinction du portatif** : préampli coupé, diffusions arrêtées, réglages en attente écrits, écran et boussole mis en
+  sommeil. L'extinction demandée par l'appli est exécutée par la boucle principale.
+- **Extinction du dos de l'écran** : la réception LoRa est arrêtée d'abord, le module reste en sommeil.
+- **Chef** : le protocole d'une voie est relu dès qu'elle réapparaît (avant : jusqu'à 10 s sur les trois canaux) ; les
+  rapports longue portée des voies ne sont plus lus ; la taille des réglages gardés est vérifiée à la compilation,
+  comme sur le portatif.
 
 ## Compilation (nRF Connect SDK v3.1.0)
 
@@ -33,7 +59,7 @@ nrfjprog --program chef_x.y.z_complet_jlink.hex --verify --reset
 ```
 
 Ensuite, les mises à jour passent par l'appli en Bluetooth (`*_maj.zip`). Pour les voies : programmer chaque voie
-au J-Link avec `voie_x.y.z_complet_jlink.hex` (l'identité AV/DR/AR/GA vient des ponts de soudure ID0–ID2).
+au J-Link avec `voie_x.y.z_complet_jlink.hex` (l'identité AV/DR/AR/GA vient des cavaliers posés sur J5, bits ID0 à ID2).
 
 ## Portatif : boutons et pages
 
@@ -41,13 +67,15 @@ au J-Link avec `voie_x.y.z_complet_jlink.hex` (l'identité AV/DR/AR/GA vient des
 |---|---|---|
 | SW1 | page suivante (Piste → Tour → Nav → Carte) | mode poche (écran éteint, vibreur) |
 | SW2 | action de la page : tour sur place / ajouter le point / retour voiture / effacer la mini-carte (2 appuis) | voiture garée ici (envoyée à l'appli) |
-| SW3 | tag suivant (parmi ceux entendus depuis 60 s) | menu : ordres au tag suivi (recherche, fin, répond-il ?), retour à la voiture, voiture ici, poche, étalonnages |
+| SW3 | tag suivant (parmi ceux entendus depuis 60 s) | menu : ordres au tag suivi (recherche, fin, répond-il ?), retour à la voiture, voiture ici, poche, étalonnages, antenne |
 | SW4 | son marche / arrêt | extinction (SW4 rallume) |
 
 À vérifier à la première mise sous tension :
 - **Boussole** : axes de l'IIS2MDC supposés alignés sur la carte (Y vers l'antenne SMA). Si la direction est fausse de 90° ou 180°, corriger `mag_tick()` dans `rx_v2/src/capteurs.c`. Étalonner ensuite depuis l'appli (Étalonnages → boussole).
 - **Écran** : contrôleur ST7789V 240 × 320 supposé (module 2" à 8 broches). Couleurs inversées ou image décalée : régler `mdac` / `inversion-off` / `x-offset` dans `rx_v2/app.overlay`.
 - **GPS** : pas de commande d'alimentation sur la carte ; il reste alimenté quand le portatif est éteint (couper l'accu pour un long stockage).
+- **Consommation à l'arrêt (1.9.0)** : le firmware coupe le préampli et endort l'écran et la boussole avant de s'éteindre.
+  À mesurer à l'ampèremètre sur l'accu, portatif éteint : il ne doit rester que le GPS.
 - **Voies RF** : `rfcal` depuis l'appli, tag posé à 2-3 m, pour mesurer le gain réel du préampli et de l'atténuateur.
 - **Ordres aux tags (1.9.0, non publié)** : diffusés aussi sur 4 jeux d'annonce à 20 ms, pour les fenêtres d'écoute
   courtes du tag au firmware 6. Le portatif n'écoute plus la PHY codée (`ECOUTE_CODEE` dans
@@ -72,6 +100,7 @@ Liaison LoRa : `docs/protocoles/radio_et_bus.md`, section 5.
   - Bouton tenu 5 s à l'allumage : mode mise à jour (NACELLE-MAJ) pendant 10 min.
   - Le voyant s'allume pendant chaque émission. S'il clignote vite en continu, le module LoRa ne répond pas.
 - **Dos de l'écran** : il alimente l'écran dès l'allumage. Un appui long de 3 s l'éteint ; le bouton ou l'USB le rallume.
+  L'extinction attend la fin de la réception LoRa en cours (2,3 s au plus) pour laisser le module en sommeil (1.3.0).
   - Le voyant brille brièvement à chaque trame reçue et bat lentement le reste du temps.
   - Les trames du drone sont lisibles sans code du kit, comme l'appli les lit. La commande `maj` (SOL-MAJ, 10 min) suit le code du kit.
 - À vérifier à la première mise sous tension : la tension du TCXO de l'E22 (1,8 V supposée, `dio3-tcxo-voltage`). Si le module ne répond pas, essayer 2,2 V ou 3,3 V.
@@ -98,6 +127,12 @@ La logique est dans `firmware/tag/src/logique.h`, essayée sur ordinateur avec u
 (`firmware/essais/essai_tag.c`). **Variante d'essai** : `rafale.conf` ajoute la rafale de porteuse de l'écoute à bande
 étroite (`docs/ESSAI_BANDE_ETROITE.md`). Chaque compilation joint `tag_6.0.0.hex` et `essai_tag_6.0.0.hex`
 (Actions → « Firmwares nRF » → `tag_chargeur`) ; seule une étiquette `tag-v*` publie le premier.
+
+> ⚠ **Récepteurs à mettre à jour avec ce tag.** Les versions publiées (toit 1.8.0 et voies 2.2.0, portatif 1.8.0,
+> nacelle 1.2.0) écoutent le 1M et la PHY codée, que ce tag n'émet pas. Sans tag entendu depuis 10 s, elles n'écoutent
+> plus que la PHY codée pendant 60 s : le tag est alors inaudible. Leurs ordres, diffusés toutes les 100 ms seulement,
+> se perdent 7 fois sur 10. Avec le tag 6.0.0, mettre le toit 1.9.0 et les voies 2.3.0, le portatif 1.9.0 et la
+> nacelle 1.3.0.
 
 On programme chaque tag au J-Link par les pastilles SWDIO / SWDCLK / GND / VDD (platine de programmation) :
 

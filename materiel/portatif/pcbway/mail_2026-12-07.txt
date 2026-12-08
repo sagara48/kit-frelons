@@ -1,0 +1,58 @@
+Projets de mail à PCBWay pour le portatif (récepteur), 7 décembre 2026. Trois versions, une seule à envoyer.
+Pièces jointes : T-3FR8W1173826A-2units-recepteur_v21_BOM_PCBWAY2026-12-07_reply.xls, et l'archive nommée dans le mail
+(../recepteur_v212_pcbway.zip pour les versions 1 et 2, ../recepteur_v211_pcbway.zip pour la version 3).
+
+======================================================================================================================
+Version 1 - Gerber V2.1.2 (U2 et boutons corrigés)
+======================================================================================================================
+Subject: Order W1173826AS3 - recepteur_v21 (T-3FR8W1173826A): BOM confirmed, corrected Gerber files V2.1.2, polarity
+
+Hello,
+
+This is about the board recepteur_v21 of order W1173826AS3 (assembly T-3FR8W1173826A, PCB W1173826AS3FR7).
+
+1) BOM
+Thank you for the updated quotation of 7 December. I attach it with my answers in the "Customer Reply" column. The BOM is confirmed:
+- U3: 8205A, HXY MOSFET, TSSOP-8, LCSC C5148694: accepted.
+- FB1: GZ1005D601TF, Sunlord, 0402, LCSC C14182: accepted.
+- Not mounted, as in your quotation: U9, L1, D3, C6, R14, R15.
+
+2) Gerber files (important)
+Please make this board from the corrected files V2.1.2 (recepteur_v212_pcbway.zip, attached). They replace all the Gerber files sent before. Compared with the first files (V2.1), only three files differ: top copper, bottom copper and plated drill.
+- U2 (TP4056): the copper under U2 was wrong in V2.1. Pads and placement are unchanged.
+- SW1 to SW4: two short traces were removed at each button. Two of the four pads of each button are now not connected: this is intended.
+Solder mask, paste, silkscreen and the placement of all parts are unchanged. Could you confirm that PCB W1173826AS3FR7 will be made from V2.1.2?
+
+3) Polarity
+These parts have no clear polarity mark on the silkscreen:
+- LED1: cathode = pad connected to GND (the pad away from R11).
+- D1 and D2: cathode = left pad, connected to +3.3 V.
+- LS1: collector (marked side of the part) = left pad, connected to +3.3 V.
+The X/Y positions of these pads are in the attached BOM reply and in the README of the zip. Please send me the placement photos before reflow.
+
+Thank you for your help.
+
+Best regards,
+Nicolas
+
+======================================================================================================================
+Version 2 - comme la version 1, avec la demande d'alignement des prix (à placer avant « Thank you for your help. » ;
+sujet de la version 1 suivi de « , prices »)
+======================================================================================================================
+4) Prices
+Several parts are quoted at a higher unit price than on our board dos_ecran (T-3FR12W1173826A), in the same order:
+- U1 E73-2G4M08S1CX: 12.349 vs 8.233 USD
+- C5 CL21A226MAQNNNE: 1.362 vs 0.300 USD
+- U2 TP4056-42-ESOP8: 0.598 vs 0.157 USD
+- U5 ME6211C33M5G-N: 0.403 vs 0.061 USD
+- C9 CC0603KRX7R9BB104: 0.370 vs 0.043 USD
+- U4 DW01A: 0.687 USD here, 0.034 USD on dos_ecran with Slkor DW01A. Slkor DW01A is accepted on this board too.
+Could you apply the same prices to recepteur_v21?
+
+======================================================================================================================
+Version 3 - Gerber V2.1.1 (U2 seul, boutons laissés tels quels) : la version 1 avec ce paragraphe 2 et ce sujet
+======================================================================================================================
+Subject: Order W1173826AS3 - recepteur_v21 (T-3FR8W1173826A): BOM confirmed, corrected Gerber files V2.1.1, polarity
+
+2) Gerber files (important)
+Please make this board from the corrected files V2.1.1 (recepteur_v211_pcbway.zip, attached), not from the first files (V2.1): in V2.1 the copper under U2 (TP4056) was wrong. Only three files differ from V2.1: top copper, bottom copper and plated drill. Pads, solder mask, paste, silkscreen and the placement of all parts are unchanged. Could you confirm that PCB W1173826AS3FR7 will be made from V2.1.1?

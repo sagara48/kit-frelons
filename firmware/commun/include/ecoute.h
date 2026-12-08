@@ -44,6 +44,17 @@ static inline bool ecoute_tick(ecoute_t *e, uint32_t t)
 	return true;
 }
 
+/* ---------- canal d'annonce impose (toit : l'omni et les 4 voies sur le meme canal, change chaque seconde) ---------- */
+/* canal suivant : 37, 38, 39, 37... (0 ou une valeur inconnue : 37) */
+static inline uint8_t ecoute_canal_suivant(uint8_t canal) { return canal >= 37 && canal < 39 ? (uint8_t)(canal + 1) : 37; }
+/* carte des canaux d'ecoute du controleur Nordic (5 octets, un bit par canal) : le canal impose (37 a 39), ou les
+ * trois canaux d'annonce a tour de role (0) */
+static inline void ecoute_carte_canaux(uint8_t canal, uint8_t carte[5])
+{
+	carte[0] = carte[1] = carte[2] = carte[3] = 0xFF;
+	carte[4] = canal >= 37 && canal <= 39 ? (uint8_t)(0x1F | (1u << (canal - 32))) : 0xFF;
+}
+
 #ifdef CONFIG_BT
 /* firmwares : reglages de bt_le_scan_start() pour l'ecoute voulue. En 1M seul, la fenetre occupe tout l'intervalle. */
 #include <zephyr/bluetooth/bluetooth.h>

@@ -5,6 +5,10 @@
 
 cfg_t g_cfg = { .fwd = 0, .beam = 70, .gain = { 0, 0, 0, 0 }, .vmin = 4, .auto_min = 10 };
 
+/* Les reglages ne sont relus que si leur taille est celle de cfg_t : un champ ajoute doit tenir dans un octet libre,
+ * sinon orientation, gains, diagramme mesure et code du kit seraient perdus a la mise a jour. */
+BUILD_ASSERT(sizeof(cfg_t) == 220, "taille des reglages gardes changee : ils seraient perdus a la mise a jour");
+
 static int lire(const char *nom, size_t len, settings_read_cb rd, void *arg)
 {
 	if (!strcmp(nom, "cfg") && len == sizeof g_cfg) { cfg_t c; if (rd(arg, &c, sizeof c) == sizeof c) g_cfg = c; }

@@ -16,7 +16,8 @@ et les autres cartes ne se chargent que dans un sens de la fiche (défaut d'empr
 - [ ] Photo des deux faces (référence en cas de doute plus tard).
 - [ ] Contrôle visuel : ponts de soudure, composants manquants, LED et diodes dans le bon sens (cathode côté masse pour les LED).
 - [ ] Boutons TS-1102S, **au multimètre, bouton relâché** : pas de continuité entre les deux côtés du bouton. Continuité permanente
-      = bouton vu toujours appuyé (voir `materiel/BROCHAGE.md`, « Boutons TS-1102S »).
+      = bouton vu toujours appuyé : relever deux pattes en diagonale (voir `materiel/BROCHAGE.md`, « Boutons TS-1102S »).
+      Le portatif V2.1.2, le dos de l'écran V1.1 et le toit chef V1.1 sont câblés pour marcher dans les deux cas.
 - [ ] Résistance 3V3 ↔ GND et entrée accu ↔ GND : plus de quelques kΩ.
 
 **Platine de programmation (rev2)**
@@ -35,14 +36,14 @@ et les autres cartes ne se chargent que dans un sens de la fiche (défaut d'empr
 
 **Voies (×4) et chef**
 - [ ] 3,3 V présent (3,25 à 3,35 V) sur chaque carte.
-- [ ] Ponts d'identité soudés selon le tableau des voies.
+- [ ] Cavaliers d'identité posés sur J5 selon le tableau des voies (8 cavaliers de 2,54 mm, non fournis avec les cartes).
 - [ ] Programmation J-Link de chaque carte, tableaux « Toit » plus bas.
 - [ ] Câbles des voies : même ordre aux deux bouts (câble droit).
 
 **Dos de l'écran, nacelle, portatif**
 - [ ] 3,3 V présent ; programmation J-Link ; tableaux correspondants plus bas.
 - [ ] Charge de l'accu par l'USB : `charge=1` (ou LED de charge) puis arrêt quand l'accu est plein.
-- [ ] Portatif : carte **V2.1.1** (U2 corrigé). Sur une carte V2.1, U2 ne doit pas être monté.
+- [ ] Portatif : carte **V2.1.2** (U2 et boutons corrigés) ou **V2.1.1** (U2 seul). Sur une carte V2.1, U2 ne doit pas être monté.
 
 ## Matériel et fichiers
 
@@ -100,15 +101,18 @@ quand l'appli ou l'écran est connecté.
 
 ## Toit : voies
 
-Programmer chacune des 4 voies avec `voie_2.0.0_complet_jlink.hex`. L'identité vient des ponts de soudure
-ID0 (P1.11), ID1 (P1.10) et ID2 (P0.28). Un pont soudé vaut 0. On lit l'identité dans `V` comme v0 à v3.
+Programmer chacune des 4 voies avec `voie_2.0.0_complet_jlink.hex`. L'identité vient des cavaliers posés sur J5,
+connecteur à 2 × 3 broches des cartes commandées (le script d'origine prévoyait des ponts de soudure JP1 à JP3) :
+ID0 (P1.11), ID1 (P1.10) et ID2 (P0.28), chacun en face d'une broche de masse. Un cavalier posé vaut 0, rien à souder.
+Carte vue de dessus, connecteur SMA en haut, les trois paires de J5 sont de gauche à droite ID2, ID1, ID0 (relevé dans
+le cuivre). On lit l'identité dans `V` comme v0 à v3.
 
-| Voie | Ponts soudés (ID2 ID1 ID0) | Adresse I2C |
+| Voie | Cavaliers posés (ID2 ID1 ID0) | Adresse I2C |
 |---|---|---|
-| AV | ID0, ID1 et ID2 soudés (000) | 0x30 |
-| DR | ID1 et ID2 soudés (001) | 0x31 |
-| AR | ID0 et ID2 soudés (010) | 0x32 |
-| GA | ID2 soudé (011) | 0x33 |
+| AV | ID0, ID1 et ID2 (000) | 0x30 |
+| DR | ID1 et ID2 (001) | 0x31 |
+| AR | ID0 et ID2 (010) | 0x32 |
+| GA | ID2 seul (011) | 0x33 |
 
 **Une fois les 4 voies branchées au chef :**
 - la ligne `V` montre `fw=2` pour chaque voie ;
@@ -131,6 +135,7 @@ Ensuite, faire l'étalonnage depuis l'appli : `calpos` près du tag posé, `cal 
 | Appli (« RX-Frelons ») | ligne `ver` avec `"fw":"1.5.0"` ; ligne `st` chaque seconde | |
 | Batterie | `bat` en %, cohérente | `-1` : jauge MAX17048 absente (I2C P0.04/P0.12, adresse 0x36) |
 | GPS | `fix=1` dehors | `gps ext` / `gps int` depuis l'appli : choix de l'antenne (P1.09) |
+| Éteint (firmware 1.9.0) | P0.09 à 0 V (côté R19) : préampli coupé. Ampèremètre en série avec l'accu : il ne doit rester que le courant du GPS | P0.09 à 3,3 V : le préampli reste alimenté (12 mA d'après sa fiche) ; courant plus fort : écran ou boussole pas en sommeil |
 
 **Écran** (⚠ contrôleur ST7789V 240 × 320 supposé, module 2" à 8 broches), dans `firmware/rx_v2/app.overlay` :
 - écran noir mais rétroéclairage allumé : vérifier CS P0.13, DC P0.22, RST P0.24 ;
@@ -151,6 +156,12 @@ Ensuite, faire l'étalonnage depuis l'appli : `calpos` près du tag posé, `cal 
 - un préampli à 0 dB ou négatif indique que le préampli n'est pas alimenté (R19 depuis P0.09) ou que les câbles sont inversés.
 
 **Gyroscope du toit (facultatif)** : s'il est branché sur le bus des voies, voiture à l'arrêt après un trajet, la ligne `S` doit avoir 1 en 15ᵉ champ. En tournant sur place, le cap doit suivre. Si le cap tourne à l'envers, la centrale est montée tête en bas : inverser le signe dans `imu.c`.
+
+**Écoute des tags** (firmware 1.9.0) : le portatif n'écoute que le 1M, sans interruption. Pour le vérifier : tag au
+firmware 6 à quelques mètres, choisi comme tag suivi, mode brut depuis l'appli, compter les lignes reçues en une
+minute. Le calcul en attend environ 120 (`outils/ecoute_recepteurs.py`) ; autour de 60 : l'écoute est restée à deux
+formats (firmware plus ancien). Compter les lignes, pas les numéros de trame : un cycle du tag sur sept environ n'est
+pas entendu et un autre l'est deux fois, ce tag émettant un canal à la fois.
 
 **Tour sur place** : tag à 30-50 m ; SW2 sur la page Piste lance le tour. Tourner lentement (20 à 30 s par tour), puis
 regarder la direction donnée. Après un 2e tour à 30-50 m de là, « ajouter le point » donne le nid.
@@ -180,7 +191,7 @@ au-dessus de -110 dBm. Les coupures sont rattrapées : des lignes `d` arrivent a
 | Mise sous tension | l'écran de la voiture s'allume (5 V sur l'USB-C J2) ; LED : battement lent | pas de 5 V : survolteur SX1308, commande P0.09 |
 | Appli « Vols » ou écran | connexion à « SOL-Frelons » ; ligne `P` toutes les 5 s (accus %, USB, tension) | |
 | Nacelle allumée | LED du dos qui clignote à chaque trame ; lignes `D` dans l'appli | voir ⚠ LoRa de la nacelle |
-| Extinction | bouton tenu 3 s : écran et dos s'éteignent ; le bouton ou l'USB rallume | |
+| Extinction | bouton tenu 3 s : écran et dos s'éteignent ; le bouton ou l'USB rallume. Firmware 1.3.0 : l'extinction finit 2,3 s au plus après le relâchement, le temps d'arrêter la réception LoRa | |
 
 ## Tags
 

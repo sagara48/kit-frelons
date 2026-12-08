@@ -13,6 +13,7 @@ K_MUTEX_DEFINE(g_verrou);
 const char *version_fw(void) { return APP_VERSION_STRING; }
 static const struct device *wdt = DEVICE_DT_GET(DT_NODELABEL(wdt0));
 static int canal_wdt = -1;
+void chien(void) { if (canal_wdt >= 0) wdt_feed(wdt, canal_wdt); }
 
 static bool cle(uint8_t k[32]) { if (g_cfg.cle_ok) memcpy(k, g_cfg.cle, 32); return g_cfg.cle_ok; }
 static void cle_poser(const uint8_t *k)
@@ -69,6 +70,7 @@ int main(void)
 		if (tour % 200 == 100 && g_bat >= 0 && g_bat < 3 && !g_charge && k_uptime_get() > 60000) eteindre();
 		k_mutex_unlock(&g_verrou);
 		if (tour % 2 == 1) ui_tick();
-		if (canal_wdt >= 0) wdt_feed(wdt, canal_wdt);
+		chien();
+		if (extinction_demandee()) extinction();              /* ne revient pas */
 	}
 }

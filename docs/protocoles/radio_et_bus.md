@@ -69,6 +69,13 @@ Côté récepteurs :
   les 4 voies ensemble au canal suivant (commandes 0x14 à 0x16 du bus, commande « scan channel map » du contrôleur
   Nordic) : les antennes comparent alors des niveaux pris sur la même copie de la trame, à la même fréquence. Si une
   voie présente ne connaît pas la commande, toutes restent sur les trois canaux.
+  Depuis le toit 1.9.0 et les voies 2.3.0 (protocole 5 du bus), le changement se fait **à l'impulsion SYNC** : le chef
+  annonce le canal pendant une fenêtre, les voies et l'omni le prennent ensemble au début de la suivante. Chaque
+  fenêtre de 200 ms se fait ainsi sur un seul canal, le même pour toutes les antennes. D'après le calcul
+  (`outils/ecoute_recepteurs.py`, rien de mesuré), 97 % des trames du canal écouté sont alors reçues par les 4 voies,
+  contre 82 % quand chaque voie change à son tour.
+  Le portatif et la nacelle n'imposent pas leur canal : le contrôleur en change à chaque intervalle d'écoute (60 ms).
+  Le tag au firmware 6 y est entendu zéro, une ou deux fois par cycle, deux trames par seconde en moyenne.
 
 **Ce qui a disparu avec le firmware 6 : la PHY codée.** Les firmwares 3 à 5 envoyaient aussi l'annonce en PHY codée S8
 (« trame longue portée », une fois sur 10, ou une fois sur 2 après l'ordre « loin »), écoutaient les ordres dans ce
@@ -124,7 +131,8 @@ pas le payer.
 ## 3. Bus du toit : chef ↔ voies (I2C, 100 kHz)
 
 Le connecteur JST PH 6 points porte : VSYS, RST, GND, SCL, SDA, SYNC. Adresse d'une voie : 0x30 + ID. L'ID (0 à 3)
-est réglé par les ponts JP1 à JP3 :
+est réglé par les cavaliers du connecteur J5 des cartes commandées (ponts de soudure JP1 à JP3 sur le script d'origine),
+un cavalier posé valant 0 (`docs/MISE_EN_ROUTE.md`, « Toit : voies ») :
 
 | ID | Voie |
 |---|---|
@@ -151,6 +159,12 @@ Le chef écrit un octet de commande, puis lit la réponse :
 | 0x17 CANAL_TOUS | aucune : retour aux trois canaux à tour de rôle (aussi sans SYNC du chef depuis 2 s) |
 | 0x10 MAJ | la voie passe 10 min en mode mise à jour (nom `VOIE-AV-MAJ`…, SMP), puis redémarre |
 | 0x11 RAZ | redémarrage de la voie |
+
+**Protocole 5 (voies 2.3.0).** Une commande d'écoute (0x12 à 0x17) n'est plus appliquée par chaque voie à son tour
+(dans les 200 ms) mais à l'impulsion SYNC suivante, par les 4 voies ensemble ; le chef (1.9.0) fait de même pour l'omni. Sans `ECOUTE_CODEE`, la
+voie n'écoute que le 1M : les commandes 0x12 et 0x13 ne lui font rien changer, et le chef ne lit plus les rapports
+longue portée (0x03). Une voie d'un protocole plus ancien (2.2.0) écoute encore deux formats et change de canal à son
+tour : le toit marche, moins bien, et le chef le signale à l'appli par une ligne `K,ERR,voie … a mettre a jour`.
 
 Le chef lit les 4 rapports juste après chaque SYNC. Une voie qui ne répond pas est comptée absente dans `voiesOk` de la ligne S.
 Si une voie redémarre (sa cause de redémarrage change), le chef envoie la ligne `E,voie,...`.

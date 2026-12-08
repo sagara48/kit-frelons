@@ -95,14 +95,22 @@ static void relayer(const air_trame_t *f, int16_t rssi, int8_t snr)
 	lien_printf("%s", l);
 }
 
+/* Arret de la reception avant l'extinction. Le module LoRa ne dort qu'entre deux receptions (le pilote l'y remet apres
+ * chacune), et ce fil en relance une aussitot : sans cet arret, le module resterait en reception, antenne commutee,
+ * une fois la puce eteinte. */
+static volatile bool lora_tourne, lora_arret;
+static K_SEM_DEFINE(lora_arrete, 0, 1);
+
 static void tache_lora(void)
 {
 	struct lora_modem_config rx = { .frequency = AIR_FREQ, .bandwidth = BW_500_KHZ, .datarate = SF_7, .coding_rate = CR_4_5,
 					.preamble_len = 8, .tx_power = 14, .tx = false, .public_network = false };
 	if (!device_is_ready(lora)) return;
+	lora_tourne = true;
 	enum lora_datarate sf = SF_7;
 	for (;;) {
 		uint8_t b[64]; int16_t rssi; int8_t snr; air_trame_t f;
+		if (lora_arret) { k_sem_give(&lora_arrete); k_sleep(K_FOREVER); }   /* entre deux receptions : module en sommeil */
 		/* sans trame depuis 3 s : ecoute SF7 et SF9 a tour de role (la nacelle a pu changer de mode) */
 		if (k_uptime_get() - dern_trame > 3000) sf = sf == SF_7 ? SF_9 : SF_7;
 		rx.datarate = sf;
@@ -117,11 +125,16 @@ static void tache_lora(void)
 }
 K_THREAD_DEFINE(lora_t, 3072, tache_lora, NULL, NULL, NULL, 5, 0, 500);
 
+static void chien(void) { if (canal_wdt >= 0) wdt_feed(wdt, canal_wdt); }
+
 static void eteindre(void)
 {
 	gpio_pin_set_dt(&boost, 0);
 	gpio_pin_set_dt(&led, 0);
-	while (gpio_pin_get_dt(&bouton) == 1) k_msleep(20);
+	/* fin de la reception en cours (2,3 s au plus), puis plus aucune : le module LoRa reste en sommeil */
+	lora_arret = true;
+	for (int i = 0; lora_tourne && i < 60 && k_sem_take(&lora_arrete, K_MSEC(50)); i++) chien();
+	while (gpio_pin_get_dt(&bouton) == 1) { chien(); k_msleep(20); }
 	k_msleep(100);
 	nrf_power_int_enable(NRF_POWER, NRF_POWER_INT_USBDETECTED_MASK);
 	nrf_gpio_cfg_sense_input(24, NRF_GPIO_PIN_PULLUP, NRF_GPIO_PIN_SENSE_LOW);
@@ -149,7 +162,7 @@ int main(void)
 	int64_t appui = -1;
 	for (int t = 0; ; t++) {
 		k_msleep(50);
-		if (canal_wdt >= 0) wdt_feed(wdt, canal_wdt);
+		chien();
 		bool b = gpio_pin_get_dt(&bouton) == 1;
 		if (b && appui < 0) appui = k_uptime_get();
 		if (b && k_uptime_get() - appui > 3000) eteindre();

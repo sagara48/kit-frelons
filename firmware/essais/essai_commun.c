@@ -162,13 +162,24 @@ static void essai_lent(void)
 	VERIF(sol.cont == sol.dernier, "suivi bloque (cont %u, dernier %u)", sol.cont, sol.dernier);
 }
 
-/* ecoute « loin » : PHY codee seule quand plus rien n'arrive en 1M, retour sur trame forte ou au bout de 60 s */
+/* ecoute « loin » : PHY codee seule quand plus rien n'arrive en 1M, retour sur trame forte ou au bout de 60 s
+ * (essai compile avec ECOUTE_CODEE=1 ; le reglage par defaut des firmwares, 1M seul, est verifie dans essai_tag.c) */
 #include "ecoute.h"
 static void essai_ecoute(void)
 {
 	ecoute_t e; uint32_t t = 4000000000u;                    /* pres du retour a zero du compteur 32 bits */
 	ecoute_init(&e, t);
 	int chg = 0;
+	/* canal impose sur le toit : 37, 38, 39, 37... ; carte des canaux du controleur (bits 37 a 39 dans le dernier octet) */
+	VERIF(ecoute_canal_suivant(0) == 37 && ecoute_canal_suivant(37) == 38 && ecoute_canal_suivant(38) == 39 && ecoute_canal_suivant(39) == 37
+	      && ecoute_canal_suivant(200) == 37, "suite des canaux");
+	uint8_t c[5];
+	ecoute_carte_canaux(37, c); VERIF(c[0] == 0xFF && c[3] == 0xFF && c[4] == 0x3F, "carte du canal 37 : %02x", c[4]);
+	ecoute_carte_canaux(38, c); VERIF(c[4] == 0x5F, "carte du canal 38 : %02x", c[4]);
+	ecoute_carte_canaux(39, c); VERIF(c[4] == 0x9F, "carte du canal 39 : %02x", c[4]);
+	ecoute_carte_canaux(0, c); VERIF(c[4] == 0xFF, "carte des trois canaux : %02x", c[4]);
+	ecoute_carte_canaux(12, c); VERIF(c[4] == 0xFF, "canal hors annonce : %02x", c[4]);
+
 	for (int i = 0; i < 90; i++) { t += 100; ecoute_trame(&e, false, -80, t); chg += ecoute_tick(&e, t); }      /* 9 s de 1M */
 	VERIF(!e.loin && chg == 0, "ecoute loin avec du 1M");
 	for (int i = 0; i < 99; i++) { t += 100; if (i % 10 == 0) ecoute_trame(&e, true, -97, t); chg += ecoute_tick(&e, t); }
@@ -189,10 +200,117 @@ static void essai_ecoute(void)
 	VERIF(!e.loin && chg == 4, "pas de retour periodique a l'ecoute double (tags sans trame codee)");
 }
 
+/* ---------- envoi par paquets a deux connexions (commun/include/envoi.h, utilise par lien.c) ----------
+ * Une file de lignes part vers deux connexions dont les tampons sont pleins par moments, chacune a son rythme ; la
+ * seconde part et revient avec une autre taille de paquet ; des lignes s'ajoutent pendant les essais.
+ * Chaque connexion doit recevoir la suite exacte de la file : ni octet en double, ni trou, ni paquet trop grand. */
+#include "envoi.h"
+#define FLUX 60000
+static struct {
+	uint8_t flux[FLUX]; int ecrit, tete;                     /* file : octets [tete, ecrit) */
+	bool present[2]; int taille[2], refus[2];                /* refus : chances sur 1000 que les tampons soient pleins */
+	int attendu[2]; long recus[2], doubles[2], trous[2], faux[2];
+	uint32_t g;
+} S;
+static bool s_recoit(int i, void *u) { (void)u; return S.present[i]; }
+static int s_taille(int i, void *u) { (void)u; return S.taille[i]; }
+static int s_envoyer(int i, const uint8_t *b, int n, void *u)
+{
+	(void)u;
+	if ((int)(alea01(&S.g) * 1000) < S.refus[i]) return -ENOMEM;
+	/* le paquet commence toujours a la tete de la file : ce doit etre la suite de ce que la connexion a deja recu */
+	if (S.attendu[i] >= 0 && S.tete < S.attendu[i]) S.doubles[i] += S.attendu[i] - S.tete;
+	if (S.attendu[i] >= 0 && S.tete > S.attendu[i]) S.trous[i] += S.tete - S.attendu[i];
+	if (n > S.taille[i] || S.tete + n > S.ecrit || memcmp(b, S.flux + S.tete, n)) S.faux[i]++;
+	S.attendu[i] = S.tete + n; S.recus[i] += n;
+	return 0;
+}
+static int s_regarder(uint8_t *b, int max, void *u)
+{
+	(void)u;
+	int n = S.ecrit - S.tete < max ? S.ecrit - S.tete : max;
+	memcpy(b, S.flux + S.tete, n);
+	return n;
+}
+static void s_retirer(int n, void *u) { (void)u; S.tete += n; }
+static const envoi_ops_t s_ops = { .nc = 2, .recoit = s_recoit, .taille = s_taille, .envoyer = s_envoyer, .regarder = s_regarder, .retirer = s_retirer };
+
+/* la boucle d'avant la correction (lien.c) : le paquet entier est renvoye a toutes les connexions */
+static void ancien_tour(uint8_t *b)
+{
+	int mtu = 244;
+	for (int i = 0; i < 2; i++) if (s_recoit(i, NULL) && s_taille(i, NULL) < mtu) mtu = s_taille(i, NULL);
+	if (mtu < 20) mtu = 20;
+	int n = s_regarder(b, mtu, NULL);
+	if (!n) return;
+	int err = 0;
+	for (int i = 0; i < 2; i++) if (s_recoit(i, NULL)) { int e = s_envoyer(i, b, n, NULL); if (e == -ENOMEM || e == -EAGAIN) err = e; }
+	if (!err) s_retirer(n, NULL);
+}
+
+static void scenario_envoi(bool ancien)
+{
+	static uint8_t b[244];
+	envoi_t e = { 0 };
+	memset(&S, 0, sizeof S); S.g = 20261208;
+	for (int i = 0; i < FLUX; i++) S.flux[i] = (uint8_t)(i % 31 == 30 ? '\n' : 'A' + (i * 7 + i / 31) % 26);
+	S.present[0] = S.present[1] = true; S.taille[0] = S.taille[1] = 244; S.attendu[0] = S.attendu[1] = -1;
+	int pas = 0;
+	for (; pas < 2000000 && S.tete < FLUX; pas++) {
+		/* des lignes s'ajoutent a la file pendant que l'envoi tourne */
+		if (S.ecrit < FLUX && alea01(&S.g) < 0.4) { int k = 1 + (int)(alea01(&S.g) * 90); S.ecrit += k < FLUX - S.ecrit ? k : FLUX - S.ecrit; }
+		/* la connexion 1 part, puis revient avec une autre taille de paquet */
+		if (pas % 1500 == 900) S.present[1] = false;
+		if (pas % 1500 == 1200) { S.present[1] = true; S.taille[1] = (pas / 1500) % 2 ? 20 : 244; S.attendu[1] = -1; }
+		/* tampons pleins par moments : tout refuse pendant une periode, sinon un essai sur quatre ou sur trois */
+		S.refus[0] = (pas / 400) % 5 == 2 ? 1000 : 250;
+		S.refus[1] = (pas / 550) % 4 == 1 ? 1000 : 330;
+		if (ancien) ancien_tour(b); else envoi_avancer(&e, &s_ops, b, sizeof b, NULL);
+	}
+	long d = S.doubles[0] + S.doubles[1], t = S.trous[0] + S.trous[1], f = S.faux[0] + S.faux[1];
+	printf("  envoi a deux connexions, %s : %ld octets en double, %ld manquants, %ld paquets faux ; %ld et %ld octets recus sur %d\n",
+	       ancien ? "ancienne boucle" : "nouvelle boucle", d, t, f, S.recus[0], S.recus[1], FLUX);
+	if (ancien) VERIF(d > 0, "le scenario ne reproduit pas le defaut de l'ancienne boucle");
+	else {
+		VERIF(S.tete == FLUX, "file non videe (%d sur %d en %d pas)", S.tete, FLUX, pas);
+		VERIF(d == 0 && t == 0 && f == 0, "nouvelle boucle : %ld en double, %ld manquants, %ld faux", d, t, f);
+		VERIF(S.recus[0] == FLUX, "la connexion toujours presente a recu %ld octets sur %d", S.recus[0], FLUX);
+		VERIF(S.recus[1] > FLUX / 2 && S.recus[1] < FLUX, "la connexion intermittente a recu %ld octets", S.recus[1]);
+	}
+}
+static void essai_envoi(void)
+{
+	scenario_envoi(true);
+	scenario_envoi(false);
+	/* personne ne recoit : la file est videe quand meme (rien ne s'accumule), sans appel d'envoi */
+	static uint8_t b[244]; envoi_t e = { 0 };
+	memset(&S, 0, sizeof S); S.ecrit = 500; S.taille[0] = S.taille[1] = 244;
+	int tours = 0; while (envoi_avancer(&e, &s_ops, b, sizeof b, NULL) == ENVOI_FAIT) tours++;
+	VERIF(S.tete == 500 && S.recus[0] + S.recus[1] == 0 && tours >= 3, "file sans destinataire : %d octets retires en %d tours", S.tete, tours);
+	/* taille de paquet annoncee trop petite : 20 octets au moins, comme une liaison sans negociation */
+	memset(&S, 0, sizeof S); S.ecrit = 100; S.present[0] = true; S.taille[0] = 5; S.attendu[0] = -1;
+	e = (envoi_t){ 0 }; envoi_avancer(&e, &s_ops, b, sizeof b, NULL);
+	VERIF(S.recus[0] == ENVOI_MINI, "paquet minimal : %ld octets", S.recus[0]);
+	/* tampons pleins : le paquet reste en attente pour cette connexion seulement, puis part a la reprise */
+	memset(&S, 0, sizeof S); S.ecrit = 100; S.present[0] = S.present[1] = true; S.taille[0] = S.taille[1] = 244; S.attendu[0] = S.attendu[1] = -1;
+	S.refus[1] = 1000; e = (envoi_t){ 0 };
+	int r1 = envoi_avancer(&e, &s_ops, b, sizeof b, NULL), r2 = envoi_avancer(&e, &s_ops, b, sizeof b, NULL);
+	VERIF(r1 == ENVOI_ATTENDRE && r2 == ENVOI_ATTENDRE && envoi_en_attente(&e) == 2 && S.recus[0] == 100 && S.recus[1] == 0 && S.tete == 0,
+	      "attente : %d %d, en attente %u, recus %ld et %ld", r1, r2, envoi_en_attente(&e), S.recus[0], S.recus[1]);
+	S.refus[1] = 0;
+	VERIF(envoi_avancer(&e, &s_ops, b, sizeof b, NULL) == ENVOI_FAIT && S.recus[0] == 100 && S.recus[1] == 100 && S.tete == 100, "reprise apres l'attente");
+	/* la connexion en attente tombe : le paquet est termine sans elle */
+	memset(&S, 0, sizeof S); S.ecrit = 100; S.present[0] = S.present[1] = true; S.taille[0] = S.taille[1] = 244; S.attendu[0] = S.attendu[1] = -1;
+	S.refus[1] = 1000; e = (envoi_t){ 0 };
+	envoi_avancer(&e, &s_ops, b, sizeof b, NULL); S.present[1] = false;
+	VERIF(envoi_avancer(&e, &s_ops, b, sizeof b, NULL) == ENVOI_FAIT && S.tete == 100 && S.recus[0] == 100, "connexion tombee pendant l'attente");
+}
+
 int main(void)
 {
 	essai_sha();
 	essai_ecoute();
+	essai_envoi();
 	essai_tags();
 	essai_trames_lora();
 	essai_liaison();

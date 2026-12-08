@@ -1,0 +1,326 @@
+{
+ "pieces_imprimees": {
+  "console_tete": {
+   "volume_cm3": 144.9,
+   "masse_g": 65,
+   "encombrement_mm": [
+    130,
+    40,
+    60
+   ]
+  },
+  "console_pot": {
+   "volume_cm3": 195.8,
+   "masse_g": 88,
+   "encombrement_mm": [
+    186,
+    40,
+    60
+   ]
+  },
+  "coupelle_pot": {
+   "volume_cm3": 35.1,
+   "masse_g": 27,
+   "encombrement_mm": [
+    96,
+    96,
+    28
+   ]
+  },
+  "plateau_pose": {
+   "volume_cm3": 55.2,
+   "masse_g": 43,
+   "encombrement_mm": [
+    150,
+    150,
+    10
+   ]
+  },
+  "boitier": {
+   "volume_cm3": 137.3,
+   "masse_g": 106,
+   "encombrement_mm": [
+    204,
+    96,
+    42
+   ]
+  },
+  "couvercle": {
+   "volume_cm3": 84.2,
+   "masse_g": 65,
+   "encombrement_mm": [
+    215,
+    101,
+    32
+   ]
+  },
+  "appui_panneau": {
+   "volume_cm3": 123.5,
+   "masse_g": 66,
+   "encombrement_mm": [
+    71,
+    40,
+    72
+   ]
+  },
+  "mors_panneau": {
+   "volume_cm3": 10.8,
+   "masse_g": 8,
+   "encombrement_mm": [
+    26,
+    40,
+    26
+   ]
+  },
+  "corps_oeil": {
+   "volume_cm3": 147.0,
+   "masse_g": 113,
+   "encombrement_mm": [
+    80,
+    80,
+    126
+   ]
+  },
+  "cuvette_oeil": {
+   "volume_cm3": 17.1,
+   "masse_g": 13,
+   "encombrement_mm": [
+    62,
+    62,
+    20
+   ]
+  },
+  "bague_dome": {
+   "volume_cm3": 12.0,
+   "masse_g": 9,
+   "encombrement_mm": [
+    80,
+    80,
+    5
+   ]
+  },
+  "manchon_pivot": {
+   "volume_cm3": 43.4,
+   "masse_g": 33,
+   "encombrement_mm": [
+    99,
+    64,
+    52
+   ]
+  },
+  "couronne_lunette": {
+   "volume_cm3": 47.2,
+   "masse_g": 36,
+   "encombrement_mm": [
+    104,
+    68,
+    30
+   ]
+  },
+  "berceau_lunette": {
+   "volume_cm3": 28.5,
+   "masse_g": 22,
+   "encombrement_mm": [
+    30,
+    57,
+    56
+   ]
+  },
+  "porte_pi": {
+   "volume_cm3": 15.8,
+   "masse_g": 12,
+   "encombrement_mm": [
+    17,
+    68,
+    56
+   ]
+  },
+  "capot_lunette": {
+   "volume_cm3": 101.9,
+   "masse_g": 104,
+   "encombrement_mm": [
+    149,
+    128,
+    91
+   ]
+  },
+  "larmier": {
+   "volume_cm3": 2.1,
+   "masse_g": 2,
+   "encombrement_mm": [
+    38,
+    38,
+    6
+   ]
+  },
+  "chapeau_pivot": {
+   "volume_cm3": 22.2,
+   "masse_g": 12,
+   "encombrement_mm": [
+    56,
+    56,
+    16
+   ]
+  }
+ },
+ "masse_imprimee_g": 825,
+ "masse_commerce_g": 1966,
+ "masse_totale_g": 2791,
+ "hauteurs_mm": {
+  "plateau_de_pose": 1200.0,
+  "objectif_camera_appat": 1483.5,
+  "arete_haute_panneau": 1668.8,
+  "dessus_longeron": 1840.0,
+  "objectif_oeil": 1940.0
+ },
+ "surface_au_vent_m2": 0.077,
+ "hauteur_moyenne_au_vent_m": 1.56,
+ "vent": {
+  "60": {
+   "poussee_N": 15.8,
+   "moment_au_sol_Nm": 24.6
+  },
+  "100": {
+   "poussee_N": 43.8,
+   "moment_au_sol_Nm": 68.2
+  },
+  "130": {
+   "poussee_N": 74.0,
+   "moment_au_sol_Nm": 115.3
+  }
+ },
+ "collisions": [],
+ "lunette": {
+  "masse_g": 523,
+  "masse_imprimee_g": 222,
+  "masse_qui_tourne_g": 270,
+  "hauteurs_mm": {
+   "dessous_du_manchon": 1690.0,
+   "courroie": 1706.5,
+   "dessus_des_bras": 1731.0,
+   "centre_de_la_camera": 1756.0,
+   "toit_du_capot": 1789.4,
+   "dessus_du_chapeau": 1807.0,
+   "dessous_du_corps_de_l_oeil": 1808.0
+  },
+  "entraxe_moteur_mm": 39.98,
+  "reduction": 4.4,
+  "degres_par_pas_entier": 0.409,
+  "collisions_sur_la_course": [],
+  "rayons_du_champ_arretes_par_le_capot": 0
+ },
+ "sans_lunette": {
+  "masse_imprimee_g": 603,
+  "masse_commerce_g": 1666,
+  "masse_totale_g": 2269,
+  "surface_au_vent_m2": 0.066,
+  "vent": {
+   "60": {
+    "poussee_N": 13.4,
+    "moment_au_sol_Nm": 20.4
+   },
+   "100": {
+    "poussee_N": 37.2,
+    "moment_au_sol_Nm": 56.7
+   },
+   "130": {
+    "poussee_N": 62.9,
+    "moment_au_sol_Nm": 95.9
+   }
+  },
+  "collisions": []
+ },
+ "porte_de_vitesse": {
+  "pieces_imprimees": {
+   "corps_oeil": {
+    "volume_cm3": 147.0,
+    "masse_g": 113,
+    "encombrement_mm": [
+     80,
+     80,
+     126
+    ]
+   },
+   "cuvette_oeil": {
+    "volume_cm3": 17.1,
+    "masse_g": 13,
+    "encombrement_mm": [
+     62,
+     62,
+     20
+    ]
+   },
+   "bague_dome": {
+    "volume_cm3": 12.0,
+    "masse_g": 9,
+    "encombrement_mm": [
+     80,
+     80,
+     5
+    ]
+   },
+   "douille_piquet": {
+    "volume_cm3": 7.2,
+    "masse_g": 8,
+    "encombrement_mm": [
+     24,
+     24,
+     43
+    ]
+   },
+   "bouchon_piquet": {
+    "volume_cm3": 9.7,
+    "masse_g": 10,
+    "encombrement_mm": [
+     17,
+     17,
+     50
+    ]
+   },
+   "berceau_batterie": {
+    "volume_cm3": 61.5,
+    "masse_g": 47,
+    "encombrement_mm": [
+     54,
+     76,
+     60
+    ]
+   }
+  },
+  "masse_imprimee_g": 201,
+  "masse_totale_g": 746,
+  "hauteurs_mm": {
+   "bas_du_tube": 60.0,
+   "bout_du_fer_rond": 400.0,
+   "vis_du_bouchon": 410.0,
+   "dessous_batterie": 520.0,
+   "trou_du_cable": 695.0,
+   "haut_du_tube": 1060.0,
+   "objectif_oeil": 1160.0
+  },
+  "collisions": []
+ },
+ "pose": {
+  "console_tete": "couchée sur un flanc",
+  "console_pot": "couchée sur un flanc",
+  "appui_panneau": "couché sur un flanc",
+  "mors_panneau": "couché sur un flanc",
+  "plateau_pose": "dessus contre le plateau (surface lisse), jupe en l'air",
+  "bague_dome": "retournée, logement de la collerette en l'air",
+  "boitier": "fond sur le plateau",
+  "couvercle": "dessous sur le plateau, crochets en l'air",
+  "coupelle_pot": "fond sur le plateau",
+  "corps_oeil": "debout, fourreau en bas",
+  "cuvette_oeil": "fond sur le plateau",
+  "manchon_pivot": "debout, platine sur le plateau",
+  "couronne_lunette": "retournée, bras sur le plateau",
+  "berceau_lunette": "semelle sur le plateau",
+  "porte_pi": "semelle sur le plateau",
+  "capot_lunette": "retourné, toit sur le plateau",
+  "larmier": "à plat",
+  "chapeau_pivot": "retourné, jupe en l'air",
+  "douille_piquet": "collerette sur le plateau",
+  "bouchon_piquet": "debout",
+  "berceau_batterie": "debout, tablette sur le plateau"
+ }
+}

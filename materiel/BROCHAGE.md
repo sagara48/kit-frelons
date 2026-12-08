@@ -60,17 +60,18 @@ Connecteurs des voies J3 à J6 (JST PH 6 points, câble droit), même brochage q
 
 ## Toit, carte voie (`toit_voie`, × 4 identiques)
 
-Source : le script de dessin `toit_voie/voie_pcb.py` (avec les noms des signaux), la nomenclature et le placement. Les Gerber
-de la voie n'ont pas été retrouvés.
+Source : le script de dessin `toit_voie/voie_pcb.py` (avec les noms des signaux), la nomenclature et le placement, puis les
+Gerber de la commande (`toit_voie/gerber/`). Ceux-ci portent, à la place des ponts de soudure JP1 à JP3 du script, un
+connecteur J5 à 2 × 3 broches : l'identité se règle par des cavaliers, sans soudure.
 
 | Fonction | Broche nRF52840 | Remarque |
 |---|---|---|
 | I2C esclave : SDA | P0.04 | adresse 0x30 + ID |
 | I2C esclave : SCL | P0.12 | |
 | SYNC (venant du chef) | P0.03 | |
-| ID bit 0 (JP1) | P1.11 | pont de soudure vers GND = 0 : rappel interne, ouvert = 1 |
-| ID bit 1 (JP2) | P1.10 | |
-| ID bit 2 (JP3) | P0.28 | |
+| ID bit 0 (J5, paire de droite) | P1.11 | cavalier vers la masse = 0 ; rappel interne, sans cavalier = 1 |
+| ID bit 1 (J5, paire du milieu) | P1.10 | |
+| ID bit 2 (J5, paire de gauche) | P0.28 | carte vue de dessus, SMA en haut |
 | LED d'activité | P0.29 | active à l'état haut, 1 kΩ |
 | RESET | P0.18 (pastille 26) | relié au RST du connecteur |
 | Préampli SKY65405 | toujours alimenté | SMA (panneau patch) → préampli → U.FL → IPEX du module |
@@ -301,7 +302,19 @@ Diodes et LED : sens électrique juste partout (LED : cathode à la masse ; SS34
 1N4148WS du portatif : cathode au 3,3 V). Les SS34 ont un trait de cathode en sérigraphie ; **les LED et les 1N4148WS n'ont
 aucun repère de polarité** : à préciser au monteur (cathode = pastille reliée à la masse pour les LED, au 3,3 V pour D1/D2).
 
-### Portatif : U2 (TP4056) en miroir, corrigé en V2.1.1
+Portatif, pastilles relevées dans le cuivre (coordonnées du fichier de placement) et données à PCBWay le 7 décembre
+(notice de l'archive, colonne « Notes » de la nomenclature, réponses au devis) :
+
+| Repère | Pastille à repérer | Sérigraphie |
+|---|---|---|
+| LED1 | cathode sur la pastille reliée à la masse, à Y = 77,55 mm (la plus éloignée de R11) | aucun repère |
+| D1, D2 | cathode sur la pastille de gauche, reliée au 3,3 V (D1 : X = 29,85 mm ; D2 : X = 46,35 mm) | côté gauche du cadre à peine plus épais (0,25 mm contre 0,16) : illisible |
+| LS1 (ALS-PT19) | collecteur (côté marqué du composant) sur la pastille de gauche, reliée au 3,3 V, à X = 60,55 mm ; émetteur vers R16 et P0.30 | un « C » imprimé, mais sous l'étiquette « LS1 lum. » |
+
+Les rotations du fichier de placement ne donnent pas ce sens de façon sûre (LED1 à 90 avec la cathode en bas, D1 et D2
+à 180 avec la cathode à gauche) : c'est la pastille désignée qui fait foi.
+
+### Portatif : U2 (TP4056) en miroir, corrigé en V2.1.1 (et en V2.1.2, qui la reprend)
 
 Posé selon le fichier de placement (rotation 180, point de broche 1 en haut à droite), le TP4056 de la V2.1 aurait eu VCC (4)
 sur la masse, BAT (5) sur le 5 V de l'USB, GND (3) sur la résistance de PROG et CE (8) sur la batterie : charge impossible
@@ -328,14 +341,37 @@ Les cartes ont été dessinées avec un ordre symétrique (NC, CC, D+, D−, D�
 - **D+/D−** (toit chef et portatif seulement) : les pastilles centrales réunies mettent D+ et D− en court-circuit. Aucun
   firmware n'utilise les données USB : sans effet aujourd'hui, mais l'USB données est inutilisable sur ces cartes.
 
-### Boutons TS-1102S : à confirmer au multimètre
+### Boutons TS-1102S : entrée et masse chacune d'un côté (corrigé sur le portatif V2.1.2, le dos de l'écran V1.1 et le toit chef V1.1)
 
-Sur toutes les cartes, les deux pastilles d'un même côté du bouton sont sur le même signal (masse à gauche, entrée à
-droite). Si, comme sur la plupart des boutons 6 × 6, ce sont les pattes **face à face** (de part et d'autre du corps) qui
-sont reliées à l'intérieur, le bouton serait vu enfoncé en permanence. Test : sur un TS-1102S seul, mesurer la continuité
-entre les deux pattes d'un même côté. Continuité → câblage correct. Pas de continuité → retouche nécessaire.
+Sur les fichiers d'origine du toit chef, du dos de l'écran et de la nacelle, et sur le portatif jusqu'à la V2.1.1, les
+deux pastilles d'un même côté du bouton sont sur le même signal (sur le portatif : entrée à gauche, masse à droite). Or, sur un bouton 6 × 6 ordinaire,
+ce sont les deux pattes **face à face** (de part et d'autre du corps) qui forment une même borne : dans la bibliothèque
+KiCad, les empreintes C&K PTS645, Omron B3S-1000, E-Switch TL3342 et l'empreinte générique 6 × 6 portent le même numéro
+de pastille à gauche et à droite. Le dessin de la fiche du TS-1102S n'a pas pu être lu ; s'il est fait comme les autres,
+chaque borne relie l'entrée à la masse et **le bouton est vu enfoncé en permanence**.
+
+- **Portatif V2.1.2** (`portatif/gerber_v212/`, `recepteur_v212_pcbway.zip`, script `portatif/corriger_boutons.py`) :
+  câblage en diagonale, sans toucher aux pastilles. La pastille haut gauche garde l'entrée (son via est juste au-dessus),
+  la pastille bas droite garde la masse ; les deux autres n'ont plus de liaison. Le bouton marche alors quel que soit le
+  sens des liaisons internes. Seul le cuivre de la face dessus change : deux bouts de piste retirés par bouton
+  (6,56 mm² en tout). Contrôles du script : rien d'ajouté, rien de retiré ailleurs, les 11 autres fichiers identiques à
+  la V2.1.1, 321 pastilles sur les mêmes liaisons, entrées toujours sur P1.10, P0.03, P0.29 et P0.31 ; fichier relu par
+  un second lecteur Gerber (232 îlots de cuivre au lieu de 224).
+- **Dos de l'écran V1.1 et toit chef V1.1** (`dos_ecran/gerber_v11/`, `toit_chef/gerber_v11/`, archives
+  `dos_ecran_v11_pcbway.zip` et `toit_chef_v11_pcbway.zip`, outil `outils/boutons_diagonale.py`) : même correction, un
+  bouton par carte, un bout de piste retiré de chaque côté. Dos de l'écran : entrée (P0.24) en bas à gauche, masse en
+  haut à droite, 1,56 mm² retirés. Toit chef : entrée (P0.29) en bas à droite, masse en haut à gauche, 0,74 mm² retirés.
+  Mêmes contrôles : rien d'ajouté, rien de retiré ailleurs, tous les autres fichiers identiques à ceux d'origine (ceux
+  que PCBWay a reçus), 204 et 215 pastilles sur les mêmes liaisons, relecture par un second lecteur Gerber.
+- **Nacelle (un bouton), et toute carte fabriquée avec les fichiers d'origine** : à la réception, bouton relâché, mesurer
+  au multimètre entre les deux côtés du bouton. Continuité → retouche : dessouder et relever deux pattes en diagonale
+  (une de chaque côté).
+- Contrôle automatique : `brochages_cartes.py` rend pour chaque bouton « OK » (marche dans les deux cas) ou « MEME COTE »
+  (enfoncé en permanence si les pattes face à face sont reliées).
+
 Par ailleurs, les pastilles (centre à ± 3,1 mm) sont plus rentrées que l'écartement des pattes du TS-1102S (8,6 mm hors tout) :
-soudure à surveiller sur les photos de pose.
+soudure à surveiller sur les photos de pose. Sur le portatif, les boutons sont au pas de 9 mm : il reste 0,4 mm entre
+les pattes de deux boutons voisins.
 
 ### Empreintes corrigées pour les prochaines révisions (`materiel/outils/empreintes.py`)
 
@@ -352,3 +388,60 @@ soudure à surveiller sur les photos de pose.
 - Portatif U5 (ME6211) : la broche 4 (non connectée) n'a pas de pastille ; sans effet électrique.
 - Buzzer BZ1 (MLT-8530) : « + » sur la pastille haut gauche, « − » en bas à gauche, pastilles factices à droite, comme la fiche Huaneng.
 - Connecteurs des voies (JST PH 6) : même empreinte et même ordre des deux côtés, câble droit.
+
+## Composants remplacés à la commande PCBWay (décembre 2026)
+
+PCBWay renvoie pour chaque carte un devis de composants (`.xls`) avec ses questions ; les réponses vont dans la colonne
+« Customer Reply ». Outil : `python3 materiel/outils/repondre_pcbway.py devis.xls reponses.csv sortie.xls` (il refuse
+d'écrire si une question reste sans réponse et vérifie que rien d'autre ne change). Fichiers dans `<carte>/pcbway/`.
+
+| Carte | Repère | Nomenclature | Retenu | Pourquoi |
+|---|---|---|---|---|
+| Portatif, dos de l'écran | U3 | Fortune FS8205A (C14212) | HXY MOSFET 8205A (LCSC C5148694), TSSOP-8 | FS8205A arrêté. Même brochage (1 et 8 drains ; 2, 3 source 1 ; 4 grille 1 ; 5 grille 2 ; 6, 7 source 2), 20 V, 6 A |
+| Portatif | FB1 | référence LCSC C1017 | Sunlord GZ1005D601TF (C14182), 0402, 600 Ω | la référence de la nomenclature était une perle en 0805 ; l'empreinte est en 0402 |
+| Dos de l'écran | U4 | DW01A | DW01A (ou DW01) de marque Slkor | proposé par PCBWay. Même brochage, seuil de surcharge de 4,25 à 4,30 V ; la broche 4 (TD) n'est reliée à rien sur la carte. La référence LCSC C351410 de la nomenclature est d'ailleurs un DW01A PUOLOP, pas Fortune |
+| Toit chef | U3 | FS8205A (Fortune) | 8205A HXY MOSFET (C5148694), TSSOP-8 | même composant arrêté, même câblage : remplacé d'avance dans la nomenclature rev B jointe aux Gerber V1.1 |
+
+Les autres références d'achat proposées par PCBWay (résistances, condensateurs, LED, USB-C, TP4056-42-ESOP8,
+ME6211C33M5G-N) sont celles des numéros LCSC de la nomenclature : valeur, boîtier et tension relus une à une.
+
+**Portatif** (`portatif/pcbway/`) : devis final du 7 décembre pour 2 cartes, les deux remplacements pris en compte :
+composants 136,66 $, assemblage 88 $, circuits imprimés 255,48 $, soit 480,14 $. Les mêmes références y sont comptées
+plus cher que sur le devis du dos de l'écran (module E73 : 12,35 $ contre 8,23 $ ; 14,73 $ d'écart en tout).
+Contrôles : les 68 composants montés du devis sont ceux de la nomenclature du dépôt, les six non montés aussi (U9, L1,
+D3, C6, R14, R15) ; seules les lignes U3 et FB1 ont changé depuis le devis du 2 décembre. Ce que PCBWay n'avait pas
+encore : le dossier d'origine (11 novembre) ne donnait pas le sens de LED1, D1 et D2, et ses Gerber sont ceux de la V2.1.
+- `reponses_2026-12-07.csv` et fichier `..._reply.xls` à renvoyer : U3 et FB1 confirmés (les anciens « NO » remplacés),
+  sens de LED1, D1, D2 et LS1, rappel sur la ligne U2 de ne pas fabriquer avec les Gerber V2.1.
+- Nomenclature **rev C** (`recepteur_v21_BOM.csv`) : U3 et FB1 tels qu'achetés, sens des composants sans repère en
+  colonne « Notes ».
+- Archives à joindre, reconstruites à l'identique par `outils/dossier_pcbway.py` : `recepteur_v212_pcbway.zip`
+  (U2 et boutons corrigés) ou `recepteur_v211_pcbway.zip` (U2 seul) ; notice, 12 fichiers Gerber et perçages,
+  nomenclature, placement.
+- `mail_2026-12-07.txt` : les projets de mail.
+
+**Dos de l'écran** (`dos_ecran/pcbway/`) : devis du 7 décembre, 20 questions ; réponses dans `reponses_2026-12-07.csv`
+et dans le fichier `..._reply.xls` à renvoyer. Contrôles faits avant de répondre : nomenclature du devis identique à
+celle du dépôt (28 lignes) ; écartement des pastilles de chaque composant à deux broches relu dans les Gerber
+(0402, 0603, 0805, SMA, 4 × 4) ; câblage de la protection (U3, U4) relu. Sens de LED1, sans repère en sérigraphie :
+cathode sur la pastille reliée à la masse, à X = 140,4 mm (côté bord de carte) ; indiqué à PCBWay dans la réponse.
+Restent à chiffrer par PCBWay : U3, l'assemblage et les circuits imprimés.
+À envoyer avec les réponses : `dos_ecran_v11_pcbway.zip` (bouton corrigé ; nomenclature rev B : U3 = 8205A HXY, DW01A
+Slkor accepté, sens de LED1 en colonne « Notes »). Projets de mail dans `dos_ecran/pcbway/mail_2026-12-07.txt`.
+
+**Toit chef** (`toit_chef/pcbway/`) : pas encore en fabrication le 7 décembre, pas de devis de composants reçu. À envoyer :
+`toit_chef_v11_pcbway.zip` (bouton corrigé ; nomenclature rev B). Sa nomenclature d'origine portait le même FS8205A
+arrêté : il y est remplacé d'avance par le 8205A HXY (C5148694), le câblage de la protection étant le même que sur les
+deux autres cartes (contrôlé dans le cuivre, broche TD du DW01A sans liaison). Sens de LED1, sans repère en sérigraphie :
+cathode sur la pastille reliée à la masse, à Y = 36,6 mm (la plus éloignée de R9). Projet de mail dans
+`toit_chef/pcbway/mail_2026-12-07.txt`.
+
+**Voie** (`toit_voie/pcbway/`) : photo du 8 décembre d'une carte nue portant le seul connecteur SMA J1, soudé à la main
+(essai de pose, avant les composants). Lecture de la photo, mise à l'échelle sur les pastilles de J2 (84 points par mm) :
+connecteur du bon côté, broche centrale sur la pastille de la piste d'antenne, pattes de masse sur leurs pastilles, pas de
+pont de soudure ; résidus de flux sans importance. Le connecteur n'est pas en butée : il reste environ 1 mm entre le bord
+de la carte et son corps, le bout des pattes (4,2 mm) ayant été aligné sur le fond des pastilles (de 0,4 à 3,2 mm du
+bord). Effet négligeable à 2,4 GHz (1 mm de broche en l'air, de l'ordre de 0,2 nH), mais la carte ne soutient plus le
+connecteur quand on visse le câble. À demander pour les cartes de série : connecteur poussé contre le bord (les pattes
+dépassent alors un peu des pastilles, sur le vernis, sans rien toucher) et les deux pattes du dessous soudées, la photo
+ne montrant pas cette face. Projet de réponse dans `toit_voie/pcbway/mail_2026-12-08.txt`.

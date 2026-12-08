@@ -1,0 +1,24 @@
+Projet de mail à PCBWay pour le toit chef, 7 décembre 2026 (soir). La carte n'est pas encore en fabrication.
+Pièce jointe : ../toit_chef_v11_pcbway.zip.
+
+Subject: Order W1173826AS3 - toit_chef: corrected Gerber files V1.1 before production
+
+Hello,
+
+This is about the board toit_chef of order W1173826AS3. It is not in production yet, so I would like to replace its files before you start.
+
+1) Gerber files (important)
+Please make this board from the corrected files V1.1 (toit_chef_v11_pcbway.zip, attached). They replace the first files. Only one file differs: top copper.
+- SW1: two short traces were removed at the push button. Two of the four pads of SW1 are now not connected: this is intended.
+Pads, solder mask, paste, silkscreen, drill files and the placement of all parts are unchanged.
+
+2) BOM
+The BOM in the zip is the same as the first one, except U3: FS8205A is discontinued, so please use the replacement you already quoted for our board recepteur_v21: 8205A, HXY MOSFET, TSSOP-8, LCSC C5148694. For U4, Slkor DW01A is accepted.
+LED1 has no polarity mark on the silkscreen: the cathode is the pad connected to GND (the pad away from R9).
+
+Could you confirm that toit_chef will be made from V1.1?
+
+Thank you for your help.
+
+Best regards,
+Nicolas

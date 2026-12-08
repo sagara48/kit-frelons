@@ -1,0 +1,7 @@
+Designator;Reply
+U2;OK. Important: do not make this board from the first Gerber files (V2.1), where the copper under U2 was wrong. Use the corrected Gerber files sent by e-mail together with this BOM reply. Placement of U2 is unchanged (pin 1 next to the silkscreen dot).
+U3;OK: 8205A accepted (HXY MOSFET, TSSOP-8, LCSC C5148694).
+FB1;OK: GZ1005D601TF accepted (Sunlord, 0402, 600 ohm @ 100 MHz, LCSC C14182).
+D1,D2;Polarity (no clear mark on the silkscreen): cathode = left pad, connected to +3.3 V (D1: X = 29.85 mm, D2: X = 46.35 mm). Anode = right pad, towards Q1 / Q2.
+LED1;OK. Polarity (no mark on the silkscreen): cathode = pad connected to GND, at Y = 77.55 mm (the pad away from R11). Anode = pad next to R11.
+LS1;OK. Orientation: collector (marked side of the part) = left pad, connected to +3.3 V, at X = 60.55 mm (letter C on the silkscreen). Emitter = right pad, connected to R16.

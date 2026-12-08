@@ -1,0 +1,51 @@
+Projets de mail à PCBWay pour le dos de l'écran, 7 décembre 2026 (soir). Deux versions, une seule à envoyer.
+Ils remplacent le projet du matin, qui traitait aussi le portatif (voir ../../portatif/pcbway/mail_2026-12-07.txt).
+Pièces jointes : ../dos_ecran_v11_pcbway.zip, et pour la version 1 le fichier de réponses
+T-3FR12W1173826A-2units-dos_ecran_BOM_PCBWAY2026-12-07_reply.xls.
+
+======================================================================================================================
+Version 1 - réponses au devis de composants et Gerber V1.1 (si les réponses ne sont pas encore parties)
+======================================================================================================================
+Subject: Order W1173826AS3 - dos_ecran (T-3FR12W1173826A): BOM replies and corrected Gerber files V1.1
+
+Hello,
+
+This is about the board dos_ecran of order W1173826AS3 (assembly T-3FR12W1173826A, PCB W1173826AS3FR11).
+
+1) BOM
+Please find attached your BOM quotation with my answers in the "Customer Reply" column. All your proposals are accepted, with three remarks:
+- U3: FS8205A is discontinued, so please use the replacement you already quoted for our board recepteur_v21: 8205A, HXY MOSFET, TSSOP-8, LCSC C5148694.
+- U4: Slkor DW01A is accepted.
+- LED1: OK. There is no polarity mark on the silkscreen: the cathode is the pad connected to GND (the pad nearest to the board edge).
+
+2) Gerber files (important)
+Please make this board from the corrected files V1.1 (dos_ecran_v11_pcbway.zip, attached). They replace the first files. Only one file differs: top copper.
+- SW1: two short traces were removed at the push button. Two of the four pads of SW1 are now not connected: this is intended.
+Pads, solder mask, paste, silkscreen, drill files and the placement of all parts are unchanged. Could you confirm that PCB W1173826AS3FR11 will be made from V1.1?
+
+Thank you for your help.
+
+Best regards,
+Nicolas
+
+======================================================================================================================
+Version 2 - Gerber V1.1 seuls (si les réponses au devis sont déjà parties)
+======================================================================================================================
+Subject: Order W1173826AS3 - dos_ecran (T-3FR12W1173826A): corrected Gerber files V1.1
+
+Hello,
+
+This is about the board dos_ecran of order W1173826AS3 (assembly T-3FR12W1173826A, PCB W1173826AS3FR11).
+
+Please make this board from the corrected Gerber files V1.1 (dos_ecran_v11_pcbway.zip, attached). They replace the first files. Only one file differs: top copper.
+- SW1: two short traces were removed at the push button. Two of the four pads of SW1 are now not connected: this is intended.
+Pads, solder mask, paste, silkscreen, drill files and the placement of all parts are unchanged.
+
+The BOM in the zip is the one of your quotation with the answers I already sent: U3 = 8205A, HXY MOSFET, LCSC C5148694; Slkor DW01A accepted for U4.
+
+Could you confirm that PCB W1173826AS3FR11 will be made from V1.1?
+
+Thank you for your help.
+
+Best regards,
+Nicolas
