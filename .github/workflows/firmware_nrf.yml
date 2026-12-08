@@ -156,10 +156,17 @@ jobs:
           fi
           cp build_tag_essai/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/essai_tag_${vt}.hex
           # Erratum 246 de la puce (350 uA de trop en veille, par moments) : son contournement doit etre dans les deux
-          # images. On y cherche l'adresse du registre ecrit au demarrage (docs/AMELIORATIONS.md, section 10).
+          # images (docs/AMELIORATIONS.md, section 10). On le cherche dans le code de demarrage desassemble, affiche pour
+          # controle : le compilateur ecrit l'adresse du registre, 0x4007AC84, en deux morceaux (base 0x4007A000 gardee
+          # dans le code, decalage 0xC84 = 3204 dans l'instruction d'ecriture), ou d'un seul tenant.
           for b in build_tag build_tag_essai; do
-            python3 -c "import sys; sys.exit(0 if bytes.fromhex('84ac0740') in open('$b/zephyr/zephyr.bin', 'rb').read() else 1)" \
-              || { echo "::error::firmware du tag ($b) : le contournement de l'erratum 246 n'est pas dans l'image"; exit 1; }
+            od=$(sed -n 's/^CMAKE_OBJDUMP:FILEPATH=//p' $b/CMakeCache.txt)
+            [ -x "$od" ] || od=$(command -v arm-zephyr-eabi-objdump || find / -name arm-zephyr-eabi-objdump -type f 2>/dev/null | head -1)
+            "$od" -d --disassemble=attendre_la_tension $b/zephyr/zephyr.elf | sed -n '/<attendre_la_tension>:/,$p' > $b/demarrage.txt
+            head -30 $b/demarrage.txt
+            if ! grep -q '4007ac84' $b/demarrage.txt && ! { grep -q '4007a000' $b/demarrage.txt && grep -Eq 'str.*#3204' $b/demarrage.txt; }; then
+              echo "::error::firmware du tag ($b) : le contournement de l'erratum 246 n'est pas dans le code de demarrage"; exit 1
+            fi
           done
           # Emetteur d'essai (cinquieme carte voie, nRF52840) : les trames d'un tag a puissance connue, radio pilotee
           # directement comme le tag. Pas de chargeur de demarrage : l'image doit commencer au debut de la memoire.

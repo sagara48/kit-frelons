@@ -452,6 +452,8 @@ Zephyr (`soc/nordic/nrf52/soc.c`), à la révision du nRF Connect SDK 3.1.0. **R
      `tests/benchmarks/current_consumption`).
    - **Fait** : écriture ajoutée au tout début du démarrage du tag, seulement si le SDK dit que la puce est concernée.
      Coût annoncé : 40 µA au plus, et seulement quand l'horloge rapide tourne, soit quelques millisecondes par seconde.
+   - La compilation refuse une image où cette écriture manquerait : elle désassemble le code de démarrage des deux
+     images du tag et y cherche l'adresse du registre.
    - Limite : la page de l'erratum propre au nRF52820 n'a pas pu être ouverte d'ici (lien redirigé). Le texte du
      contournement vient du même erratum sur les nRF52805, nRF52810 et nRF52840, identique sur les trois ; la table
      des matières des errata du nRF52820 porte le même numéro et le même titre. À confirmer sur sa fiche (révision 3,

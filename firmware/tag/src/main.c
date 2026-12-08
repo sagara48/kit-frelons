@@ -118,6 +118,7 @@ static int attendre_la_tension(void)
 	 * veille, par moments, jusqu'a l'acces memoire suivant de la radio (ce tag en consomme 85 de jour et 9 la nuit).
 	 * Contournement donne par Nordic, a appliquer apres chaque redemarrage ; ni le demarrage de la puce ni Zephyr ne
 	 * le font (docs/AMELIORATIONS.md, section 10). Cout annonce : 40 uA au plus, seulement horloge rapide en marche. */
+	BUILD_ASSERT(NRF52_ERRATA_246_PRESENT, "erratum 246 : puce non reconnue par l'en-tete de Nordic, le contournement serait retire");
 	if (nrf52_errata_246()) *(volatile uint32_t *)0x4007AC84ul = 0x00000002ul;
 	raison = NRF_POWER->RESETREAS;
 	NRF_POWER->RESETREAS = raison;                            /* ecrire 1 efface : le temoin ne vaut que pour ce demarrage */
