@@ -434,3 +434,13 @@ arrêté : il y est remplacé d'avance par le 8205A HXY (C5148694), le câblage 
 deux autres cartes (contrôlé dans le cuivre, broche TD du DW01A sans liaison). Sens de LED1, sans repère en sérigraphie :
 cathode sur la pastille reliée à la masse, à Y = 36,6 mm (la plus éloignée de R9). Projet de mail dans
 `toit_chef/pcbway/mail_2026-12-07.txt`.
+
+**Voie** (`toit_voie/pcbway/`) : photo du 8 décembre d'une carte nue portant le seul connecteur SMA J1, soudé à la main
+(essai de pose, avant les composants). Lecture de la photo, mise à l'échelle sur les pastilles de J2 (84 points par mm) :
+connecteur du bon côté, broche centrale sur la pastille de la piste d'antenne, pattes de masse sur leurs pastilles, pas de
+pont de soudure ; résidus de flux sans importance. Le connecteur n'est pas en butée : il reste environ 1 mm entre le bord
+de la carte et son corps, le bout des pattes (4,2 mm) ayant été aligné sur le fond des pastilles (de 0,4 à 3,2 mm du
+bord). Effet négligeable à 2,4 GHz (1 mm de broche en l'air, de l'ordre de 0,2 nH), mais la carte ne soutient plus le
+connecteur quand on visse le câble. À demander pour les cartes de série : connecteur poussé contre le bord (les pattes
+dépassent alors un peu des pastilles, sur le vernis, sans rien toucher) et les deux pattes du dessous soudées, la photo
+ne montrant pas cette face. Projet de réponse dans `toit_voie/pcbway/mail_2026-12-08.txt`.

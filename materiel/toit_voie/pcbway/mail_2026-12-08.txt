@@ -1,0 +1,14 @@
+Projet de réponse à PCBWay sur la photo du connecteur SMA J1 de la carte voie, 8 décembre 2026.
+
+Subject: Order W1173826AS3 - toit_voie (T-3FR16W1173826A): SMA connector J1
+
+Hello,
+
+Thank you for the photo of the SMA connector J1 on the board toit_voie. The connector is on the correct side and the soldering is OK for me.
+
+Two requests for the production boards:
+1. Please push the connector fully against the board edge before soldering. On the photo there is a gap of about 1 mm between the board edge and the connector body. It does not matter if the legs then extend a little beyond the pads.
+2. Please also solder the two legs on the bottom side to the bottom pads.
+
+Best regards,
+Nicolas
