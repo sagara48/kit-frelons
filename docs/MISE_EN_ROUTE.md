@@ -135,6 +135,7 @@ Ensuite, faire l'étalonnage depuis l'appli : `calpos` près du tag posé, `cal 
 | Appli (« RX-Frelons ») | ligne `ver` avec `"fw":"1.5.0"` ; ligne `st` chaque seconde | |
 | Batterie | `bat` en %, cohérente | `-1` : jauge MAX17048 absente (I2C P0.04/P0.12, adresse 0x36) |
 | GPS | `fix=1` dehors | `gps ext` / `gps int` depuis l'appli : choix de l'antenne (P1.09) |
+| Éteint (firmware 1.9.0) | P0.09 à 0 V (côté R19) : préampli coupé. Ampèremètre en série avec l'accu : il ne doit rester que le courant du GPS | P0.09 à 3,3 V : le préampli reste alimenté (12 mA d'après sa fiche) ; courant plus fort : écran ou boussole pas en sommeil |
 
 **Écran** (⚠ contrôleur ST7789V 240 × 320 supposé, module 2" à 8 broches), dans `firmware/rx_v2/app.overlay` :
 - écran noir mais rétroéclairage allumé : vérifier CS P0.13, DC P0.22, RST P0.24 ;
@@ -155,6 +156,11 @@ Ensuite, faire l'étalonnage depuis l'appli : `calpos` près du tag posé, `cal 
 - un préampli à 0 dB ou négatif indique que le préampli n'est pas alimenté (R19 depuis P0.09) ou que les câbles sont inversés.
 
 **Gyroscope du toit (facultatif)** : s'il est branché sur le bus des voies, voiture à l'arrêt après un trajet, la ligne `S` doit avoir 1 en 15ᵉ champ. En tournant sur place, le cap doit suivre. Si le cap tourne à l'envers, la centrale est montée tête en bas : inverser le signe dans `imu.c`.
+
+**Écoute des tags** (firmware 1.9.0) : laisser le réglage « 1M seul » (menu SW3 tenu 3 s → « Ecoute : 1M seul / auto »).
+Le réglage « auto » écoute aussi la PHY codée, que le tag d'essai n'émet pas : il le rend inaudible jusqu'à 60 s de
+suite. Pour vérifier le gain : tag à quelques mètres, mode brut depuis l'appli, compter les trames reçues par minute
+dans chaque réglage (environ 120 par minute attendues en « 1M seul »).
 
 **Tour sur place** : tag à 30-50 m ; SW2 sur la page Piste lance le tour. Tourner lentement (20 à 30 s par tour), puis
 regarder la direction donnée. Après un 2e tour à 30-50 m de là, « ajouter le point » donne le nid.
@@ -184,7 +190,7 @@ au-dessus de -110 dBm. Les coupures sont rattrapées : des lignes `d` arrivent a
 | Mise sous tension | l'écran de la voiture s'allume (5 V sur l'USB-C J2) ; LED : battement lent | pas de 5 V : survolteur SX1308, commande P0.09 |
 | Appli « Vols » ou écran | connexion à « SOL-Frelons » ; ligne `P` toutes les 5 s (accus %, USB, tension) | |
 | Nacelle allumée | LED du dos qui clignote à chaque trame ; lignes `D` dans l'appli | voir ⚠ LoRa de la nacelle |
-| Extinction | bouton tenu 3 s : écran et dos s'éteignent ; le bouton ou l'USB rallume | |
+| Extinction | bouton tenu 3 s : écran et dos s'éteignent ; le bouton ou l'USB rallume. Firmware 1.3.0 : l'extinction finit 2,3 s au plus après le relâchement, le temps d'arrêter la réception LoRa | |
 
 ## Tags
 

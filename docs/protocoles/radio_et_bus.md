@@ -59,10 +59,9 @@ Le firmware 3 du tag ajoute :
   Depuis le toit 1.9.0 et les voies 2.3.0, le changement se fait **à l'impulsion SYNC** : le chef annonce le canal
   pendant une fenêtre, les voies et l'omni le prennent ensemble au début de la suivante. Chaque fenêtre de 200 ms se
   fait ainsi sur un seul canal, le même pour toutes les antennes.
-- **Canal imposé sur le portatif et la nacelle** (portatif 1.9.0, nacelle 1.3.0, en 1M seul) : eux aussi imposent leur
-  canal d'annonce et en changent chaque seconde. Un tag qui émet un canal à la fois (firmware 6 : les trois canaux à
-  167 ms d'intervalle) est alors entendu une fois par cycle, à coup sûr ; avec un canal changé à chaque intervalle
-  d'écoute de 60 ms, il l'était zéro, une ou deux fois.
+  Le portatif et la nacelle n'imposent pas leur canal : le contrôleur en change à chaque intervalle d'écoute (60 ms).
+  Un tag qui émet un canal à la fois (firmware 6 : les trois canaux à 167 ms d'intervalle) y est entendu zéro, une ou
+  deux fois par cycle, deux trames par seconde en moyenne.
 - **Chrono du tag** (tag firmware 5, toit et portatif 1.8.0) : le tag mesure lui-même ses périodes dans le noir et au
   jour, même hors de portée. Code d'une durée : 0 = inconnue ; 1 à 150 = secondes ; 151 à 254 = 150 s + 10 s par pas
   (1 190 s au plus) ; 255 = davantage. Un récepteur plus ancien ignore ces deux octets (il lit les 11 premiers).

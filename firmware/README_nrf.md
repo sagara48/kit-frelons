@@ -20,8 +20,7 @@ pour leur logique (`firmware/essais`), jamais sur les cartes. Détail et raisons
 
 - **Écoute des tags en 1M seul**, sans interruption, sur le toit, le portatif et la nacelle. Les versions publiées
   écoutaient deux formats (1M et PHY codée) : elles perdaient un tag sans PHY codée, comme le tag d'essai, jusqu'à 60 s
-  de suite. Le canal d'annonce est imposé et change chaque seconde ; sur le toit, l'omni et les 4 voies en changent à
-  la même impulsion de synchro.
+  de suite. Sur le toit, l'omni et les 4 voies changent maintenant de canal à la même impulsion de synchro.
   - Réglage : commande `ecoute 1m` (par défaut) ou `ecoute auto` (écoute à deux formats d'avant, pour des tags à PHY
     codée) sur le toit et le portatif ; sur le portatif, aussi par le menu. L'appli n'a pas encore de bouton pour lui.
   - Le chef et les voies se mettent à jour ensemble. Avec une voie restée en 2.2.0, le toit marche mais cette voie
@@ -74,7 +73,7 @@ au J-Link avec `voie_2.0.0_complet_jlink.hex` (l'identité AV/DR/AR/GA vient des
   partie du tour seulement (limite de portée) donne quand même une direction. Montage : `docs/PARABOLE_PORTATIF.md`.
 - **Écoute (1.9.0, non publié)** : menu → « Ecoute : 1M seul / auto », ou commande `ecoute 1m` / `ecoute auto`. Laisser
   « 1M seul » avec les tags d'essai. Pour comparer les deux écoutes : mode brut depuis l'appli, tag à rythme connu, et
-  compter les numéros de trame reçus dans chaque réglage.
+  compter les trames reçues par minute dans chaque réglage.
 
 Le portatif fait aussi les choses suivantes :
 - **Mesure du niveau :** il garde la meilleure des 3 réceptions de chaque trame, puis filtre le niveau (Kalman) en écartant les valeurs aberrantes (± 15 dB).
