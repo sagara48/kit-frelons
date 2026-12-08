@@ -381,6 +381,9 @@ Firmware 5.0.1 : inchangé, à ne pas programmer.
 - **Codé, compilé, essayé sur ordinateur** : les points 1 à 3 (§ 9.10). Les essais sur ordinateur portent sur la
   logique (réglage d'écoute, envoi par paquets) ; ce qui touche le matériel n'a que la compilation pour lui :
   changement d'écoute à l'impulsion de synchro, sommeil de l'écran et de la boussole, arrêt de la réception LoRa.
+  Le sommeil de l'écran passe par la gestion d'alimentation des pilotes de Zephyr, activée pour cela sur le portatif
+  (`CONFIG_PM_DEVICE`) : le pilote de l'écran et celui de la liaison série du GPS ont été relus avec cette option, et
+  rien n'y endort un pilote sans qu'on le demande. À confirmer quand même à la première mise sous tension (GPS, écran).
 - **À mesurer sur les cartes** : la part réelle des trames reçues dans chaque écoute, la simultanéité du changement de
   canal sur le toit, les consommations à l'arrêt.
 - **Pas commencé** : tout le reste de cette revue (§ 9.5 à 9.8, hors points marqués « fait »).
