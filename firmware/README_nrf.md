@@ -83,6 +83,10 @@ l'écoute à bande étroite (`docs/ESSAI_BANDE_ETROITE.md`). La radio est pilot�
 - puissance réglée sur le creux de tension mesuré pendant l'émission ; attente de la tension au démarrage ;
 - aucune écoute : ni ordres, ni extinction par radio. Sous 2,0 V le tag s'éteint, le chargeur le rallume.
 
+> ⚠ **Récepteurs et tag d'essai.** Le toit 1.8.0, le portatif 1.8.0 / 1.9.0 et la nacelle 1.2.0 écoutent le 1M et la PHY
+> codée, que ce tag n'émet pas. Sans tag entendu depuis 10 s, ils n'écoutent plus que la PHY codée pendant 60 s : le tag
+> d'essai est alors inaudible. Écoute à passer en 1M seul avant les premiers essais : `docs/AMELIORATIONS.md`, § 9.2.
+
 Le fichier `essai_tag_0.1.0.hex` est joint à chaque compilation (Actions → « Firmwares nRF » → `tag_chargeur`). Il n'est
 jamais publié avec une étiquette `tag-v*`. Programmation : `python3 programmer.py essai_tag_0.1.0.hex 12 --sans-code`.
 
