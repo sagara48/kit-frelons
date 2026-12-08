@@ -121,7 +121,9 @@ radio directement :
 - ordres (ping, recherche, fin, extinction) : une fenêtre d'écoute de 0,5 à 1,5 ms toutes les 2 s. Il faut un toit ou
   un portatif en 1.9.0, qui diffusent l'ordre assez serré. « loin » et « pres » n'existent plus ;
 - mode recherche : 4 trames par seconde sur chaque canal ; sur le chargeur : une trame toutes les 5 s, à 0 dBm ;
-- sous 2,0 V au repos, le tag s'éteint ; le chargeur le rallume.
+- sous 2,0 V au repos, le tag s'éteint ; le chargeur le rallume ;
+- relecture du 8 décembre (`docs/AMELIORATIONS.md`, § 10) : un erratum de la puce qui ajoute par moments 350 µA en
+  veille est contourné au démarrage ; l'entrée du capteur de lumière n'est branchée que le temps de sa lecture.
 
 La logique est dans `firmware/tag/src/logique.h`, essayée sur ordinateur avec une pile simulée
 (`firmware/essais/essai_tag.c`). **Variante d'essai** : `rafale.conf` ajoute la rafale de porteuse de l'écoute à bande
@@ -140,6 +142,7 @@ On programme chaque tag au J-Link par les pastilles SWDIO / SWDCLK / GND / VDD (
 python3 firmware/tag/programmer.py tag_6.0.0.hex 12      # numéro 12 ; le script demande le code du kit
 ```
 
+- **Puce neuve :** elle est livrée avec l'accès de programmation verrouillé. Le script commence donc par un effacement complet (`nrfjprog --recover`), qui l'ouvre.
 - **Numéro et clé :** le numéro et la clé du kit vont dans l'UICR du tag. La clé se calcule depuis le code tapé au moment de la programmation et n'est écrite nulle part ailleurs.
 - **Ordres :** sans clé, le tag accepte les ordres non signés.
 - **Pile :** il n'y a pas de convertisseur analogique sur le nRF52820. La tension est lue par seuils de 0,1 V jusqu'à 2,8 V ; au-dessus, elle s'affiche « ≥ 2,9 V ».
@@ -150,7 +153,7 @@ python3 firmware/tag/programmer.py tag_6.0.0.hex 12      # numéro 12 ; le scrip
   - pause la nuit (un cycle toutes les 15 s après 1 h dans le noir) ;
   - fin de vie (cycles 3 puis 10 fois plus espacés sous 2,4 V puis 2,1 V, extinction sous 2,0 V) ;
   - ralenti sur le chargeur.
-- **À vérifier au premier tag :** les billes D7 et C7 sont supposées être P0.00 (capteur de lumière) et P0.01 (chargeur). Le tag doit afficher « nid » dans le noir et « sur chargeur » une fois posé.
+- **À vérifier au premier tag :** les billes C7 et D7 sont supposées être P0.00 (capteur de lumière) et P0.01 (chargeur). Le tag doit afficher « nid » dans le noir et « sur chargeur » une fois posé.
 
 ## Chargeur
 

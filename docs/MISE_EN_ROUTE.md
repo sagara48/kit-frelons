@@ -207,6 +207,9 @@ Programmation avec la platine (pointes VDD, GND, SWDIO, SWDCLK) :
 python3 programmer.py tag_6.0.0.hex 12        # numéro 12 ; le code du kit est demandé au clavier
 ```
 
+Le script commence par un effacement complet (`nrfjprog --recover`) : une puce neuve est livrée avec l'accès de
+programmation verrouillé, et c'est ce qui l'ouvre.
+
 Le fichier `tag_6.0.0.hex` est joint à chaque compilation (GitHub → Actions → « Firmwares nRF » → `tag_chargeur`), avec
 `essai_tag_6.0.0.hex`, le même firmware plus la rafale de l'essai à bande étroite (`docs/ESSAI_BANDE_ETROITE.md`).
 
@@ -215,7 +218,7 @@ Brochage V4.2 vérifié sur la table Nordic : capteur de lumière sur P0.00 (bil
 | Vérification | Attendu | Sinon |
 |---|---|---|
 | Annonce | le portatif ou le toit voit le tag 12 dans les 2 s, firmware 6 ; sans eux : l'appli nRF Connect montre un appareil sans nom, données de fabricant `FFFF 46 52 02…` | rien : vérifier que la programmation a abouti ; quartz 32 MHz ; pile sous 2,3 V (le tag attend alors 2 s avant de démarrer) |
-| Pile | 2,5 à 3,0 V (au-dessus de 2,8 V, la valeur affichée est 2,95 V) | 0 : le comparateur de tension (POFCON) ne répond pas comme prévu |
+| Pile | 2,5 à 3,0 V (au-dessus de 2,8 V, la valeur affichée est 2,95 V). Sur une alimentation réglable, de 2,0 à 2,8 V : la valeur affichée suit le voltmètre à 0,1 V près | 0 : le comparateur de tension (POFCON) ne répond pas comme prévu ; valeur trop haute : le firmware lit le comparateur trop tôt (30 µs, `vdd_sous`) |
 | Nid | tag caché dans la main : « au nid » au bout de 4 s, « en chasse » 4 s après l'avoir découvert (c'est aussi le test de la Recette des cartes) | toujours « nid » ou jamais : capteur LS1 mal soudé ou à l'envers (collecteur = pastille du haut, côté VDD) |
 | Chargeur | tag posé : drapeau « chargeur » (ligne `chg` du portatif) dans les 10 s ; le tag passe au ralenti (une trame toutes les 5 s, 0 dBm) | contact du tag ou pointe P3 du chargeur |
 | Ordres | `ordre 12 ping` depuis l'appli, avec un toit ou un portatif en 1.9.0 : réponse `ok` en 5 à 30 s | `echec` : le code du kit diffère entre l'appli et le tag (reprogrammer le tag) ; récepteur d'avant le 1.9.0 ; ou tension trop basse pour l'écoute (voir « Essai avec la pile reproduite ») |
@@ -228,6 +231,10 @@ causée. Si la pile est vide (sous 2,0 V au repos), il s'éteint aussitôt : le 
 une programmation au J-Link ou un réveil par le chargeur, il démarre normalement. Pour les vérifications ci-dessus,
 attendre donc trois minutes si l'alimentation vient d'être branchée.
 
+**En quittant la platine.** Un tag à pile qu'on retire de la platine juste après sa programmation peut redémarrer à ce
+moment : la puce est parfois restée en « mode débogage » (2 à 3 mA), que la pile ne peut pas fournir. Il repart alors
+en départ prudent, et le mode débogage est quitté. C'est normal ; attendre trois minutes là aussi.
+
 ### Consommation du tag
 
 À faire sur 2 ou 3 tags, avant d'en programmer des dizaines :
@@ -239,6 +246,7 @@ attendre donc trois minutes si l'alimentation vient d'être branchée.
 |---|---|---|
 | Jour, firmware 6.0.0 | 85 µA à +8 dBm, 68 µA à +4 dBm, 54 µA à 0 dBm | dont 9 µA pour l'écoute des ordres et 3 µA pour le calibrage de l'horloge ; 109 µA avec la rafale de la variante d'essai |
 | Nuit (tag dans le noir depuis 1 h) | environ 9 µA | une trame toutes les 15 s, une écoute toutes les 4 s |
+| Pénombre (capteur à moitié couvert), même rythme que de jour | comme de jour | nettement plus : l'entrée du capteur de lumière consomme entre ses deux seuils (`docs/AMELIORATIONS.md`, § 10.1) |
 | Mode recherche | environ 150 µA | 10 minutes au plus |
 | Contact du chargeur relié au 3,0 V (ralenti) | environ 15 µA | sur le chargeur, la pile se stabilise alors vers 2,97 V |
 | Pour mémoire, firmware 5.0.1 | 330 µA de jour, 230 µA de nuit | les « 10 à 30 µA » écrits ici auparavant étaient faux |

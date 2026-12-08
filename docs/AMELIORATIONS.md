@@ -353,8 +353,7 @@ la branche principale. Relu contre son code le 8 décembre :
   6 trames utiles par seconde au lieu de 2 à pile égale, ou le même suivi avec le tiers des trames, donc une autonomie
   presque doublée. Demande le tag et tous les récepteurs ; côté récepteurs, la commande de canal existe déjà (toit).
 
-Le reste du 6.0.0 (réglage de la puissance sur la tension, calibrage de l'horloge, fin de vie) n'a pas été relu ici :
-il a sa propre relecture dans `ETUDE_RADIO_TAG.md`, § 1.4.
+Le reste du 6.0.0 a été relu en entier ensuite : § 10.
 
 Firmware 5.0.1 : à ne pas programmer.
 
@@ -417,3 +416,99 @@ Firmware 5.0.1 : à ne pas programmer.
 - Forum Nordic, écoute du 1M et de la PHY codée ensemble (chaque fenêtre sous la moitié de l'intervalle) :
   https://devzone.nordicsemi.com/f/nordic-q-a/106691/scanning-on-coded-phy-and-1m-simultaneously
 - Préampli SKY65405-21 (12 mA en marche, mode arrêt) : https://www.skyworksinc.com/Products/Amplifiers/SKY65405-21
+
+## 10. Tag : relecture du firmware 6.0.0
+
+Ajouté le 8 décembre 2026, à la demande (« fais les 5 points »). Le firmware 6.0.0 n'avait été relu ici que sur trois
+points (§ 9.7). Relus en entier cette fois : `firmware/tag/src/main.c` et `logique.h`, `prj.conf`, `Kconfig`,
+`rafale.conf`, la carte (`firmware/boards/frelons/frelons_tag`), `programmer.py`, `firmware/commun/src/tag.c`.
+
+La logique (plan du cycle, puissance, écoute, ordres, pile simulée) est déjà couverte par 7 392 vérifications sur
+ordinateur (`firmware/essais/essai_tag.c`). La relecture a donc porté sur ce que ces essais ne voient pas : les
+registres de la puce, le démarrage, les entrées, la programmation. Le code a été comparé à la liste des errata du
+nRF52820 telle que le SDK la connaît (`nrf52_erratas.h`), au démarrage de la puce (`system_nrf52.c`) et à celui de
+Zephyr (`soc/nordic/nrf52/soc.c`), à la révision du nRF Connect SDK 3.1.0. **Rien n'a tourné sur une carte.**
+
+### 10.1 Trois choses corrigées
+
+1. **Erratum 246 de la puce : du courant de veille en trop, par moments.** Nordic décrit, pour le nRF52820 comme pour
+   ses voisins, environ 350 µA de trop en veille quand le processeur touche la mémoire au moment où un périphérique y
+   accède lui-même. Le surplus dure jusqu'à l'accès suivant de ce périphérique. Ici le périphérique est la radio, à
+   chaque trame et à chaque écoute, et le tag consomme 85 µA de jour et 9 µA la nuit : un tel épisode qui durerait
+   jusqu'à l'écoute suivante (4 s la nuit) pèserait lourd.
+   - Le contournement est une écriture dans un registre, « après chaque redémarrage ». Ni le démarrage de la puce ni
+     Zephyr ne la font : Nordic l'ajoute lui-même à la main dans son essai de consommation (`sdk-nrf`,
+     `tests/benchmarks/current_consumption`).
+   - **Fait** : écriture ajoutée au tout début du démarrage du tag, seulement si le SDK dit que la puce est concernée.
+     Coût annoncé : 40 µA au plus, et seulement quand l'horloge rapide tourne, soit quelques millisecondes par seconde.
+   - Limite : la page de l'erratum propre au nRF52820 n'a pas pu être ouverte d'ici (lien redirigé). Le texte du
+     contournement vient du même erratum sur les nRF52805, nRF52810 et nRF52840, identique sur les trois ; la table
+     des matières des errata du nRF52820 porte le même numéro et le même titre. À confirmer sur sa fiche (révision 3,
+     v1.2, n° 246).
+2. **Capteur de lumière : entrée branchée seulement pour la lecture.** Le phototransistor et sa résistance de 10 MΩ
+   donnent un niveau qui varie lentement. En pénombre, il peut rester longtemps entre les seuils bas et haut de
+   l'entrée, et une entrée numérique branchée sur un tel niveau consomme. Le firmware la laissait branchée en
+   permanence, y compris tag éteint (la puce garde la configuration de ses broches à l'arrêt).
+   - **Fait** : l'entrée est branchée 20 µs toutes les 2 s, le temps de la lecture, et débranchée le reste du temps.
+   - C'est une précaution, pas un défaut constaté : la fiche du nRF52820 ne chiffre pas ce courant. Les fiches plus
+     récentes de Nordic (série nRF54L) demandent en toutes lettres de ne pas laisser une entrée entre ses deux seuils.
+3. **Programmation : une puce neuve est verrouillée.** Les révisions récentes du nRF52 (révision 3 pour le nRF52820)
+   sortent d'usine avec l'accès de programmation fermé ; seul un effacement complet par l'accès de secours
+   (`nrfjprog --recover`) l'ouvre. `programmer.py` commençait par une programmation directe, que la puce neuve aurait
+   refusée. **Fait** : le script commence par `--recover` (deux essais), puis programme, écrit le numéro et la clé.
+
+### 10.2 Vérifié, rien à changer
+
+- **Radio.** Adresse d'accès des annonces, contrôle de 3 octets sans l'adresse, blanchiment par le numéro du canal,
+  longueur sur 8 bits, 37 octets au plus : conformes au Bluetooth et à la trame que les récepteurs lisent.
+  - Erratum 245 (contrôle faux si l'adresse est comprise dans son calcul) : le firmware l'en exclut.
+  - Erratum 248 (lecture fausse d'un champ du registre de mode) : le firmware écrit ce registre, ne le relit jamais.
+- **Démarrage.** Les errata 36 (registres de l'horloge), 66 (capteur de température) et 136 (causes de redémarrage)
+  sont contournés par le démarrage de la puce, avant le firmware. Le 136 compte ici : le tag lit les causes de
+  redémarrage pour décider d'un départ prudent.
+- **Alimentation.** Le régulateur reste en mode linéaire (le convertisseur n'est pas câblé sur la carte) : c'est le
+  réglage par défaut de la puce dans Zephyr, et la carte du tag n'y touche pas.
+- **Chien de garde.** Il compte pendant le sommeil. Celui de l'attente au réveil (2 s) est effacé par le redémarrage
+  qu'il provoque, et le firmware peut ensuite régler le sien (10 s).
+- **Seuils du comparateur** : codes 6, 8 et 10 pour 1,9, 2,1 et 2,3 V, conformes à la table de la puce.
+- **Paquets reçus.** La longueur annoncée est bornée avant toute lecture ; un paquet plus long que le tampon est refusé.
+- **Rythme.** Écoutes aux cycles pairs, mesures et calibrage aux cycles impairs, jamais deux dans le même cycle.
+
+### 10.3 À regarder au premier tag
+
+- **Tension annoncée.** Le firmware attend 30 µs après avoir armé le comparateur avant de le lire ; la fiche ne donne
+  pas son temps d'établissement. Sur une alimentation réglable, comparer la tension annoncée par le tag à un
+  voltmètre, de 2,0 à 2,9 V. Une tension annoncée trop haute voudrait dire que 30 µs ne suffisent pas.
+- **Courant de veille.** Le calcul suppose 1,7 µA. Le mesurer tag dans le noir, puis en pénombre.
+- **En quittant la platine de programmation.** Après une programmation, la puce peut rester en « mode débogage », qui
+  consomme 2 à 3 mA. La pile du tag ne peut pas les fournir : le tag redémarre alors de lui-même en quittant la
+  platine, et repart prudemment (0 dBm, sans écoute la première minute). C'est normal, et le mode débogage est quitté.
+
+### 10.4 Notes, sans changement
+
+- **Rafale de la variante d'essai** : le processeur reste éveillé pendant la rafale (0,3 ms), au lieu de dormir comme
+  pendant une trame. Environ un dixième de charge en plus par rafale. À reprendre si la variante sert longtemps.
+- **Écoute** : après un paquet reçu, le firmware l'examine avant de relancer la réception (quelques dizaines de
+  microsecondes sourdes). Sans effet au rythme actuel des ordres, un paquet toutes les 6 ms par canal.
+- **Ordres rejouables.** Un ordre signé capté par un tiers peut être rediffusé plus tard : la signature ne porte pas
+  de compteur. Le numéro d'ordre n'écarte que la rediffusion immédiate. Risque faible pour ce kit, à connaître.
+- **Texte à corriger** : `firmware/README_nrf.md` citait les billes dans le désordre (corrigé : C7 = P0.00, capteur de
+  lumière ; D7 = P0.01, chargeur, comme `materiel/BROCHAGE.md` et la carte du firmware).
+- Rythme identique de tous les tags et canal unique : § 9.7.
+
+### 10.5 Sources
+
+- Erratum 246, texte et contournement (nRF52805, même erratum) :
+  https://docs.nordicsemi.com/r/bundle/errata_nrf52805_rev2/page/err/nrf52805/rev2/latest/anomaly_805_246.html
+- Erratum 246 sur le nRF52840 (même contournement) :
+  https://docs.nordicsemi.com/r/bundle/errata_nrf52840_rev2/page/err/nrf52840/rev2/latest/anomaly_840_246.html
+- Explication d'un ingénieur de Nordic (durée du surplus, contournement « toujours », absent du démarrage de la puce) :
+  https://devzone.nordicsemi.com/f/nordic-q-a/76911/when-how-does-nrf52805-erratum-246-system-intermittent-extra-current-consumption-when-going-to-sleep-exactly-apply
+- Le contournement appliqué à la main par Nordic :
+  https://github.com/nrfconnect/sdk-nrf/blob/main/tests/benchmarks/current_consumption/uart_console/src/main.c
+- Accès de programmation verrouillé d'usine sur les révisions récentes :
+  https://devzone.nordicsemi.com/nordic/nordic-blog/b/blog/posts/working-with-the-nrf52-series-improved-approtect
+- Mode débogage et consommation après programmation :
+  https://devzone.nordicsemi.com/f/nordic-q-a/16598/is-calling-nvic_systemreset-enough-after-flashing/63488
+- Entrée laissée entre ses deux seuils (fiche du nRF54L15, « Pin configuration ») :
+  https://docs.nordicsemi.com/r/bundle/ps_nrf54l15/page/gpio.html-concept_o12_bgv_bs
