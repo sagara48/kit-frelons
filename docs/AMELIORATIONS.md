@@ -681,8 +681,8 @@ sur une carte.** Aucune ligne échangée avec l'appli ne change.
 - Dans l'essai ci-dessus, l'estimation validée reste à 65 m du nid alors que le marcheur est arrivé à 15 m de lui. La
   grille n'y est pour rien : une grille sans limite donne la même chose.
 - Cause : près de la limite de portée, seules les trames les plus fortes sont reçues. Les mesures prises là sont trop
-  optimistes, et il y en a beaucoup dans une longue approche. Sans seuil de réception dans la simulation, l'écart tombe
-  entre 1 et 13 m ; avec une antenne bien pointée, entre 15 et 31 m.
+  optimistes, et il y en a beaucoup dans une longue approche. Même essai sans seuil de réception (`-DSEUIL=-200`) :
+  écart médian 4 m, pire 10 m. Avec le seuil et une antenne bien pointée (`-DANT=5`) : 20 m et 27 m.
 - L'erreur annoncée reste du bon ordre : l'écart réel ne dépasse pas 2 fois l'erreur annoncée, sur 10 tirages de 12
   marches. Avant, ces marches ne donnaient aucun nid validé.
 - **Pas corrigé.** Piste : donner moins de poids aux mesures faites quand des trames manquent (le compteur des trames

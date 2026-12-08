@@ -13,6 +13,9 @@
 #ifndef BRUIT
 #define BRUIT 6
 #endif
+#ifndef SEUIL
+#define SEUIL -100                                          /* marches loin du depart : niveau sous lequel une trame n'est pas recue (dBm) */
+#endif
 
 int64_t essai_ms;
 cfg_t g_cfg = { .nexp = 2.5f, .tag = 7 };
@@ -181,7 +184,8 @@ static void essai_marche(void)
  * Reperes (8 decembre 2026, memes marches) : avec la grille fixe d'avant, ecart median 231 m, pire 496 m, aucune
  * estimation validee ; avec une grille fixe de 2 km de chaque cote, 63 m, 89 m et 12 sur 12, comme ici. Les 50 a
  * 100 m qui restent ne viennent donc pas de la grille : pres de la limite de portee, seules les trames les plus fortes
- * sont recues, et ces mesures trop optimistes tirent le nid vers le depart (sans seuil de reception : 2 a 11 m). */
+ * sont recues, et ces mesures trop optimistes tirent le nid vers le depart. Pour le voir : compiler cet essai avec
+ * -DSEUIL=-200 (aucune trame perdue : ecart median 4 m, pire 10 m) ou -DANT=5 (antenne bien pointee : 20 m et 27 m). */
 static double niveau_loin(double x, double y, double cap, double tx, double ty)
 {
 	double d = hypot(tx - x, ty - y); if (d < 1) d = 1;
@@ -205,7 +209,7 @@ static double marche_loin(double x0, double y0, double tx, double ty, int pas_ma
 		double ant = atan2(tx - x, ty - y) * 180 / M_PI + ANT * gauss(&graine);
 		g_cap = (float)fmod(ant + 720, 360);
 		double v = niveau_loin(x, y, ant, tx, ty);
-		if (v > -100) est_mesure(g_gps.lat, g_gps.lon, (float)v, 0);
+		if (v > SEUIL) est_mesure(g_gps.lat, g_gps.lon, (float)v, 0);
 		for (int q = 0; q < 5; q++) est_pas();
 		if (i % 2 == 0) est_tick();
 	}
@@ -235,12 +239,13 @@ static void essai_marche_loin(void)
 	printf("  1 h 30 de marche autour du nid (100 a 400 m) : %d mesures, nid a %.0f m, erreur annoncee %.0f m, ok=%d\n", g_est.n, d, g_est.err, g_est.ok);
 	VERIF(g_est.n >= 400, "longue marche : %d mesures dans la grille", g_est.n);
 	VERIF(d < 120 && (!g_est.ok || d < 3 * g_est.err + 10), "longue marche : nid a %.0f m, erreur annoncee %.0f m, ok=%d", d, g_est.err, g_est.ok);
-	/* une heure d'allers-retours sur 200 m pres du nid : pas de recentrage, mais plus de mesures que la memoire n'en
-	 * garde ; les nouvelles doivent continuer d'entrer dans la grille */
+	/* une heure d'allers-retours en lacets sur 200 m pres du nid : pas de recentrage, mais plus de mesures que la
+	 * memoire n'en garde ; les nouvelles doivent continuer d'entrer dans la grille */
 	est_raz();
 	for (int i = 0; i < 7200; i++) {
 		essai_ms += 500;
-		double u = fmod(i * 0.5, 400), x = tx - 100 + (u < 200 ? u : 400 - u), y = ty - 80;
+		/* en lacets : sur une ligne droite, le nid aurait deux places possibles, de part et d'autre du chemin */
+		double u = fmod(i * 0.5, 400), x = tx - 100 + (u < 200 ? u : 400 - u), y = ty - 80 + 30 * sin(i * 0.5 / 25);
 		placer(x, y);
 		double ant = atan2(tx - x, ty - y) * 180 / M_PI + ANT * gauss(&graine);
 		g_cap = (float)fmod(ant + 720, 360);
@@ -254,15 +259,17 @@ static void essai_marche_loin(void)
 	VERIF(g_est.n > 750, "memoire des mesures pleine : la grille n'en recoit plus (%d)", g_est.n);
 	VERIF(d < 60, "allers-retours : nid a %.0f m", d);
 	/* pendant une reconstruction, l'estimation affichee ne bouge pas ; elle reprend ensuite avec toutes les mesures gardees */
+	est_t avant_r = { 0 };
 	est_raz();
-	for (int i = 0; i < 60; i++) {                            /* 60 mesures en s'eloignant de 295 m vers l'est */
-		essai_ms += 2500; placer(i * 5.0, 0); g_cap = 90;
-		est_mesure(g_gps.lat, g_gps.lon, (float)niveau_loin(i * 5.0, 0, 90, tx, ty), 0);
-		for (int q = 0; q < 5; q++) est_pas();
-		est_tick();
+	for (int i = 0; i <= 60; i++) {                           /* 60 mesures en s'eloignant de 295 m vers l'est, puis la 61e a 305 m */
+		/* chemin en lacets, antenne vers le tag : sur une ligne droite, le nid aurait deux places possibles, de part et
+		 * d'autre du chemin, et l'estimation pourrait passer de l'une a l'autre sans que la grille y soit pour rien */
+		double x = i < 60 ? i * 5.0 : 305, y = 40 * sin(i / 6.0), vers = atan2(tx - x, ty - y) * 180 / M_PI;
+		if (i == 60) { for (int k = 0; k < 5; k++) est_tick(); avant_r = g_est; }   /* estimation sur les 60 premieres */
+		essai_ms += 2500; placer(x, y); g_cap = (float)fmod(vers + 720, 360);
+		est_mesure(g_gps.lat, g_gps.lon, (float)niveau_loin(x, y, vers, tx, ty), 0);   /* la 61e fait recentrer */
+		if (i < 60) { for (int q = 0; q < 5; q++) est_pas(); est_tick(); }
 	}
-	est_t avant_r = g_est;
-	essai_ms += 2500; placer(305, 0); est_mesure(g_gps.lat, g_gps.lon, (float)niveau_loin(305, 0, 90, tx, ty), 0);   /* 61e mesure : recentrage */
 	for (int k = 0; k < 10; k++) { est_pas(); est_tick(); }   /* 10 mesures rentrees sur 61 */
 	VERIF(avant_r.n == 60 && g_est.n == 60 && g_est.lat == avant_r.lat && g_est.lon == avant_r.lon && g_est.err == avant_r.err,
 	      "estimation changee pendant la reconstruction (%d mesures avant, %d affichees)", avant_r.n, g_est.n);
