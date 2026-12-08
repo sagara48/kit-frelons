@@ -174,7 +174,7 @@ jobs:
           ve=$(lire emetteur)
           west build -b frelons_e73/nrf52840 -d build_emetteur $GITHUB_WORKSPACE/kit/firmware/emetteur --no-sysbuild -- -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware
           grep -E '^CONFIG_(BT|BOOTLOADER_MCUBOOT|FLASH_LOAD_OFFSET|SYS_CLOCK_TICKS_PER_SEC|CLOCK_CONTROL_NRF_K32SRC_RC|CLOCK_CONTROL_NRF_K32SRC_RC_CALIBRATION|EMETTEUR_NUMERO)=' build_emetteur/zephyr/.config || true
-          if ! grep -q '^CONFIG_FLASH_LOAD_OFFSET=0x0$' build_emetteur/zephyr/.config || grep -qE '^CONFIG_(BT|BOOTLOADER_MCUBOOT)=y' build_emetteur/zephyr/.config; then
+          if ! grep -Eq '^CONFIG_FLASH_LOAD_OFFSET=(0|0x0)$' build_emetteur/zephyr/.config || grep -qE '^CONFIG_(BT|BOOTLOADER_MCUBOOT)=y' build_emetteur/zephyr/.config; then
             echo "::error::emetteur d'essai : l'image doit commencer au debut de la memoire, sans chargeur de demarrage ni pile Bluetooth"; exit 1
           fi
           cp build_emetteur/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/emetteur_${ve}.hex
