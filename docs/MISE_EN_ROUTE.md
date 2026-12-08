@@ -126,6 +126,19 @@ le cuivre). On lit l'identité dans `V` comme v0 à v3.
 **Essai radio** : poser un tag allumé à 5 m. Des lignes `R` arrivent ; la voie tournée vers le tag a le niveau le plus fort.
 Ensuite, faire l'étalonnage depuis l'appli : `calpos` près du tag posé, `cal <tag>`, tours en voiture, puis `calfin`.
 
+**Voie muette, bus bloqué** (toit 1.9.0, voies 2.3.0 ; `docs/AMELIORATIONS.md`, § 11) :
+
+| Essai | Attendu | Sinon |
+|---|---|---|
+| Débrancher le câble d'une voie, toit en marche | après 10 s, l'appli affiche « Toit : voie … sans reponse : relance des 4 voies » ; les trois autres s'éteignent une seconde et reviennent (`voiesOk`) | pas de message : chef resté en 1.8.0 |
+| Laisser la voie débranchée | deux autres relances à 5 min d'écart, puis « toujours sans reponse apres 3 relances » ; plus rien ensuite | relances sans fin : à signaler |
+| Rebrancher la voie | elle revient dans `voiesOk` sans autre relance | |
+| Plus de 8 tags allumés près du toit | les lignes `R` continuent, `voiesOk` reste à 15 | `voiesOk` tombe à 0 par moments : voies restées en 2.2.0 (tampon de 64 octets) |
+
+**Mise à jour des voies depuis l'appli** : chaque voie redémarre sur sa nouvelle image, puis la garde dès qu'elle a
+échangé avec le chef, en moins d'une minute. Laisser le toit sous tension pendant ce temps. Une voie qui retrouve son
+ancienne version après une coupure n'avait pas validé : vérifier son fil SYNC et son bus, puis recommencer.
+
 ## Portatif
 
 | Étape | Attendu | Sinon |

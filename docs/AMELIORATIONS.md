@@ -304,15 +304,13 @@ Ces consommations à l'arrêt sont lues dans le code et les fiches, pas mesurée
 ### 9.5 Toit (chef et voies)
 
 - **Voie muette.** Après 5 lectures ratées (1 s), le chef marque la voie absente et continue sans elle
-  (`chef/src/voies.c`). Il ne tente rien : la ligne de remise à zéro des voies ne sert qu'au démarrage, et le bus n'est
-  jamais dégagé. Proposition : dégager le bus au démarrage et après 5 échecs sur toutes les voies ; si une voie ne
-  répond plus depuis 10 s, impulsion de remise à zéro (la ligne est commune : les 4 voies redémarrent ensemble), une
-  fois toutes les 5 minutes au plus, avec une ligne `E` vers l'appli.
-- **Mise à jour d'une voie.** La voie confirme sa nouvelle image dès le démarrage, avant tout échange avec le chef et
-  sans vérifier que le Bluetooth a démarré (`voie/src/main.c`). Une image dont le bus ne marcherait pas serait gardée,
-  et la voie ne pourrait plus recevoir l'ordre de mise à jour : il faudrait la sonde. Proposition : confirmer l'image à
-  la première commande valide du chef, Bluetooth démarré ; sinon le chargeur de démarrage revient à l'ancienne image
-  au redémarrage suivant.
+  (`chef/src/voies.c`). Il ne tentait rien : la ligne de remise à zéro des voies ne servait qu'au démarrage.
+  **Fait le 8 décembre** (§ 11) : une voie muette depuis 10 s fait relancer les 4 voies, 3 fois au plus. Le bus
+  bloqué et la voie sourde aux impulsions de synchro, trouvés en chemin, sont traités aussi.
+- **Mise à jour d'une voie.** La voie confirmait sa nouvelle image dès le démarrage, avant tout échange avec le chef et
+  sans vérifier que le Bluetooth avait démarré (`voie/src/main.c`). Une image dont le bus ne marcherait pas était
+  gardée, et la voie ne pouvait plus recevoir l'ordre de mise à jour : il fallait la sonde. **Fait le 8 décembre**
+  (§ 11.3) : l'image n'est gardée qu'après un échange avec le chef ; sinon l'ancienne revient.
 - **Changement de canal au top de synchro** : § 9.2. **Fait** (chef 1.9.0, voies 2.3.0).
 - **Réglages du chef.** Ils ne sont relus que si leur taille est celle de la structure (`chef/src/config.c`). Le
   portatif a une garde à la compilation qui interdit de changer cette taille par mégarde ; le chef n'en avait pas. Un
@@ -397,8 +395,10 @@ Firmware 5.0.1 : à ne pas programmer.
    sur une carte.**
 2. **L'outil de mesure** : l'émetteur d'essai sur la cinquième voie (§ 2). **Écrit le 8 décembre 2026**, à essayer
    dès l'arrivée des cartes.
-3. **Après un premier essai** : toit (voie muette, confirmation de l'image, étalonnage), points gardés du portatif.
-4. **Ensuite, pour la portée et l'autonomie** : canal unique, cycle propre à chaque tag.
+3. **Toit : voie muette et confirmation de l'image.** **Écrit le 8 décembre 2026** (§ 11), avant tout essai : c'est
+   la mise à jour des voies et la tenue du bus, mieux vaut les avoir dès les premières cartes.
+4. **Après un premier essai** : étalonnage du toit.
+5. **Ensuite, pour la portée et l'autonomie** : canal unique, cycle propre à chaque tag.
 
 ### 9.11 Ce qui est vérifié, ce qui ne l'est pas
 
@@ -525,3 +525,100 @@ Zephyr (`soc/nordic/nrf52/soc.c`), à la révision du nRF Connect SDK 3.1.0. **R
   https://devzone.nordicsemi.com/f/nordic-q-a/16598/is-calling-nvic_systemreset-enough-after-flashing/63488
 - Entrée laissée entre ses deux seuils (fiche du nRF54L15, « Pin configuration ») :
   https://docs.nordicsemi.com/r/bundle/ps_nrf54l15/page/gpio.html-concept_o12_bgv_bs
+
+## 11. Toit : voie muette, bus bloqué, image d'une voie
+
+Écrit le 8 décembre 2026 : les deux points du § 9.5, et ce que leur lecture a fait trouver. Chef 1.9.0 et voies 2.3.0,
+toujours non publiés. Lu pour cela, à la révision du nRF Connect SDK 3.1.0 : le pilote du bus côté chef et côté voie,
+la validation d'une image, le gestionnaire de mise à jour, et la fiche de la puce pour l'esclave du bus (§ 11.5).
+**Rien n'a tourné sur une carte.**
+
+### 11.1 Un défaut trouvé en lisant le pilote : le rapport de 9 tags
+
+- Une voie répond au chef par un rapport de 2 octets, plus 7 par tag entendu dans la fenêtre, 12 tags au plus : 86
+  octets. Son pilote recopie cette réponse dans un tampon de 64 octets par défaut. Une réponse plus longue est refusée,
+  et rien n'est préparé.
+- D'après la fiche de la puce, l'esclave retient alors l'horloge du bus jusqu'à ce qu'une réponse soit prête. Ici elle
+  ne le sera jamais. Le bus est commun : plus aucune voie n'est lisible. La boucle de la voie tourne toujours, son
+  chien de garde ne voit rien.
+- Il suffit de 9 tags entendus par une même voie dans la même fenêtre de 200 ms (65 octets). Calcul simple, une trame
+  par tag toutes les 500 ms sur le canal écouté : avec 8 tags à portée, jamais ; avec 9, une fois par quart d'heure ;
+  avec 10, en deux minutes ; avec 12, en un quart de minute. Exemple : le chargeur plein posé dans la voiture.
+- Vu du chef (lu dans le code) : chaque échange attend 500 ms au lieu d'une fraction de milliseconde, soit 2 s par
+  fenêtre. Le plus souvent son chien de garde (4 s) le relance dans les secondes qui suivent, et son démarrage relance
+  les voies : le toit repart seul, liaison avec l'appli coupée, sans rien dire. Sinon il reste sans voies.
+- Les voies publiées (2.0.0 à 2.2.0) ont ce tampon de 64 octets.
+- **Fait** : tampon porté à 96 octets (`voie/prj.conf`). La compilation refuse un tampon plus petit qu'un rapport
+  complet.
+
+### 11.2 Voie muette, voie sourde, bus bloqué (chef)
+
+Le chef n'a qu'un remède, la ligne RST, commune aux 4 voies : elles redémarrent ensemble, une seconde sans mesure. La
+décision est dans `chef/src/secours.h`, sans accès au matériel, essayée sur ordinateur ; `voies.c` lui donne les faits.
+
+- **Voie muette.** Elle a déjà répondu depuis le démarrage du chef et ne donne plus de rapport depuis 10 s : relance.
+  Puis une relance toutes les 5 min au plus, 3 en tout. Ensuite le chef le dit une fois et laisse les trois autres
+  travailler ; le compte repart quand la voie répond. Une voie jamais vue (non branchée) ne déclenche rien : le chef a
+  déjà relancé les voies à son démarrage.
+- **Voie sourde aux impulsions de synchro** (trouvé en chemin). Une voie qui ne voit plus l'impulsion rend à chaque
+  lecture le même rapport, celui de sa dernière fenêtre. Le chef le comptait à chaque fois : un tag parti restait
+  « entendu » par cette voie, au même niveau, et faussait la direction. Le rapport porte un numéro de fenêtre depuis
+  la première version des voies ; le chef le regarde maintenant. Un rapport dont le numéro n'a pas avancé ne compte
+  pas, et la voie est traitée comme muette.
+- **Bus bloqué.** Une voie absente ne répond pas à son adresse : l'échec revient en moins d'une milliseconde. Une
+  ligne tenue fait attendre le pilote 500 ms. Après un échec aussi lent, le chef suspend tous les échanges 2 s (sa
+  boucle garde son rythme) et relance les voies tout de suite, puis toutes les 10 s, 3 fois au plus. Des voies restées
+  en 2.2.0 (§ 11.1) sont ainsi dépannées en une seconde, liaison avec l'appli gardée.
+- **Pendant une mise à jour des voies** : aucune relance dans les 15 min qui suivent la commande. Une voie qui
+  installe sa nouvelle image se tait une demi-minute, et une relance couperait l'envoi en cours vers les autres.
+- **Messages** : des lignes `K,ERR`, que l'appli (« Toit : … ») et l'écran affichent déjà. Aucune ligne nouvelle à
+  décoder. Le § 9.5 parlait d'une ligne `E` : l'appli n'en lit que la cause du redémarrage, pas le texte.
+- **Écarté** : dégager le bus par des impulsions d'horloge, proposé au § 9.5. Le pilote du chef le fait déjà après
+  chaque échange non abouti, et une voie qui retient l'horloge n'y répond pas.
+
+### 11.3 Image d'une voie gardée après un échange avec le chef
+
+- L'appli envoie l'image « à essayer » : MCUboot l'installe au redémarrage, et remet l'ancienne au redémarrage suivant
+  si le firmware ne l'a pas validée. La voie validait dès le démarrage, sans condition.
+- **Fait** : la voie valide quand son écoute est lancée, qu'elle a reçu une impulsion de synchro et que le chef a lu
+  un rapport. En service, c'est dans la seconde qui suit son démarrage. L'écoute est arrêtée le temps de l'écriture.
+- Une image qui ne sait plus parler au chef reste muette pour lui : à la fin des 15 min, il relance les voies, et
+  l'ancienne image revient. Si le Bluetooth ne démarre pas, la voie ne fait plus semblant de marcher : elle attend son
+  chien de garde (4 s), comme le chef.
+- À savoir :
+  - une voie dont le fil de synchro ou le bus est coupé ne garde pas une nouvelle image ;
+  - tant qu'une image n'est pas validée, la voie refuse l'envoi d'une autre : le gestionnaire de mise à jour protège
+    l'image de retour ;
+  - après une mise à jour des voies, laisser le toit sous tension une minute. Coupé avant la validation, il retrouve
+    l'ancienne image.
+- Le chef et le portatif valident toujours au démarrage, Bluetooth lancé : ils n'ont pas d'interlocuteur obligé.
+
+### 11.4 Vérifié, et à vérifier sur les cartes
+
+- **Essayé sur ordinateur** (`firmware/essais/essai_toit.c`, 23 vérifications) : voie muette, deux voies muettes,
+  voie jamais vue, retour d'une voie, bus bloqué puis libéré, attente pendant la mise à jour, numéro de fenêtre figé.
+  Six erreurs introduites exprès dans la logique sont toutes détectées.
+- **Compilé** : chef et voie. Le contrôle des protocoles avec l'appli passe, messages compris.
+- **Lu, pas essayé** : le délai de 500 ms du pilote du chef, le refus d'une réponse de plus de 64 octets, l'horloge
+  retenue par la voie, le retour à l'ancienne image.
+- **À faire aux premières cartes** (`MISE_EN_ROUTE.md`, « Toit : voies ») :
+  - débrancher une voie en marche : message et relance des trois autres après 10 s ;
+  - mettre à jour une voie : elle revient dans `voiesOk` en moins d'une minute, et garde sa version après une coupure
+    du toit ;
+  - plus de 8 tags près d'une voie : le toit ne décroche plus.
+- **Bus bloqué : pas d'essai simple.** Il faudrait tenir une ligne du bus à la masse, sur un connecteur où la broche
+  voisine est l'alimentation. À ne tenter qu'avec une résistance de 100 Ω en série dans le fil, entre SDA (broche 5)
+  et la masse, une seconde : message « bus des voies bloque », relance, et l'appli reste connectée.
+
+### 11.5 Sources
+
+- Fiche du nRF52840, esclave du bus (horloge retenue tant que la réponse n'est pas préparée) :
+  https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/twis.html
+- Pilote de l'esclave (tampon, réponse trop longue refusée) et taille par défaut :
+  https://github.com/nrfconnect/sdk-zephyr/blob/ncs-v3.1.0/drivers/i2c/i2c_nrfx_twis.c
+  https://github.com/nrfconnect/sdk-zephyr/blob/ncs-v3.1.0/drivers/i2c/Kconfig.nrfx
+- Pilote du maître (délai de 500 ms, bus dégagé après un échange non abouti) :
+  https://github.com/nrfconnect/sdk-zephyr/blob/ncs-v3.1.0/drivers/i2c/i2c_nrfx_twim.c
+- Validation d'une image, et image de retour protégée par le gestionnaire de mise à jour :
+  https://github.com/nrfconnect/sdk-zephyr/blob/ncs-v3.1.0/subsys/dfu/boot/mcuboot.c
+  https://github.com/nrfconnect/sdk-zephyr/blob/ncs-v3.1.0/subsys/mgmt/mcumgr/grp/img_mgmt/src/img_mgmt_state.c

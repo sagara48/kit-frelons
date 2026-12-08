@@ -205,11 +205,107 @@ static void essai_longue_portee(void)
 	VERIF(g_ecoute.dernier_1m != avant, "trame 1M pas vue par l'ecoute");
 }
 
+/* ---------- voies muettes : quand le chef relance les 4 voies (chef/src/secours.h) ---------- */
+#include "secours.h"
+#define PAS_MS 200
+/* Deroule le temps de `de` a `a` (ms) par fenetres de 200 ms. A chaque fenetre repondent les voies du masque `ok`,
+ * sauf pendant la seconde qui suit une relance (elles redemarrent toutes) ; `bloque` : le bus ne rend pas la main.
+ * Note l'instant et les voies de chaque relance et de chaque abandon. */
+typedef struct { int n; int64_t t[8]; uint8_t qui[8]; } suite_t;
+static suite_t relances, abandons;
+static int64_t muet_jusqu_a;
+static void derouler(secours_t *s, int64_t de, int64_t a, uint8_t ok, bool bloque)
+{
+	for (int64_t t = de; t < a; t += PAS_MS) {
+		uint8_t qui, repond = bloque || t < muet_jusqu_a ? 0 : ok;
+		secours_action_t act = secours_tick(s, t, repond, bloque, &qui);
+		suite_t *l = act == SECOURS_RELANCER ? &relances : act == SECOURS_ABANDON ? &abandons : NULL;
+		if (l && l->n < 8) { l->t[l->n] = t; l->qui[l->n] = qui; l->n++; }
+		if (act == SECOURS_RELANCER) muet_jusqu_a = t + 1000;
+	}
+}
+static void depart(secours_t *s) { memset(s, 0, sizeof *s); memset(&relances, 0, sizeof relances); memset(&abandons, 0, sizeof abandons); muet_jusqu_a = 0; }
+static bool vers(int64_t t, int64_t attendu) { return t >= attendu - 400 && t <= attendu + 400; }
+
+static void essai_secours(void)
+{
+	secours_t s;
+	const int64_t H = 3600000;
+	/* tout va bien pendant une heure : aucune relance */
+	depart(&s); derouler(&s, 0, H, 0xF, false);
+	VERIF(relances.n == 0 && abandons.n == 0, "relance sans raison : %d", relances.n);
+	/* une voie jamais branchee : aucune relance, les trois autres travaillent */
+	depart(&s); derouler(&s, 0, H, 0x7, false);
+	VERIF(relances.n == 0 && abandons.n == 0 && s.connues == 0x7, "relance pour une voie jamais vue : %d", relances.n);
+
+	/* la voie AR se tait a 100 s, pour de bon : relance 10 s apres, puis toutes les 5 min, 3 fois en tout, puis le chef
+	 * le dit une fois et n'y touche plus */
+	depart(&s); derouler(&s, 0, 100000, 0xF, false); derouler(&s, 100000, 100000 + 2 * H, 0xB, false);
+	VERIF(relances.n == 3 && vers(relances.t[0], 110000) && vers(relances.t[1], 410000) && vers(relances.t[2], 710000),
+	      "voie muette : %d relances a %lld, %lld, %lld ms", relances.n, (long long)relances.t[0], (long long)relances.t[1], (long long)relances.t[2]);
+	VERIF(relances.qui[0] == 0x4 && relances.qui[1] == 0x4 && relances.qui[2] == 0x4, "voie en cause : %02x %02x %02x", relances.qui[0], relances.qui[1], relances.qui[2]);
+	VERIF(abandons.n == 1 && abandons.qui[0] == 0x4 && vers(abandons.t[0], 720000), "abandon : %d, a %lld ms", abandons.n, (long long)abandons.t[0]);
+	/* le cable est rebranche : la voie repond, le compte repart, et un nouveau silence est de nouveau traite */
+	int64_t t = 100000 + 2 * H;
+	derouler(&s, t, t + 60000, 0xF, false);
+	VERIF(relances.n == 3 && s.essais[2] == 0 && !(s.dit & 0x4), "voie revenue : compte pas remis a zero");
+	derouler(&s, t + 60000, t + 90000, 0xB, false);
+	VERIF(relances.n == 4 && vers(relances.t[3], t + 70000), "nouveau silence apres retour : %d relances", relances.n);
+
+	/* la relance remet la voie en marche : une seule relance */
+	depart(&s); derouler(&s, 0, 50000, 0xF, false); derouler(&s, 50000, 70000, 0xE, false);
+	VERIF(relances.n == 1 && relances.qui[0] == 0x1 && vers(relances.t[0], 60000), "voie AV muette : %d relance(s)", relances.n);
+	derouler(&s, 70000, H, 0xF, false);
+	VERIF(relances.n == 1 && abandons.n == 0, "relance repetee alors que la voie repond : %d", relances.n);
+	/* deux voies muettes ensemble : une seule relance, qui les nomme toutes les deux */
+	depart(&s); derouler(&s, 0, 50000, 0xF, false); derouler(&s, 50000, 62000, 0x5, false);
+	VERIF(relances.n == 1 && relances.qui[0] == 0xA, "deux voies muettes : %d relance(s), voies %02x", relances.n, relances.qui[0]);
+	/* le redemarrage des voies apres une relance (une seconde de silence) n'en declenche pas d'autre */
+	derouler(&s, 62000, 80000, 0xF, false);
+	VERIF(relances.n == 1, "relance apres le redemarrage des voies");
+
+	/* mise a jour des voies : une voie qui installe son image se tait 40 s, aucune relance pendant un quart d'heure */
+	depart(&s); derouler(&s, 0, 30000, 0xF, false);
+	secours_maj(&s, 30000);
+	derouler(&s, 30000, 90000, 0xF, false); derouler(&s, 90000, 130000, 0xD, false); derouler(&s, 130000, 30000 + SECOURS_MAJ_MS + 60000, 0xF, false);
+	VERIF(relances.n == 0, "relance pendant la mise a jour des voies : %d", relances.n);
+	/* une voie dont la nouvelle image ne parle plus au chef : relancee a la fin de l'attente (MCUboot remet l'ancienne) */
+	depart(&s); derouler(&s, 0, 30000, 0xF, false);
+	secours_maj(&s, 30000);
+	derouler(&s, 30000, 90000, 0xF, false); derouler(&s, 90000, 30000 + SECOURS_MAJ_MS + 60000, 0xD, false);
+	VERIF(relances.n == 1 && relances.qui[0] == 0x2 && vers(relances.t[0], 30000 + SECOURS_MAJ_MS), "image muette : %d relance(s) a %lld ms", relances.n, (long long)relances.t[0]);
+
+	/* bus bloque : relance tout de suite, puis toutes les 10 s, 3 fois, puis le chef le dit une fois */
+	depart(&s); derouler(&s, 0, 40000, 0xF, false); derouler(&s, 40000, 40000 + H, 0xF, true);
+	VERIF(relances.n == 3 && relances.t[0] == 40000 && vers(relances.t[1], 50000) && vers(relances.t[2], 60000)
+	      && relances.qui[0] == SECOURS_BUS && relances.qui[2] == SECOURS_BUS, "bus bloque : %d relances, la premiere a %lld ms", relances.n, (long long)relances.t[0]);
+	VERIF(abandons.n == 1 && abandons.qui[0] == SECOURS_BUS && vers(abandons.t[0], 70000), "bus bloque : %d abandon(s)", abandons.n);
+	/* le bus se libere, puis se bloque de nouveau une heure apres : le compte est reparti */
+	derouler(&s, 40000 + H, 40000 + 2 * H, 0xF, false); derouler(&s, 40000 + 2 * H, 40000 + 2 * H + 5000, 0xF, true);
+	VERIF(relances.n == 4 && relances.t[3] == 40000 + 2 * H, "bus bloque une seconde fois : %d relances", relances.n);
+	/* bus libere par la premiere relance : une seule, et pas de relance « voie muette » dans la foulee */
+	depart(&s); derouler(&s, 0, 40000, 0xF, false); derouler(&s, 40000, 40200, 0xF, true); derouler(&s, 40200, H, 0xF, false);
+	VERIF(relances.n == 1 && abandons.n == 0, "bus libere par la relance : %d relance(s)", relances.n);
+	/* pendant la mise a jour des voies, un bus bloque ne declenche pas de relance non plus */
+	depart(&s); secours_maj(&s, 1000); derouler(&s, 1000, 60000, 0xF, true);
+	VERIF(relances.n == 0, "relance du bus pendant la mise a jour");
+
+	/* numero de fenetre d'une voie : il doit avancer a chaque lecture */
+	fenetres_t f = { 0 };
+	VERIF(!fenetre_figee(&f, 0, 0) && !fenetre_figee(&f, 0, 1) && !fenetre_figee(&f, 0, 2), "fenetre qui avance prise pour figee");
+	VERIF(fenetre_figee(&f, 0, 2) && fenetre_figee(&f, 0, 2), "fenetre figee non vue");
+	VERIF(!fenetre_figee(&f, 0, 3), "fenetre repartie prise pour figee");
+	VERIF(!fenetre_figee(&f, 1, 3) && !fenetre_figee(&f, 2, 0), "premiere lecture d'une autre voie prise pour figee");
+	f.num[3] = 255; f.connues |= 8;
+	VERIF(!fenetre_figee(&f, 3, 0) && !fenetre_figee(&f, 3, 1), "retour a zero du numero pris pour une fenetre figee");
+}
+
 int main(void)
 {
 	essai_direction();
 	essai_longue_portee();
 	essai_etalonnage();
 	essai_diagramme();
+	essai_secours();
 	return BILAN("toit");
 }

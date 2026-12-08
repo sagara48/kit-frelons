@@ -42,6 +42,13 @@ tag, `docs/AMELIORATIONS.md`, § 9, pour les récepteurs.
 - **Chef** : le protocole d'une voie est relu dès qu'elle réapparaît (avant : jusqu'à 10 s sur les trois canaux) ; les
   rapports longue portée des voies ne sont plus lus ; la taille des réglages gardés est vérifiée à la compilation,
   comme sur le portatif.
+- **Toit : voie muette, bus bloqué** (`docs/AMELIORATIONS.md`, § 11). Une voie muette depuis 10 s, ou un bus des
+  voies bloqué, fait relancer les 4 voies par le chef, 3 fois au plus ; l'appli et l'écran reçoivent un message
+  « Toit : … ». Le rapport d'une voie qui n'a pas vu l'impulsion de synchro ne compte plus deux fois.
+- **Voies : tampon du bus agrandi.** Avec le tampon par défaut des versions publiées (64 octets), un rapport de 9 tags
+  ou plus bloquait le bus des voies.
+- **Voies : image gardée après un échange avec le chef.** Une nouvelle image qui ne sait plus lui parler n'est pas
+  validée, et l'ancienne revient. Après une mise à jour des voies, laisser le toit sous tension une minute.
 
 ## Compilation (nRF Connect SDK v3.1.0)
 
