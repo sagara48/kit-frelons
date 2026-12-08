@@ -86,8 +86,8 @@ int main(void)
 		voies_sync();                                       /* les voies ferment leur fenetre et en ouvrent une autre */
 		memset(r, 0, sizeof r); memset(lp, 0, sizeof lp);
 		omni_fenetre(&r[NV], &lp[NV]);                      /* l'omni ferme la sienne au meme instant */
-		omni_top();                                         /* ... et prend le format et le canal annonces aux voies */
-		voies_lire(r, lp, ecoute_format(&g_ecoute) != ECOUTE_1M);
+		omni_top();                                         /* ... et prend le canal et le format annonces aux voies */
+		voies_lire(r, lp);
 		releve_fenetre(r, lp);
 		ecoute_chef_tick();
 		ordre_tick();

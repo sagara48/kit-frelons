@@ -23,14 +23,25 @@ const HYP = {
   tx: { 8: [30.0, 14.0], 4: [20.4, 9.4], 0: [10.4, 4.9] } as Record<number, number[]>,
   rx: [9.8, 4.7], demarrageRx: [6.8, 3.4],
   demarrageTx: [9, 4.5], cpu: [4, 2], // SUPPOSÉ : montée de l'émetteur ; processeur et quartz entre deux paquets
-  veilleUa: 3,                        // entre deux événements (estimation de l'appli)
+  veilleUa: 3,                        // firmware 5 : entre deux événements, calibrage de l'horloge par la pile Bluetooth compris (estimation de l'appli)
+  // firmware 6 : veille seule (fiche : 1,2 µA horloge lente en marche ; plus la mémoire conservée et le chien de garde),
+  // et calibrage de l'horloge compté à part : quartz (démarrage : fiche, 0,36 à 0,79 mA) puis 17 ms à 0,6 mA.
+  // Ni la durée ni le courant d'un calibrage ne sont dans la fiche : SUPPOSÉS, à mesurer à l'oscilloscope.
+  veille6Ua: 1.7,
+  calibrage: { demarrageMs: 0.5, demarrageMa: 0.8, ms: 17, ma: 0.6, tousS: 4 },
+  mesurePileMs: 0.4, verifOrdreMs: 0.8, // SUPPOSÉ : mesure de la pile (12 seuils de 30 µs) ; signature d'un ordre (0,5 ms attendue)
   demarrageMs: 10,                    // SUPPOSÉ : temps de processeur au réveil du tag (démarrage de Zephyr et de la pile BLE)
+  demarrage6Ms: 2,                    // SUPPOSÉ : le même sans pile BLE (firmware 6)
   // durées (ms) SUPPOSÉES autour des paquets : réveil, montée de la radio, saut de canal, attente du paquet auxiliaire
   avant: 0.5, montee: 0.14, entreCanaux: 0.35, attenteAux: 1.0, apres: 0.3, retournement: 0.15, fenetreApres: 0.25,
   // firmware 5.0.1 : rythmes (s)
   fw5: { trame: 0.5, codeeTous: 10, ecoute: [0.03, 2], ecouteCodee: [0.06, 8] },
-  // firmware d'essai (firmware/tag_essai) : par cycle de 500 ms, 3 trames d'un seul canal et 1 rafale de porteuse
-  prop: { tramesParS: 6, rafaleMs: 0.25, rafalesParS: 2 },
+  // firmware 6 (firmware/tag) : par cycle de 500 ms, 3 trames d'un seul canal ; une écoute des ordres toutes les 2 s ;
+  // un calibrage de l'horloge toutes les 4 s, de jour seulement ;
+  // variante d'essai : en plus, 1 rafale de porteuse par cycle ; recherche : 11 trames et 1 écoute par seconde ;
+  // chargeur : un cycle toutes les 5 s à 0 dBm
+  prop: { tramesParS: 6, rafaleMs: 0.25, rafalesParS: 2, ecouteTousS: 2, ecouteNuitS: 4, rechTramesParS: 11, chargeurCycleS: 5 },
+  chargeur: { volts: 3.0, ohms: 2200 },
   heuresNuit: 11, nuitS: 15,
   // portée
   sens: { '1M': -95, codee: -103 },   // dBm, fiche technique de la puce
@@ -63,14 +74,21 @@ const T_COURT = paquet1M(2 + 6 + 15);            // en-tête, adresse du tag, 15
 const T_PRIM = paquetS8(2 + 1 + 1 + 2 + 3);      // ADV_EXT_IND : 1,17 ms sur chaque canal d'annonce
 const T_AUX = paquetS8(2 + 1 + 1 + 6 + 2 + 15);  // AUX_ADV_IND : 2,32 ms d'un seul tenant
 
-function evenement(m: 0 | 1, dbm: number, quoi: 'court3' | 'court1' | 'codee' | 'ecoute30' | 'ecoute60' | 'court1ecoute' | 'rafale' | 'demarrage'): Seg[] {
+function evenement(m: 0 | 1, dbm: number, quoi: 'court3' | 'court1' | 'codee' | 'ecoute30' | 'ecoute60' | 'sonde' | 'ecoute1' | 'ecoute15' | 'rafale' | 'demarrage' | 'demarrage6' | 'calibrage' | 'mesurePile' | 'verifOrdre' | 'temperature4ms'): Seg[] {
   const tx = HYP.tx[dbm][m], cpu = HYP.cpu[m], dTx = HYP.demarrageTx[m], rx = HYP.rx[m], dRx = HYP.demarrageRx[m];
   if (quoi === 'demarrage') return [[HYP.demarrageMs, cpu]];
+  if (quoi === 'demarrage6') return [[HYP.demarrage6Ms, cpu]];
+  if (quoi === 'calibrage') return [[HYP.calibrage.demarrageMs, HYP.calibrage.demarrageMa], [HYP.calibrage.ms, HYP.calibrage.ma]];
+  if (quoi === 'mesurePile') return [[HYP.mesurePileMs, cpu]];
+  if (quoi === 'verifOrdre') return [[HYP.verifOrdreMs, cpu]];
+  if (quoi === 'temperature4ms') return [[4, cpu]];
   const s: Seg[] = [[HYP.avant, cpu]];
   const emet = (ms: number) => { s.push([HYP.montee, dTx], [ms, tx]); };
   if (quoi === 'court3') for (let c = 0; c < 3; c++) { emet(T_COURT); if (c < 2) s.push([HYP.entreCanaux, cpu]); }
   if (quoi === 'court1') emet(T_COURT);
-  if (quoi === 'court1ecoute') { emet(T_COURT); s.push([HYP.retournement, dRx], [HYP.fenetreApres, rx]); }
+  if (quoi === 'sonde') s.push([HYP.montee, dRx], [0.5, rx]);
+  if (quoi === 'ecoute1') s.push([HYP.montee, dRx], [1.0, rx]);
+  if (quoi === 'ecoute15') s.push([HYP.montee, dRx], [1.5, rx]);
   if (quoi === 'rafale') emet(HYP.prop.rafaleMs);
   if (quoi === 'codee') { for (let c = 0; c < 3; c++) { emet(T_PRIM); s.push([c < 2 ? HYP.entreCanaux : HYP.attenteAux, cpu]); } emet(T_AUX); }
   if (quoi === 'ecoute30') s.push([HYP.montee, dRx], [HYP.fw5.ecoute[0] * 1000, rx]);
@@ -96,9 +114,14 @@ function creux(s: Seg[], fem: number, cUf: number): { vMin: number; coupure: num
 const NOMS: [string, Parameters<typeof evenement>[2]][] = [
   ['trame courte, 3 canaux (firmware 5)', 'court3'], ['trame longue portée, PHY codée (firmware 5)', 'codee'],
   ['écoute des ordres, 30 ms (firmware 5)', 'ecoute30'], ['écoute longue portée, 60 ms (firmware 5)', 'ecoute60'],
-  [`réveil du tag : ${HYP.demarrageMs} ms de processeur (supposé)`, 'demarrage'],
-  ['trame courte, 1 canal (proposition)', 'court1'], ['trame 1 canal + écoute juste après (proposition)', 'court1ecoute'],
-  [`rafale de porteuse de ${f(HYP.prop.rafaleMs, 2)} ms (bande étroite)`, 'rafale'],
+  [`réveil avec la pile Bluetooth : ${HYP.demarrageMs} ms de processeur (supposé)`, 'demarrage'],
+  [`réveil du firmware 6 : ${HYP.demarrage6Ms} ms de processeur (supposé)`, 'demarrage6'],
+  ['trame courte, 1 canal (firmware 6)', 'court1'],
+  ['écoute des ordres, sonde de 0,5 ms (firmware 6)', 'sonde'], ['écoute des ordres, 1,0 ms (firmware 6)', 'ecoute1'], ['écoute des ordres, 1,5 ms (firmware 6)', 'ecoute15'],
+  [`rafale de porteuse de ${f(HYP.prop.rafaleMs, 2)} ms (variante d'essai)`, 'rafale'],
+  [`calibrage de l'horloge : ${HYP.calibrage.ms} ms à ${f(HYP.calibrage.ma, 1)} mA (supposé)`, 'calibrage'],
+  ['mesure de la pile, une fois par minute', 'mesurePile'], ['vérification de la signature d\'un ordre', 'verifOrdre'],
+  ['pour mémoire : 4 ms de processeur (défaut corrigé, voir l\'étude)', 'temperature4ms'],
 ];
 titre('1. Tension du tag pendant un événement radio (sans convertisseur, comme la carte V4.2)');
 console.log(`Paquets : trame courte ${f(T_COURT, 3)} ms par canal ; PHY codée ${f(T_PRIM, 2)} ms × 3 canaux puis ${f(T_AUX, 2)} ms.`);
@@ -126,20 +149,31 @@ function moyenneFw5(m: 0 | 1, dbm: number) {
   const nuit = HYP.veilleUa + q('court3') / HYP.nuitS + q('codee') / (HYP.nuitS * HYP.fw5.codeeTous) + q('ecoute30') / HYP.fw5.ecoute[1] + q('ecoute60') / HYP.fw5.ecouteCodee[1];
   return { jour, nuit };
 }
+/** Firmware 6 : fenêtre d'écoute de 1,5 ms à +8 dBm (pile haute), de 1,0 ms aux puissances plus basses (pile plus basse). */
 function moyenneProp(m: 0 | 1, dbm: number, rafales: boolean) {
   const q = (x: Parameters<typeof evenement>[2]) => charge(evenement(m, dbm, x));
+  const ecoute = q(dbm >= 8 ? 'ecoute15' : 'ecoute1');
   const parS = q('court1') * HYP.prop.tramesParS + (rafales ? q('rafale') * HYP.prop.rafalesParS : 0);
-  return { jour: HYP.veilleUa + parS, nuit: HYP.veilleUa + parS * 0.5 / HYP.nuitS };   // la nuit : un cycle toutes les 15 s
+  // de jour : un calibrage de l'horloge toutes les 4 s ; la nuit : un cycle toutes les 15 s, une écoute toutes les 4 s, pas de calibrage
+  return { jour: HYP.veille6Ua + calibrageUa + parS + ecoute / HYP.prop.ecouteTousS, nuit: HYP.veille6Ua + parS * 0.5 / HYP.nuitS + ecoute / HYP.prop.ecouteNuitS };
 }
+const calibrageUa = charge(evenement(0, 8, 'calibrage')) / HYP.calibrage.tousS;
+// ni en recherche (cadence double : pas de place dans le cycle) ni sur le chargeur : pas de calibrage
+const moyenneRech = (m: 0 | 1) => HYP.veille6Ua + charge(evenement(m, 8, 'court1')) * HYP.prop.rechTramesParS + charge(evenement(m, 8, 'ecoute15'));
+const moyenneChargeur = (m: 0 | 1) => HYP.veille6Ua + charge(evenement(m, 0, 'court1')) * 3 / HYP.prop.chargeurCycleS + charge(evenement(m, 0, 'ecoute15')) / HYP.prop.ecouteTousS;
 const autonomie = (x: { jour: number; nuit: number }) => 1000 * HYP.pile.mAh / ((x.jour * (24 - HYP.heuresNuit) + x.nuit * HYP.heuresNuit) / 24);
 const ligne = (nom: string, x: { jour: number; nuit: number }) => console.log(pad(nom, 70) + padG(`${f(x.jour, 0)} µA`, 8) + padG(`${f(x.nuit, 0)} µA`, 8) + padG(`${f(autonomie(x), 0)} h`, 7) + padG(`${f(1000 * HYP.pile.mAh / x.jour, 0)} h`, 8));
 console.log(pad('', 70) + padG('jour', 8) + padG('nuit', 8) + padG('24 h', 7) + padG('en vol', 8) + '     (24 h : dont 11 h de nuit au nid)');
 ligne('firmware 5.0.1 tel qu\'écrit, +8 dBm (si la tension tenait)', moyenneFw5(0, 8));
 ligne('  dont les seules trames courtes, 2 par seconde sur 3 canaux', { jour: HYP.veilleUa + charge(evenement(0, 8, 'court3')) / HYP.fw5.trame, nuit: HYP.veilleUa + charge(evenement(0, 8, 'court3')) / HYP.nuitS });
-console.log(`firmware d'essai (tag_essai) : ${HYP.prop.tramesParS} trames d'un seul canal et ${HYP.prop.rafalesParS} rafales de porteuse par seconde, sans écoute`);
-for (const dbm of [8, 4, 0]) ligne(`  firmware d'essai à ${dbm > 0 ? '+' : ''}${dbm} dBm`, moyenneProp(0, dbm, true));
-ligne(`  firmware d'essai à +8 dBm, sans les rafales`, moyenneProp(0, 8, false));
-ligne('  même rythme sur un tag V5 avec le convertisseur de la puce, +8 dBm', moyenneProp(1, 8, true));
+console.log(`firmware 6 : ${HYP.prop.tramesParS} trames d'un seul canal par seconde, une écoute de 1 à 1,5 ms toutes les ${HYP.prop.ecouteTousS} s, un calibrage de l'horloge toutes les ${HYP.calibrage.tousS} s (${f(calibrageUa, 1)} µA) ; veille ${f(HYP.veille6Ua, 1)} µA`);
+for (const dbm of [8, 4, 0]) ligne(`  firmware 6 à ${dbm > 0 ? '+' : ''}${dbm} dBm`, moyenneProp(0, dbm, false));
+ligne(`  variante d'essai à +8 dBm (${HYP.prop.rafalesParS} rafales de porteuse par seconde en plus)`, moyenneProp(0, 8, true));
+ligne('  firmware 6 sur un tag V5 avec le convertisseur de la puce, +8 dBm', moyenneProp(1, 8, false));
+console.log(`  mode recherche (${HYP.prop.rechTramesParS} trames et 1 écoute par seconde, 10 min) : ${f(moyenneRech(0), 0)} µA, soit ${f(moyenneRech(0) * 600 / 3600, 0)} µAh par recherche`);
+console.log(`\nSur le chargeur (${f(HYP.chargeur.volts, 1)} V par ${HYP.chargeur.ohms} Ω) : la pile se stabilise à la tension où le chargeur donne ce que le tag consomme.`);
+for (const [nom, ua] of [['firmware 5.0.1 tel qu\'écrit', moyenneFw5(0, 8).jour], ['firmware 6 à son rythme de jour', moyenneProp(0, 8, false).jour], ['firmware 6, ralenti du chargeur (un cycle toutes les 5 s à 0 dBm)', moyenneChargeur(0)]] as [string, number][])
+  console.log(pad(`  ${nom}`, 70) + padG(`${f(ua, 0)} µA`, 8) + padG(`${f(HYP.chargeur.volts - ua * 1e-6 * HYP.chargeur.ohms, 2)} V`, 9));
 console.log(`\n« en vol » : pile pleine, tag toujours au jour. Estimation de l'appli jusqu'ici (calc/autonomie.ts) : trame ${CONSO_ESTIMEE.trameUc} µC, ${f(autonomieH(CONSO_ESTIMEE), 0)} h.`);
 console.log(`Trame courte calculée ici : ${f(charge(evenement(0, 8, 'court3')), 0)} µC sans convertisseur, ${f(charge(evenement(1, 8, 'court3')), 0)} µC avec.`);
 

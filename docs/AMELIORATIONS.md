@@ -18,10 +18,10 @@ les propositions sont donc classées par le moment où elles peuvent se faire, p
 5. **Portée**, qui reste la limite : la parabole du portatif (≈ 80 €, firmware prêt) puis l'écoute à bande étroite
    (≈ 240 à 280 € de radio logicielle, essai à faire). Rien de nouveau à ajouter aux études.
 6. **Corrigé ce jour dans la documentation** : l'identité des voies se règle par des cavaliers, pas par des soudures.
-7. **Firmwares** (revue du code, § 9) : l'écoute des récepteurs devait passer en 1M seul avant les premiers essais avec
-   le tag d'essai ; une erreur de la liaison Bluetooth à deux connexions et l'extinction du portatif et du dos de
-   l'écran étaient à corriger dans le même lot. **Ces trois points sont codés** (toit 1.9.0, voies 2.3.0, portatif
-   1.9.0, nacelle et dos de l'écran 1.3.0 ; compilés, essayés sur ordinateur, non publiés).
+7. **Firmwares** (revue du code, § 9) : une erreur de la liaison Bluetooth à deux connexions, l'extinction du portatif
+   et du dos de l'écran, et le changement de canal du toit à l'impulsion de synchro. **Ces points sont codés** (toit
+   1.9.0, voies 2.3.0, portatif 1.9.0, dos de l'écran 1.3.0 ; compilés, essayés sur ordinateur, non publiés).
+   L'écoute des récepteurs en 1M seul, que la revue demandait aussi, était déjà faite avec le tag 6.0.0 (§ 9, « État »).
 
 ## 1. Tant que les cartes ne sont pas lancées : l'USB-C
 
@@ -75,12 +75,13 @@ et un fichier de plus à faire remplacer par PCBWay. À décider carte par carte
 
 ## 4. Tags
 
-- **Ne pas programmer le firmware 5.0.1 en série** : il demande à la pile plus qu'elle ne peut donner
-  (`ETUDE_RADIO_TAG.md`, § 1). Mettre le firmware d'essai (`firmware/tag_essai`) sur les premiers tags.
+- **Ne pas programmer le firmware 5.0.1** : il demande à la pile plus qu'elle ne peut donner
+  (`ETUDE_RADIO_TAG.md`, § 1). Mettre le firmware 6.0.0 (`firmware/tag`), écrit le 6 décembre pour cela : un paquet à
+  la fois, puissance et écoute réglées sur la tension. Il n'a pas encore tourné sur une carte.
 - **Premier essai à faire** : alimentation de 3,0 V avec 560 à 620 Ω en série, tag sans pile, et regarder si son
   compteur de trames repart de zéro (§ 1.6 de l'étude).
-- **Ordres au tag** (recherche, extinction) : à refaire avec une écoute très courte, une fois les premières mesures
-  faites. En attendant, l'extinction peut se commander par un geste sur le chargeur.
+- **Ordres au tag** (recherche, extinction) : refaits dans le firmware 6.0.0, avec une écoute de 0,5 à 1,5 ms toutes
+  les 2 s. Il faut un toit ou un portatif en 1.9.0, qui diffusent l'ordre assez serré. À essayer sur carte.
 - **Tag V5** : câbler le convertisseur de la puce (deux inductances), autonomie doublée.
 
 ## 5. Appli
@@ -121,28 +122,42 @@ Rien sur les caméras et la station avant la première saison (`ETUDE_RADIO_TAG.
 ## 9. Firmwares : revue du code
 
 Ajouté le 8 décembre 2026, après la précision « je parlais plus en terme de firmware ». Relus en entier : chef, voie,
-portatif, nacelle, dos de l'écran, tag 5.0.1, tag d'essai, code commun. Survolés : écran de la voiture, chargeur.
+portatif, nacelle, dos de l'écran, tag 5.0.1, tag d'essai 0.1.0, code commun. Survolés : écran de la voiture, chargeur.
 Les points sont classés par ce qu'ils changent aux premiers essais.
 
 **État.** La revue a été écrite sans rien modifier. Les points 1 à 3 (§ 9.2 à 9.4) ont ensuite été codés le même jour,
 à la demande : chaque paragraphe dit ce qui a été fait et ce qui s'est écarté de la proposition. Le reste n'est pas
 commencé. Résumé des versions : `firmware/README_nrf.md`, « Versions non publiées ».
 
+**Corrigé le même jour, à la fusion.** La revue et le code ont été écrits sur une branche partie avant le travail du
+6 décembre sur le tag (`ETUDE_RADIO_TAG.md`, § 1.4), que la branche principale avait déjà reçu. Ce travail contenait
+une partie de ce que la revue demande :
+
+- les récepteurs en 1M seul, par un choix fait à la compilation (`ECOUTE_CODEE` dans `commun/include/ecoute.h`) ;
+- le firmware 6.0.0 du tag à la place du tag d'essai, avec les ordres, le chien de garde et le processeur endormi
+  pendant l'émission.
+
+Là où les deux se recouvraient, c'est ce travail qui est gardé. Le réglage d'écoute écrit pour la revue (commande
+`ecoute`, entrée du menu du portatif, commande de bus 0x18) faisait double emploi : il est retiré. Les paragraphes qui
+suivent sont corrigés en conséquence, et le § 9.7 a été relu contre le firmware 6.0.0.
+
 ### 9.1 Réponse courte
 
-1. **Écoute des récepteurs** (toit, portatif, nacelle) : elle a été écrite pour des tags qui émettent en deux formats.
-   Le tag d'essai n'émet qu'en 1M. Telle quelle, elle le rend inaudible 60 secondes sur 70 quand on le cherche, et
-   en perd sans doute une trame sur deux le reste du temps. À passer en 1M seul avant les premiers essais (§ 9.2).
-   **Fait.**
+1. **Écoute des récepteurs** (toit, portatif, nacelle) : celle des versions publiées a été écrite pour des tags qui
+   émettent en deux formats. Le tag au firmware 6 n'émet qu'en 1M. Telle quelle, elle le rend inaudible 60 secondes
+   sur 70 quand on le cherche, et en perd sans doute une trame sur deux le reste du temps (§ 9.2). **Le passage en 1M
+   seul était déjà fait** sur la branche principale ; la revue y ajoute le changement de canal du toit à l'impulsion
+   de synchro. **Fait.**
 2. **Liaison Bluetooth commune** au toit, au portatif et au dos de l'écran : avec deux appareils connectés, l'un peut
    recevoir des morceaux de lignes en double (§ 9.3). **Fait.**
 3. **Extinction** : le portatif laisse son préampli alimenté, le dos de l'écran laisse son module LoRa en réception
    (§ 9.4). **Fait.**
 4. **Toit** : relance d'une voie muette, mise à jour des voies plus sûre, changement de canal au top de synchro,
-   réglages protégés à la mise à jour (§ 9.5). Les deux derniers sont faits avec le point 1.
+   réglages protégés à la mise à jour (§ 9.5). Les deux derniers sont faits.
 5. **Portatif** : points de relèvement gardés à l'extinction, calcul du nid en marchant limité à 600 m (§ 9.6).
-6. **Tag d'essai** : chien de garde, processeur endormi pendant l'émission ; ensuite le canal unique, qui triple les
-   trames utiles ou double presque l'autonomie, et les ordres (§ 9.7).
+6. **Tag** : le firmware 6.0.0 a déjà le chien de garde, le processeur endormi pendant l'émission et les ordres.
+   Restent le canal unique, qui triple les trames utiles ou double presque l'autonomie, et le rythme identique de
+   tous les tags (§ 9.7).
 7. **À écrire** : l'émetteur d'essai (§ 2). C'est lui qui permettra de mesurer tout ce qui est calculé ici.
 
 ### 9.2 L'écoute des récepteurs
@@ -152,14 +167,14 @@ commencé. Résumé des versions : `firmware/README_nrf.md`, « Versions non pub
 - Tous les récepteurs écoutent « double » : le format 1M et la PHY codée (longue portée). Après 10 s sans trame 1M
   d'un tag, ils n'écoutent plus que la PHY codée pendant 60 s au plus, puis reviennent 10 s en double, et ainsi de
   suite (`firmware/commun/include/ecoute.h`).
-- Le tag d'essai (firmware 6, `tag_essai`) n'émet pas en PHY codée, et le 5.0.1 ne doit pas être programmé. Aux
-  premiers essais, aucun tag n'émettra donc en PHY codée.
+- Le tag au firmware 6 n'émet pas en PHY codée, et le 5.0.1 ne doit pas être programmé. Aux premiers essais, aucun
+  tag n'émettra donc en PHY codée.
 - Le chef fait changer de canal l'omni et les 4 voies ensemble chaque seconde. Une voie applique l'ordre au tour
   suivant de sa boucle principale, qui dure 200 ms : pendant 0 à 200 ms elle écoute encore l'ancien canal
   (`firmware/voie/src/main.c`).
 
 **Ce qui en découle, à coup sûr.** Sans tag en vue, un récepteur passe 60 s sur 70 à n'écouter que la PHY codée. Un tag
-d'essai qui arrive à portée pendant ces 60 s n'est entendu qu'à leur fin : 26 s d'attente en moyenne, 60 s au pire. En
+au firmware 6 qui arrive à portée pendant ces 60 s n'est entendu qu'à leur fin : 26 s d'attente en moyenne, 60 s au pire. En
 voiture à 50 km/h, 60 s font 830 m. Le même trou revient chaque fois qu'un tag en limite de portée n'est plus entendu
 pendant 10 s, c'est-à-dire au moment où on le cherche.
 
@@ -199,30 +214,30 @@ trame. Le tour sur place du portatif tient un secteur pour exploré sans tag apr
 
 **Ce qui a été fait.**
 
-1. Un réglage d'écoute, **1M seul par défaut**, en écoute continue (fenêtre égale à l'intervalle), dans
-   `commun/include/ecoute.h`. L'écoute double et l'écoute « loin » restent dans le code, derrière le réglage
-   « automatique », pour un futur tag à PHY codée. Le réglage est gardé en mémoire sur le toit et le portatif (un octet
-   libre de leurs réglages : rien n'est perdu à la mise à jour) ; commande `ecoute 1m` ou `ecoute auto`, et une entrée
-   du menu sur le portatif. La nacelle, qui ne reçoit pas de commande, est en 1M seul.
-2. Toit : commande de bus 0x18 « 1M seul » pour les voies (protocole 5 du bus) ; 1M seul est aussi leur écoute au
-   démarrage et sans chef. Les voies appliquent format et canal à l'impulsion de synchro suivante, l'omni du chef au
-   même instant. Le chef ne lit plus les rapports longue portée en 1M seul : le bus passe d'environ 64 ms à 32 ms
-   d'occupation par fenêtre de 200 ms. Avec une voie restée en 2.2.0, le toit marche, cette voie reste en écoute
-   double et le chef le dit à l'appli (« voie … à mettre à jour »).
+1. **1M seul : déjà fait sur la branche principale** le 6 décembre, avec le tag 6.0.0. `ECOUTE_CODEE` vaut 0 dans
+   `commun/include/ecoute.h` : le toit, le portatif et la nacelle écoutent le 1M en continu (fenêtre égale à
+   l'intervalle). L'écoute double et l'écoute « loin » restent dans le code, pour un futur tag à PHY codée : elles
+   reviennent en compilant avec `ECOUTE_CODEE` à 1. Le réglage par commande écrit pour cette revue donnait la même
+   chose par un autre chemin ; il est retiré.
+2. **Ajouté par la revue, sur le toit.** Les voies appliquent canal et format à l'impulsion de synchro suivante
+   (protocole 5 du bus), l'omni du chef au même instant ; avant, chaque voie changeait à son tour, dans les 200 ms. Le
+   chef ne lit plus les rapports longue portée : le bus passe d'environ 64 ms à 32 ms d'occupation par fenêtre de
+   200 ms. Avec une voie restée en 2.2.0, le toit marche, cette voie reste en écoute double et le chef le dit à
+   l'appli (« voie … à mettre à jour »).
 3. **Écart avec la proposition** : pas de canal imposé sur le portatif et la nacelle. Le calcul refait avec ce que ferait
    vraiment le firmware (canal changé chaque seconde, comme sur le toit) donne 88 % des cycles entendus contre 85 %
    sans rien imposer : presque rien, pour une relance de l'écoute chaque seconde. Le tour sur place y perdrait même un
    peu, car un canal différent à chaque trame moyenne mieux les reflets d'une direction à l'autre. Sur le toit, le canal
    commun reste indispensable : c'est lui qui fait mesurer la même trame aux 5 antennes.
-4. Lignes échangées avec l'appli : un 9ᵉ champ à la fin de la ligne `C` du toit et un champ `ecoute` dans la ligne
-   `ver` du portatif (0 = 1M seul, 1 = automatique). L'appli actuelle les ignore, et le contrôle automatique des
-   protocoles passe sans la modifier. Elle n'a pas de bouton pour ce réglage : il n'en faut pas tant que les tags
-   n'émettent qu'en 1M. `docs/protocoles/radio_et_bus.md` est à jour (sections 1 et 3).
+4. Lignes échangées avec l'appli : aucune ne change. Une seule est nouvelle, `K,ERR,voie … a mettre a jour`, que
+   l'appli affiche déjà comme un message du toit ; le contrôle automatique des protocoles passe sans la modifier.
+   `docs/protocoles/radio_et_bus.md` est à jour (sections 1 et 3).
 
-**L'essai qui tranche**, cinq minutes dès les premières cartes : un émetteur au rythme connu (émetteur d'essai, ou tag
-sur alimentation de laboratoire), le portatif en mode brut, et on compte les trames reçues par minute dans chaque
-réglage (menu du portatif → « Ecoute : 1M seul / auto »). Compter les trames, pas les numéros manquants : avec le tag
-d'essai, un cycle sur sept environ n'est pas entendu et un autre l'est deux fois, sans que rien soit perdu.
+**L'essai qui tranche**, cinq minutes dès les premières cartes : un émetteur au rythme connu (tag au firmware 6, ou
+émetteur d'essai), choisi comme tag suivi, le portatif en mode brut, et on compte les lignes reçues par minute. Le
+calcul en attend environ 120 avec un portatif 1.9.0 et environ 60 avec un 1.8.0 (écoute double). Compter les lignes,
+pas les numéros manquants : avec ce tag, un cycle sur sept environ n'est pas entendu et un autre l'est deux fois, sans
+que rien soit perdu.
 
 ### 9.3 Liaison Bluetooth commune (`firmware/commun/src/lien.c`)
 
@@ -292,7 +307,7 @@ Ces consommations à l'arrêt sont lues dans le code et les fiches, pas mesurée
 - **Réglages du chef.** Ils ne sont relus que si leur taille est celle de la structure (`chef/src/config.c`). Le
   portatif a une garde à la compilation qui interdit de changer cette taille par mégarde ; le chef n'en avait pas. Un
   champ ajouté aurait effacé orientation, gains, diagramme mesuré et code du kit à la mise à jour. **Fait** : même
-  garde, posée avant d'ajouter le réglage d'écoute.
+  garde.
 - **Voie qui réapparaît** (trouvé en codant). Le chef ne relisait le protocole d'une voie que toutes les 10 s : après
   une coupure, il ne savait pas pendant ce temps si elle suivait le canal imposé, et toutes les antennes restaient sur
   les trois canaux. **Fait** : le protocole est relu dès que la voie répond de nouveau.
@@ -319,25 +334,29 @@ Ces consommations à l'arrêt sont lues dans le code et les fiches, pas mesurée
 
 ### 9.7 Tags
 
-Firmware d'essai (`tag_essai`, 0.1.0), le seul à programmer pour l'instant.
+Ce paragraphe a été écrit sur le tag d'essai (`tag_essai`, 0.1.0). Le firmware 6.0.0 (`firmware/tag`) l'a remplacé sur
+la branche principale. Relu contre son code le 8 décembre :
 
-- **Chien de garde.** Il est mis en pause pendant le sommeil, or le tag dort plus de 99 % du temps : il ne compte
-  presque jamais. Un tag qui ne se réveillerait plus resterait muet jusqu'à la fin de sa pile. Le laisser compter
-  pendant le sommeil : la boucle le recharge toutes les 500 ms pour un délai de 10 s.
-- **Processeur éveillé pendant chaque émission** (attentes actives). C'est le premier poste à réduire d'après l'étude
-  (`ETUDE_RADIO_TAG.md`, § 1.5) : enchaîner le quartz, la radio et l'arrêt par les liaisons matérielles de la puce,
-  processeur endormi.
-- **Même cycle pour tous les tags**, 500 ms exactement, sans le retard aléatoire que le Bluetooth ajoute d'habitude.
-  Deux tags dont les émissions se rattrapent émettent ensemble pendant quelques secondes, sur les trois canaux et sur
-  la rafale ; à niveaux voisins, les deux sont perdus pendant ce temps. À traiter si plusieurs tags sont suivis
-  ensemble : un cycle légèrement différent selon le numéro du tag, connu du détecteur à bande étroite.
-- **Canal unique** (déjà noté « plus tard » dans l'étude, § 1.4). Un récepteur n'écoute qu'un canal à la fois : deux
-  paquets sur trois ne lui servent pas. Avec un seul canal, le même pour les tags et les récepteurs : 6 trames utiles
-  par seconde au lieu de 2 à pile égale, ou le même suivi avec le tiers des trames, donc une autonomie presque
-  doublée. Demande le tag et tous les récepteurs ; côté récepteurs, la commande de canal existe déjà (toit).
-- **Ordres** (recherche, extinction) : à refaire avec une écoute très courte après une trame (§ 1.4 de l'étude).
+- **Chien de garde** : la revue demandait qu'il compte pendant le sommeil, le tag dormant plus de 99 % du temps.
+  **Déjà fait dans le 6.0.0** (10 s, rechargé toutes les 2 s, sommeil compris).
+- **Processeur éveillé pendant chaque émission** : **déjà fait dans le 6.0.0**, la radio enchaîne seule et le
+  processeur dort pendant l'émission et l'écoute.
+- **Ordres** (recherche, extinction) : **déjà faits dans le 6.0.0**, par une fenêtre d'écoute de 0,5 à 1,5 ms toutes
+  les 2 s et des ordres diffusés plus serré par le toit et le portatif 1.9.0.
+- **Même cycle pour tous les tags**, 500 ms exactement, sans le retard aléatoire que le Bluetooth ajoute d'habitude :
+  **toujours vrai dans le 6.0.0**. Deux tags dont les émissions se rattrapent émettent ensemble pendant quelques
+  secondes, sur les trois canaux et sur la rafale ; à niveaux voisins, les deux sont perdus pendant ce temps. À traiter
+  si plusieurs tags sont suivis ensemble : un cycle légèrement différent selon le numéro du tag, connu du détecteur à
+  bande étroite.
+- **Canal unique** (noté « plus tard » dans l'étude, § 1.4) : **pas fait**. Un récepteur n'écoute qu'un canal à la
+  fois : deux paquets sur trois ne lui servent pas. Avec un seul canal, le même pour les tags et les récepteurs :
+  6 trames utiles par seconde au lieu de 2 à pile égale, ou le même suivi avec le tiers des trames, donc une autonomie
+  presque doublée. Demande le tag et tous les récepteurs ; côté récepteurs, la commande de canal existe déjà (toit).
 
-Firmware 5.0.1 : inchangé, à ne pas programmer.
+Le reste du 6.0.0 (réglage de la puissance sur la tension, calibrage de l'horloge, fin de vie) n'a pas été relu ici :
+il a sa propre relecture dans `ETUDE_RADIO_TAG.md`, § 1.4.
+
+Firmware 5.0.1 : à ne pas programmer.
 
 ### 9.8 Nacelle et dos de l'écran
 
@@ -357,29 +376,30 @@ Firmware 5.0.1 : inchangé, à ne pas programmer.
   Rien à proposer. Il profite de la correction du § 9.3.
 - **Chargeur** : rien de nouveau (§ 6).
 - **Appli** : rien dans les protocoles. À suivre quand les firmwares changeront : les versions attendues
-  (`src/calc/versions.ts`) et, si le réglage d'écoute doit se voir, un écran pour lui. L'autonomie des tags : § 5.
+  (`src/calc/versions.ts`). L'autonomie des tags : § 5.
 
 ### 9.10 Ordre proposé
 
-1. **Avant les premiers essais : fait le 8 décembre 2026.** Écoute 1M seule (§ 9.2), doublons de la liaison (§ 9.3),
-   extinction du portatif et du dos de l'écran (§ 9.4). Versions : toit 1.9.0 (chef) et 2.3.0 (voies), portatif 1.9.0,
-   nacelle et dos de l'écran 1.3.0. Les cinq firmwares compilent (nRF Connect SDK 3.1.0, Actions GitHub), sans
-   avertissement du compilateur sur le code du kit ; les essais sur ordinateur couvrent le réglage d'écoute et la
-   boucle d'envoi ; le contrôle des protocoles avec l'appli passe. **Rien n'est publié, rien n'a tourné sur une carte.**
+1. **Avant les premiers essais : fait le 8 décembre 2026.** Écoute 1M seule (déjà là) et canal du toit changé à
+   l'impulsion de synchro (§ 9.2), doublons de la liaison (§ 9.3), extinction du portatif et du dos de l'écran
+   (§ 9.4). Versions : toit 1.9.0 (chef) et 2.3.0 (voies), portatif 1.9.0, nacelle et dos de l'écran 1.3.0. Les cinq
+   firmwares compilent (nRF Connect SDK 3.1.0, Actions GitHub) ; les essais sur ordinateur couvrent la suite des
+   canaux et la boucle d'envoi ; le contrôle des protocoles avec l'appli passe. **Rien n'est publié, rien n'a tourné
+   sur une carte.**
 2. **L'outil de mesure** : l'émetteur d'essai sur la cinquième voie (§ 2).
-3. **Après un premier essai** : toit (voie muette, confirmation de l'image, garde des réglages, étalonnage), points
-   gardés du portatif, chien de garde du tag.
-4. **Ensuite, pour la portée et l'autonomie** : canal unique, processeur du tag endormi pendant l'émission, ordres.
+3. **Après un premier essai** : toit (voie muette, confirmation de l'image, étalonnage), points gardés du portatif.
+4. **Ensuite, pour la portée et l'autonomie** : canal unique, cycle propre à chaque tag.
 
 ### 9.11 Ce qui est vérifié, ce qui ne l'est pas
 
-- **Lu dans le code** : la suite des écoutes (10 s, 60 s), le renvoi du paquet à toutes les connexions, l'extinction du
-  portatif et du dos de l'écran, la confirmation de l'image des voies, l'absence de relance des voies, la taille des
-  grilles et des mémoires, le chien de garde du tag.
+- **Lu dans le code** : la suite des écoutes des versions publiées (10 s, 60 s), le renvoi du paquet à toutes les
+  connexions, l'extinction du portatif et du dos de l'écran, la confirmation de l'image des voies, l'absence de relance
+  des voies, la taille des grilles et des mémoires ; dans le tag 6.0.0, le chien de garde, le sommeil du processeur
+  pendant l'émission et le cycle commun à tous les tags.
 - **Calculé sur un modèle** : les deux tableaux du § 9.2. Le partage égal du temps radio entre les deux formats est
   une hypothèse ; le sens du résultat n'en dépend pas, puisque tout ce qui va à la PHY codée est pris au 1M.
 - **Codé, compilé, essayé sur ordinateur** : les points 1 à 3 (§ 9.10). Les essais sur ordinateur portent sur la
-  logique (réglage d'écoute, envoi par paquets) ; ce qui touche le matériel n'a que la compilation pour lui :
+  logique (suite des canaux, envoi par paquets) ; ce qui touche le matériel n'a que la compilation pour lui :
   changement d'écoute à l'impulsion de synchro, sommeil de l'écran et de la boussole, arrêt de la réception LoRa.
   Le sommeil de l'écran passe par la gestion d'alimentation des pilotes de Zephyr, activée pour cela sur le portatif
   (`CONFIG_PM_DEVICE`) : le pilote de l'écran et celui de la liaison série du GPS ont été relus avec cette option, et

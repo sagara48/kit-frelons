@@ -1,6 +1,6 @@
 /* Voie du toit (x 4) : ecoute les tags sur son panneau directif et rend compte au chef par I2C.
  * Fenetres de mesure synchronisees par l'impulsion SYNC du chef ; protocole : docs/protocoles/radio_et_bus.md (section 3).
- * Ecoute : 1M seul par defaut ; le chef choisit le format et le canal (commun/include/ecoute.h), et la voie applique le
+ * Ecoute : 1M seul (ECOUTE_CODEE a 0, commun/include/ecoute.h) ; le chef choisit le canal, et la voie applique le
  * changement a l'impulsion SYNC suivante, en meme temps que les trois autres. */
 #include <zephyr/kernel.h>
 #include <zephyr/dfu/mcuboot.h>
@@ -19,8 +19,8 @@
 #include "tag.h"
 #include "ecoute.h"
 
-/* 3 : commandes d'ecoute (codee seule / double) ; 4 : canal d'ecoute ; 5 : ecoute 1M seul (par defaut), changements
- * d'ecoute appliques a l'impulsion SYNC */
+/* 3 : commandes d'ecoute (codee seule / double) ; 4 : canal d'ecoute ; 5 : ecoute 1M seul sans ECOUTE_CODEE, et
+ * changements d'ecoute (canal, format) appliques a l'impulsion SYNC */
 #define PROTO 5
 #define MAX_TAGS 12
 #define MAJ_MS (10 * 60 * 1000)
@@ -70,12 +70,14 @@ static void scan_recu(const struct bt_le_scan_recv_info *info, struct net_buf_si
 }
 static struct bt_le_scan_cb scan_cb = { .recv = scan_recu };
 
-/* Ecoute demandee par le chef (commandes du bus) : format ECOUTE_1M, ECOUTE_DOUBLE ou ECOUTE_CODEE
+/* Ecoute demandee par le chef (commandes du bus) : « loin » (PHY codee seule, avec ECOUTE_CODEE seulement) ou non
  * (commun/include/ecoute.h) ; canal 37 a 39, ou 0 pour les trois canaux d'annonce a tour de role. */
-static volatile uint8_t veut_format = ECOUTE_1M, veut_canal;
+static volatile bool veut_loin;
+static volatile uint8_t veut_canal;
 /* La meme, telle qu'elle etait a la derniere impulsion SYNC : c'est celle-la que la boucle principale applique. Un
  * ordre recu entre deux impulsions attend donc la suivante, sur les 4 voies. */
-static volatile uint8_t top_format = ECOUTE_1M, top_canal;
+static volatile bool top_loin;
+static volatile uint8_t top_canal;
 static K_SEM_DEFINE(top, 0, 1);
 
 static struct gpio_callback sync_cb;
@@ -89,13 +91,13 @@ static void sur_sync(const struct device *d, struct gpio_callback *cb, uint32_t 
 	num_fenetre++;
 	k_spin_unlock(&verrou, k);
 	dernier_sync = k_uptime_get_32();
-	top_format = veut_format; top_canal = veut_canal;
+	top_loin = veut_loin; top_canal = veut_canal;
 	k_sem_give(&top);
 }
 
 /* ---------- I2C esclave ---------- */
 enum { CMD_INFO = 1, CMD_RAPPORT = 2, CMD_RAPPORT_LP = 3, CMD_MAJ = 0x10, CMD_RAZ = 0x11, CMD_ECOUTE_LOIN = 0x12, CMD_ECOUTE_DOUBLE = 0x13,
-       CMD_CANAL_37 = 0x14, CMD_CANAL_38 = 0x15, CMD_CANAL_39 = 0x16, CMD_CANAL_TOUS = 0x17, CMD_ECOUTE_1M = 0x18 };
+       CMD_CANAL_37 = 0x14, CMD_CANAL_38 = 0x15, CMD_CANAL_39 = 0x16, CMD_CANAL_TOUS = 0x17 };
 static uint8_t cmd, tx[2 + MAX_TAGS * 7];
 static volatile bool demande_maj, demande_raz;
 
@@ -106,9 +108,8 @@ static void t_buf_write_received(struct i2c_target_config *c, uint8_t *b, uint32
 	cmd = b[0];
 	if (cmd == CMD_MAJ) demande_maj = true;
 	if (cmd == CMD_RAZ) demande_raz = true;
-	if (cmd == CMD_ECOUTE_LOIN) veut_format = ECOUTE_CODEE;
-	if (cmd == CMD_ECOUTE_DOUBLE) veut_format = ECOUTE_DOUBLE;
-	if (cmd == CMD_ECOUTE_1M) veut_format = ECOUTE_1M;
+	if (cmd == CMD_ECOUTE_LOIN) veut_loin = true;
+	if (cmd == CMD_ECOUTE_DOUBLE) veut_loin = false;
 	if (cmd >= CMD_CANAL_37 && cmd <= CMD_CANAL_39) veut_canal = 37 + (cmd - CMD_CANAL_37);
 	if (cmd == CMD_CANAL_TOUS) veut_canal = 0;
 }
@@ -142,22 +143,23 @@ static const struct i2c_target_callbacks tcb = {
 static struct i2c_target_config tcfg = { .callbacks = &tcb };
 
 /* ---------- ecoute : format et canal ---------- */
-static uint8_t fait_format = ECOUTE_1M, fait_canal;          /* derniere demande appliquee (boucle principale) */
-static struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_NONE, .interval = 0x0060, .window = 0x0060 };
+static bool fait_loin; static uint8_t fait_canal;            /* derniere demande appliquee (boucle principale) */
+static struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = ECOUTE_OPTIONS_DEPART, .interval = 0x0060, .window = 0x0060 };
 /* Relance l'ecoute dans le format et sur le canal demandes, s'ils ont change. Une demande refusee par le controleur
  * n'est pas retentee tant qu'elle ne change pas (le chef change de canal chaque seconde). */
-static void ecoute_appliquer(uint8_t f, uint8_t c)
+static void ecoute_appliquer(bool l, uint8_t c)
 {
-	if (f == fait_format && c == fait_canal) return;
-	fait_format = f; fait_canal = c;
+	if (!ECOUTE_CODEE) l = false;                            /* 1M seul : la commande « loin » d'un chef plus ancien est ignoree */
+	if (l == fait_loin && c == fait_canal) return;
+	fait_loin = l; fait_canal = c;
 	bt_le_scan_stop();
 	/* canal d'ecoute (commande du controleur Nordic) : les 4 voies sur la meme frequence au meme instant, pour comparer
 	 * des niveaux pris sur la meme copie de la trame ; pris en compte au demarrage de l'ecoute */
 	sdc_hci_cmd_vs_scan_channel_map_set_t cm;
 	ecoute_carte_canaux(c, cm.channel_map);
 	hci_vs_sdc_scan_channel_map_set(&cm);
-	sp.options = f == ECOUTE_1M ? BT_LE_SCAN_OPT_NONE : BT_LE_SCAN_OPT_CODED | (f == ECOUTE_CODEE ? BT_LE_SCAN_OPT_NO_1M : 0);
-	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }   /* format refuse : 1M seul */
+	sp.options = ecoute_options(l);
+	if (bt_le_scan_start(&sp, NULL)) { sp.options = ECOUTE_OPTIONS_DEPART; if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); } }
 }
 /* Attend `ms`. A chaque impulsion SYNC recue pendant ce temps, applique l'ecoute demandee a cet instant : les 4 voies
  * changent ainsi ensemble, a quelques millisecondes pres, et chaque fenetre de mesure se fait sur un seul canal. */
@@ -165,7 +167,7 @@ static void attendre(int ms)
 {
 	int64_t fin = k_uptime_get() + ms;
 	for (int64_t reste = ms; reste > 0; reste = fin - k_uptime_get())
-		if (k_sem_take(&top, K_MSEC(reste)) == 0) ecoute_appliquer(top_format, top_canal);
+		if (k_sem_take(&top, K_MSEC(reste)) == 0) ecoute_appliquer(top_loin, top_canal);
 }
 
 /* ---------- mode mise a jour : annonce connectable « VOIE-AV-MAJ » avec le service SMP ---------- */
@@ -215,12 +217,13 @@ int main(void)
 	bt_enable(NULL);
 	boot_write_img_confirmed();                              /* image demarree : MCUboot la garde (sinon retour a l'ancienne) */
 	bt_le_scan_cb_register(&scan_cb);
-	bt_le_scan_start(&sp, NULL);                             /* 1M seul, trois canaux, jusqu'aux ordres du chef */
+	/* ecoute de depart (1M seul sans ECOUTE_CODEE), trois canaux, jusqu'aux ordres du chef */
+	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }
 
 	for (;;) {
 		wdt_feed(wdt, wdt_canal);
-		/* plus de chef : ecoute par defaut (1M seul, trois canaux), sans attendre d'impulsion */
-		if (!chef_la()) { veut_format = ECOUTE_1M; veut_canal = 0; ecoute_appliquer(ECOUTE_1M, 0); }
+		/* plus de chef : ecoute de depart, trois canaux, sans attendre d'impulsion */
+		if (!chef_la()) { veut_loin = false; veut_canal = 0; ecoute_appliquer(false, 0); }
 		if (demande_raz) { k_sleep(K_MSEC(5)); sys_reboot(SYS_REBOOT_COLD); }
 		if (demande_maj) mode_maj();
 		/* LED : clignote si des tags sont entendus ; flash lent si le chef n'envoie plus de SYNC */

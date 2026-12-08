@@ -4,9 +4,10 @@
 Calcul d'appui de docs/AMELIORATIONS.md (« Firmwares »). Rien n'est mesure : c'est le modele du controleur Bluetooth
 Nordic tel que sa documentation le decrit, a confirmer sur les cartes avec l'emetteur d'essai.
 « Versions publiees » : toit 1.8.0, voies 2.2.0, portatif 1.8.0, nacelle 1.2.0 (ecoute double).
-Versions suivantes (toit 1.9.0, voies 2.3.0, portatif 1.9.0, nacelle 1.3.0) : « 1M seul, continu » sur le portatif et
-la nacelle, « 1M seul, canal au top » sur le toit. Le canal impose n'a pas ete retenu pour un recepteur seul : il ne
-change presque rien (lignes « canal impose »).
+Versions suivantes (toit 1.9.0, voies 2.3.0, portatif 1.9.0, nacelle 1.3.0 ; ECOUTE_CODEE a 0 dans
+firmware/commun/include/ecoute.h) : « 1M seul, continu » sur le portatif et la nacelle, « 1M seul, canal au top » sur
+le toit. Le canal impose n'a pas ete retenu pour un recepteur seul : il ne change presque rien (lignes « canal
+impose »).
 
 Modele du recepteur (controleur Nordic, nRF Connect SDK 3.1.0) :
   - l'ecoute est decoupee en intervalles (60 ms dans tous les firmwares du kit) ; le canal d'annonce change a chaque
@@ -18,7 +19,7 @@ Modele du recepteur (controleur Nordic, nRF Connect SDK 3.1.0) :
 
 Modele du tag :
   - firmware 5 : toutes les 500 ms (+ 0 a 10 ms au hasard), 3 paquets a la suite sur les canaux 37, 38, 39 ;
-  - firmware 6 (tag d'essai) : cycle strict de 500 ms, canal 37 a 0 ms, 38 a 167 ms, 39 a 333 ms ;
+  - firmware 6 (firmware/tag, 6.0.0) : cycle de 500 ms, canal 37 a 0 ms, 38 a 167 ms, 39 a 333 ms ;
   - « canal unique » (propose, pas ecrit) : rythme du firmware 6, les 3 paquets sur le meme canal.
 
 Usage : python3 outils/ecoute_recepteurs.py
@@ -122,10 +123,11 @@ def main():
         for tag in (5, 6):
             a, b, c = toit(tag, fen, ret)
             print(f"  {nom:22s} fw {tag}        {a:5.1f} %                    {b:5.1f} %                 {c:5.1f} %")
-    print("  « canal au top » (toit 1.9.0, voies 2.3.0) : les voies changent de canal a l'impulsion de synchro ;")
-    print("  « sans le top » : au tour suivant de leur boucle principale, comme les voies 2.2.0.")
+    print("  « canal au top » (toit 1.9.0, voies 2.3.0, protocole 5 du bus) : les voies changent de canal a l'impulsion")
+    print("  de synchro ; « sans le top » : au tour suivant de leur boucle principale, comme les voies 2.2.0.")
 
-    print("\nAucun tag en vue : 10 s d'ecoute double puis 60 s de PHY codee seule, en boucle (commun/include/ecoute.h).")
+    print("\nVersions publiees, aucun tag en vue : 10 s d'ecoute double puis 60 s de PHY codee seule, en boucle")
+    print("(commun/include/ecoute.h avec ECOUTE_CODEE a 1).")
     print(f"  part du temps passee a ecouter le 1M : {100 * (10 * 0.5) / 70:.0f} % (double : la moitie de 10 s sur 70)")
     print("  un tag sans PHY codee (firmware 6) qui arrive a portee pendant les 60 s n'est pas entendu avant leur fin :")
     print(f"  attente moyenne {(60 * 30 + 10 * 0) / 70:.0f} s, 60 s au pire, avant sa premiere trame")

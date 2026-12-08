@@ -98,27 +98,14 @@ static const uint8_t *fab(const uint8_t *ad, int len, int *l)
 	}
 	return NULL;
 }
-/* Ecoute des tags (commun/include/ecoute.h). Reglage garde (g_cfg.ecoute ; menu ou commande « ecoute ») :
- *   - 1M seul (0, par defaut) : ecoute continue du format 1M ;
- *   - automatique (1) : ecoute double, puis PHY codee seule quand plus aucun tag n'arrive en 1M, comme avant la 1.9.0.
- *     Pour des tags qui emettent aussi en PHY codee.
- * Les trois canaux d'annonce sont ecoutes a tour de role, un par intervalle (60 ms), dans les deux reglages. */
+/* ecoute « loin » (commun/include/ecoute.h) : PHY codee seule quand plus aucun tag n'arrive en 1M */
 static ecoute_t ecoute;
-static struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = BT_LE_SCAN_OPT_NONE, .interval = 0x0060, .window = 0x0060 };
+static struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = ECOUTE_OPTIONS_DEPART, .interval = 0x0060, .window = ECOUTE_FENETRE };
 static void ecoute_appliquer(void)
 {
-	int f = ecoute_format(&ecoute);
 	bt_le_scan_stop();
-	/* 1M seul : ecoute continue (fenetre egale a l'intervalle). A deux formats, le controleur partage l'intervalle. */
-	sp.options = f == ECOUTE_1M ? BT_LE_SCAN_OPT_NONE : BT_LE_SCAN_OPT_CODED | (f == ECOUTE_CODEE ? BT_LE_SCAN_OPT_NO_1M : 0);
-	sp.window = f == ECOUTE_1M ? 0x0060 : 0x0050;
-	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }   /* format refuse : 1M seul */
-}
-void ecoute_choisir(int autom)
-{
-	g_cfg.ecoute = autom ? 1 : 0; cfg_save();
-	if (ecoute_regler(&ecoute, g_cfg.ecoute == 1, k_uptime_get_32())) ecoute_appliquer();
-	ui_message(g_cfg.ecoute ? "Ecoute : automatique\n(tags a longue portee)" : "Ecoute : 1M seul", 2500);
+	sp.options = ecoute_options(ecoute.loin);
+	if (bt_le_scan_start(&sp, NULL)) { sp.options = ECOUTE_OPTIONS_DEPART; if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); } }
 }
 static void recu(const struct bt_le_scan_recv_info *info, struct net_buf_simple *buf)
 {
@@ -253,8 +240,26 @@ static void toit_proche(void)
 }
 
 /* ---------- emission : ordres, nid du portatif ---------- */
-/* Les ordres partent aussi en longue portee (PHY codee, toutes les 50 ms) : le tag (firmware 4) ecoute ce format 60 ms
- * toutes les 8 s, et entend donc un ordre aussi loin que ses propres trames longue portee sont recues. */
+/* Ordres : le tag (firmware 6) n'ouvre qu'une fenetre d'ecoute de 1 a 1,5 ms toutes les 2 s, sa pile ne paie pas plus.
+ * Pour qu'un paquet y tombe, l'ordre part aussi sur NORD jeux d'annonce a l'intervalle le plus court permis (20 ms) :
+ * un paquet toutes les 6 ms en moyenne sur chaque canal, et l'ordre arrive en 9 a 15 s en moyenne
+ * (firmware/essais/essai_tag.c). Le jeu habituel (100 ms) continue : un tag plus ancien n'y voit aucune difference. */
+#define NORD 4
+static struct bt_le_ext_adv *diff_ordre[NORD];
+static void diffuser_ordre(const uint8_t *ad, int len)
+{
+	struct bt_data d[2]; int n = 0, i = 0;
+	while (i < len && n < 2) { d[n].type = ad[i + 1]; d[n].data_len = ad[i] - 1; d[n].data = ad + i + 2; i += ad[i] + 1; n++; }
+	for (int k = 0; k < NORD; k++) {
+		if (!diff_ordre[k]) continue;
+		bt_le_ext_adv_stop(diff_ordre[k]);
+		bt_le_ext_adv_set_data(diff_ordre[k], d, n, NULL, 0);
+		bt_le_ext_adv_start(diff_ordre[k], BT_LE_EXT_ADV_START_DEFAULT);
+	}
+}
+static void arreter_ordre(void) { for (int k = 0; k < NORD; k++) if (diff_ordre[k]) bt_le_ext_adv_stop(diff_ordre[k]); }
+/* Avec ECOUTE_CODEE : les ordres partent aussi en longue portee (PHY codee, toutes les 50 ms), pour les tags des
+ * firmwares 4 et 5 qui ecoutent ce format. */
 static struct bt_le_ext_adv *diff_lp;
 static void diffuser_lp(const uint8_t *ad, int len)
 {
@@ -276,11 +281,18 @@ static void diffuser(const uint8_t *ad, int len)
 }
 int ordre_lancer(uint8_t tag, uint8_t ordre)
 {
+	/* « loin » et « pres » reglaient la trame en PHY codee : sans elle, le tag n'y repond plus. Echec tout de suite,
+	 * plutot qu'une minute de diffusion pour rien. */
+	if (!ECOUTE_CODEE && (ordre == ORDRE_LOIN || ordre == ORDRE_PRES)) {
+		lien_printf("{\"type\":\"ordre\",\"tag\":%u,\"ordre\":\"%s\",\"res\":\"echec\"}", tag, NOM_ORDRE[ordre]);
+		return 0;
+	}
 	if (od.actif) return -1;
 	if (++num_ordre == 0) num_ordre = 1;
 	od.tag = tag; od.num = num_ordre; od.ordre = ordre; od.t0 = k_uptime_get(); od.actif = true;
 	uint8_t ad[31]; int len = ordre_annonce(ad, tag, num_ordre, ordre, g_cfg.cle_ok ? g_cfg.cle : NULL);
 	diffuser(ad, len);
+	diffuser_ordre(ad, len);
 	diffuser_lp(ad, len);
 	lien_printf("{\"type\":\"ordre\",\"tag\":%u,\"ordre\":\"%s\",\"res\":\"go\"}", tag, NOM_ORDRE[ordre]);
 	return 0;
@@ -303,7 +315,7 @@ void ordre_tick(void)
 		lien_printf("{\"type\":\"ordre\",\"tag\":%u,\"ordre\":\"%s\",\"res\":\"echec\"}", od.tag, NOM_ORDRE[od.ordre]);
 	} else if (!od.actif && nd.actif && now > nd.fin) { nd.actif = false; bt_le_ext_adv_stop(diff); }
 	static bool od_avant;
-	if (od_avant && !od.actif) { if (diff_lp) bt_le_ext_adv_stop(diff_lp); if (nd.actif) diffuser(nd.ad, nd.len); else bt_le_ext_adv_stop(diff); }
+	if (od_avant && !od.actif) { arreter_ordre(); if (diff_lp) bt_le_ext_adv_stop(diff_lp); if (nd.actif) diffuser(nd.ad, nd.len); else bt_le_ext_adv_stop(diff); }
 	od_avant = od.actif;
 }
 
@@ -315,21 +327,26 @@ void radio_init(void)
 	rf_mode(g_cfg.lna_mode);
 	bt_le_scan_cb_register(&scb);
 	ecoute_init(&ecoute, k_uptime_get_32());
-	ecoute_regler(&ecoute, g_cfg.ecoute == 1, k_uptime_get_32());
-	ecoute_appliquer();
+	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }
 	struct bt_le_adv_param p = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY, 0xA0, 0xA0, NULL);
 	bt_le_ext_adv_create(&p, NULL, &diff);
-	struct bt_le_adv_param pl = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_EXT_ADV | BT_LE_ADV_OPT_CODED, 0x50, 0x50, NULL);   /* 50 ms */
-	if (bt_le_ext_adv_create(&pl, NULL, &diff_lp)) diff_lp = NULL;
+	struct bt_le_adv_param po = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY, 0x20, 0x20, NULL);   /* 20 ms : le plus court permis */
+	for (int k = 0; k < NORD; k++) if (bt_le_ext_adv_create(&po, NULL, &diff_ordre[k])) diff_ordre[k] = NULL;
+	if (ECOUTE_CODEE) {
+		struct bt_le_adv_param pl = BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_USE_IDENTITY | BT_LE_ADV_OPT_EXT_ADV | BT_LE_ADV_OPT_CODED, 0x50, 0x50, NULL);   /* 50 ms */
+		if (bt_le_ext_adv_create(&pl, NULL, &diff_lp)) diff_lp = NULL;
+	}
 }
 
-/* Avant l'extinction : ecoute et diffusions arretees, plus aucune sortie RF a l'etat haut. Le preampli est alimente par
- * la sortie rf_mod (materiel/BROCHAGE.md) et une sortie garde son etat quand la puce s'eteint : sans cela il resterait
- * alimente, portatif eteint (12 mA d'apres sa fiche), puisque la voie preampli est celle du portatif sans tag entendu. */
+/* Avant l'extinction : ecoute et diffusions arretees (ordre en cours compris), plus aucune sortie RF a l'etat haut. Le
+ * preampli est alimente par la sortie rf_mod (materiel/BROCHAGE.md) et une sortie garde son etat quand la puce
+ * s'eteint : sans cela il resterait alimente, portatif eteint (12 mA d'apres sa fiche), puisque la voie preampli est
+ * celle du portatif sans tag entendu. */
 void radio_arret(void)
 {
 	bt_le_scan_stop();
 	if (diff) bt_le_ext_adv_stop(diff);
+	arreter_ordre();
 	if (diff_lp) bt_le_ext_adv_stop(diff_lp);
 	gpio_pin_set_dt(&rf_mod, 0);
 	gpio_pin_set_dt(&rf_ant, 0);

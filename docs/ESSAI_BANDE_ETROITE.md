@@ -1,7 +1,7 @@
 # Essai de l'écoute à bande étroite
 
-Écrit le 5 décembre 2026. Le pourquoi et les calculs sont dans `ETUDE_RADIO_TAG.md` (§ 2.2). Ce document dit ce qui
-est prêt, ce qu'il faut acheter et comment faire l'essai.
+Écrit le 5 décembre 2026, mis à jour le 6 avec le firmware 6 du tag. Le pourquoi et les calculs sont dans
+`ETUDE_RADIO_TAG.md` (§ 2.2). Ce document dit ce qui est prêt, ce qu'il faut acheter et comment faire l'essai.
 
 ## Réponse courte
 
@@ -9,10 +9,10 @@ est prêt, ce qu'il faut acheter et comment faire l'essai.
   Une radio logicielle la cherche dans une bande de 4 kHz au lieu de 1 MHz : le bruit y est 250 fois plus faible.
 - **Ce que donne la simulation** : + 19 dB sur une trame Bluetooth pour une rafale seule, + 24 dB quand six rafales
   se confirment. En distance : × 4 à 5 dans les bois, × 6 à 9 en bocage.
-- **Ce qui est prêt** : le programme d'écoute (`outils/bande_etroite`) et un firmware d'essai pour le tag
-  (`firmware/tag_essai`).
+- **Ce qui est prêt** : le programme d'écoute (`outils/bande_etroite`) et la variante d'essai du firmware du tag
+  (`firmware/tag` avec `rafale.conf`).
 - **Ce qui manque** : une radio logicielle (≈ 240 à 280 €, `COMMANDE_ESSAI_RADIO.md`) et des tags qui marchent.
-- **Rien n'a tourné sur du matériel.** Le programme n'a vu que des signaux de synthèse. Le firmware d'essai est
+- **Rien n'a tourné sur du matériel.** Le programme n'a vu que des signaux de synthèse. Le firmware du tag est
   compilé, sa logique est essayée sur ordinateur, il n'a jamais été chargé dans un tag. L'essai sert à savoir ce qu'il
   reste des 19 dB sur le terrain.
 
@@ -23,21 +23,19 @@ est prêt, ce qu'il faut acheter et comment faire l'essai.
 | Détecteur (`detecteur.py`) | écrit, essais automatiques | 15 vérifications sur signaux de synthèse (`test_detecteur.py`) |
 | Sensibilité et fausses alarmes | chiffrées | `simuler.py` : tableau du § 6 |
 | Écoute en direct (`ecoute.py`, `pluto.sh`) | écrite | lecture de captures de synthèse ; **jamais branchée sur une radio** |
-| Firmware d'essai du tag 0.1.0 | compilé par GitHub | logique essayée sur ordinateur (286 vérifications) ; **jamais sur carte** |
+| Variante d'essai du firmware 6 du tag | compilée par GitHub | logique essayée sur ordinateur, pile simulée comprise ; **jamais sur carte** |
 
-Le firmware d'essai remplace le firmware 5.0.1 le temps des essais. Ce qu'il fait :
+La variante d'essai est le firmware 6 du tag (`ETUDE_RADIO_TAG.md`, § 1.4), avec une rafale en plus :
 
-- cycle de 500 ms : trame sur le canal 37, rafale de porteuse, trame sur le 38, trame sur le 39, avec 83 ms entre
+- cycle de 500 ms : trame sur le canal 37, **rafale de porteuse**, trame sur le 38, trame sur le 39, avec 83 ms entre
   deux émissions pour que la pile recharge les condensateurs ;
-- mêmes trames que le firmware 5 (pile, température, jour ou nuit, chrono) : toit, portatif et appli voient le tag
-  comme avant, avec le numéro de firmware 6 ;
-- puissance réglée sur la tension mesurée pendant l'émission (+8, +4 ou 0 dBm) ;
 - rafale sur **2476, 2477 ou 2478 MHz** : 2476 + le reste de la division du numéro du tag par 3 (tag 12 : 2476 ;
-  tag 13 : 2477 ; tag 14 : 2478).
+  tag 13 : 2477 ; tag 14 : 2478) ;
+- tout le reste comme le firmware 6 : mêmes trames, puissance réglée sur la tension, ordres (ping, recherche, fin,
+  extinction), ralenti sur le chargeur. En mode recherche, la rafale s'arrête.
 
-Ce qu'il ne fait pas : écouter. Pas de mode recherche, pas d'ordre « loin », **pas d'extinction par radio**. Entre deux
-essais, laisser les tags sur le chargeur. Hors du chargeur, un tag émet jusqu'à ce que sa pile passe sous 2,0 V, puis
-s'éteint ; le chargeur le rallume.
+La rafale coûte un quart d'autonomie (109 µA au lieu de 85 à +8 dBm). Elle n'a d'intérêt que pour cet essai : les
+tags de tous les jours reçoivent le firmware 6 sans rafale.
 
 ## 2. Matériel
 
@@ -78,15 +76,14 @@ Avec un HackRF : la commande est en tête de `ecoute.py` (`python3 ecoute.py --h
 ## 4. Programmer un tag d'essai
 
 1. Sur GitHub : Actions → « Firmwares nRF » → la dernière exécution réussie → fichier joint `tag_chargeur`. Il contient
-   `essai_tag_0.1.0.hex` et `programmer.py`.
+   `tag_6.0.0.hex` (firmware 6), `essai_tag_6.0.0.hex` (le même avec la rafale) et `programmer.py`.
 2. Tag sur la platine de programmation, J-Link branché :
 
 ```
-python3 programmer.py essai_tag_0.1.0.hex 12 --sans-code
+python3 programmer.py essai_tag_6.0.0.hex 12        # le code du kit est demandé au clavier
 ```
 
-Le code du kit ne sert pas : ce firmware n'écoute aucun ordre. Pour revenir au firmware normal, reprogrammer le tag
-avec son fichier `tag_x.y.z.hex`.
+Pour revenir au firmware sans rafale, reprogrammer le tag avec `tag_6.0.0.hex`.
 
 ## 5. Vérifications sur table
 
@@ -107,7 +104,8 @@ avec son fichier `tag_x.y.z.hex`.
      (§ 7) et rejouer avec `--tolerance-ms 0.6`.
    - L'avertissement « retard » s'affiche : l'ordinateur ne suit pas. Fermer les autres programmes, ou passer sur un
      portable.
-4. **Les fausses alarmes.** Tag éteint ou reprogrammé, laisser tourner dix minutes dans la maison, près du Wi-Fi.
+4. **Les fausses alarmes.** Tag éteint (ordre « off ») ou reprogrammé sans la rafale, laisser tourner dix minutes dans
+   la maison, près du Wi-Fi.
    Il ne doit sortir aucune ligne. S'il en sort, les noter : c'est le réglage des seuils qu'il faudra reprendre.
 
 ## 6. Ce que la simulation annonce
@@ -130,7 +128,9 @@ Récepteur de 4 dB de facteur de bruit, rafales de 0,25 ms toutes les 0,5 s, 120
 - **L'horloge du tag compte pour le cumul.** Le tag n'a pas de quartz d'horloge : son oscillateur est recalé toutes
   les 4 s. Simulé à −120 dBm : 99 % de suivi avec une horloge régulière, 87 % si chaque recalage la décale (170 ppm
   d'écart type), 21 % si elle glisse de 300 ppm par seconde. Avec `--tolerance-ms 0.6`, le deuxième cas remonte à
-  97 %. Le vrai comportement de la puce se lira sur les enregistrements.
+  97 %. Le vrai comportement de la puce se lira sur les enregistrements. Le firmware recale l'horloge lui-même, à
+  une place fixe du cycle, tant que la pile dépasse 2,5 V au repos (2,7 V pour le premier calibrage) : faire l'essai
+  avec des tags sortant du chargeur.
 
 ## 7. Essai de portée
 
@@ -179,8 +179,9 @@ terrain, avec des antennes comparables.
 
 ## 8. Limites connues
 
-- **Le firmware d'essai n'a jamais tourné.** Les points les moins sûrs : la mesure de tension par le comparateur
-  d'alimentation, l'attente de la tension au démarrage, le démarrage du quartz avant chaque émission.
+- **Le firmware du tag n'a jamais tourné.** Les points les moins sûrs : la mesure de tension par le comparateur
+  d'alimentation, l'attente de la tension au démarrage, le démarrage du quartz avant chaque émission, l'interruption
+  de la radio.
 - **La finesse de la porteuse de la puce** sur un quart de milliseconde n'est pas donnée par sa fiche. Si elle bave
   sur plus de 4 kHz, une partie du gain disparaît.
 - **Le bruit réel de la radio logicielle** et de son antenne. La simulation suppose 4 dB.
@@ -193,11 +194,12 @@ terrain, avec des antennes comparables.
 - **Réglementation : à vérifier.** La rafale est une porteuse pure, pas une émission Bluetooth. L'étude retient la
   règle des appareils de faible portée à 2,4 GHz (10 mW rayonnés) ; je n'ai pas vérifié qu'une porteuse pure y entre
   sans autre condition.
-- **L'autonomie du tag** : 98 µA calculés à +8 dBm avec la rafale, soit une dizaine d'heures de vol ; 74 µA sans.
+- **L'autonomie du tag** : 109 µA calculés à +8 dBm avec la rafale, soit 9 heures de vol ; 85 µA sans.
 
 ## 9. Si l'essai est bon
 
 1. Un récepteur de voiture : radio logicielle, petit ordinateur, antennes du toit.
 2. L'écoute dans la station de rucher, dont le Raspberry Pi est déjà prévu.
 3. Avec la parabole de 24 dBi (`PARABOLE_PORTATIF.md`) branchée sur la radio logicielle : 14 dB de plus.
-4. Le firmware de série du tag : garder la rafale, rétablir une écoute des ordres que la pile peut payer.
+4. Sur les tags de tous les jours : garder la rafale (elle est déjà une option du firmware 6), et voir si elle peut
+   remplacer une des trois trames plutôt que s'y ajouter.

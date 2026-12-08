@@ -1,6 +1,6 @@
 # Écoute à bande étroite
 
-Programme d'écoute des rafales de porteuse émises par le tag d'essai (`firmware/tag_essai`). Le principe et les
+Programme d'écoute des rafales de porteuse émises par la variante d'essai du tag (`firmware/tag`, `rafale.conf`). Le principe et les
 calculs : `docs/ETUDE_RADIO_TAG.md` (§ 2.2). L'essai pas à pas : `docs/ESSAI_BANDE_ETROITE.md`.
 
 **État : validé sur des signaux de synthèse, jamais branché sur une radio.**

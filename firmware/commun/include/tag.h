@@ -46,4 +46,6 @@ static inline int tag_pile_mv(uint8_t p) { return (p + 200) * 10; }
 enum { ORDRE_PING = 1, ORDRE_RECH = 2, ORDRE_FIN = 3, ORDRE_OFF = 4, ORDRE_LOIN = 5, ORDRE_PRES = 6 };
 /* Prepare les donnees d'annonce d'un ordre (31 octets au plus) ; cle = cle du kit (32 octets) ou NULL. Renvoie la longueur. */
 int ordre_annonce(uint8_t *ad, uint8_t tag, uint8_t num, uint8_t ordre, const uint8_t *cle);
+/* les trois champs d'un ordre, sans verifier sa signature : pour savoir si le calcul vaut la peine (tag) */
+bool ordre_entete(const uint8_t *ad, int len, uint8_t *tag, uint8_t *num, uint8_t *ordre);
 bool ordre_lire(const uint8_t *ad, int len, uint8_t *tag, uint8_t *num, uint8_t *ordre, const uint8_t *cle);

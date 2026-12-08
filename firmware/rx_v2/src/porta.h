@@ -26,9 +26,6 @@ typedef struct {
 	/* 0 : antenne directive d'origine ; 1 : parabole grillagee de 24 dBi (tour.c). Loge dans les octets libres de la
 	 * fin de la structure : sa taille ne change pas, les reglages gardes par un firmware plus ancien restent lus. */
 	uint8_t antenne;
-	/* ecoute des tags : 0 = 1M seul, 1 = automatique (ecoute double et « loin », commun/include/ecoute.h). Loge lui
-	 * aussi dans les octets libres de la fin : un firmware plus ancien a garde 0. */
-	uint8_t ecoute;
 } cfg_t;
 extern cfg_t g_cfg;
 void cfg_init(void);
@@ -76,8 +73,7 @@ extern tagv_t g_tags[NT];
 extern uint8_t g_voie;            /* voie RF actuelle : 0 preampli, 1 direct, 2 attenuateur */
 extern bool g_brut;
 void radio_init(void);
-void radio_arret(void);           /* avant l'extinction : ecoute arretee, preampli coupe */
-void ecoute_choisir(int autom);   /* ecoute des tags : 0 = 1M seul, 1 = automatique (tags a PHY codee) ; garde en memoire */
+void radio_arret(void);           /* avant l'extinction : ecoute et diffusions arretees, preampli coupe */
 extern int8_t g_toit_rssi;        /* niveau du toit (annonce TOIT-Frelons) entendu, -128 si pas entendu depuis 3 s */
 void radio_tick(void);            /* 10 Hz */
 tagv_t *tag_trouver(int id);

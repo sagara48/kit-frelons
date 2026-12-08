@@ -30,7 +30,6 @@ void cfg_init(void)
 	if (g_cfg.lna_mode > 3) g_cfg.lna_mode = 0;
 	if (g_cfg.tag < -1 || g_cfg.tag > 255) g_cfg.tag = -1;
 	if (g_cfg.antenne > 1) g_cfg.antenne = 0;
-	if (g_cfg.ecoute > 1) g_cfg.ecoute = 0;
 }
 void cfg_save(void) { a_ecrire = true; k_work_reschedule(&w, K_SECONDS(5)); }
 /* Avant l'extinction : sans cela, un reglage change dans les 5 dernieres secondes serait perdu. */

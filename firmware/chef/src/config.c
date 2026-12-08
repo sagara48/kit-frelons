@@ -22,6 +22,5 @@ void cfg_init(void)
 	settings_load_subtree("toit");
 	if (!(g_cfg.beam >= 30 && g_cfg.beam <= 150)) g_cfg.beam = 70;
 	if (!(g_cfg.vmin >= 0 && g_cfg.vmin <= 30)) g_cfg.vmin = 4;
-	if (g_cfg.ecoute > 1) g_cfg.ecoute = 0;
 }
 void cfg_save(void) { settings_save_one("toit/cfg", &g_cfg, sizeof g_cfg); }

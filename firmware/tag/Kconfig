@@ -1,0 +1,8 @@
+# Tag : options propres a ce firmware
+config TAG_RAFALE
+	bool "Rafale de porteuse pure a chaque cycle (essai de l'ecoute a bande etroite)"
+	help
+	  Variante d'essai : une rafale de porteuse non modulee de 0,25 ms entre deux trames, sur 2476 MHz + (numero du
+	  tag modulo 3). Sert a l'essai decrit dans docs/ESSAI_BANDE_ETROITE.md. Coute environ un quart d'autonomie.
+
+source "Kconfig.zephyr"

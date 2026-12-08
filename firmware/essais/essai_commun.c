@@ -162,34 +162,15 @@ static void essai_lent(void)
 	VERIF(sol.cont == sol.dernier, "suivi bloque (cont %u, dernier %u)", sol.cont, sol.dernier);
 }
 
-/* Ecoute des tags. Reglage par defaut : 1M seul, rien ne change jamais (un tag sans PHY codee n'est plus perdu 60 s).
- * Reglage automatique : PHY codee seule quand plus rien n'arrive en 1M, retour sur trame forte ou au bout de 60 s. */
+/* ecoute « loin » : PHY codee seule quand plus rien n'arrive en 1M, retour sur trame forte ou au bout de 60 s
+ * (essai compile avec ECOUTE_CODEE=1 ; le reglage par defaut des firmwares, 1M seul, est verifie dans essai_tag.c) */
 #include "ecoute.h"
 static void essai_ecoute(void)
 {
 	ecoute_t e; uint32_t t = 4000000000u;                    /* pres du retour a zero du compteur 32 bits */
 	ecoute_init(&e, t);
 	int chg = 0;
-	/* 1M seul : 5 minutes sans aucune trame, puis des trames codees fortes : toujours le 1M */
-	VERIF(ecoute_format(&e) == ECOUTE_1M, "ecoute au demarrage : %d", ecoute_format(&e));
-	int sans_1m = 0;
-	for (int i = 0; i < 3000; i++) {
-		t += 100; if (i > 2000 && i % 10 == 0) ecoute_trame(&e, true, -60, t);
-		chg += ecoute_tick(&e, t); sans_1m += ecoute_format(&e) != ECOUTE_1M;
-	}
-	printf("  ecoute 1M seul, 5 min sans tag : %d changement(s), 1M ecoute %.0f %% du temps\n", chg, 100.0 * (3000 - sans_1m) / 3000);
-	VERIF(chg == 0 && sans_1m == 0 && !e.loin, "1M seul : %d changement(s), %d pas hors du 1M", chg, sans_1m);
-	VERIF(!ecoute_regler(&e, false, t), "reglage inchange annonce comme un changement");
-	/* reglage automatique sans aucun tag : 10 s d'ecoute double puis 60 s de PHY codee seule, en boucle */
-	VERIF(ecoute_regler(&e, true, t) && ecoute_format(&e) == ECOUTE_DOUBLE, "passage au reglage automatique");
-	int codee = 0;
-	for (int i = 0; i < 7000; i++) { t += 100; ecoute_tick(&e, t); codee += ecoute_format(&e) == ECOUTE_CODEE; }
-	printf("  ecoute automatique, 700 s sans tag : PHY codee seule %.0f %% du temps (un tag sans PHY codee y est inaudible)\n", 100.0 * codee / 7000);
-	VERIF(codee > 5900 && codee < 6100, "reglage automatique : PHY codee seule %d pas sur 7000", codee);
-	/* retour au 1M seul en pleine ecoute codee : immediat */
-	while (ecoute_format(&e) != ECOUTE_CODEE) { t += 100; ecoute_tick(&e, t); }
-	VERIF(ecoute_regler(&e, false, t) && ecoute_format(&e) == ECOUTE_1M && !e.loin, "retour au 1M seul");
-	/* canal impose : 37, 38, 39, 37... ; carte des canaux du controleur (bits 37 a 39 dans le dernier octet) */
+	/* canal impose sur le toit : 37, 38, 39, 37... ; carte des canaux du controleur (bits 37 a 39 dans le dernier octet) */
 	VERIF(ecoute_canal_suivant(0) == 37 && ecoute_canal_suivant(37) == 38 && ecoute_canal_suivant(38) == 39 && ecoute_canal_suivant(39) == 37
 	      && ecoute_canal_suivant(200) == 37, "suite des canaux");
 	uint8_t c[5];
@@ -199,8 +180,6 @@ static void essai_ecoute(void)
 	ecoute_carte_canaux(0, c); VERIF(c[4] == 0xFF, "carte des trois canaux : %02x", c[4]);
 	ecoute_carte_canaux(12, c); VERIF(c[4] == 0xFF, "canal hors annonce : %02x", c[4]);
 
-	/* reglage automatique, pas a pas (comportement d'avant le reglage) */
-	ecoute_init(&e, t); ecoute_regler(&e, true, t); chg = 0;
 	for (int i = 0; i < 90; i++) { t += 100; ecoute_trame(&e, false, -80, t); chg += ecoute_tick(&e, t); }      /* 9 s de 1M */
 	VERIF(!e.loin && chg == 0, "ecoute loin avec du 1M");
 	for (int i = 0; i < 99; i++) { t += 100; if (i % 10 == 0) ecoute_trame(&e, true, -97, t); chg += ecoute_tick(&e, t); }
