@@ -329,13 +329,13 @@ Ces consommations à l'arrêt sont lues dans le code et les fiches, pas mesurée
 
 - **Écoute** : § 9.2. **Extinction** : § 9.4.
 - **Points gardés.** Les 16 points de relèvement, les 20 derniers tours et les 2 000 points de marche sont en mémoire
-  vive (`tour.c`, `carte.c`) : une extinction entre deux points, un changement d'accu ou un redémarrage les efface. La
-  mémoire flash de la carte (W25Q32) n'est pas utilisée par ce firmware. Proposition : points de relèvement dans les
-  réglages (quelques centaines d'octets), points de marche non encore envoyés à l'appli dans la flash.
+  vive (`tour.c`, `carte.c`) : une extinction entre deux points, un changement d'accu ou un redémarrage les effaçait.
+  **Fait le 8 décembre pour les points de relèvement** (§ 12.1) : ils sont écrits dans les réglages. Les tours et les
+  points de marche pas encore envoyés à l'appli restent en mémoire vive ; la mémoire flash de la carte (W25Q32) n'est
+  toujours pas utilisée par ce firmware.
 - **Nid en marchant.** La grille fait 61 × 61 cases de 20 m, centrée sur la première mesure, soit 600 m de chaque
-  côté, et n'est jamais recentrée (`est.c`). Si le nid est à plus de 600 m du point de départ, le calcul bute sur le
-  bord et ne valide jamais. Proposition : garder les mesures (une toutes les 2 s au plus) et reconstruire la grille
-  autour du meilleur point quand il approche du bord.
+  côté, et n'était jamais recentrée (`est.c`). Avec un nid à plus de 600 m du point de départ, le calcul butait sur le
+  bord et ne validait jamais. **Fait le 8 décembre** (§ 12.2) : la grille suit le marcheur.
 - **Parabole.** Avec le réglage « parabole », `est.c` garde le modèle de l'antenne directive (12 dB entre l'avant et
   l'arrière). La parabole sert en point fixe (`PARABOLE_PORTATIF.md`) : suspendre le calcul en marchant tant qu'elle
   est choisie.
@@ -397,8 +397,9 @@ Firmware 5.0.1 : à ne pas programmer.
    dès l'arrivée des cartes.
 3. **Toit : voie muette et confirmation de l'image.** **Écrit le 8 décembre 2026** (§ 11), avant tout essai : c'est
    la mise à jour des voies et la tenue du bus, mieux vaut les avoir dès les premières cartes.
-4. **Après un premier essai** : étalonnage du toit.
-5. **Ensuite, pour la portée et l'autonomie** : canal unique, cycle propre à chaque tag.
+4. **Portatif : points de relèvement gardés, nid en marchant loin du départ.** **Écrit le 8 décembre 2026** (§ 12).
+5. **Après un premier essai** : étalonnage du toit ; biais du nid en marchant à la limite de portée (§ 12.3).
+6. **Ensuite, pour la portée et l'autonomie** : canal unique, cycle propre à chaque tag.
 
 ### 9.11 Ce qui est vérifié, ce qui ne l'est pas
 
@@ -622,3 +623,69 @@ décision est dans `chef/src/secours.h`, sans accès au matériel, essayée sur 
 - Validation d'une image, et image de retour protégée par le gestionnaire de mise à jour :
   https://github.com/nrfconnect/sdk-zephyr/blob/ncs-v3.1.0/subsys/dfu/boot/mcuboot.c
   https://github.com/nrfconnect/sdk-zephyr/blob/ncs-v3.1.0/subsys/mgmt/mcumgr/grp/img_mgmt/src/img_mgmt_state.c
+
+## 12. Portatif : points de relèvement gardés, nid en marchant loin du départ
+
+Écrit le 8 décembre 2026 : les deux premiers points du § 9.6. Portatif 1.9.0, toujours non publié. **Rien n'a tourné
+sur une carte.** Aucune ligne échangée avec l'appli ne change.
+
+### 12.1 Points de relèvement gardés à l'extinction
+
+- Chaque point ajouté ou effacé est écrit dans les réglages du portatif, dans le quart de seconde (392 octets, à côté
+  des réglages existants). L'extinction écrit ce qui attend encore.
+- Au démarrage, les points sont repris s'ils sont **du tag suivi** et s'ils ont **moins de 12 heures**. Au-delà, c'est
+  une autre sortie : le même numéro de tag peut avoir été reposé sur un autre frelon, donc viser un autre nid.
+  Le portatif affiche « 2 points de relevé repris ».
+- Si l'heure manque au démarrage (horloge non réglée), la décision attend le GPS.
+- Les données relues sont contrôlées (nombre de points, positions, directions) ; au moindre doute, rien n'est repris.
+- **Menu du portatif : « Effacer les points de relevé »** (nouveau). Avant, seule l'appli pouvait les effacer, ou
+  l'extinction ; l'extinction ne les efface plus.
+- **Trouvé en chemin** : les points n'étaient pas attachés à un tag. En changeant de tag suivi sans les effacer, on
+  croisait les directions de deux tags. Le premier point pris pour un autre tag écarte maintenant ceux du précédent.
+
+### 12.2 Nid en marchant : la grille suit le marcheur
+
+- La grille couvre toujours 600 m de chaque côté de son centre. Dès que le marcheur s'éloigne de plus de 300 m de ce
+  centre, elle est recentrée sur lui. Il garde ainsi au moins 300 m de grille devant lui.
+- Pour cela, les 600 dernières mesures sont gardées (position, niveau, cap de l'antenne : 6 octets chacune, 3,6 ko),
+  soit 40 minutes de marche. La grille est reconstruite à partir d'elles, une mesure par dixième de seconde : une
+  minute au plus, pendant laquelle la dernière estimation reste affichée.
+- Sur les mêmes marches simulées (`firmware/essais/essai_portatif.c`), nid à 900 m du départ, en vue directe :
+
+| | Écart médian | Pire | Estimations validées |
+|---|---|---|---|
+| Avant (grille fixe) | 231 m | 496 m | 0 sur 12 |
+| Grille fixe de 2 km de chaque côté (repère, sur ordinateur) | 63 m | 89 m | 12 sur 12 |
+| Maintenant | 65 m | 89 m | 12 sur 12 |
+
+- Les marches de moins de 300 m autour du départ donnent le même résultat qu'avant, au mètre près.
+- Après un recentrage, seules les mesures gardées comptent. Sur une heure et demie de marche autour d'un nid, le
+  résultat est un peu moins fin qu'avec toutes les mesures (20 m d'écart, 35 m annoncés, contre 8 m et 20 m).
+
+### 12.3 Ce que cela fait apparaître : le nid tiré vers le départ, à la limite de portée
+
+- Dans l'essai ci-dessus, l'estimation validée reste à 65 m du nid alors que le marcheur est arrivé à 15 m de lui. La
+  grille n'y est pour rien : une grille sans limite donne la même chose.
+- Cause : près de la limite de portée, seules les trames les plus fortes sont reçues. Les mesures prises là sont trop
+  optimistes, et il y en a beaucoup dans une longue approche. Sans seuil de réception dans la simulation, l'écart tombe
+  entre 1 et 13 m ; avec une antenne bien pointée, entre 15 et 31 m.
+- L'erreur annoncée reste du bon ordre : l'écart réel ne dépasse pas 2 fois l'erreur annoncée, sur 10 tirages de 12
+  marches. Avant, ces marches ne donnaient aucun nid validé.
+- **Pas corrigé.** Piste : donner moins de poids aux mesures faites quand des trames manquent (le compteur des trames
+  du tag dit combien sont perdues). À regarder avec de vraies mesures.
+- En pratique : arrivé près du nid estimé, finir par des tours sur place.
+
+### 12.4 Vérifié, et à vérifier sur la carte
+
+- **Essayé sur ordinateur** : 25 vérifications de plus (458 pour le portatif). Points repris à l'identique, attente de
+  l'heure, 13 heures après, autre tag, points effacés, données abîmées ; nid à 900 m, longues marches avec plus de
+  mesures que la mémoire n'en garde, estimation figée pendant une reconstruction, départ à plus de 16 km. Quinze
+  erreurs introduites exprès dans la logique sont détectées ; une seizième ne l'est pas, elle touche un contrôle
+  doublé par un autre.
+- **Compilé** : portatif. Mémoire vive : 3,6 ko de plus pour les mesures, 0,8 ko pour les points.
+- **À faire à la première carte** (`MISE_EN_ROUTE.md`, « Portatif ») :
+  - deux tours, deux points, extinction, rallumage : « 2 points de relevé repris », même nid ;
+  - le menu efface les points, et ils ne reviennent pas au rallumage suivant ;
+  - marche de plus de 300 m en suivant un tag : la page Piste garde un nid estimé, l'écran et les boutons ne se
+    figent pas pendant la minute de reconstruction.
+- **Pas fait** : tours et points de marche gardés à l'extinction ; calcul en marchant suspendu avec la parabole (§ 9.6).

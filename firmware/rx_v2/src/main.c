@@ -44,6 +44,7 @@ int main(void)
 	if (device_is_ready(wdt) && (canal_wdt = wdt_install_timeout(wdt, &wc)) >= 0) wdt_setup(wdt, WDT_OPT_PAUSE_HALTED_BY_DBG);
 
 	cfg_init();
+	tour_init();
 	io_init();
 	ui_init();
 	ui_message("RX-Frelons " APP_VERSION_STRING, 1500);
@@ -64,8 +65,8 @@ int main(void)
 		k_mutex_lock(&g_verrou, K_FOREVER);
 		capteurs_tick();
 		io_tick();
-		if (tour % 2 == 0) { radio_tick(); tour_tick(); ordre_tick(); }
-		if (tour % 20 == 0) { ligne_st(); est_tick(); }
+		if (tour % 2 == 0) { radio_tick(); tour_tick(); ordre_tick(); est_pas(); }
+		if (tour % 20 == 0) { ligne_st(); est_tick(); tour_points_tick(); }
 		/* accu vide : extinction propre avant la coupure par la protection */
 		if (tour % 200 == 100 && g_bat >= 0 && g_bat < 3 && !g_charge && k_uptime_get() > 60000) eteindre();
 		k_mutex_unlock(&g_verrou);

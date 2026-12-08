@@ -49,6 +49,11 @@ tag, `docs/AMELIORATIONS.md`, § 9, pour les récepteurs.
   ou plus bloquait le bus des voies.
 - **Voies : image gardée après un échange avec le chef.** Une nouvelle image qui ne sait plus lui parler n'est pas
   validée, et l'ancienne revient. Après une mise à jour des voies, laisser le toit sous tension une minute.
+- **Portatif : points de relèvement gardés** (`docs/AMELIORATIONS.md`, § 12). Ils survivent à une extinction, un
+  changement d'accu ou un redémarrage, pour le même tag et pendant 12 heures. Le menu a une entrée pour les effacer.
+  Les points d'un autre tag ne se mélangent plus à ceux du tag suivi.
+- **Portatif : nid en marchant loin du départ.** La grille de calcul suit le marcheur au lieu de rester autour de la
+  première mesure : un nid à plus de 600 m du départ est maintenant trouvé.
 
 ## Compilation (nRF Connect SDK v3.1.0)
 
@@ -75,7 +80,7 @@ au J-Link avec `voie_x.y.z_complet_jlink.hex` (l'identité AV/DR/AR/GA vient des
 |---|---|---|
 | SW1 | page suivante (Piste → Tour → Nav → Carte) | mode poche (écran éteint, vibreur) |
 | SW2 | action de la page : tour sur place / ajouter le point / retour voiture / effacer la mini-carte (2 appuis) | voiture garée ici (envoyée à l'appli) |
-| SW3 | tag suivant (parmi ceux entendus depuis 60 s) | menu : ordres au tag suivi (recherche, fin, répond-il ?), retour à la voiture, voiture ici, poche, étalonnages, antenne |
+| SW3 | tag suivant (parmi ceux entendus depuis 60 s) | menu : ordres au tag suivi (recherche, fin, répond-il ?), retour à la voiture, voiture ici, poche, étalonnages, antenne, effacer la mini-carte, effacer les points de relevé (1.9.0) |
 | SW4 | son marche / arrêt | extinction (SW4 rallume) |
 
 À vérifier à la première mise sous tension :

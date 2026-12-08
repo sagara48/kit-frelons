@@ -26,9 +26,16 @@ void ui_message(const char *t, int ms) { (void)t; (void)ms; }
 void bip(int hz, int ms) { (void)hz; (void)ms; }
 void vibrer(int ms) { (void)ms; }
 bool gps_frais(void) { return true; }
-int64_t gps_utc(void) { return 1764600000 + essai_ms / 1000; }
+static bool heure_inconnue;                                 /* horloge non reglee et GPS pas encore recu */
+int64_t gps_utc(void) { return heure_inconnue ? 0 : 1764600000 + essai_ms / 1000; }
 void fp_diffuser(uint8_t tag, double lat, double lon, float err) { (void)tag; (void)lat; (void)lon; (void)err; }
 void cfg_save(void) {}
+/* reglages gardes : ce que le firmware ecrit (disque) est relu une fois, au demarrage suivant (relu) ; comme sur la
+ * carte, une ecriture faite depuis ne change pas ce qui a ete relu */
+static points_t disque, relu; static bool disque_ok, relu_ok;
+void points_ecrire(const points_t *p) { disque = *p; disque_ok = true; }
+const points_t *points_gardes(void) { return relu_ok ? &relu : NULL; }
+static void rallumer(void) { relu = disque; relu_ok = disque_ok; tour_init(); }
 
 #ifndef GRAINE
 #define GRAINE 777
@@ -120,6 +127,7 @@ static double une_marche(double p1m_connu, int *n)
 		g_cap = (float)fmod(ant + 720, 360);                   /* la boussole donne la direction de l'antenne */
 		double v = niveau(x, y, ant, tx, ty, BRUIT);
 		if (v > -100) est_mesure(g_gps.lat, g_gps.lon, (float)v, (float)p1m_connu);
+		for (int q = 0; q < 5; q++) est_pas();                /* la boucle principale l'appelle dix fois par seconde */
 		if (i % 2 == 0) est_tick();
 	}
 	for (int k = 0; k < 5; k++) est_tick();
@@ -155,12 +163,123 @@ static void essai_marche(void)
 		g_cap = -1;                                           /* sans boussole : antenne supposee sans direction */
 		double v = niveau(x, y, 0, tx, ty, BRUIT);
 		if (v > -100) est_mesure(g_gps.lat, g_gps.lon, (float)v, 0);
+		for (int q = 0; q < 5; q++) est_pas();
 		if (i % 2 == 0) est_tick();
 	}
+	for (int q = 0; q < 2 * 600; q++) est_pas();              /* une reconstruction en cours va au bout */
+	for (int k = 0; k < 5; k++) est_tick();
 	if (g_est.n < 3) return;                                  /* rien entendu : rien a verifier */
 	double dx = (g_est.lon - LO) * KX - tx, dy = (g_est.lat - LA) * KY - ty;
 	printf("  tour du nid a 150 m sans s'approcher : nid a %.0f m, erreur annoncee %.0f m, ok=%d\n", hypot(dx, dy), g_est.err, g_est.ok);
 	VERIF(!g_est.ok || hypot(dx, dy) < 60, "validee a tort (%.0f m)", hypot(dx, dy));
+}
+
+/* Nid loin du depart, en vue directe : le tag est entendu a pres d'un kilometre (affaiblissement en 20 log d). La
+ * grille part de la premiere mesure et ne couvre que 600 m de chaque cote : elle doit suivre le marcheur. On part du
+ * point (x0, y0), on marche vers le nid en zigzag a 1 m/s, arret a 15 m du nid ou au bout de `pas_max` demi-secondes.
+ * Renvoie l'ecart entre le nid estime et le vrai.
+ * Reperes (8 decembre 2026, memes marches) : avec la grille fixe d'avant, ecart median 231 m, pire 496 m, aucune
+ * estimation validee ; avec une grille fixe de 2 km de chaque cote, 63 m, 89 m et 12 sur 12, comme ici. Les 50 a
+ * 100 m qui restent ne viennent donc pas de la grille : pres de la limite de portee, seules les trames les plus fortes
+ * sont recues, et ces mesures trop optimistes tirent le nid vers le depart (sans seuil de reception : 2 a 11 m). */
+static double niveau_loin(double x, double y, double cap, double tx, double ty)
+{
+	double d = hypot(tx - x, ty - y); if (d < 1) d = 1;
+	double b = atan2(tx - x, ty - y) * 180 / M_PI, e = fmod(cap - b + 540, 360) - 180;
+	double ant = -3 * pow(2 * e / 60, 2); if (ant < -15) ant = -15;
+	return -40 - 20 * log10(d) + ant + BRUIT * gauss(&graine);
+}
+static double marche_loin(double x0, double y0, double tx, double ty, int pas_max, bool vers_le_nid)
+{
+	double x = x0, y = y0, cap = 0;
+	est_raz();
+	for (int i = 0; i < pas_max && (!vers_le_nid || hypot(x - tx, y - ty) > 15); i++) {
+		essai_ms += 500;
+		/* vers le nid en zigzag, ou promenade autour de lui entre 100 et 400 m (longue marche sans s'approcher) */
+		if (i % 40 == 0) {
+			double vers = atan2(tx - x, ty - y) * 180 / M_PI, d = hypot(x - tx, y - ty);
+			cap = vers_le_nid ? vers + 60 * gauss(&graine) : d > 400 ? vers + 30 * gauss(&graine) : d < 100 ? vers + 180 + 30 * gauss(&graine) : vers + 90 + 40 * gauss(&graine);
+		}
+		x += 0.5 * sin(cap * M_PI / 180); y += 0.5 * cos(cap * M_PI / 180);
+		placer(x, y);
+		double ant = atan2(tx - x, ty - y) * 180 / M_PI + ANT * gauss(&graine);
+		g_cap = (float)fmod(ant + 720, 360);
+		double v = niveau_loin(x, y, ant, tx, ty);
+		if (v > -100) est_mesure(g_gps.lat, g_gps.lon, (float)v, 0);
+		for (int q = 0; q < 5; q++) est_pas();
+		if (i % 2 == 0) est_tick();
+	}
+	for (int q = 0; q < 2 * 600; q++) est_pas();
+	for (int k = 0; k < 5; k++) est_tick();
+	double dx = (g_est.lon - LO) * KX - tx, dy = (g_est.lat - LA) * KY - ty;
+	return hypot(dx, dy);
+}
+static void essai_marche_loin(void)
+{
+	float nexp = g_cfg.nexp; g_cfg.nexp = 2.0f;               /* terrain degage : l'exposant appris par l'appli */
+	double tx = 40, ty = 90, ds[12]; int valides = 0, menteuses = 0;
+	/* depart a 900 m du nid, dans 12 directions */
+	for (int k = 0; k < 12; k++) {
+		double a = k * 30 * M_PI / 180;
+		ds[k] = marche_loin(tx + 900 * sin(a), ty + 900 * cos(a), tx, ty, 4800, true);
+		if (g_est.ok) { valides++; if (ds[k] > 2 * g_est.err + 10) menteuses++; }
+	}
+	qsort(ds, 12, sizeof ds[0], cmpd);
+	printf("  marche vers un nid a 900 m du depart : ecart median %.0f m, pire %.0f m, %d/12 validees, %d au-dela de 2 fois l'erreur annoncee\n", ds[6], ds[11], valides, menteuses);
+	VERIF(valides >= 9, "nid a 900 m du depart : seulement %d/12 estimations validees", valides);
+	VERIF(menteuses == 0, "nid a 900 m du depart : %d estimations validees a plus de 2 fois l'erreur annoncee", menteuses);
+	VERIF(ds[6] < 100 && ds[11] < 150, "nid a 900 m du depart : ecart median %.0f m, pire %.0f m", ds[6], ds[11]);
+	/* une heure et demie de marche autour du nid sans s'en approcher a moins de 100 m : plus de mesures que la memoire
+	 * n'en garde, et plusieurs recentrages ; l'estimation reste a sa place et ne se dit pas fiable a tort */
+	double d = marche_loin(tx + 350, ty - 200, tx, ty, 10800, false);
+	printf("  1 h 30 de marche autour du nid (100 a 400 m) : %d mesures, nid a %.0f m, erreur annoncee %.0f m, ok=%d\n", g_est.n, d, g_est.err, g_est.ok);
+	VERIF(g_est.n >= 400, "longue marche : %d mesures dans la grille", g_est.n);
+	VERIF(d < 120 && (!g_est.ok || d < 3 * g_est.err + 10), "longue marche : nid a %.0f m, erreur annoncee %.0f m, ok=%d", d, g_est.err, g_est.ok);
+	/* une heure d'allers-retours sur 200 m pres du nid : pas de recentrage, mais plus de mesures que la memoire n'en
+	 * garde ; les nouvelles doivent continuer d'entrer dans la grille */
+	est_raz();
+	for (int i = 0; i < 7200; i++) {
+		essai_ms += 500;
+		double u = fmod(i * 0.5, 400), x = tx - 100 + (u < 200 ? u : 400 - u), y = ty - 80;
+		placer(x, y);
+		double ant = atan2(tx - x, ty - y) * 180 / M_PI + ANT * gauss(&graine);
+		g_cap = (float)fmod(ant + 720, 360);
+		est_mesure(g_gps.lat, g_gps.lon, (float)niveau_loin(x, y, ant, tx, ty), 0);
+		for (int q = 0; q < 5; q++) est_pas();
+		if (i % 2 == 0) est_tick();
+	}
+	for (int k = 0; k < 5; k++) est_tick();
+	d = hypot((g_est.lon - LO) * KX - tx, (g_est.lat - LA) * KY - ty);
+	printf("  1 h d'allers-retours sur 200 m, a 80 m du nid : %d mesures dans la grille, nid a %.0f m, erreur annoncee %.0f m\n", g_est.n, d, g_est.err);
+	VERIF(g_est.n > 750, "memoire des mesures pleine : la grille n'en recoit plus (%d)", g_est.n);
+	VERIF(d < 60, "allers-retours : nid a %.0f m", d);
+	/* pendant une reconstruction, l'estimation affichee ne bouge pas ; elle reprend ensuite avec toutes les mesures gardees */
+	est_raz();
+	for (int i = 0; i < 60; i++) {                            /* 60 mesures en s'eloignant de 295 m vers l'est */
+		essai_ms += 2500; placer(i * 5.0, 0); g_cap = 90;
+		est_mesure(g_gps.lat, g_gps.lon, (float)niveau_loin(i * 5.0, 0, 90, tx, ty), 0);
+		for (int q = 0; q < 5; q++) est_pas();
+		est_tick();
+	}
+	est_t avant_r = g_est;
+	essai_ms += 2500; placer(305, 0); est_mesure(g_gps.lat, g_gps.lon, (float)niveau_loin(305, 0, 90, tx, ty), 0);   /* 61e mesure : recentrage */
+	for (int k = 0; k < 10; k++) { est_pas(); est_tick(); }   /* 10 mesures rentrees sur 61 */
+	VERIF(avant_r.n == 60 && g_est.n == 60 && g_est.lat == avant_r.lat && g_est.lon == avant_r.lon && g_est.err == avant_r.err,
+	      "estimation changee pendant la reconstruction (%d mesures avant, %d affichees)", avant_r.n, g_est.n);
+	for (int k = 0; k < 60; k++) est_pas();
+	for (int k = 0; k < 5; k++) est_tick();
+	VERIF(g_est.n == 61, "apres la reconstruction : %d mesures dans la grille au lieu de 61", g_est.n);
+	VERIF(distance_m(g_est.lat, g_est.lon, avant_r.lat, avant_r.lon) < 30, "le nid estime a saute de %.0f m au recentrage",
+	      distance_m(g_est.lat, g_est.lon, avant_r.lat, avant_r.lon));
+	/* a plus de 16 km de la premiere mesure, le codage des positions ne suit plus : l'estimation repart de la */
+	est_raz();
+	for (int i = 0; i < 20; i++) { essai_ms += 2500; placer(i * 5.0, 0); est_mesure(g_gps.lat, g_gps.lon, -70, 0); est_pas(); }
+	int avant = g_est.n;
+	essai_ms += 2500; placer(20000, 0); est_mesure(g_gps.lat, g_gps.lon, -70, 0);
+	VERIF(avant >= 15 && g_est.n == 0, "tres loin du depart : %d mesures avant, %d apres", avant, g_est.n);
+	for (int i = 0; i < 20; i++) { essai_ms += 2500; placer(20000 + i * 5.0, 0); est_mesure(g_gps.lat, g_gps.lon, -70, 0); est_pas(); }
+	VERIF(g_est.n >= 15, "tres loin du depart : l'estimation ne repart pas (%d mesures)", g_est.n);
+	est_raz(); g_cfg.nexp = nexp;
 }
 
 /* Parabole de 24 dBi sur le portatif : NP tours d'une minute (6 deg/s), nid a 300 m dans une direction quelconque.
@@ -237,6 +356,52 @@ static void essai_secteur(void)
 	tour_effacer();
 }
 
+/* Points de relevement gardes : ils reviennent apres une extinction, pour le meme tag et dans la meme sortie. */
+static void essai_points_gardes(void)
+{
+	double tx = 60, ty = 90, la, lo, la2, lo2; float err, err2;
+	tour_effacer(); g_cfg.tag = 7;
+	un_tour(0, 0, tx, ty); tour_fixer(); un_tour(50, 0, tx, ty); tour_fixer();
+	VERIF(tour_nfix() == 2 && disque_ok && disque.n == 2 && disque.tag == 7 && disque.utc != 0, "points pas ecrits : %d en memoire, %d gardes", tour_nfix(), disque.n);
+	bool ok = tour_nid(&la, &lo, &err);
+	/* extinction, rallumage 20 min plus tard : rien tant que l'heure n'est pas connue, puis les 2 points et le meme nid */
+	essai_ms += 20 * 60000; heure_inconnue = true;
+	rallumer(); tour_points_tick();
+	VERIF(tour_nfix() == 0, "points repris sans connaitre l'heure");
+	heure_inconnue = false; tour_points_tick();
+	bool ok2 = tour_nid(&la2, &lo2, &err2);
+	VERIF(tour_nfix() == 2 && ok && ok2 && la == la2 && lo == lo2 && err == err2, "points pas repris a l'identique : %d point(s)", tour_nfix());
+	/* un troisieme tour apres le rallumage s'ajoute aux deux premiers */
+	un_tour(20, 60, tx, ty); tour_fixer();
+	VERIF(tour_nfix() == 3 && disque.n == 3, "3e point apres rallumage : %d en memoire, %d gardes", tour_nfix(), disque.n);
+	/* rallumage ou le point est ajoute avant la seconde suivante : les points gardes sont repris d'abord */
+	rallumer(); un_tour(0, 40, tx, ty); tour_fixer();
+	VERIF(tour_nfix() == 4, "point ajoute juste apres le rallumage : %d points", tour_nfix());
+	/* le lendemain (13 h plus tard) : une autre sortie, rien n'est repris */
+	essai_ms += 13 * 3600000LL; rallumer(); tour_points_tick();
+	VERIF(tour_nfix() == 0, "points repris 13 h apres : %d", tour_nfix());
+	/* meme sortie, mais un autre tag suivi au rallumage : rien n'est repris */
+	essai_ms -= 13 * 3600000LL; g_cfg.tag = 9; rallumer(); tour_points_tick();
+	VERIF(tour_nfix() == 0, "points d'un autre tag repris : %d", tour_nfix());
+	/* de nouveau le tag 7 : repris ; puis on suit le tag 9 et on ajoute un point : ceux du tag 7 ne s'y melent pas */
+	g_cfg.tag = 7; rallumer(); tour_points_tick();
+	VERIF(tour_nfix() == 4, "points du tag 7 : %d", tour_nfix());
+	g_cfg.tag = 9; un_tour(0, 0, tx, ty); tour_fixer();
+	VERIF(tour_nfix() == 1 && disque.n == 1 && disque.tag == 9, "points de deux tags melanges : %d points, tag %d", tour_nfix(), disque.tag);
+	/* points effaces (appli ou menu) : ils ne reviennent pas, meme effaces avant d'avoir ete repris */
+	tour_effacer(); rallumer(); tour_points_tick();
+	VERIF(tour_nfix() == 0 && disque.n == 0, "points effaces revenus : %d", tour_nfix());
+	g_cfg.tag = 7; un_tour(0, 0, tx, ty); tour_fixer(); rallumer(); tour_effacer(); tour_points_tick();
+	VERIF(tour_nfix() == 0 && disque.n == 0, "points effaces avant leur reprise, revenus : %d", tour_nfix());
+	/* donnees gardees abimees : ecartees en bloc */
+	un_tour(0, 0, tx, ty); tour_fixer(); un_tour(50, 0, tx, ty); tour_fixer();
+	disque.p[1].brg = NAN; rallumer(); tour_points_tick();
+	VERIF(tour_nfix() == 0, "points abimes repris : %d", tour_nfix());
+	disque.n = 40; rallumer(); tour_points_tick();
+	VERIF(tour_nfix() == 0, "nombre de points impossible accepte : %d", tour_nfix());
+	disque_ok = false; rallumer(); tour_effacer(); disque_ok = false; g_cible = false; n_nest = 0;
+}
+
 static void essai_geo(void)
 {
 	float d = distance_m(45.0, 3.0, 45.009, 3.0);
@@ -251,7 +416,9 @@ int main(void)
 	KX = 111320 * cos(LA * M_PI / 180);
 	essai_geo();
 	essai_tours();
+	essai_points_gardes();
 	essai_marche();
+	essai_marche_loin();
 	essai_parabole(); essai_secteur();
 	return BILAN("portatif");
 }

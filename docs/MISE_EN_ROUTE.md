@@ -179,6 +179,17 @@ pas entendu et un autre l'est deux fois, ce tag émettant un canal à la fois.
 **Tour sur place** : tag à 30-50 m ; SW2 sur la page Piste lance le tour. Tourner lentement (20 à 30 s par tour), puis
 regarder la direction donnée. Après un 2e tour à 30-50 m de là, « ajouter le point » donne le nid.
 
+**Points gardés** (firmware 1.9.0) : après ces deux points, éteindre le portatif (SW4 tenu 3 s) puis le rallumer.
+- Attendu : le message « 2 points de relevé repris », et « 2 points » sur la page Tour. Dehors sans horloge réglée, le
+  message n'arrive qu'avec la position GPS.
+- Menu (SW3 tenu 3 s) → « Effacer les points de relevé » : la page Tour affiche « 0 point », et ils ne reviennent pas
+  au rallumage suivant.
+- Rien n'est repris après 12 heures, ni si un autre tag est suivi au rallumage : c'est voulu.
+
+**Nid en marchant, loin du départ** (firmware 1.9.0) : suivre un tag en marchant plus de 300 m. La ligne « Nid estimé »
+de la page Piste doit rester affichée. Tous les 300 m le calcul est refait pendant une minute au plus : l'estimation ne
+bouge pas pendant ce temps, l'écran et les boutons doivent rester vifs. Sinon : le noter, avec la distance parcourue.
+
 ## Nacelle
 
 | Étape | Attendu | Sinon |
