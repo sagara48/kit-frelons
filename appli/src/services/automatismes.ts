@@ -102,7 +102,9 @@ const dernierEchecVu = new Map<number, number>();
 /* ---------- longue portée renforcée automatique (calc/autoLoin.ts) ---------- */
 const suivisLoin = new Map<number, SuiviLoin>();
 function loinAuto(e: Etat) {
-  if (!param().autoLoin || !relaisOrdre()) return;
+  // tags des firmwares 4 et 5 seulement (Paramètres → Tags des firmwares 4 et 5) : le firmware 6 n'a plus de longue
+  // portée, et un toit ou un portatif en 1.9.0 répond « échec » tout de suite
+  if (!param().tagLonguePortee || !param().autoLoin || !relaisOrdre()) return;
   const o = etatOrdres(), t = Date.now();
   // tags concernés : celui que suit le portatif, et le tag choisi dans l'appli (entendu par le toit)
   const niveaux = new Map<number, number | null>();

@@ -1,10 +1,12 @@
-/** Ordres à distance aux tags (firmware tag 7), relayés par le portatif ou par le toit de la voiture
- *  (le téléphone ne parle pas directement aux tags) :
- *  - « Répond ? » : le tag accuse réception ; il marche et il a le firmware 7 ;
- *  - mode recherche : une trame toutes les 0,5 s pendant 10 min, pour finir plus vite au portatif ;
+/** Ordres à distance aux tags, relayés par le portatif ou par le toit de la voiture (le téléphone ne parle pas
+ *  directement aux tags) :
+ *  - « Répond ? » : le tag accuse réception ;
+ *  - mode recherche : 4 trames par seconde sur chaque canal pendant 10 min, pour finir plus vite au portatif ;
  *  - fin du mode recherche ;
  *  - désactivation : le tag s'éteint et ne se rallume que posé sur le chargeur.
- *  Le tag n'écoute qu'une trame sur cinq : un ordre met en général 5 à 20 s à passer, 60 s au plus. */
+ *  Le tag au firmware 6 n'écoute qu'une fenêtre de 1 à 1,5 ms toutes les 2 s : un ordre met en général 5 à 30 s à
+ *  passer, 60 s au plus, et il faut un toit ou un portatif en 1.9.0 (docs/protocoles/radio_et_bus.md, section 2).
+ *  « loin » et « pres » ne valent que pour les tags des firmwares 4 et 5 (Paramètres → Tags des firmwares 4 et 5). */
 import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
 import { ecouterLignes, store } from '../store/store';

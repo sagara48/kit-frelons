@@ -11,8 +11,12 @@ export const DEFAUTS = {
   tagNouveauS: 30, tagPerduS: 120, pileFaiblePct: 20, nidLocaliseM: 30, battFaiblePct: 15, zoneNidM: 10,
   // tags
   rechargeSeuilPct: 50, rechargeJours: 7, silenceJours: 2,
-  // consommation des tags (outils/analyse_ppk2.py) : valeurs estimées en attendant la mesure
-  tagCapaciteMah: 1, tagVeilleUa: 3, tagTrameUc: 22, tagLpUc: 115, tagCnUc: 26,
+  // Consommation des tags au firmware 6 (calc/autonomie.ts) : valeurs calculées en attendant la mesure. Les clés portent
+  // un « 6 » : celles d'avant (tagTrameUc...) valaient pour un autre rythme et restent dans la base des téléphones.
+  tagCapaciteMah: 1, tag6VeilleUa: 1.8, tag6TrameUc: 11.9, tag6EcouteUc: 18.9, tag6CalibrageUc: 10.6,
+  /** tags des firmwares 4 et 5, qui émettaient aussi en longue portée : montre l'ordre « Longue portée + » et permet
+   *  l'automatisme autoLoin. Le firmware 6 n'a plus de longue portée : éteint par défaut. */
+  tagLonguePortee: false as boolean,
   // conduite
   annonceS: 10,
   // nids
@@ -81,7 +85,6 @@ export const DEFINITIONS: Section[] = [
     { cle: 'autoConnexion', titre: 'Connexion automatique', aide: 'Se connecte au toit et au portatif dès qu\'ils sont allumés à portée.' },
     { cle: 'autoEssai', titre: 'Enregistrer chaque sortie', aide: 'Toutes les mesures, sans mode brut ; les 10 dernières sorties sont gardées (Menu → Enregistrer un essai).' },
     { cle: 'autoPied', titre: 'Passage voiture → pied', aide: 'Arrêté à moins de 200 m du nid estimé : flèche envoyée au portatif, onglet Portatif ouvert.' },
-    { cle: 'autoLoin', titre: 'Longue portée renforcée du tag', aide: 'Demandée au tag suivi quand son signal faiblit (tag firmware 4), arrêtée quand il redevient fort. Coûte de la pile au tag.' },
     { cle: 'autoRecherche', titre: 'Mode recherche du tag', aide: 'Demandé au tag quand on approche du nid (portatif ou voiture à l\'arrêt), arrêté quand le nid est noté.' },
     { cle: 'autoNidIci', titre: '« Nid trouvé ici ? »', aide: 'Proposé quand le portatif reçoit le tag très fort et que vous ne bougez plus.' },
     { cle: 'autoFinTag', titre: 'Fin de vie du tag', aide: 'Quand le tag conclut « nid mort » : noter le contrôle et désactiver le tag, en une touche.' },
@@ -104,12 +107,16 @@ export const DEFINITIONS: Section[] = [
     { cle: 'rechargeJours', titre: 'À recharger si la dernière recharge a plus de', unite: 'jours', min: 1, max: 90, entier: true },
     { cle: 'silenceJours', titre: 'Tag posé « sans nouvelles » après', unite: 'jours', min: 1, max: 30, entier: true },
   ] },
-  { expert: true, titre: 'Consommation des tags', aide: 'Mesurée au PPK2 : outils/analyse_ppk2.py donne les cinq valeurs à recopier ici. Elles servent à l\'autonomie affichée dans Mes tags.', params: [
+  { expert: true, titre: 'Consommation des tags', aide: 'Valeurs calculées pour le firmware 6 du tag, à +8 dBm ; à remplacer par vos mesures. Elles servent à l\'autonomie affichée dans Mes tags.', params: [
     { cle: 'tagCapaciteMah', titre: 'Capacité de la pile', unite: 'mAh', min: 0.5, max: 500 },
-    { cle: 'tagVeilleUa', titre: 'Courant de veille', unite: 'µA', min: 0.1, max: 100 },
-    { cle: 'tagTrameUc', titre: 'Charge d\'une trame normale', unite: 'µC', min: 1, max: 500 },
-    { cle: 'tagLpUc', titre: 'Charge d\'une trame longue portée', unite: 'µC', min: 1, max: 2000 },
-    { cle: 'tagCnUc', titre: 'Charge d\'une trame connectable', unite: 'µC', min: 1, max: 500 },
+    { cle: 'tag6VeilleUa', titre: 'Courant de veille', unite: 'µA', min: 0.1, max: 100 },
+    { cle: 'tag6TrameUc', titre: 'Charge d\'une trame (un canal)', unite: 'µC', min: 1, max: 500 },
+    { cle: 'tag6EcouteUc', titre: 'Charge d\'une écoute des ordres', unite: 'µC', min: 1, max: 500 },
+    { cle: 'tag6CalibrageUc', titre: 'Charge d\'un calibrage de l\'horloge', unite: 'µC', min: 0, max: 500 },
+  ] },
+  { expert: true, titre: 'Tags des firmwares 4 et 5', aide: 'Ces tags émettaient aussi en longue portée. Le firmware 6 ne le fait plus, et un toit ou un portatif en 1.9.0 refuse l\'ordre : à laisser éteint.', params: [
+    { cle: 'tagLonguePortee', titre: 'Ordre « Longue portée + »', aide: 'Montre l\'ordre dans Mes tags et permet l\'automatisme ci-dessous.' },
+    { cle: 'autoLoin', titre: 'Longue portée renforcée automatique', aide: 'Demandée au tag suivi quand son signal faiblit, arrêtée quand il redevient fort. Coûte de la pile au tag.' },
   ] },
   { expert: true, titre: 'Nids et ruchers', params: [
     { cle: 'sousNidM', titre: '« Je suis sous le nid » proposé à moins de', unite: 'm', min: 5, max: 200, entier: true },

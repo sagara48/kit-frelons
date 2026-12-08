@@ -13,8 +13,8 @@ les propositions sont donc classées par le moment où elles peuvent se faire, p
    la portée mesurée dès l'arrivée des cartes, que les tags tiennent ou non sur leur pile.
 3. **Portatif** : son GPS reste alimenté quand il est éteint ; à traiter par le firmware si le module accepte une
    mise en veille par commande, sinon par un interrupteur à la prochaine révision.
-4. **Appli** : l'autonomie des tags y est estimée à 49 heures, le calcul en donne 10 à 30. À corriger avant la
-   première sortie. Pour le reste, ne plus rien ajouter avant un premier essai réel.
+4. **Appli** : l'autonomie des tags y était estimée à 49 heures, le calcul en donne 10 à 30. **Corrigé le 8 décembre**
+   (§ 5). Pour le reste, ne plus rien ajouter avant un premier essai réel.
 5. **Portée**, qui reste la limite : la parabole du portatif (≈ 80 €, firmware prêt) puis l'écoute à bande étroite
    (≈ 240 à 280 € de radio logicielle, essai à faire). Rien de nouveau à ajouter aux études.
 6. **Corrigé ce jour dans la documentation** : l'identité des voies se règle par des cavaliers, pas par des soudures.
@@ -86,9 +86,17 @@ et un fichier de plus à faire remplacer par PCBWay. À décider carte par carte
 
 ## 5. Appli
 
-- **Autonomie des tags** : `src/calc/autonomie.ts` compte 22 µC par trame et annonce 49 heures ; l'étude en compte 32
-  et donne 10 à 30 heures selon la puissance. L'appli promet donc trop, y compris dans « tags à recharger ». À aligner
-  sur le calcul dès maintenant, puis sur la mesure.
+- **Autonomie des tags** : `src/calc/autonomie.ts` comptait 22 µC par trame et annonçait 49 heures ; l'étude en compte
+  32 pour le firmware 5 et donne 10 à 30 heures selon la puissance. L'appli promettait donc trop, y compris dans
+  « tags à recharger ». **Fait le 8 décembre** : elle calcule avec le rythme et les charges du firmware 6 (85 µA de
+  jour, 9 µA la nuit), et annonce 20 h avec 11 h de nuit au nid, 12 h sans. À remplacer par la mesure dès qu'il y en a
+  une.
+- **Longue portée** (trouvé le 8 décembre) : l'appli demandait encore seule l'ordre « loin » dès que le signal du tag
+  suivi faiblissait, et montrait le bouton « Longue portée + ». Le firmware 6 n'a plus de longue portée, et un toit ou
+  un portatif en 1.9.0 refuse cet ordre d'office. **Fait** : l'ordre et son automatisme n'apparaissent plus (réglage
+  expert pour des tags des firmwares 4 et 5).
+- **Versions attendues** (`src/calc/versions.ts`) : toit et portatif 1.8.0. À passer à 1.9.0 le jour où ces versions
+  sont publiées, pas avant : l'appli proposerait une mise à jour qui n'existe pas encore.
 - **Premier essai réel** : Bluetooth avec le toit et le portatif, mise à jour par Bluetooth, boussole et GPS du
   téléphone n'ont jamais tourné sur le matériel (`appli/LISEZMOI.md`). Le banc d'essai et le journal de mise au point
   sont faits pour cette séance. Aucune fonction nouvelle avant elle : c'est elle qui dira quoi corriger.

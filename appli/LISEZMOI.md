@@ -265,3 +265,16 @@ Carnet des nids → **Ajouter un nid** (`app/nouveau-nid.tsx`, `calc/coordonnees
 - **Choisir sur la carte** (`app/choisir-point.tsx`) : carte IGN (plan ou photo, tuiles hors ligne si téléchargées) qu'on fait glisser et qu'on zoome (deux doigts ou + / −) sous une croix fixe ; ruchers et nids déjà notés pour se repérer ; « Aller » à une adresse ; ◎ revient à votre position ; « Valider ce point » revient au formulaire, déjà rempli, avec le point choisi.
 - Ruchers : « Sur la carte » à côté de « Ajouter un rucher », et « Placer / Déplacer sur la carte » dans le formulaire. Pièges de printemps : pareil. Ajouter un nid : mode « Sur la carte ».
 - Appui long sur l'onglet Carte : « Nid trouvé ici », « Rucher ici », « Piège ici » directement (plus de seconde fenêtre).
+
+## Tag au firmware 6 : autonomie et longue portée (8 décembre 2026)
+Le firmware 6 du tag (`firmware/tag`, radio pilotée directement) n'émet plus en longue portée et n'a plus le rythme
+des firmwares d'avant. L'appli le suit :
+- **Autonomie** (`calc/autonomie.ts`) : rythme et charges du firmware 6, soit 85 µA de jour et 9 µA la nuit. Mes tags
+  annonce environ 20 h avec 11 h de nuit au nid, et 12 h si le tag reste au jour, au lieu de 2 jours. C'est le calcul
+  de `docs/ETUDE_RADIO_TAG.md` (§ 1.5), pas une mesure. Paramètres → Consommation des tags (mode expert) : veille,
+  trame, écoute des ordres, calibrage de l'horloge. Les anciennes valeurs gardées par un téléphone ne sont plus lues
+  (nouvelles clés `tag6…`).
+- **Longue portée** : l'ordre « Longue portée + » et son automatisme n'apparaissent plus. Un toit ou un portatif en
+  1.9.0 refuse cet ordre, et l'appli l'envoyait seule dès que le signal faiblissait. Pour des tags des firmwares 4 et
+  5 : Paramètres → Tags des firmwares 4 et 5 (mode expert).
+- Les mentions plus haut d'un « tag firmware 6 » ou « 7 » datent d'une numérotation antérieure à ce dépôt.
