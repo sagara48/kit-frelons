@@ -193,6 +193,53 @@ au-dessus de -110 dBm. Les coupures sont rattrapées : des lignes `d` arrivent a
 | Nacelle allumée | LED du dos qui clignote à chaque trame ; lignes `D` dans l'appli | voir ⚠ LoRa de la nacelle |
 | Extinction | bouton tenu 3 s : écran et dos s'éteignent ; le bouton ou l'USB rallume. Firmware 1.3.0 : l'extinction finit 2,3 s au plus après le relâchement, le temps d'arrêter la réception LoRa | |
 
+## Émetteur d'essai (cinquième carte voie)
+
+La cinquième carte voie devient un émetteur qui envoie les trames d'un tag au firmware 6, à une puissance connue, sur
+une alimentation ordinaire (`firmware/emetteur`, **jamais essayé sur carte**). Il sert à essayer le toit, le portatif
+et l'appli sans dépendre des tags, à mesurer la portée, et à essayer les ordres de bout en bout.
+
+> ⚠ **Antenne.** Sur une carte voie, le module est relié au préampli par un petit câble. Le préampli ne marche que dans
+> le sens de la réception. **Retirer ce câble de la prise du module et y brancher l'antenne directement** (antenne à
+> prise IPEX, ou rallonge IPEX → SMA) avant de mettre l'émetteur sous tension.
+
+1. **Alimentation** : 5 V (chargeur USB, batterie externe) sur le connecteur J3, broche 1 (VSYS) et broche 3 (GND). Un
+   câble JST PH 6 points à faire, deux fils. Les autres broches restent libres.
+2. **Programmation** au J-Link, comme un tag, avec le même script :
+
+   ```
+   python3 firmware/tag/programmer.py emetteur_1.0.0.hex 250      # le code du kit est demandé au clavier
+   ```
+
+   Le fichier `emetteur_1.0.0.hex` est joint à chaque compilation (GitHub → Actions → « Firmwares nRF » →
+   `tag_chargeur`). Avec le code du kit, l'émetteur n'accepte que les ordres signés, comme un tag du kit ; avec
+   `--sans-code`, il les accepte tous. Le numéro 250 est celui de l'émetteur par convention : ne pas le donner à un tag.
+3. **Cavaliers de J5**, relus toutes les 2 s (on peut les changer sous tension) :
+
+| Cavaliers posés | Effet |
+|---|---|
+| aucun | +8 dBm, comme un tag à pile pleine |
+| ID0 | 0 dBm : niveaux affichés 8 dB plus bas |
+| ID1 | −8 dBm : 16 dB plus bas |
+| ID0 et ID1 | −20 dBm : 28 dB plus bas |
+| ID2, en plus | scénario « nid » : 3 min dehors, 1 min au nid, en boucle |
+
+   La trame annonce toujours +8 dBm : baisser la puissance revient à éloigner l'émetteur. Avec 28 dB de moins, la
+   limite de réception se trouve environ 13 fois plus près qu'à pleine puissance (25 fois en terrain dégagé) : on peut
+   la chercher à pied.
+
+| Vérification | Attendu | Sinon |
+|---|---|---|
+| LED | un éclat deux fois par seconde | clignote très vite : le quartz de la radio ne démarre pas ; éteinte : alimentation, programmation |
+| Annonce | le toit ou le portatif voit le tag 250, firmware 6, pile 2,95 V, +8 dBm ; l'appli nRF Connect montre un appareil sans nom, données de fabricant `FFFF 46 52 02 FA…` | rien : antenne branchée sur le module ? |
+| Rythme | portatif en mode brut, tag 250 suivi : environ 120 lignes par minute (§ « Portatif », écoute des tags) | autour de 60 : portatif d'avant le 1.9.0 |
+| Atténuation | cavalier ID0 posé : le niveau affiché baisse d'environ 8 dB dans les 2 s | inchangé : cavalier, ou broche ID0 |
+| Ordres | `ordre 250 ping` depuis l'appli, toit ou portatif en 1.9.0 : `ok` en 5 à 30 s ; « Recherche » : la LED passe à quatre éclats par seconde pendant 10 min | `echec` : code du kit différent, ou récepteur d'avant le 1.9.0 |
+| Scénario « nid » | cavalier ID2 : « au nid » au bout de 3 min, pendant 1 min ; l'appli compte les sorties et affiche les durées | |
+
+L'ordre « Désactiver » éteint l'émetteur comme un tag : couper puis remettre son alimentation pour le rallumer.
+Variante `emetteur_rafale_1.0.0.hex` : le même, avec la rafale de l'essai à bande étroite (`docs/ESSAI_BANDE_ETROITE.md`).
+
 ## Tags
 
 > ⚠ **Programmer le firmware 6.0.0, pas le 5.0.1.** D'après le calcul (`docs/ETUDE_RADIO_TAG.md`, § 1), le 5.0.1 demande

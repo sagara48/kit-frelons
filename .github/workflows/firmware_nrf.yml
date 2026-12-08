@@ -7,10 +7,10 @@ name: Firmwares nRF
 on:
   push:
     branches: ['**']   # sans cette ligne, la seule presence de « tags » limite le declenchement aux etiquettes
-    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/emetteur/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
     tags: ['toit-v*', 'portatif-v*', 'drone-v*', 'tag-v*']
   pull_request:
-    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**']
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/emetteur/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**']
   workflow_dispatch:
 permissions:
   contents: write
@@ -109,7 +109,8 @@ jobs:
           gh release upload "$t" sortie/*_mise_a_jour_bluetooth.zip -R sagara48/Appli-frelon --clobber
           echo "paquet joint a $t"
 
-  # Tag (nRF52820, sans MCUboot : programme au J-Link par firmware/tag/programmer.py) et chargeur (CH32V003, RISC-V)
+  # Tag (nRF52820, sans MCUboot : programme au J-Link par firmware/tag/programmer.py), emetteur d'essai (carte voie,
+  # nRF52840, programme de la meme facon) et chargeur (CH32V003, RISC-V)
   tag_chargeur:
     runs-on: ubuntu-latest
     container: ghcr.io/nrfconnect/sdk-nrf-toolchain:v3.1.0
@@ -154,6 +155,28 @@ jobs:
             echo "::error::la rafale doit etre dans la variante d'essai, et seulement la"; exit 1
           fi
           cp build_tag_essai/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/essai_tag_${vt}.hex
+          # Erratum 246 de la puce (350 uA de trop en veille, par moments) : son contournement doit etre dans les deux
+          # images. On y cherche l'adresse du registre ecrit au demarrage (docs/AMELIORATIONS.md, section 10).
+          for b in build_tag build_tag_essai; do
+            python3 -c "import sys; sys.exit(0 if bytes.fromhex('84ac0740') in open('$b/zephyr/zephyr.bin', 'rb').read() else 1)" \
+              || { echo "::error::firmware du tag ($b) : le contournement de l'erratum 246 n'est pas dans l'image"; exit 1; }
+          done
+          # Emetteur d'essai (cinquieme carte voie, nRF52840) : les trames d'un tag a puissance connue, radio pilotee
+          # directement comme le tag. Pas de chargeur de demarrage : l'image doit commencer au debut de la memoire.
+          # Jamais publie avec une etiquette, seulement joint a la compilation, avec sa variante a rafale.
+          ve=$(lire emetteur)
+          west build -b frelons_e73/nrf52840 -d build_emetteur $GITHUB_WORKSPACE/kit/firmware/emetteur --no-sysbuild -- -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware
+          grep -E '^CONFIG_(BT|BOOTLOADER_MCUBOOT|FLASH_LOAD_OFFSET|SYS_CLOCK_TICKS_PER_SEC|CLOCK_CONTROL_NRF_K32SRC_RC|CLOCK_CONTROL_NRF_K32SRC_RC_CALIBRATION|EMETTEUR_NUMERO)=' build_emetteur/zephyr/.config || true
+          if ! grep -q '^CONFIG_FLASH_LOAD_OFFSET=0x0$' build_emetteur/zephyr/.config || grep -qE '^CONFIG_(BT|BOOTLOADER_MCUBOOT)=y' build_emetteur/zephyr/.config; then
+            echo "::error::emetteur d'essai : l'image doit commencer au debut de la memoire, sans chargeur de demarrage ni pile Bluetooth"; exit 1
+          fi
+          cp build_emetteur/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/emetteur_${ve}.hex
+          west build -b frelons_e73/nrf52840 -d build_emetteur_rafale $GITHUB_WORKSPACE/kit/firmware/emetteur --no-sysbuild -- -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware \
+            -DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/kit/firmware/emetteur/rafale.conf
+          if ! grep -q '^CONFIG_EMETTEUR_RAFALE=y' build_emetteur_rafale/zephyr/.config || grep -q '^CONFIG_EMETTEUR_RAFALE=y' build_emetteur/zephyr/.config; then
+            echo "::error::emetteur d'essai : la rafale doit etre dans sa variante, et seulement la"; exit 1
+          fi
+          cp build_emetteur_rafale/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/emetteur_rafale_${ve}.hex
           ZEPHYR_SDK_INSTALL_DIR=$RUNNER_TEMP/zephyr-sdk-0.17.1 west build -b frelons_chargeur -d build_chg $GITHUB_WORKSPACE/kit/firmware/chargeur --no-sysbuild -- \
             -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware -DZEPHYR_EXTRA_MODULES=$PWD/modules/hal/wch
           cp build_chg/zephyr/zephyr.bin $GITHUB_WORKSPACE/sortie/chargeur_${vc}.bin

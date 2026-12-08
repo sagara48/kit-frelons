@@ -1,0 +1,16 @@
+# Emetteur d'essai : options propres a ce firmware
+config EMETTEUR_NUMERO
+	int "Numero de tag annonce quand la carte n'en a pas recu a la programmation"
+	range 1 250
+	default 250
+	help
+	  programmer.py ecrit le numero (et la cle du kit) dans l'UICR, comme pour un tag. Sans lui, l'emetteur
+	  s'annonce sous ce numero.
+
+config EMETTEUR_RAFALE
+	bool "Rafale de porteuse pure a chaque cycle (essai de l'ecoute a bande etroite)"
+	help
+	  La meme rafale que la variante d'essai du tag : 0,25 ms de porteuse non modulee entre deux trames, sur
+	  2476 MHz + (numero modulo 3). Voir docs/ESSAI_BANDE_ETROITE.md.
+
+source "Kconfig.zephyr"

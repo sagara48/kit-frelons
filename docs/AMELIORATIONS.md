@@ -10,7 +10,7 @@ les propositions sont donc classées par le moment où elles peuvent se faire, p
    l'écran et, s'il est encore temps, le portatif. La charge marche alors avec un câble USB-C → USB-C dans les deux sens.
 2. **Pour ne pas dépendre des tags** : un émetteur d'essai, sur la cinquième carte voie. Il envoie les mêmes trames
    qu'un tag, à une puissance connue, sur une alimentation ordinaire. Toit, portatif et appli peuvent être essayés et
-   la portée mesurée dès l'arrivée des cartes, que les tags tiennent ou non sur leur pile.
+   la portée mesurée dès l'arrivée des cartes, que les tags tiennent ou non sur leur pile. **Son firmware est écrit** (§ 2).
 3. **Portatif** : son GPS reste alimenté quand il est éteint ; à traiter par le firmware si le module accepte une
    mise en veille par commande, sinon par un interrupteur à la prochaine révision.
 4. **Appli** : l'autonomie des tags y était estimée à 49 heures, le calcul en donne 10 à 30. **Corrigé le 8 décembre**
@@ -48,11 +48,13 @@ et un fichier de plus à faire remplacer par PCBWay. À décider carte par carte
   ponts de soudure du script d'origine : un cavalier de 2,54 mm par bit à 0, rien à souder. Il en faut 8 (3 pour AV,
   2 pour DR, 2 pour AR, 1 pour GA), non fournis avec les cartes. Documentation corrigée (`MISE_EN_ROUTE.md`,
   `BROCHAGE.md`, `protocoles/radio_et_bus.md`, `firmware/README_nrf.md`).
-- **Émetteur d'essai sur la cinquième voie.** Cinq cartes voie sont commandées, quatre servent. Un firmware pour la
-  cinquième enverrait les trames d'un tag (un numéro réservé, la puissance au choix) par la prise d'antenne du module,
-  sans passer par le préampli. Usages : vérifier la chaîne toit → appli et portatif → appli sans tag ; mesurer la portée
-  réelle et le diagramme des antennes à puissance connue ; étalonner. Il reste à l'alimenter par son connecteur de bus
-  (5 V) : un câble à faire. À écrire.
+- **Émetteur d'essai sur la cinquième voie.** Cinq cartes voie sont commandées, quatre servent. La cinquième devient un
+  tag de référence : les trames d'un tag au firmware 6, à puissance connue, par la prise d'antenne du module, sans
+  passer par le préampli. Usages : vérifier la chaîne toit → appli et portatif → appli sans tag ; mesurer la portée
+  réelle et le diagramme des antennes ; essayer les ordres ; étalonner. **Écrit le 8 décembre 2026**
+  (`firmware/emetteur`, 1.0.0) : puissance de +8 à −20 dBm par les cavaliers, scénario « nid », écoute des ordres comme
+  un tag. Compilé, essayé sur ordinateur pour ses réglages, jamais sur carte. Il reste le câble d'alimentation à faire
+  (5 V sur le connecteur de bus) et une antenne à prise IPEX. Mode d'emploi : `MISE_EN_ROUTE.md`.
 - **Cap à l'arrêt.** Le firmware du chef sait déjà suivre un gyroscope (MPU-6050 ou LSM6DS3) posé sur le bus des voies
   (`firmware/README_nrf.md`, « Toit : fonctions ajoutées ») ; sans lui, le cap n'existe qu'en roulant. Il manque le
   module (quelques euros) et son câble. À faire après les premiers essais, si les relèvements à l'arrêt comptent.
@@ -166,7 +168,7 @@ suivent sont corrigés en conséquence, et le § 9.7 a été relu contre le firm
 6. **Tag** : le firmware 6.0.0 a déjà le chien de garde, le processeur endormi pendant l'émission et les ordres.
    Restent le canal unique, qui triple les trames utiles ou double presque l'autonomie, et le rythme identique de
    tous les tags (§ 9.7).
-7. **À écrire** : l'émetteur d'essai (§ 2). C'est lui qui permettra de mesurer tout ce qui est calculé ici.
+7. **L'émetteur d'essai** (§ 2) : écrit le 8 décembre. C'est lui qui permettra de mesurer tout ce qui est calculé ici.
 
 ### 9.2 L'écoute des récepteurs
 
@@ -393,7 +395,8 @@ Firmware 5.0.1 : à ne pas programmer.
    firmwares compilent (nRF Connect SDK 3.1.0, Actions GitHub) ; les essais sur ordinateur couvrent la suite des
    canaux et la boucle d'envoi ; le contrôle des protocoles avec l'appli passe. **Rien n'est publié, rien n'a tourné
    sur une carte.**
-2. **L'outil de mesure** : l'émetteur d'essai sur la cinquième voie (§ 2).
+2. **L'outil de mesure** : l'émetteur d'essai sur la cinquième voie (§ 2). **Écrit le 8 décembre 2026**, à essayer
+   dès l'arrivée des cartes.
 3. **Après un premier essai** : toit (voie muette, confirmation de l'image, étalonnage), points gardés du portatif.
 4. **Ensuite, pour la portée et l'autonomie** : canal unique, cycle propre à chaque tag.
 

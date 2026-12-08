@@ -59,6 +59,10 @@ Ce que règle le tag lui-même :
 - **Variante d'essai** (`rafale.conf`) : en plus, une rafale de porteuse pure de 0,25 ms par cycle, à 83 ms de la
   première trame, sur 2476 MHz + (numéro du tag modulo 3). Voir `docs/ESSAI_BANDE_ETROITE.md`.
 
+**Émetteur d'essai** (`firmware/emetteur`, sur une carte voie) : il envoie ces mêmes trames, au même rythme, sous le
+numéro 250 par convention, et écoute les ordres comme un tag. Il annonce toujours +8 dBm et une pile à 2,95 V ; sa
+puissance réelle se règle par cavaliers (+8, 0, −8 ou −20 dBm), sa température est annoncée inconnue.
+
 Côté récepteurs :
 
 - **Écoute en 1M seul** (toit 1.9.0, voies 2.3.0, portatif 1.9.0, nacelle 1.3.0) : le tag n'émet plus en PHY codée,

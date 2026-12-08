@@ -8,6 +8,7 @@
 | `nacelle/` | nacelle du drone | 1.3.0 | `nacelle` | NACELLE-MAJ (bouton tenu 5 s à l'allumage) |
 | `sol/` | dos de l'écran (station au sol) | 1.3.0 | `sol` | SOL-Frelons, SOL-MAJ (commande `maj`) |
 | `tag/` | tag V4.2 (nRF52820) | 6.0.0 | J-Link seulement | aucun (annonce sans nom) |
+| `emetteur/` | émetteur d'essai, sur une carte voie | 1.0.0 | J-Link seulement | aucun (trames d'un tag, numéro 250) |
 | `chargeur/` | chargeur 6 places (CH32V003) | 1.0.0 | WCH-LinkE seulement | — |
 
 Versions du dépôt au 8 décembre 2026 ; celles qui sont publiées sont dans les versions GitHub (`docs/PUBLICATION.md`).
@@ -154,6 +155,22 @@ python3 firmware/tag/programmer.py tag_6.0.0.hex 12      # numéro 12 ; le scrip
   - fin de vie (cycles 3 puis 10 fois plus espacés sous 2,4 V puis 2,1 V, extinction sous 2,0 V) ;
   - ralenti sur le chargeur.
 - **À vérifier au premier tag :** les billes C7 et D7 sont supposées être P0.00 (capteur de lumière) et P0.01 (chargeur). Le tag doit afficher « nid » dans le noir et « sur chargeur » une fois posé.
+
+## Émetteur d'essai
+
+`firmware/emetteur` (1.0.0, jamais essayé sur carte) fait de la cinquième carte voie un tag de référence : les trames
+du firmware 6, construites par le même code que le tag (`tag/src/logique.h`), au même rythme, avec la même écoute des
+ordres. Radio pilotée directement, pas de Bluetooth ni de chargeur de démarrage : programmation au J-Link par
+`tag/programmer.py`.
+
+- **Puissance** par les cavaliers de J5 : +8, 0, −8 ou −20 dBm. La trame annonce toujours +8 dBm, donc baisser la
+  puissance revient à éloigner l'émetteur de 8, 16 ou 28 dB.
+- **Scénario « nid »** (cavalier ID2) : 3 min dehors, 1 min au nid, en boucle, avec le chrono du tag.
+- **Ordres** : ping, recherche, fin, extinction, signés par le code du kit si la carte l'a reçu.
+- **Antenne** : sur la prise du module, câble du préampli retiré. Mode d'emploi : `docs/MISE_EN_ROUTE.md`,
+  « Émetteur d'essai ».
+- Chaque compilation joint `emetteur_1.0.0.hex` et `emetteur_rafale_1.0.0.hex` (Actions → « Firmwares nRF » →
+  `tag_chargeur`). Aucun n'est publié avec une étiquette.
 
 ## Chargeur
 
