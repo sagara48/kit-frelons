@@ -2,12 +2,12 @@
 
 | Dossier | Appareil | Version | Paquet (appli) | Nom Bluetooth |
 |---|---|---|---|---|
-| `chef/` | toit, carte principale | 1.5.0 | `chef` → toit | TOIT-Frelons |
-| `voie/` | toit, 4 voies directives | 2.0.0 | `voie` | VOIE-AV/DR/AR/GA-MAJ (mise à jour) |
-| `rx_v2/` | récepteur portatif (le nom du dossier est celui que l'appli attend dans le paquet) | 1.5.0 | `rx_v2` → portatif | RX-Frelons |
-| `nacelle/` | nacelle du drone | 1.0.0 | `nacelle` | NACELLE-MAJ (bouton tenu 5 s à l'allumage) |
-| `sol/` | dos de l'écran (station au sol) | 1.0.0 | `sol` | SOL-Frelons, SOL-MAJ (commande `maj`) |
-| `tag/` | tag V4.2 (nRF52820) | 3.0.0 | J-Link seulement | aucun (annonce sans nom) |
+| `chef/` | toit, carte principale | 1.8.0 | `chef` → toit | TOIT-Frelons |
+| `voie/` | toit, 4 voies directives | 2.2.0 | `voie` | VOIE-AV/DR/AR/GA-MAJ (mise à jour) |
+| `rx_v2/` | récepteur portatif (le nom du dossier est celui que l'appli attend dans le paquet) | 1.9.0 (non publiée ; 1.8.0 publiée) | `rx_v2` → portatif | RX-Frelons |
+| `nacelle/` | nacelle du drone | 1.2.0 | `nacelle` | NACELLE-MAJ (bouton tenu 5 s à l'allumage) |
+| `sol/` | dos de l'écran (station au sol) | 1.2.0 | `sol` | SOL-Frelons, SOL-MAJ (commande `maj`) |
+| `tag/` | tag V4.2 (nRF52820) | 5.0.1 (à corriger avant la série, voir « Tags ») | J-Link seulement | aucun (annonce sans nom) |
 | `chargeur/` | chargeur 6 places (CH32V003) | 1.0.0 | WCH-LinkE seulement | — |
 
 Code commun : `commun/` (trames des tags, ordres, SHA-256/HMAC, liaison Bluetooth sécurisée `lien.c`). Carte : `boards/frelons/frelons_e73`.
@@ -30,7 +30,7 @@ nrfjprog --program chef_1.5.0_complet_jlink.hex --verify --reset
 ```
 
 Ensuite, les mises à jour passent par l'appli en Bluetooth (`*_maj.zip`). Pour les voies : programmer chaque voie
-au J-Link avec `voie_2.0.0_complet_jlink.hex` (l'identité AV/DR/AR/GA vient des ponts de soudure ID0–ID2).
+au J-Link avec `voie_2.0.0_complet_jlink.hex` (l'identité AV/DR/AR/GA vient des cavaliers posés sur J5, bits ID0 à ID2).
 
 ## Portatif : boutons et pages
 

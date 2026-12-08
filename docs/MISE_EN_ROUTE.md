@@ -36,7 +36,7 @@ et les autres cartes ne se chargent que dans un sens de la fiche (défaut d'empr
 
 **Voies (×4) et chef**
 - [ ] 3,3 V présent (3,25 à 3,35 V) sur chaque carte.
-- [ ] Ponts d'identité soudés selon le tableau des voies.
+- [ ] Cavaliers d'identité posés sur J5 selon le tableau des voies (8 cavaliers de 2,54 mm, non fournis avec les cartes).
 - [ ] Programmation J-Link de chaque carte, tableaux « Toit » plus bas.
 - [ ] Câbles des voies : même ordre aux deux bouts (câble droit).
 
@@ -101,15 +101,18 @@ quand l'appli ou l'écran est connecté.
 
 ## Toit : voies
 
-Programmer chacune des 4 voies avec `voie_2.0.0_complet_jlink.hex`. L'identité vient des ponts de soudure
-ID0 (P1.11), ID1 (P1.10) et ID2 (P0.28). Un pont soudé vaut 0. On lit l'identité dans `V` comme v0 à v3.
+Programmer chacune des 4 voies avec `voie_2.0.0_complet_jlink.hex`. L'identité vient des cavaliers posés sur J5,
+connecteur à 2 × 3 broches des cartes commandées (le script d'origine prévoyait des ponts de soudure JP1 à JP3) :
+ID0 (P1.11), ID1 (P1.10) et ID2 (P0.28), chacun en face d'une broche de masse. Un cavalier posé vaut 0, rien à souder.
+Carte vue de dessus, connecteur SMA en haut, les trois paires de J5 sont de gauche à droite ID2, ID1, ID0 (relevé dans
+le cuivre). On lit l'identité dans `V` comme v0 à v3.
 
-| Voie | Ponts soudés (ID2 ID1 ID0) | Adresse I2C |
+| Voie | Cavaliers posés (ID2 ID1 ID0) | Adresse I2C |
 |---|---|---|
-| AV | ID0, ID1 et ID2 soudés (000) | 0x30 |
-| DR | ID1 et ID2 soudés (001) | 0x31 |
-| AR | ID0 et ID2 soudés (010) | 0x32 |
-| GA | ID2 soudé (011) | 0x33 |
+| AV | ID0, ID1 et ID2 (000) | 0x30 |
+| DR | ID1 et ID2 (001) | 0x31 |
+| AR | ID0 et ID2 (010) | 0x32 |
+| GA | ID2 seul (011) | 0x33 |
 
 **Une fois les 4 voies branchées au chef :**
 - la ligne `V` montre `fw=2` pour chaque voie ;

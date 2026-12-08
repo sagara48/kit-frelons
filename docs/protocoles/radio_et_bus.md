@@ -82,7 +82,8 @@ l'octet 9 de ses propres annonces. L'émetteur répond alors à l'appli `K,TAG,<
 ## 3. Bus du toit : chef ↔ voies (I2C, 100 kHz)
 
 Le connecteur JST PH 6 points porte : VSYS, RST, GND, SCL, SDA, SYNC. Adresse d'une voie : 0x30 + ID. L'ID (0 à 3)
-est réglé par les ponts JP1 à JP3 :
+est réglé par les cavaliers du connecteur J5 des cartes commandées (ponts de soudure JP1 à JP3 sur le script d'origine),
+un cavalier posé valant 0 (`docs/MISE_EN_ROUTE.md`, « Toit : voies ») :
 
 | ID | Voie |
 |---|---|

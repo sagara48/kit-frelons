@@ -60,17 +60,18 @@ Connecteurs des voies J3 à J6 (JST PH 6 points, câble droit), même brochage q
 
 ## Toit, carte voie (`toit_voie`, × 4 identiques)
 
-Source : le script de dessin `toit_voie/voie_pcb.py` (avec les noms des signaux), la nomenclature et le placement. Les Gerber
-de la voie n'ont pas été retrouvés.
+Source : le script de dessin `toit_voie/voie_pcb.py` (avec les noms des signaux), la nomenclature et le placement, puis les
+Gerber de la commande (`toit_voie/gerber/`). Ceux-ci portent, à la place des ponts de soudure JP1 à JP3 du script, un
+connecteur J5 à 2 × 3 broches : l'identité se règle par des cavaliers, sans soudure.
 
 | Fonction | Broche nRF52840 | Remarque |
 |---|---|---|
 | I2C esclave : SDA | P0.04 | adresse 0x30 + ID |
 | I2C esclave : SCL | P0.12 | |
 | SYNC (venant du chef) | P0.03 | |
-| ID bit 0 (JP1) | P1.11 | pont de soudure vers GND = 0 : rappel interne, ouvert = 1 |
-| ID bit 1 (JP2) | P1.10 | |
-| ID bit 2 (JP3) | P0.28 | |
+| ID bit 0 (J5, paire de droite) | P1.11 | cavalier vers la masse = 0 ; rappel interne, sans cavalier = 1 |
+| ID bit 1 (J5, paire du milieu) | P1.10 | |
+| ID bit 2 (J5, paire de gauche) | P0.28 | carte vue de dessus, SMA en haut |
 | LED d'activité | P0.29 | active à l'état haut, 1 kΩ |
 | RESET | P0.18 (pastille 26) | relié au RST du connecteur |
 | Préampli SKY65405 | toujours alimenté | SMA (panneau patch) → préampli → U.FL → IPEX du module |
