@@ -22,7 +22,7 @@ Protocoles : `docs/protocoles/radio_et_bus.md` et `appli/src/proto/toit.ts` (ré
 
 Toit 1.9.0 (chef) et 2.3.0 (voies), portatif 1.9.0, nacelle et dos de l'écran 1.3.0, tag 6.0.0. Compilées, essayées sur
 ordinateur pour leur logique (`firmware/essais`), jamais sur les cartes. Raisons : `docs/ETUDE_RADIO_TAG.md` pour le
-tag, `docs/AMELIORATIONS.md`, § 9, pour les récepteurs.
+tag, `docs/AMELIORATIONS.md`, § 9 à 12, pour le reste.
 
 - **Tag 6.0.0** : radio pilotée directement, un paquet à la fois, plus de PHY codée (section « Tags »).
 - **Écoute des tags en 1M seul**, sans interruption, sur le toit, le portatif et la nacelle (`ECOUTE_CODEE` à 0 dans
