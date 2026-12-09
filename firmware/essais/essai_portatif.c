@@ -17,6 +17,30 @@
 #ifndef SEUIL
 #define SEUIL -100                                          /* marches loin du depart : niveau sous lequel une trame n'est pas recue (dBm) */
 #endif
+/* Autres options des marches loin du depart, pour eprouver la correction des trames manquees (docs/AMELIORATIONS.md,
+ * section 13) ; sans elles, rien ne change :
+ *   -DRAYLEIGH=1    evanouissement de Rayleigh (puissance exponentielle) au lieu d'un bruit normal de BRUIT dB ;
+ *   -DDOUX=4        seuil de reception progressif, sur 4 dB autour de SEUIL, au lieu d'un seuil net ;
+ *   -DPERTE=0.3     30 % des trames perdues en plus, quel que soit leur niveau (radio occupee, brouillage) ;
+ *   -DPERTE_ZONE=0.5  la meme perte, mais seulement entre 200 et 400 m du nid ;
+ *   -DPOINTAGE_LENT=1  l'erreur de pointage de l'antenne varie lentement (quelques secondes) au lieu de changer a
+ *                   chaque trame.
+ * Et pour rx_v2/src/est.c : -DDISPERSION=0 (pas de correction), 5, 7, 8 (autre dispersion supposee). */
+#ifndef RAYLEIGH
+#define RAYLEIGH 0
+#endif
+#ifndef DOUX
+#define DOUX 0
+#endif
+#ifndef PERTE
+#define PERTE 0
+#endif
+#ifndef PERTE_ZONE
+#define PERTE_ZONE 0
+#endif
+#ifndef POINTAGE_LENT
+#define POINTAGE_LENT 0
+#endif
 
 int64_t essai_ms;
 cfg_t g_cfg = { .nexp = 2.5f, .tag = 7 };
@@ -199,7 +223,16 @@ static double niveau_loin(double x, double y, double cap, double tx, double ty)
 	double d = hypot(tx - x, ty - y); if (d < 1) d = 1;
 	double b = atan2(tx - x, ty - y) * 180 / M_PI, e = fmod(cap - b + 540, 360) - 180;
 	double ant = -3 * pow(2 * e / 60, 2); if (ant < -15) ant = -15;
-	return -40 - 20 * log10(d) + ant + BRUIT * gauss(&graine);
+	double hasard = RAYLEIGH ? 10 * log10(-log(alea01(&graine) + 1e-12)) + 2.51 : BRUIT * gauss(&graine);   /* moyenne nulle en dB */
+	return -40 - 20 * log10(d) + ant + hasard;
+}
+/* la trame de niveau v est-elle recue, a la distance d du nid ? */
+static bool trame_recue(double v, double d)
+{
+	if (DOUX > 0 ? alea01(&graine) >= 1 / (1 + exp(-(v - (SEUIL)) * 4.4 / (DOUX + 1e-9))) : v <= SEUIL) return false;
+	if (PERTE > 0 && alea01(&graine) < PERTE) return false;
+	if (PERTE_ZONE > 0 && d > 200 && d < 400 && alea01(&graine) < PERTE_ZONE) return false;
+	return true;
 }
 /* le groupe de trames numero i d'un tag (une demi-seconde apres le precedent) ; phase : decalage des deux horloges (ms) */
 static int groupe_emis(int i, double phase, double x, double y, double cap, double tx, double ty)
@@ -209,7 +242,7 @@ static int groupe_emis(int i, double phase, double x, double y, double cap, doub
 		double t = phase + i * 500.25 + c * 500.0 / 3;          /* 0,05 % d'ecart entre les deux horloges */
 		if ((long)floor(t / 60) % 3 != c) continue;             /* le portatif est sur un autre canal */
 		double v = niveau_loin(x, y, cap, tx, ty);
-		if (v <= SEUIL) continue;
+		if (!trame_recue(v, hypot(tx - x, ty - y))) continue;
 		essai_ms = debut + (int64_t)(c * 500.0 / 3);
 		est_mesure(g_gps.lat, g_gps.lon, (float)v, 0, (uint8_t)i); n++;
 	}
@@ -230,7 +263,9 @@ static double marche_loin(double x0, double y0, double tx, double ty, int pas_ma
 		}
 		x += 0.5 * sin(cap * M_PI / 180); y += 0.5 * cos(cap * M_PI / 180);
 		placer(x, y);
-		double ant = atan2(tx - x, ty - y) * 180 / M_PI + ANT * gauss(&graine);
+		static double pointage;
+		pointage = POINTAGE_LENT ? 0.9 * pointage + 0.436 * ANT * gauss(&graine) : ANT * gauss(&graine);   /* meme ecart-type */
+		double ant = atan2(tx - x, ty - y) * 180 / M_PI + pointage;
 		g_cap = (float)fmod(ant + 720, 360);
 		groupe_emis(i, phase, x, y, ant, tx, ty);
 		for (int q = 0; q < 5; q++) est_pas();
@@ -256,14 +291,15 @@ static void essai_marche_loin(void)
 	qsort(ds, 12, sizeof ds[0], cmpd); qsort(d100, 12, sizeof d100[0], cmpd);
 	printf("  marche vers un nid a 900 m du depart : ecart median %.0f m, pire %.0f m, %d/12 validees, %d au-dela de 2 fois l'erreur annoncee\n", ds[6], ds[11], valides, menteuses);
 	printf("  la meme, quand le marcheur arrive a 100 m du nid : ecart median %.0f m, pire %.0f m\n", d100[6], d100[11]);
-	VERIF(valides >= 11, "nid a 900 m du depart : seulement %d/12 estimations validees", valides);
 	VERIF(menteuses == 0, "nid a 900 m du depart : %d estimations validees a plus de 2 fois l'erreur annoncee", menteuses);
-#if SEUIL > -150
-	VERIF(ds[6] < 25 && ds[11] < 45, "nid a 900 m du depart : ecart median %.0f m, pire %.0f m", ds[6], ds[11]);
-	VERIF(d100[6] < 70, "nid a 900 m du depart, marcheur a 100 m du nid : ecart median %.0f m", d100[6]);
-#else
-	VERIF(ds[6] < 12 && ds[11] < 25, "sans trame perdue : ecart median %.0f m, pire %.0f m", ds[6], ds[11]);
-#endif
+	/* les seuils qui suivent valent pour la marche de reference ; avec une option, les nombres affiches suffisent */
+	bool reference = SEUIL == -100 && BRUIT == 6 && ANT == 40 && !RAYLEIGH && DOUX == 0 && PERTE == 0 && PERTE_ZONE == 0 && !POINTAGE_LENT;
+	if (reference) {
+		VERIF(valides >= 11, "nid a 900 m du depart : seulement %d/12 estimations validees", valides);
+		VERIF(ds[6] < 25 && ds[11] < 45, "nid a 900 m du depart : ecart median %.0f m, pire %.0f m", ds[6], ds[11]);
+		VERIF(d100[6] < 70, "nid a 900 m du depart, marcheur a 100 m du nid : ecart median %.0f m", d100[6]);
+	}
+	if (SEUIL <= -150 && BRUIT == 6 && ANT == 40) VERIF(ds[6] < 12 && ds[11] < 25, "sans trame perdue : ecart median %.0f m, pire %.0f m", ds[6], ds[11]);
 	/* une heure et demie de marche autour du nid sans s'en approcher a moins de 100 m : plus de mesures que la memoire
 	 * n'en garde, et plusieurs recentrages ; l'estimation reste a sa place et ne se dit pas fiable a tort */
 	double d = marche_loin(tx + 350, ty - 200, tx, ty, 10800, false);
