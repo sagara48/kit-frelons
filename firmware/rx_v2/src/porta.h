@@ -112,7 +112,13 @@ bool tour_nid(double *lat, double *lon, float *err);
 typedef struct { bool ok; double lat, lon; float err; int n; float marche; } est_t;
 extern est_t g_est;
 void est_raz(void);
-void est_mesure(double lat, double lon, float niveau, float p1m);
+void est_mesure(double lat, double lon, float niveau, float p1m, uint8_t seq);   /* seq : compteur de la trame */
+float est_part(void);             /* trames recues par groupe emis, -1 si inconnu (essais) */
+/* trames que le portatif recoit par groupe emis quand le signal est fort : il ecoute un canal a la fois, 60 ms chacun,
+ * et radio.c regroupe les receptions d'un meme groupe a moins de 120 ms. Tag au rythme normal, et tag en recherche a
+ * cadence double (4 groupes par seconde). essai_portatif.c les recalcule d'apres le plan du tag (tag/src/logique.h). */
+#define EST_PAR_GROUPE 1.0f
+#define EST_PAR_GROUPE_RAPIDE 0.62f
 void est_tick(void);              /* 1 Hz */
 void est_pas(void);               /* 10 Hz : reconstruction de la grille, une mesure gardee a la fois */
 

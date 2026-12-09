@@ -8,7 +8,20 @@
  * garde les sommes des residus r = N + 10 n log10(d) ; P1m s'en deduit (moyenne, bornee a [-75, -35] dBm, ou a +-6 dB
  * de la valeur etalonnee du tag) et l'ecart quadratique dit si la case explique les mesures. Vraisemblance exp(-e / 2 s^2), s = bruit
  * estime (au moins 6 dB) ; position = moyenne ponderee, erreur = ecart-type de la zone. Comme nid3D de l'appli, en 2D.
- * Une mesure toutes les 2 s au plus (moyenne des trames), seulement apres 3 m de marche. Ligne « est » toutes les 5 s. */
+ * Une mesure toutes les 2 s au plus (moyenne des trames), seulement apres 3 m de marche. Ligne « est » toutes les 5 s.
+ *
+ * Trames manquees. Pres de la limite de portee, seules les trames les plus fortes sont recues : leur moyenne depasse
+ * le niveau reel, le tag parait plus pres qu'il n'est, et ces mesures tirent le nid vers le marcheur. Le compteur des
+ * trames (un par groupe de trois canaux) dit combien de groupes le tag a emis : la part recue donne la correction.
+ * Si seule la part p la plus forte d'une loi normale d'ecart-type s passe, sa moyenne depasse la vraie de
+ * s f(z) / p, avec z le seuil tel que p = 1 - F(z) (f, F : densite et repartition de la loi normale).
+ *   - s = 6 dB : dispersion supposee des trames d'un meme endroit (a mesurer sur le terrain, trames brutes « f ») ;
+ *   - p : trames recues par groupe emis, sur les 18 derniers groupes (9 s). A fort signal le portatif, qui ecoute un
+ *     canal a la fois, recoit en moyenne une trame par groupe ; 0,62 quand le tag est en recherche a cadence double
+ *     (4 groupes par seconde ; essai_portatif.c le recalcule d'apres le plan du tag) ;
+ *   - au-dessus de -72 dBm aucune correction, et la correction entiere seulement sous -80 dBm : a fort niveau, des
+ *     trames qui manquent ont une autre cause (radio occupee par un ordre ou par le telephone, brouillage).
+ * Peser moins ces mesures au lieu de les corriger ne sert presque a rien : loin du nid, elles le sont toutes. */
 #include "porta.h"
 #include <math.h>
 #include <string.h>
@@ -30,12 +43,21 @@ static mesure_t M[NM]; static int nm;
 static int fait;                                         /* mesures gardees deja dans la grille ; moins que nm : reconstruction en cours */
 static int tag_est = -1; static float p1m_tag;
 static float acc, acc_s, acc_c; static int nacc, ncap; static int64_t dern_mes;
+#define HIST 18                                          /* groupes de trames observes */
+#ifndef DISPERSION
+#define DISPERSION 6.0f                                  /* dB ; 0 : pas de correction (essais : pour comparer) */
+#endif
+static uint8_t recu[HIST];                               /* trames recues dans chacun des derniers groupes emis */
+static int hn, hi;                                       /* groupes connus, place du dernier */
+static uint8_t seq_d; static int64_t seq_ms; static bool seq_ok;   /* derniere trame : compteur, instant */
+static int grp_fen;                                      /* groupes emis depuis la mesure precedente */
 static double dern_lat, dern_lon; static bool dern_ok;
 
 void est_raz(void)
 {
 	init = false; g_est = (est_t){ 0 }; nacc = ncap = 0; acc = acc_s = acc_c = 0; dern_ok = false; N = 0;
 	nm = fait = 0; cx = cy = 0;
+	hn = hi = grp_fen = 0; seq_ok = false; memset(recu, 0, sizeof recu);
 	memset(S1, 0, sizeof S1); memset(S2, 0, sizeof S2);
 }
 
@@ -86,20 +108,69 @@ static float ecart_case(int i, int j)
 	return e < 0 ? 0 : e;
 }
 
-void est_mesure(double lat, double lon, float niveau, float p1m)
+/* ---------- trames manquees ---------- */
+static void groupe(uint8_t trames) { hi = (hi + 1) % HIST; recu[hi] = trames; if (hn < HIST) hn++; }
+/* une trame du tag suivi, de compteur seq : les groupes emis depuis la precedente et non recus comptent pour zero */
+static void compter(uint8_t seq)
+{
+	int64_t t = k_uptime_get();
+	int g = (uint8_t)(seq - seq_d);
+	/* premiere trame, silence d'une minute, ou saut du compteur que le temps ecoule n'explique pas (4 groupes par
+	 * seconde au plus ; tag redemarre) : ce qui precede ne dit plus rien */
+	if (!seq_ok || t - seq_ms > 60000 || g > (t - seq_ms) / 230 + 2) { hn = 0; g = 1; }
+	if (g == 0) { if (recu[hi] < 255) recu[hi]++; }            /* autre canal du meme groupe */
+	else {
+		grp_fen += g;
+		if (g > HIST) g = HIST;
+		while (--g) groupe(0);
+		groupe(1);
+	}
+	seq_d = seq; seq_ms = t; seq_ok = true;
+}
+/* Trames recues par groupe emis, sur les derniers groupes. Le groupe de la trame qui vient d'arriver compte : il
+ * compense les groupes manques juste avant elle, qu'on ne voit qu'a son arrivee. Le tout premier groupe connu, lui, ne
+ * compte pas : il est recu par construction. -1 tant qu'on connait moins de 4 groupes apres lui. */
+float est_part(void)
+{
+	int n = hn < HIST ? hn - 1 : HIST, s = 0;
+	if (n < 4) return -1;
+	for (int k = 0; k < n; k++) s += recu[(hi + HIST - k) % HIST];
+	return (float)s / n;
+}
+/* de combien la moyenne des trames recues depasse le niveau reel (dB) ; niv : cette moyenne, p : trames recues par
+ * groupe emis, cadence : groupes emis par seconde */
+static float exces(float niv, float p, float cadence)
+{
+	/* f(z) / p pour p = 0,1 0,2 ... 1 */
+	static const float T[10] = { 1.755f, 1.400f, 1.159f, 0.966f, 0.798f, 0.644f, 0.497f, 0.350f, 0.195f, 0 };
+	if (niv >= -72) return 0;
+	p /= cadence > 3 ? EST_PAR_GROUPE_RAPIDE : EST_PAR_GROUPE;
+	if (p >= 1) return 0;
+	if (p < 0.1f) p = 0.1f;
+	int k = (int)(p * 10) - 1; if (k < 0) k = 0;
+	float f = p * 10 - 1 - k;
+	float c = DISPERSION * (T[k] + f * (T[k + 1] - T[k]));
+	return niv <= -80 ? c : c * (-72 - niv) / 8;
+}
+
+void est_mesure(double lat, double lon, float niveau, float p1m, uint8_t seq)
 {
 	if (g_cfg.tag != tag_est) { est_raz(); tag_est = g_cfg.tag; }
+	compter(seq);                                              /* meme sans position : c'est la radio qu'on observe */
 	if (!gps_frais() || g_gps.hdop > 5) return;
 	if (g_cmp == 1) return;                                     /* boussole perturbee (metal proche) : mesure ecartee */
 	acc += niveau; nacc++;
 	if (g_cap >= 0 && g_cmp == 0) { acc_s += sinf(g_cap * 0.0174533f); acc_c += cosf(g_cap * 0.0174533f); ncap++; }
 	if (k_uptime_get() - dern_mes < 2000) return;
-	dern_mes = k_uptime_get();
-	float niv = acc / nacc;
+	float cadence = grp_fen * 1000.0f / (float)(k_uptime_get() - dern_mes);
+	dern_mes = k_uptime_get(); grp_fen = 0;
+	float niv = acc / nacc, part = est_part();
 	/* cap moyen de l'antenne pendant ces 2 s, s'il est connu tout du long et assez stable */
 	float cap = -1, rr = ncap ? hypotf(acc_s, acc_c) / ncap : 0;
 	if (ncap == nacc && rr > 0.8f) cap = fmodf(atan2f(acc_s, acc_c) * 57.29578f + 360, 360);
 	acc = acc_s = acc_c = 0; nacc = ncap = 0;
+	if (part < 0) return;                                      /* tag entendu depuis 2 s a peine : on ne sait pas encore ce qui manque */
+	niv -= exces(niv, part, cadence);
 	if (!init) { la0 = lat; lo0 = lon; kx = 111320.0 * cos(lat * 0.017453292519943295); init = true; }
 	p1m_tag = p1m;
 	if (dern_ok) {

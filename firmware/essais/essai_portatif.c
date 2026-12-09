@@ -4,6 +4,7 @@
 #include <math.h>
 #include <stdarg.h>
 #include "porta.h"
+#include "logique.h"                                        /* plan d'emission du tag (tag/src) */
 #ifndef P1M
 #define P1M -45
 #endif
@@ -129,7 +130,7 @@ static double une_marche(double p1m_connu, int *n)
 		double ant = atan2(tx - x, ty - y) * 180 / M_PI + ANT * gauss(&graine);   /* antenne a peu pres vers le signal */
 		g_cap = (float)fmod(ant + 720, 360);                   /* la boussole donne la direction de l'antenne */
 		double v = niveau(x, y, ant, tx, ty, BRUIT);
-		if (v > -100) est_mesure(g_gps.lat, g_gps.lon, (float)v, (float)p1m_connu);
+		if (v > -100) est_mesure(g_gps.lat, g_gps.lon, (float)v, (float)p1m_connu, (uint8_t)i);
 		for (int q = 0; q < 5; q++) est_pas();                /* la boucle principale l'appelle dix fois par seconde */
 		if (i % 2 == 0) est_tick();
 	}
@@ -165,7 +166,7 @@ static void essai_marche(void)
 		placer(x, y);
 		g_cap = -1;                                           /* sans boussole : antenne supposee sans direction */
 		double v = niveau(x, y, 0, tx, ty, BRUIT);
-		if (v > -100) est_mesure(g_gps.lat, g_gps.lon, (float)v, 0);
+		if (v > -100) est_mesure(g_gps.lat, g_gps.lon, (float)v, 0, (uint8_t)i);
 		for (int q = 0; q < 5; q++) est_pas();
 		if (i % 2 == 0) est_tick();
 	}
@@ -180,12 +181,19 @@ static void essai_marche(void)
 /* Nid loin du depart, en vue directe : le tag est entendu a pres d'un kilometre (affaiblissement en 20 log d). La
  * grille part de la premiere mesure et ne couvre que 600 m de chaque cote : elle doit suivre le marcheur. On part du
  * point (x0, y0), on marche vers le nid en zigzag a 1 m/s, arret a 15 m du nid ou au bout de `pas_max` demi-secondes.
- * Renvoie l'ecart entre le nid estime et le vrai.
- * Reperes (8 decembre 2026, memes marches) : avec la grille fixe d'avant, ecart median 231 m, pire 496 m, aucune
- * estimation validee ; avec une grille fixe de 2 km de chaque cote, 63 m, 89 m et 12 sur 12, comme ici. Les 50 a
- * 100 m qui restent ne viennent donc pas de la grille : pres de la limite de portee, seules les trames les plus fortes
- * sont recues, et ces mesures trop optimistes tirent le nid vers le depart. Pour le voir : compiler cet essai avec
- * -DSEUIL=-200 (aucune trame perdue : ecart median 4 m, pire 10 m) ou -DANT=5 (antenne bien pointee : 20 m et 27 m). */
+ * Renvoie l'ecart entre le nid estime et le vrai ; loin_a_100 : cet ecart quand le marcheur arrive a 100 m du nid.
+ *
+ * Reception trame par trame, comme sur la carte : toutes les 500 ms le tag emet un groupe de trois trames de meme
+ * compteur (canaux 37, 38, 39 a 0, 167 et 333 ms) ; le portatif ecoute un canal a la fois, 60 ms chacun, et son
+ * horloge glisse par rapport a celle du tag ; chaque trame entendue a son propre evanouissement et n'est recue
+ * qu'au-dessus de SEUIL. Pres de la limite de portee, seules les plus fortes passent : sans correction, ces mesures
+ * trop optimistes tirent le nid vers le marcheur.
+ * Reperes (9 decembre 2026, 12 marches, graine 777 ; ajouter -DDISPERSION=0 a la compilation pour « sans ») :
+ *   sans correction : ecart median 74 m a l'arrivee (pire 95 m), 246 m quand le marcheur est a 100 m du nid ;
+ *   avec            : 8 m (pire 16 m) et 32 m ;
+ *   sans trame perdue (-DSEUIL=-200), avec ou sans correction : 5 m (pire 8 m) et 18 m.
+ * Sur 20 autres graines, avec correction : 6 a 11 m a l'arrivee (pire 25 m), 23 a 44 m a 100 m du nid.
+ * Avec la grille fixe d'avant le 8 decembre, l'ecart median etait de 231 m et aucune estimation n'etait validee. */
 static double niveau_loin(double x, double y, double cap, double tx, double ty)
 {
 	double d = hypot(tx - x, ty - y); if (d < 1) d = 1;
@@ -193,10 +201,26 @@ static double niveau_loin(double x, double y, double cap, double tx, double ty)
 	double ant = -3 * pow(2 * e / 60, 2); if (ant < -15) ant = -15;
 	return -40 - 20 * log10(d) + ant + BRUIT * gauss(&graine);
 }
+/* le groupe de trames numero i d'un tag (une demi-seconde apres le precedent) ; phase : decalage des deux horloges (ms) */
+static int groupe_emis(int i, double phase, double x, double y, double cap, double tx, double ty)
+{
+	int64_t debut = essai_ms; int n = 0;
+	for (int c = 0; c < 3; c++) {
+		double t = phase + i * 500.25 + c * 500.0 / 3;          /* 0,05 % d'ecart entre les deux horloges */
+		if ((long)floor(t / 60) % 3 != c) continue;             /* le portatif est sur un autre canal */
+		double v = niveau_loin(x, y, cap, tx, ty);
+		if (v <= SEUIL) continue;
+		essai_ms = debut + (int64_t)(c * 500.0 / 3);
+		est_mesure(g_gps.lat, g_gps.lon, (float)v, 0, (uint8_t)i); n++;
+	}
+	essai_ms = debut;
+	return n;
+}
+static double loin_a_100;
 static double marche_loin(double x0, double y0, double tx, double ty, int pas_max, bool vers_le_nid)
 {
-	double x = x0, y = y0, cap = 0;
-	est_raz();
+	double x = x0, y = y0, cap = 0, phase = 180 * alea01(&graine);
+	est_raz(); loin_a_100 = -1;
 	for (int i = 0; i < pas_max && (!vers_le_nid || hypot(x - tx, y - ty) > 15); i++) {
 		essai_ms += 500;
 		/* vers le nid en zigzag, ou promenade autour de lui entre 100 et 400 m (longue marche sans s'approcher) */
@@ -208,10 +232,10 @@ static double marche_loin(double x0, double y0, double tx, double ty, int pas_ma
 		placer(x, y);
 		double ant = atan2(tx - x, ty - y) * 180 / M_PI + ANT * gauss(&graine);
 		g_cap = (float)fmod(ant + 720, 360);
-		double v = niveau_loin(x, y, ant, tx, ty);
-		if (v > SEUIL) est_mesure(g_gps.lat, g_gps.lon, (float)v, 0);
+		groupe_emis(i, phase, x, y, ant, tx, ty);
 		for (int q = 0; q < 5; q++) est_pas();
 		if (i % 2 == 0) est_tick();
+		if (loin_a_100 < 0 && hypot(x - tx, y - ty) < 100) loin_a_100 = hypot((g_est.lon - LO) * KX - tx, (g_est.lat - LA) * KY - ty);
 	}
 	for (int q = 0; q < 2 * 600; q++) est_pas();
 	for (int k = 0; k < 5; k++) est_tick();
@@ -221,18 +245,25 @@ static double marche_loin(double x0, double y0, double tx, double ty, int pas_ma
 static void essai_marche_loin(void)
 {
 	float nexp = g_cfg.nexp; g_cfg.nexp = 2.0f;               /* terrain degage : l'exposant appris par l'appli */
-	double tx = 40, ty = 90, ds[12]; int valides = 0, menteuses = 0;
+	double tx = 40, ty = 90, ds[12], d100[12]; int valides = 0, menteuses = 0;
 	/* depart a 900 m du nid, dans 12 directions */
 	for (int k = 0; k < 12; k++) {
 		double a = k * 30 * M_PI / 180;
 		ds[k] = marche_loin(tx + 900 * sin(a), ty + 900 * cos(a), tx, ty, 4800, true);
+		d100[k] = loin_a_100;
 		if (g_est.ok) { valides++; if (ds[k] > 2 * g_est.err + 10) menteuses++; }
 	}
-	qsort(ds, 12, sizeof ds[0], cmpd);
+	qsort(ds, 12, sizeof ds[0], cmpd); qsort(d100, 12, sizeof d100[0], cmpd);
 	printf("  marche vers un nid a 900 m du depart : ecart median %.0f m, pire %.0f m, %d/12 validees, %d au-dela de 2 fois l'erreur annoncee\n", ds[6], ds[11], valides, menteuses);
-	VERIF(valides >= 9, "nid a 900 m du depart : seulement %d/12 estimations validees", valides);
+	printf("  la meme, quand le marcheur arrive a 100 m du nid : ecart median %.0f m, pire %.0f m\n", d100[6], d100[11]);
+	VERIF(valides >= 11, "nid a 900 m du depart : seulement %d/12 estimations validees", valides);
 	VERIF(menteuses == 0, "nid a 900 m du depart : %d estimations validees a plus de 2 fois l'erreur annoncee", menteuses);
-	VERIF(ds[6] < 100 && ds[11] < 150, "nid a 900 m du depart : ecart median %.0f m, pire %.0f m", ds[6], ds[11]);
+#if SEUIL > -150
+	VERIF(ds[6] < 25 && ds[11] < 45, "nid a 900 m du depart : ecart median %.0f m, pire %.0f m", ds[6], ds[11]);
+	VERIF(d100[6] < 70, "nid a 900 m du depart, marcheur a 100 m du nid : ecart median %.0f m", d100[6]);
+#else
+	VERIF(ds[6] < 12 && ds[11] < 25, "sans trame perdue : ecart median %.0f m, pire %.0f m", ds[6], ds[11]);
+#endif
 	/* une heure et demie de marche autour du nid sans s'en approcher a moins de 100 m : plus de mesures que la memoire
 	 * n'en garde, et plusieurs recentrages ; l'estimation reste a sa place et ne se dit pas fiable a tort */
 	double d = marche_loin(tx + 350, ty - 200, tx, ty, 10800, false);
@@ -249,7 +280,7 @@ static void essai_marche_loin(void)
 		placer(x, y);
 		double ant = atan2(tx - x, ty - y) * 180 / M_PI + ANT * gauss(&graine);
 		g_cap = (float)fmod(ant + 720, 360);
-		est_mesure(g_gps.lat, g_gps.lon, (float)niveau_loin(x, y, ant, tx, ty), 0);
+		est_mesure(g_gps.lat, g_gps.lon, (float)niveau_loin(x, y, ant, tx, ty), 0, (uint8_t)i);
 		for (int q = 0; q < 5; q++) est_pas();
 		if (i % 2 == 0) est_tick();
 	}
@@ -261,13 +292,17 @@ static void essai_marche_loin(void)
 	/* pendant une reconstruction, l'estimation affichee ne bouge pas ; elle reprend ensuite avec toutes les mesures gardees */
 	est_t avant_r = { 0 };
 	est_raz();
+	/* le tag est entendu depuis 2 s au point de depart : avant cela, aucune mesure n'est prise (est.c ne sait pas encore
+	 * quelle part des trames lui arrive) */
+	placer(0, 0);
+	for (int k = 0; k < 4; k++) { essai_ms += 500; est_mesure(g_gps.lat, g_gps.lon, (float)niveau_loin(0, 0, atan2(tx, ty) * 180 / M_PI, tx, ty), 0, (uint8_t)k); }
 	for (int i = 0; i <= 60; i++) {                           /* 60 mesures en s'eloignant de 295 m vers l'est, puis la 61e a 305 m */
 		/* chemin en lacets, antenne vers le tag : sur une ligne droite, le nid aurait deux places possibles, de part et
 		 * d'autre du chemin, et l'estimation pourrait passer de l'une a l'autre sans que la grille y soit pour rien */
 		double x = i < 60 ? i * 5.0 : 305, y = 40 * sin(i / 6.0), vers = atan2(tx - x, ty - y) * 180 / M_PI;
 		if (i == 60) { for (int k = 0; k < 5; k++) est_tick(); avant_r = g_est; }   /* estimation sur les 60 premieres */
 		essai_ms += 2500; placer(x, y); g_cap = (float)fmod(vers + 720, 360);
-		est_mesure(g_gps.lat, g_gps.lon, (float)niveau_loin(x, y, vers, tx, ty), 0);   /* la 61e fait recentrer */
+		est_mesure(g_gps.lat, g_gps.lon, (float)niveau_loin(x, y, vers, tx, ty), 0, (uint8_t)(4 + i));   /* la 61e fait recentrer */
 		if (i < 60) { for (int q = 0; q < 5; q++) est_pas(); est_tick(); }
 	}
 	for (int k = 0; k < 10; k++) { est_pas(); est_tick(); }   /* 10 mesures rentrees sur 61 */
@@ -280,13 +315,128 @@ static void essai_marche_loin(void)
 	      distance_m(g_est.lat, g_est.lon, avant_r.lat, avant_r.lon));
 	/* a plus de 16 km de la premiere mesure, le codage des positions ne suit plus : l'estimation repart de la */
 	est_raz();
-	for (int i = 0; i < 20; i++) { essai_ms += 2500; placer(i * 5.0, 0); est_mesure(g_gps.lat, g_gps.lon, -70, 0); est_pas(); }
+	for (int i = 0; i < 24; i++) { essai_ms += 2500; placer(i * 5.0, 0); est_mesure(g_gps.lat, g_gps.lon, -70, 0, (uint8_t)i); est_pas(); }
 	int avant = g_est.n;
-	essai_ms += 2500; placer(20000, 0); est_mesure(g_gps.lat, g_gps.lon, -70, 0);
+	essai_ms += 2500; placer(20000, 0); est_mesure(g_gps.lat, g_gps.lon, -70, 0, 24);
 	VERIF(avant >= 15 && g_est.n == 0, "tres loin du depart : %d mesures avant, %d apres", avant, g_est.n);
-	for (int i = 0; i < 20; i++) { essai_ms += 2500; placer(20000 + i * 5.0, 0); est_mesure(g_gps.lat, g_gps.lon, -70, 0); est_pas(); }
+	for (int i = 0; i < 24; i++) { essai_ms += 2500; placer(20000 + i * 5.0, 0); est_mesure(g_gps.lat, g_gps.lon, -70, 0, (uint8_t)(25 + i)); est_pas(); }
 	VERIF(g_est.n >= 15, "tres loin du depart : l'estimation ne repart pas (%d mesures)", g_est.n);
 	est_raz(); g_cfg.nexp = nexp;
+}
+
+/* ---------- trames manquees (rx_v2/src/est.c) ---------- */
+static float p1m_estime(void) { const char *q = strstr(derniere, "\"p1m\":"); return q ? (float)atof(q + 6) : 0; }
+/* Va-et-vient en lacets entre 30 % et 100 % de la distance `dist` d'un nid, niveaux exacts (ni bruit ni antenne) pour
+ * un tag de niveau `p` a 1 m. Le tag emet un groupe toutes les `ms` millisecondes ; le portatif en recoit `recus` sur
+ * `sur`, regulierement repartis. Renvoie l'ecart du nid estime et, dans *p1m, le niveau a 1 m estime. */
+static double va_et_vient(double p, double dist, int ms, int recus, int sur, float *p1m)
+{
+	float nexp = g_cfg.nexp; g_cfg.nexp = 2.0f;
+	est_raz(); g_cap = -1; essai_ms += 100000;
+	for (int i = 0; i * ms < 900000; i++) {
+		essai_ms += ms;
+		double s = i * ms / 1000.0 * dist / 130, u = fmod(s, 1.4 * dist);   /* 1,5 m/s pour un nid a 200 m */
+		double x = 0.2 * dist * sin(s / (0.1 * dist)), y = u < 0.7 * dist ? u : 1.4 * dist - u;
+		placer(x, y);
+		if ((i * 31) % sur < recus) est_mesure(g_gps.lat, g_gps.lon, (float)(p - 20 * log10(hypot(x, dist - y))), 0, (uint8_t)i);
+		for (int q = 0; q < 5; q++) est_pas();
+		if (i * ms % 1000 == 0) est_tick();
+	}
+	for (int q = 0; q < 2 * 600; q++) est_pas();
+	for (int k = 0; k < 5; k++) est_tick();
+	*p1m = p1m_estime(); g_cfg.nexp = nexp;
+	return hypot((g_est.lon - LO) * KX, (g_est.lat - LA) * KY - dist);
+}
+static void essai_trames_manquees(void)
+{
+	/* part recue, d'apres le compteur des trames */
+	est_raz(); essai_ms += 100000; placer(0, 0);
+	VERIF(est_part() < 0, "part recue connue sans aucune trame (%.2f)", est_part());
+	for (int i = 0; i < 4; i++) { essai_ms += 500; est_mesure(g_gps.lat, g_gps.lon, -90, 0, (uint8_t)i); }
+	VERIF(est_part() < 0, "part recue annoncee apres 4 groupes seulement (%.2f)", est_part());
+	VERIF(g_est.n == 0, "mesure prise sans savoir quelle part des trames arrive (%d)", g_est.n);
+	essai_ms += 1500; est_mesure(g_gps.lat, g_gps.lon, -90, 0, 6);   /* groupes 4 et 5 manques */
+	VERIF(fabsf(est_part() - 4 / 6.0f) < 1e-6f, "4 groupes recus sur 6 apres le premier : part %.2f", est_part());
+	VERIF(g_est.n == 1, "part connue : %d mesure au lieu d'une", g_est.n);
+	for (int i = 7; i < 40; i++) { essai_ms += 500; est_mesure(g_gps.lat, g_gps.lon, -90, 0, (uint8_t)i); }
+	VERIF(fabsf(est_part() - 1) < 1e-6f, "toutes les trames recues : part %.2f", est_part());
+	for (int i = 40; i < 80; i++) { essai_ms += 500; if (i % 2) est_mesure(g_gps.lat, g_gps.lon, -90, 0, (uint8_t)i); }
+	VERIF(fabsf(est_part() - 0.5f) < 1e-6f, "une trame sur deux : part %.2f", est_part());
+	/* deux receptions du meme groupe (deux canaux) comptent deux trames pour un groupe */
+	for (int i = 80; i < 120; i++) {
+		essai_ms += 500;
+		if (i % 2) { est_mesure(g_gps.lat, g_gps.lon, -90, 0, (uint8_t)i); essai_ms += 167; est_mesure(g_gps.lat, g_gps.lon, -90, 0, (uint8_t)i); essai_ms -= 167; }
+	}
+	VERIF(fabsf(est_part() - 1) < 1e-6f, "un groupe sur deux, recu deux fois : part %.2f", est_part());
+	/* le compteur repasse par zero sans que rien ne change */
+	for (int i = 120; i < 300; i++) { essai_ms += 500; if (i % 3) est_mesure(g_gps.lat, g_gps.lon, -90, 0, (uint8_t)i); }
+	VERIF(fabsf(est_part() - 2 / 3.0f) < 0.06f, "deux trames sur trois, compteur passe par zero : part %.2f", est_part());
+	/* long silence dans la minute : les groupes manques comptent */
+	essai_ms += 20000; est_mesure(g_gps.lat, g_gps.lon, -90, 0, (uint8_t)(299 + 40));
+	VERIF(fabsf(est_part() - 1 / 18.0f) < 1e-6f, "une trame apres 20 s de silence : part %.2f", est_part());
+	/* saut du compteur que le temps ecoule n'explique pas (tag redemarre), ou silence de plus d'une minute : on repart de rien */
+	for (int i = 0; i < 20; i++) { essai_ms += 500; est_mesure(g_gps.lat, g_gps.lon, -90, 0, (uint8_t)(100 + i)); }
+	VERIF(est_part() > 0.9f, "20 trames de suite : part %.2f", est_part());
+	essai_ms += 500; est_mesure(g_gps.lat, g_gps.lon, -90, 0, 7);
+	VERIF(est_part() < 0, "tag redemarre : l'ancienne part est gardee (%.2f)", est_part());
+	for (int i = 0; i < 20; i++) { essai_ms += 500; est_mesure(g_gps.lat, g_gps.lon, -90, 0, (uint8_t)(8 + i)); }
+	essai_ms += 61000; est_mesure(g_gps.lat, g_gps.lon, -90, 0, 150);
+	VERIF(est_part() < 0, "silence de plus d'une minute : l'ancienne part est gardee (%.2f)", est_part());
+	/* sans position, les trames sont quand meme comptees */
+	est_raz(); g_gps.hdop = 9;
+	for (int i = 0; i < 20; i++) { essai_ms += 500; est_mesure(g_gps.lat, g_gps.lon, -90, 0, (uint8_t)i); }
+	VERIF(est_part() > 0.9f && g_est.n == 0, "position douteuse : part %.2f, %d mesures", est_part(), g_est.n);
+
+	/* correction du niveau : elle se lit sur le niveau a 1 m estime, et le nid ne doit pas bouger */
+	float tout, moitie, fort, rapide, lent; double e;
+	/* le niveau a 1 m est annonce au decibel pres : -45,3 pour que -45,3 et -50,1 s'arrondissent sans hesiter */
+	e = va_et_vient(-45.3, 200, 500, 2, 2, &tout);
+	VERIF(e < 10 && tout == -45, "toutes les trames : nid a %.0f m, niveau a 1 m %.0f dBm", e, tout);
+	e = va_et_vient(-45.3, 200, 500, 1, 2, &moitie);          /* 0,798 x 6 dB = 4,8 dB */
+	VERIF(e < 10 && moitie == -50, "une trame sur deux, niveau faible : nid a %.0f m, niveau a 1 m %.0f dBm (-50 attendu)", e, moitie);
+	e = va_et_vient(-36, 55, 500, 1, 2, &fort);               /* -60 a -71 dBm : aucune correction */
+	VERIF(e < 8 && fabsf(fort + 36) <= 1.5f, "une trame sur deux, niveau fort : nid a %.0f m, niveau a 1 m %.0f dBm", e, fort);
+	e = va_et_vient(-45.3, 200, 500, 31, 50, &lent);          /* 62 % au rythme normal : il en manque */
+	VERIF(e < 15 && tout - lent >= 2.5f && tout - lent <= 5, "62 %% des trames au rythme normal : nid a %.0f m, niveau a 1 m baisse de %.0f dB (3,7 attendu)", e, tout - lent);
+	e = va_et_vient(-45.3, 200, 250, 31, 50, &rapide);        /* 62 % a 4 groupes par seconde : le compte y est */
+	VERIF(e < 15 && fabsf(rapide + 45) <= 1, "62 %% des trames en recherche a cadence double : nid a %.0f m, niveau a 1 m %.0f dBm", e, rapide);
+	printf("  trames manquees : niveau a 1 m estime %.0f dBm (tout recu), %.0f (une trame sur deux), %.0f (62 %%), %.0f (62 %% en cadence double)\n", tout, moitie, lent, rapide);
+	placer(0, 0); est_raz();
+}
+
+/* Trames que le portatif recoit par groupe emis, a fort signal : le plan du tag (tag/src/logique.h) contre l'ecoute du
+ * portatif (un canal a la fois, 60 ms chacun) et le regroupement de radio.c (receptions d'un meme groupe a moins de
+ * 120 ms). est.c en a besoin pour savoir combien de trames manquent. */
+static double trames_par_groupe(bool rech, int repos_mv, double phase, double derive, double *entendus)
+{
+	situation_t s = { .rech = rech, .repos_mv = repos_mv, .cran_ecoute = 0 };
+	plan_t p; plan_faire(&p, &s);
+	long groupes = 0, appels = 0, grp_entendus = 0; uint8_t seq = 0, p_seq = 0; double p_ms = -1000; bool entendu = false;
+	for (uint32_t c = 0; c < 4000; c++) for (int pas = 0; pas < PAS_PAR_CYCLE; pas++) {
+		int canal = 0; double t = phase + c * (500.0 + derive) + pas * 500.0 / PAS_PAR_CYCLE;
+		int action = plan_pas(&p, c, pas, &canal);
+		if (plan_nouvelle(&p, c, pas)) { seq++; groupes++; entendu = false; }
+		if (action != PAS_TRAME || 37 + (long)floor(t / 60) % 3 != canal) continue;
+		if (!entendu) { entendu = true; grp_entendus++; }
+		if (seq == p_seq && t - p_ms < 120) continue;          /* regroupee avec la reception precedente */
+		p_seq = seq; p_ms = t; appels++;
+	}
+	*entendus = (double)grp_entendus / groupes;
+	return (double)appels / groupes;
+}
+static void essai_plan_du_tag(void)
+{
+	double n = 0, r = 0, gn = 0, gr = 0, g; int k = 0;
+	for (double phase = 0; phase < 180; phase += 7.3) for (double derive = -0.25; derive <= 0.25; derive += 0.25) {
+		n += trames_par_groupe(false, 2800, phase, derive, &g); gn += g;
+		r += trames_par_groupe(true, 2800, phase, derive, &g); gr += g;
+		k++;
+	}
+	n /= k; r /= k; gn /= k; gr /= k;
+	printf("  trames recues par groupe a fort signal : %.2f au rythme normal (%.0f %% des groupes entendus), %.2f en recherche a cadence double (%.0f %%)\n",
+	       n, 100 * gn, r, 100 * gr);
+	VERIF(fabs(n - EST_PAR_GROUPE) < 0.03, "rythme normal : %.3f trame par groupe, est.c suppose %.2f", n, (double)EST_PAR_GROUPE);
+	VERIF(fabs(r - EST_PAR_GROUPE_RAPIDE) < 0.03, "recherche a cadence double : %.3f trame par groupe, est.c suppose %.2f", r, (double)EST_PAR_GROUPE_RAPIDE);
 }
 
 /* Parabole de 24 dBi sur le portatif : NP tours d'une minute (6 deg/s), nid a 300 m dans une direction quelconque.
@@ -426,6 +576,8 @@ int main(void)
 	essai_points_gardes();
 	essai_marche();
 	essai_marche_loin();
+	essai_trames_manquees();
+	essai_plan_du_tag();
 	essai_parabole(); essai_secteur();
 	return BILAN("portatif");
 }
