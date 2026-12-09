@@ -63,6 +63,8 @@ jobs:
           west build -b frelons_e73/nrf52840 -d build $GITHUB_WORKSPACE/kit/firmware/${{ matrix.appli }} --sysbuild -- \
             -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware
           v=$(awk -F' = ' '/MAJOR/{a=$2}/MINOR/{b=$2}/PATCHLEVEL/{c=$2}END{print a"."b"."c}' $GITHUB_WORKSPACE/kit/firmware/${{ matrix.appli }}/VERSION)
+          # plan de memoire calcule par la compilation (chargeur de demarrage, emplacements de l'image, reglages)
+          echo "::group::plan de memoire (${{ matrix.appli }})"; cat build/partitions.yml; echo "::endgroup::"
           # jeux d'annonce : ceux de l'application et ceux du controleur doivent suivre (ordres aux tags : 4 jeux rapides)
           grep -h -E '^CONFIG_BT_(EXT_ADV_MAX_ADV_SET|CTLR_ADV_SET)=' build/${{ matrix.appli }}/zephyr/.config || true
           mkdir -p $GITHUB_WORKSPACE/sortie
