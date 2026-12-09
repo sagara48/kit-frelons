@@ -35,8 +35,9 @@ void trame_suivie(const tagv_t *t, float niveau)
 {
 	led_eclair();
 	tour_trame(niveau);
+	/* toujours appelee : sans position, elle ne mesure rien mais compte la trame (trames manquees, est.c) */
+	est_mesure(g_gps.lat, g_gps.lon, niveau, g_cfg.p1m[t->id], t->p_seq);
 	if (gps_frais()) {
-		est_mesure(g_gps.lat, g_gps.lon, niveau, g_cfg.p1m[t->id], t->p_seq);
 		pas_ajouter(t->id, g_gps.lat, g_gps.lon, t->lisse);
 		mini_ajouter(g_gps.lat, g_gps.lon, t->lisse);
 	}
