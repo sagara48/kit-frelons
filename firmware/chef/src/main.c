@@ -24,7 +24,14 @@ static void cle_poser(const uint8_t *k)
 	if (k) memcpy(g_cfg.cle, k, 32); else memset(g_cfg.cle, 0, 32);
 	g_cfg.cle_ok = k != NULL; cfg_save();
 }
-static const lien_ops_t ops = { .commande = lien_commande, .cle = cle, .cle_poser = cle_poser };
+/* Image a l'essai. Une image recue par Bluetooth demarre d'abord a l'essai : tant que le firmware ne l'a pas validee,
+ * MCUboot remet l'ancienne au demarrage suivant. Elle n'est validee qu'apres une connexion autorisee de l'appli ou de
+ * l'ecran, et par la boucle principale : une image qui demarre mais a qui on ne peut plus parler, donc qu'on ne
+ * pourrait plus remplacer par Bluetooth, ne reste pas (avant : validee des le demarrage). Une image programmee au
+ * J-Link n'a rien a valider. Prix : eteint avant d'avoir revu l'appli ou l'ecran, le toit retrouve l'ancienne version. */
+static volatile bool connexion_autorisee;
+static void autorisee(void) { connexion_autorisee = true; }
+static const lien_ops_t ops = { .commande = lien_commande, .cle = cle, .cle_poser = cle_poser, .autorisee = autorisee };
 
 static void ligne_s(void)
 {
@@ -73,7 +80,7 @@ int main(void)
 	if (bt_enable(NULL)) return 0;                          /* le chien de garde relancera */
 	omni_init();
 	lien_init(&ops);
-	boot_write_img_confirmed();                             /* image demarree correctement : on la garde */
+	bool image_gardee = boot_is_img_confirmed();
 
 	static rapport_t r[NV + 1], lp[NV + 1];
 	int64_t t = k_uptime_get();
@@ -94,6 +101,8 @@ int main(void)
 		if (tour % 5 == 0) { energie_tick(); ligne_s(); }
 		if (tour % 50 == 7 || voies_a_relire()) voies_info();
 		k_mutex_unlock(&g_verrou);
+		/* image a l'essai : gardee une fois l'appli ou l'ecran revus (un essai par seconde si l'ecriture echoue) */
+		if (!image_gardee && connexion_autorisee && tour % 5 == 0) image_gardee = !boot_write_img_confirmed();
 
 		bouton_tick();
 		/* voyant : bref eclat chaque seconde sans liaison, allume avec liaison, eteint pendant une mise a jour possible */

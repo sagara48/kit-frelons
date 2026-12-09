@@ -141,7 +141,7 @@ simulée. **Il n'a jamais tourné sur une carte.**
 | Point | Firmware 5.0.1 | Firmware 6.0.0 |
 |---|---|---|
 | Radio | pile Bluetooth de Zephyr | pilotée directement ; le processeur dort pendant l'émission et l'écoute |
-| Trame courte | les 3 canaux à la suite, toutes les 500 ms | **un seul canal par émission** : les 3 canaux à 167 ms d'intervalle, même compteur ; les récepteurs voient la même chose qu'avant |
+| Trame courte | les 3 canaux à la suite, toutes les 500 ms | **un seul canal par émission** : les 3 canaux à 167 ms d'intervalle, même compteur ; les récepteurs voient la même chose qu'avant. Depuis le 9 décembre, le cycle dure 500 à 515 ms selon le numéro du tag (`AMELIORATIONS.md`, § 13.5) |
 | Entre deux événements radio | — | 83 ms, le temps que la pile recharge les condensateurs (constante de temps 31 ms) |
 | Puissance | selon la tension au repos | part de la tension au repos, baisse d'un cran dès que la tension passe sous 1,9 V **pendant** une émission |
 | Longue portée | PHY codée | supprimée ; la rafale à bande étroite existe en variante d'essai (§ 2.2) |
@@ -214,7 +214,7 @@ Le comparateur d'alimentation, sur lequel reposent la mesure de la pile et toute
 l'horloge rapide tourne (fiche de la puce). C'est le cas partout où le firmware s'en sert : processeur éveillé pour les
 mesures, quartz en marche pendant une émission, une écoute ou un calibrage.
 
-**Ce qui change pour les récepteurs** (toit 1.9.0, voies 2.3.0, portatif 1.9.0, nacelle 1.3.0 ; non publiés) :
+**Ce qui change pour les récepteurs** (toit 1.9.0, voies 2.3.0, portatif 1.9.0, publiés le 9 décembre ; nacelle 1.3.0, non publiée) :
 
 - les ordres partent plus serrés (ci-dessus) ; « loin » et « pres » sont refusés tout de suite ;
 - ils n'écoutent plus la PHY codée. Avant, ils y passaient la moitié de leur temps, et des minutes entières après 10 s

@@ -30,7 +30,8 @@ et les autres cartes ne se chargent que dans un sens de la fiche (défaut d'empr
 - [ ] Programmation au WCH-LinkE, puis tableau « Chargeur » plus bas.
 
 **Tags V4.2 (un par un)**
-- [ ] Programmation à la platine (`programmer.py`), tableau « Tags » plus bas.
+- [ ] Programmation à la platine (`programmer.py`), tableau « Tags » plus bas. Numéros différents modulo 16 pour les
+      tags d'un même kit (1 à 16 par exemple) : c'est le numéro qui fixe le cycle d'émission.
 - [ ] Mesure de consommation (voir « Consommation du tag »).
 - [ ] Posé sur le chargeur : « en charge » sur l'écran du chargeur et drapeau « chargeur » dans l'appli.
 
@@ -70,7 +71,7 @@ et les autres cartes ne se chargent que dans un sens de la fiche (défaut d'empr
 
 ```
 nrfjprog --recover
-nrfjprog --program chef_1.5.0_complet_jlink.hex --verify --reset
+nrfjprog --program chef_1.9.0_complet_jlink.hex --verify --reset
 ```
 
 `--recover` efface tout, y compris l'ancien bootloader signé avec la clé perdue : c'est indispensable une fois. Ensuite,
@@ -92,16 +93,17 @@ quand l'appli ou l'écran est connecté.
 
 | Vérification | Attendu | Sinon |
 |---|---|---|
-| Ligne `V` (version) | `V,1.5.0,1,...` | la connexion se fait mais rien n'arrive : vérifier le code du kit (protection) |
+| Ligne `V` (version) | `V,1.9.0,1,...` | la connexion se fait mais rien n'arrive : vérifier le code du kit (protection) |
 | Ligne `S` chaque seconde | batterie en %, tension 3,5 à 4,2 V | tension à 0 : pont diviseur AIN6 (P0.30) |
 | USB / charge dans `S` | `usb=1` voiture branchée, `charge=1` pendant la charge | `usb` toujours 0 : la détection VBUS n'arrive pas au nRF |
 | GPS (dehors, 1 à 2 min) | `sats` > 4, latitude / longitude non nulles | `sats` toujours 0 : liaison série GPS (TX P1.06 → RXD du GPS, RX P0.10) ; GPS ATGM336H à 9600 bauds |
 | Boîte noire | commande `bn 0` → `K,BN,FIN,0` | rien : mémoire W25Q32 (CS P0.06, bus SPI) |
 | Extinction | contact coupé (USB débranché) : extinction au bout du délai `auto` (10 min par défaut) ; bouton tenu 3 s : extinction | |
+| Mise à jour par l'appli (1.9.0) | le toit redémarre sur la nouvelle version, l'appli s'y reconnecte seule ; après cela, couper puis remettre l'alimentation : la ligne `V` montre toujours la nouvelle version | l'ancienne version est revenue : le toit a été éteint avant que l'appli ou l'écran ne se reconnecte. C'est voulu (`docs/AMELIORATIONS.md`, § 13.2) : refaire la mise à jour et attendre la reconnexion |
 
 ## Toit : voies
 
-Programmer chacune des 4 voies avec `voie_2.0.0_complet_jlink.hex`. L'identité vient des cavaliers posés sur J5,
+Programmer chacune des 4 voies avec `voie_2.3.0_complet_jlink.hex`. L'identité vient des cavaliers posés sur J5,
 connecteur à 2 × 3 broches des cartes commandées (le script d'origine prévoyait des ponts de soudure JP1 à JP3) :
 ID0 (P1.11), ID1 (P1.10) et ID2 (P0.28), chacun en face d'une broche de masse. Un cavalier posé vaut 0, rien à souder.
 Carte vue de dessus, connecteur SMA en haut, les trois paires de J5 sont de gauche à droite ID2, ID1, ID0 (relevé dans
@@ -143,11 +145,12 @@ ancienne version après une coupure n'avait pas validé : vérifier son fil SYNC
 
 | Étape | Attendu | Sinon |
 |---|---|---|
-| Mise sous tension | bip, écran « RX-Frelons 1.5.0 », barre d'état en haut | voir « Écran » ci-dessous |
+| Mise sous tension | bip, écran « RX-Frelons 1.9.0 », barre d'état en haut | voir « Écran » ci-dessous |
 | Boutons | SW1 change de page, SW4 coupe le son (bip), SW4 tenu 3 s éteint, SW4 rallume | |
-| Appli (« RX-Frelons ») | ligne `ver` avec `"fw":"1.5.0"` ; ligne `st` chaque seconde | |
+| Appli (« RX-Frelons ») | ligne `ver` avec `"fw":"1.9.0"` ; ligne `st` chaque seconde | |
 | Batterie | `bat` en %, cohérente | `-1` : jauge MAX17048 absente (I2C P0.04/P0.12, adresse 0x36) |
 | GPS | `fix=1` dehors | `gps ext` / `gps int` depuis l'appli : choix de l'antenne (P1.09) |
+| Mise à jour par l'appli (1.9.0) | au redémarrage, l'écran affiche « Version … à l'essai, connecter l'appli pour la garder », puis « Version … gardée » quand l'appli s'est reconnectée | éteint avant « gardée », le portatif retrouve l'ancienne version : c'est voulu, refaire la mise à jour |
 | Éteint (firmware 1.9.0) | P0.09 à 0 V (côté R19) : préampli coupé. Ampèremètre en série avec l'accu : il ne doit rester que le courant du GPS | P0.09 à 3,3 V : le préampli reste alimenté (12 mA d'après sa fiche) ; courant plus fort : écran ou boussole pas en sommeil |
 
 **Écran** (⚠ contrôleur ST7789V 240 × 320 supposé, module 2" à 8 broches), dans `firmware/rx_v2/app.overlay` :
@@ -190,6 +193,17 @@ regarder la direction donnée. Après un 2e tour à 30-50 m de là, « ajouter l
 de la page Piste doit rester affichée. Tous les 300 m le calcul est refait pendant une minute au plus : l'estimation ne
 bouge pas pendant ce temps, l'écran et les boutons doivent rester vifs. Sinon : le noter, avec la distance parcourue.
 
+**Trames manquées** (firmware 1.9.0 ; `docs/AMELIORATIONS.md`, § 13.3) : près de la limite de portée, le portatif
+abaisse le niveau d'après la part de trames reçues, en supposant 6 dB de dispersion entre les trames d'un même
+endroit. Cette valeur est à mesurer :
+- émetteur d'essai fixe, portatif posé à une distance où toutes les trames arrivent (niveau au-dessus de −80 dBm) ;
+- mode brut (`brut 1` dans le journal de l'appli), 5 minutes ; garder le journal : les lignes `f` portent le niveau et
+  le compteur de chaque trame ;
+- recommencer avec un tag porté à la main, en bougeant.
+
+L'écart type des niveaux dit s'il faut garder 6 dB. Refaire la mesure à la limite de portée donne la part de trames
+reçues en fonction du niveau.
+
 ## Nacelle
 
 | Étape | Attendu | Sinon |
@@ -207,6 +221,11 @@ et le dos de l'écran ne s'entendent pas, ou si la LED clignote vite en continu 
 
 **Portée** : nacelle et dos de l'écran à 2 m, puis éloigner. Le niveau LoRa (champ `rssi_lora` des lignes `D`) doit rester
 au-dessus de -110 dBm. Les coupures sont rattrapées : des lignes `d` arrivent après une coupure.
+
+**Accusés à 22 dBm** (1.3.0 ; `docs/AMELIORATIONS.md`, § 13.6) : en s'éloignant, les lignes `D` doivent continuer
+d'arriver deux fois par seconde jusque près de la limite ; avant, elles passaient à une toutes les 2 s (mode longue
+portée) bien plus tôt. Vérifier aussi que le dos de l'écran ne redémarre pas quand il émet : sa tension d'accu
+(ligne `P`) ne doit pas chuter à chaque trame reçue.
 
 ## Dos de l'écran (SOL)
 
@@ -256,13 +275,27 @@ et l'appli sans dépendre des tags, à mesurer la portée, et à essayer les ord
 |---|---|---|
 | LED | un éclat deux fois par seconde | clignote très vite : le quartz de la radio ne démarre pas ; éteinte : alimentation, programmation |
 | Annonce | le toit ou le portatif voit le tag 250, firmware 6, pile 2,95 V, +8 dBm ; l'appli nRF Connect montre un appareil sans nom, données de fabricant `FFFF 46 52 02 FA…` | rien : antenne branchée sur le module ? |
-| Rythme | portatif en mode brut, tag 250 suivi : environ 120 lignes par minute (§ « Portatif », écoute des tags) | autour de 60 : portatif d'avant le 1.9.0 |
+| Rythme | portatif en mode brut, tag 250 suivi : environ 118 lignes par minute (§ « Portatif », écoute des tags ; le cycle du numéro 250 dure 510 ms) | autour de 60 : portatif d'avant le 1.9.0 |
 | Atténuation | cavalier ID0 posé : le niveau affiché baisse d'environ 8 dB dans les 2 s | inchangé : cavalier, ou broche ID0 |
 | Ordres | `ordre 250 ping` depuis l'appli, toit ou portatif en 1.9.0 : `ok` en 5 à 30 s ; « Recherche » : la LED passe à quatre éclats par seconde pendant 10 min | `echec` : code du kit différent, ou récepteur d'avant le 1.9.0 |
 | Scénario « nid » | cavalier ID2 : « au nid » au bout de 3 min, pendant 1 min ; l'appli compte les sorties et affiche les durées | |
 
 L'ordre « Désactiver » éteint l'émetteur comme un tag : couper puis remettre son alimentation pour le rallumer.
 Variante `emetteur_rafale_1.0.0.hex` : le même, avec la rafale de l'essai à bande étroite (`docs/ESSAI_BANDE_ETROITE.md`).
+
+**Essai du canal unique** (`docs/AMELIORATIONS.md`, § 13.5). La variante `emetteur_canal37_1.0.0.hex` émet ses trois
+trames par cycle sur le canal 37 au lieu d'une par canal. À comparer avec l'émetteur normal, au même endroit et à la
+même puissance :
+
+| Étape | Attendu |
+|---|---|
+| Toit en mode brut (`brut 1`), émetteur normal | environ 2 lignes `R` par seconde pour le tag 250 |
+| Émetteur à canal unique, puis `canal 37` dans le journal de l'appli | message « Toit : ecoute sur le canal 37 seul » ; environ 5 lignes `R` par seconde |
+| `canal 0`, ou redémarrage du toit | message « Toit : ecoute sur les trois canaux » ; les lignes `R` n'arrivent plus qu'une seconde sur trois, quand le toit passe sur le canal 37 |
+| Portatif, émetteur à canal unique | comme avec l'émetteur normal : environ 118 lignes par minute en mode brut |
+
+À noter pendant l'essai : la qualité des relèvements (champ qualité des lignes `R`), la portée, et si les ordres
+passent toujours (`ordre 250 ping`).
 
 ## Tags
 
@@ -281,8 +314,14 @@ python3 programmer.py tag_6.0.0.hex 12        # numéro 12 ; le code du kit est 
 Le script commence par un effacement complet (`nrfjprog --recover`) : une puce neuve est livrée avec l'accès de
 programmation verrouillé, et c'est ce qui l'ouvre.
 
-Le fichier `tag_6.0.0.hex` est joint à chaque compilation (GitHub → Actions → « Firmwares nRF » → `tag_chargeur`), avec
-`essai_tag_6.0.0.hex`, le même firmware plus la rafale de l'essai à bande étroite (`docs/ESSAI_BANDE_ETROITE.md`).
+Le fichier `tag_6.0.0.hex` est publié (GitHub → Releases → `tag-v6.0.0`) et joint à chaque compilation (Actions →
+« Firmwares nRF » → `tag_chargeur`), avec deux variantes d'essai : `essai_tag_6.0.0.hex`, le même firmware plus la
+rafale de l'essai à bande étroite (`docs/ESSAI_BANDE_ETROITE.md`), et `essai_canal37_tag_6.0.0.hex`, toutes les trames
+sur le canal 37 (essai du canal unique, § « Émetteur d'essai »).
+
+**Numéros.** Le cycle d'un tag dépend de son numéro modulo 16 (500 à 515 ms) : des tags suivis ensemble doivent avoir
+des numéros différents modulo 16, sans quoi leurs trames peuvent se brouiller pendant des dizaines de secondes. Avec
+6 tags, les numéros 1 à 6 conviennent ; ne pas donner 1 et 17 à deux tags du même kit.
 
 Brochage V4.2 vérifié sur la table Nordic : capteur de lumière sur P0.00 (bille C7), contact du chargeur sur P0.01 (bille D7).
 

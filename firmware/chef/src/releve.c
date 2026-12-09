@@ -22,46 +22,49 @@ float modele_panneau(float d, float beam)
 	float x = 2 * d / beam, p = -3 * x * x;
 	return p < -25 ? -25 : p;
 }
+/* Les reglages des antennes (orientation, ouverture, gains, diagramme mesure) sont passes aux calculs : l'etalonnage
+ * essaie les siens sur une copie, pendant que les relevements continuent avec ceux en service. */
 /* diagramme mesure a l'etalonnage s'il est retenu (interpolation entre secteurs de 10 deg), sinon le modele */
-float diag(int voie, float e)
+float diag(const cfg_t *c, int voie, float e)
 {
-	if (!g_cfg.pat_ok) return modele_panneau(e, g_cfg.beam);
+	if (!c->pat_ok) return modele_panneau(e, c->beam);
 	float u = (e + 180) / 10 - 0.5f; int i0 = (int)floorf(u); float f = u - i0;
 	int a = (i0 % 36 + 36) % 36, b = (a + 1) % 36;
-	return (g_cfg.pat[voie][a] * (1 - f) + g_cfg.pat[voie][b] * f) / 2;
+	return (c->pat[voie][a] * (1 - f) + c->pat[voie][b] * f) / 2;
 }
 static float ecart(float a, float b) { float d = fmodf(a - b + 540.f, 360.f) - 180.f; return d; }
 
-static float residu(const float *obs, const bool *ok, float th, float *A)
+static float residu(const cfg_t *c, const float *obs, const bool *ok, float th, float *A)
 {
 	float s = 0; int n = 0;
-	for (int i = 0; i < NV; i++) if (ok[i]) { s += obs[i] - diag(i, ecart(th, g_cfg.fwd + 90 * i)); n++; }
+	for (int i = 0; i < NV; i++) if (ok[i]) { s += obs[i] - diag(c, i, ecart(th, c->fwd + 90 * i)); n++; }
 	*A = s / n;
 	float e = 0;
-	for (int i = 0; i < NV; i++) if (ok[i]) { float d = obs[i] - *A - diag(i, ecart(th, g_cfg.fwd + 90 * i)); e += d * d; }
+	for (int i = 0; i < NV; i++) if (ok[i]) { float d = obs[i] - *A - diag(c, i, ecart(th, c->fwd + 90 * i)); e += d * d; }
 	return e;
 }
 /* r[i] en dBm (-128 = absent). Renvoie l'angle relatif a l'avant de la voiture (0-360) et la qualite 0-100 ; -1 si moins de 2 voies. */
-float angle_relatif(const float r[NV], float *q)
+float angle_relatif(const float r[NV], float *q) { return angle_relatif_avec(&g_cfg, r, q); }
+float angle_relatif_avec(const cfg_t *c, const float r[NV], float *q)
 {
 	float obs[NV]; bool ok[NV]; int n = 0; float mx = -200;
 	for (int i = 0; i < NV; i++) {
-		ok[i] = r[i] > -127; obs[i] = r[i] - g_cfg.gain[i];
+		ok[i] = r[i] > -127; obs[i] = r[i] - c->gain[i];
 		if (ok[i]) { n++; if (obs[i] > mx) mx = obs[i]; }
 	}
 	*q = 0;
 	if (n == 0) return -1;
 	if (n == 1) {                                         /* une seule voie : direction de son axe, qualite faible */
-		for (int i = 0; i < NV; i++) if (ok[i]) { *q = 15; return fmodf(g_cfg.fwd + 90 * i + 360, 360); }
+		for (int i = 0; i < NV; i++) if (ok[i]) { *q = 15; return fmodf(c->fwd + 90 * i + 360, 360); }
 	}
 	float best = 1e9f, bth = 0, A, e2 = 0;
-	for (float th = 0; th < 360; th += 3) { float e = residu(obs, ok, th, &A); if (e < best) { best = e; bth = th; } }
-	for (float th = bth - 3; th <= bth + 3; th += 0.5f) { float e = residu(obs, ok, th, &A); if (e < best) { best = e; bth = th; } }
+	for (float th = 0; th < 360; th += 3) { float e = residu(c, obs, ok, th, &A); if (e < best) { best = e; bth = th; } }
+	for (float th = bth - 3; th <= bth + 3; th += 0.5f) { float e = residu(c, obs, ok, th, &A); if (e < best) { best = e; bth = th; } }
 	/* qualite : residu faible, contraste entre voies, niveau suffisant, nombre de voies */
 	float mn = 200; for (int i = 0; i < NV; i++) if (ok[i] && obs[i] < mn) mn = obs[i];
 	float rms = sqrtf(best / n), contraste = mx - mn;
 	/* courbure : un minimum net (le residu remonte vite a +-20 deg) */
-	float ec = residu(obs, ok, bth + 20, &A); float ed = residu(obs, ok, bth - 20, &A); e2 = (ec + ed) / 2 - best;
+	float ec = residu(c, obs, ok, bth + 20, &A); float ed = residu(c, obs, ok, bth - 20, &A); e2 = (ec + ed) / 2 - best;
 	float v = 100 - rms * 10 - (contraste < 3 ? 30 : contraste < 6 ? 12 : 0) - (mx < -95 ? 25 : mx < -88 ? 10 : 0) - (n < 3 ? 15 : 0) - (e2 < 4 ? 20 : 0);
 	*q = v < 0 ? 0 : v > 100 ? 100 : v;
 	return fmodf(bth + 360, 360);
@@ -102,6 +105,7 @@ static void emettre(acc_t *a)
 	gps_t *g = &g_gps;
 	double lat = g->lat, lon = g->lon; float capg = g->cap, kmh = g->kmh;
 	bool pos = g->fix && gps_position_a(a->t_mes ? a->t_mes : k_uptime_get(), &lat, &lon, &capg, &kmh);
+	bool instant = pos;                                   /* position et route de l'instant de la mesure, pas les dernieres connues */
 	if (!pos && g->fix) { lat = g->lat; lon = g->lon; pos = true; }
 	int source; float cap = cap_voiture(&source);
 	if (source == 0) cap = capg >= 0 && kmh >= g_cfg.vmin ? capg : -1;   /* cap GPS de l'instant de la mesure */
@@ -118,7 +122,9 @@ static void emettre(acc_t *a)
 	lien_printf("%s", l);
 	boite_ecrire(l, u);
 	g_n_releves_session++; g_cfg.n_releves++;
-	if (!a->lp) calib_mesure(a->tag, r);
+	/* etalonnage : seulement avec la position et la route GPS de l'instant de la mesure (le cap tenu par le gyroscope
+	 * est celui du moment, jusqu'a une seconde plus tard) */
+	if (!a->lp && instant && source == 0 && cap_ok) calib_mesure(a->tag, r, lat, lon, cap);
 	for (int i = 0; i <= NV; i++) a->r[i] = -128;
 	a->fen = 0; a->lp = false; a->t_mes = 0;
 }

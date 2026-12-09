@@ -20,15 +20,27 @@ les propositions sont donc classées par le moment où elles peuvent se faire, p
 6. **Corrigé ce jour dans la documentation** : l'identité des voies se règle par des cavaliers, pas par des soudures.
 7. **Firmwares** (revue du code, § 9) : une erreur de la liaison Bluetooth à deux connexions, l'extinction du portatif
    et du dos de l'écran, et le changement de canal du toit à l'impulsion de synchro. **Ces points sont codés** (toit
-   1.9.0, voies 2.3.0, portatif 1.9.0, dos de l'écran 1.3.0 ; compilés, essayés sur ordinateur, non publiés).
+   1.9.0, voies 2.3.0, portatif 1.9.0, dos de l'écran 1.3.0 ; compilés, essayés sur ordinateur, non publiés ce jour-là).
    L'écoute des récepteurs en 1M seul, que la revue demandait aussi, était déjà faite avec le tag 6.0.0 (§ 9, « État »).
-8. **Suite du 8 décembre**, dans les mêmes versions non publiées :
+8. **Suite du 8 décembre**, dans les mêmes versions :
    - tag 6.0.0 relu en entier, trois corrections (§ 10) ;
    - toit : une voie muette ou un bus bloqué fait relancer les voies, et une voie ne garde une nouvelle image qu'après
      avoir échangé avec le chef. En chemin, un défaut des voies publiées : au-delà de 8 tags entendus ensemble, le bus
      des voies se bloquait (§ 11) ;
    - portatif : les points de relèvement survivent à une extinction, et le nid en marchant est trouvé même à plus de
      600 m du départ (§ 12).
+9. **Le 9 décembre**, six points de plus (§ 13), toujours dans les mêmes versions :
+   - le plan de mémoire des firmwares est figé ;
+   - chef et portatif ne gardent une nouvelle image qu'une fois l'appli reconnectée ;
+   - portatif : loin du nid, le nid estimé n'est plus tiré vers le marcheur (8 m d'écart au lieu de 71 à l'arrivée,
+     sur les marches simulées) ;
+   - toit : étalonnage calculé avec la position de l'instant de la mesure, sur une copie des réglages ;
+   - tags : un cycle par numéro, pour que deux tags ne se brouillent pas pendant des secondes ; le canal unique
+     existe en variante d'essai ;
+   - nacelle et dos de l'écran : accusés à pleine puissance, temps d'émission tenu sous 10 %.
+
+   Toit 1.9.0, voies 2.3.0, portatif 1.9.0 et tag 6.0.0 sont publiés ce jour-là, avec ces six points. La nacelle et
+   le dos de l'écran 1.3.0 ne le sont pas.
 
 ## 1. Tant que les cartes ne sont pas lancées : l'USB-C
 
@@ -145,8 +157,9 @@ Les points sont classés par ce qu'ils changent aux premiers essais.
 **État.** La revue a été écrite sans rien modifier. Les points 1 à 3 (§ 9.2 à 9.4) ont ensuite été codés le même jour,
 à la demande : chaque paragraphe dit ce qui a été fait et ce qui s'est écarté de la proposition. Le soir même ont
 suivi l'émetteur d'essai (§ 2), la relecture du tag 6.0.0 (§ 10), la voie muette et l'image des voies (§ 11), les
-points gardés et le nid en marchant du portatif (§ 12). Le reste n'est pas commencé (§ 9.11). Résumé des versions :
-`firmware/README_nrf.md`, « Versions non publiées ».
+points gardés et le nid en marchant du portatif (§ 12). Le 9 décembre : l'étalonnage du toit, le cycle des tags, la
+nacelle et le dos de l'écran, avec trois points venus après la revue (§ 13). Ce qui reste : § 9.11. Résumé des
+versions : `firmware/README_nrf.md`.
 
 **Corrigé le même jour, à la fusion.** La revue et le code ont été écrits sur une branche partie avant le travail du
 6 décembre sur le tag (`ETUDE_RADIO_TAG.md`, § 1.4), que la branche principale avait déjà reçu. Ce travail contenait
@@ -176,8 +189,9 @@ suivent sont corrigés en conséquence, et le § 9.7 a été relu contre le firm
 5. **Portatif** : points de relèvement gardés à l'extinction, calcul du nid en marchant limité à 600 m (§ 9.6).
    **Fait** (§ 12).
 6. **Tag** : le firmware 6.0.0 a déjà le chien de garde, le processeur endormi pendant l'émission et les ordres.
-   Restent le canal unique, qui triple les trames utiles ou double presque l'autonomie, et le rythme identique de
-   tous les tags (§ 9.7).
+   Restaient le canal unique, qui triple les trames utiles ou double presque l'autonomie, et le rythme identique de
+   tous les tags (§ 9.7). **Le 9 décembre** : un cycle par numéro de tag, et le canal unique en variante d'essai
+   (§ 13.5).
 7. **L'émetteur d'essai** (§ 2) : écrit le 8 décembre. C'est lui qui permettra de mesurer tout ce qui est calculé ici.
 
 ### 9.2 L'écoute des récepteurs
@@ -333,7 +347,7 @@ Ces consommations à l'arrêt sont lues dans le code et les fiches, pas mesurée
   celles de l'instant de la mesure : jusqu'à 0,7 s d'écart, soit quelques degrés de bruit quand la voiture tourne autour
   du tag. Lui passer les valeurs déjà calculées. `calib_fin()` essaie ses réglages dans les réglages en service pendant
   que les relèvements continuent : pendant les quelques secondes du calcul, des relèvements peuvent partir avec des
-  réglages d'essai. Calculer sur une copie.
+  réglages d'essai. Calculer sur une copie. **Fait le 9 décembre** (§ 13.4), les deux.
 
 ### 9.6 Portatif
 
@@ -365,11 +379,12 @@ la branche principale. Relu contre son code le 8 décembre :
   **toujours vrai dans le 6.0.0**. Deux tags dont les émissions se rattrapent émettent ensemble pendant quelques
   secondes, sur les trois canaux et sur la rafale ; à niveaux voisins, les deux sont perdus pendant ce temps. À traiter
   si plusieurs tags sont suivis ensemble : un cycle légèrement différent selon le numéro du tag, connu du détecteur à
-  bande étroite.
+  bande étroite. **Fait le 9 décembre** (§ 13.5).
 - **Canal unique** (noté « plus tard » dans l'étude, § 1.4) : **pas fait**. Un récepteur n'écoute qu'un canal à la
   fois : deux paquets sur trois ne lui servent pas. Avec un seul canal, le même pour les tags et les récepteurs :
   6 trames utiles par seconde au lieu de 2 à pile égale, ou le même suivi avec le tiers des trames, donc une autonomie
   presque doublée. Demande le tag et tous les récepteurs ; côté récepteurs, la commande de canal existe déjà (toit).
+  **Le 9 décembre** : une variante d'essai du tag et de l'émetteur, et une commande du toit, pour mesurer (§ 13.5).
 
 Le reste du 6.0.0 a été relu en entier ensuite : § 10.
 
@@ -381,10 +396,11 @@ Firmware 5.0.1 : à ne pas programmer.
 - **Puissance des accusés.** La nacelle émet à 22 dBm, le dos de l'écran accuse réception à 14 dBm. La nacelle perd
   donc les accusés 8 dB avant que le sol ne perde ses trames ; sans accusé depuis 6 s elle passe en SF9, une position
   toutes les 2 s au lieu de 500 ms, alors que le sol la recevait encore. À essayer : accusés à 22 dBm (une dizaine de
-  millisecondes toutes les 500 ms).
+  millisecondes toutes les 500 ms). **Fait le 9 décembre** (§ 13.6).
 - **Temps d'émission.** Pendant un rattrapage, la nacelle émet jusqu'à trois trames par cycle, soit 8 à 13 % du temps
   selon le nombre de tags (calcul sur les 14 à 22 ms par trame de `radio_et_bus.md`). Le firmware ne compte pas son
-  temps d'émission : un compteur borné tiendrait à coup sûr la limite de 10 % annoncée dans `air.h`.
+  temps d'émission : un compteur borné tiendrait à coup sûr la limite de 10 % annoncée dans `air.h`. **Fait le
+  9 décembre** (§ 13.6) : 13,9 % mesurés sur l'essai sans le compte, 9,8 % avec.
 - **Écoute des tags par la nacelle** : § 9.2.
 
 ### 9.9 Écran de la voiture, chargeur, appli
@@ -409,7 +425,9 @@ Firmware 5.0.1 : à ne pas programmer.
    la mise à jour des voies et la tenue du bus, mieux vaut les avoir dès les premières cartes.
 4. **Portatif : points de relèvement gardés, nid en marchant loin du départ.** **Écrit le 8 décembre 2026** (§ 12).
 5. **Après un premier essai** : étalonnage du toit ; biais du nid en marchant à la limite de portée (§ 12.3).
-6. **Ensuite, pour la portée et l'autonomie** : canal unique, cycle propre à chaque tag.
+   **Écrits le 9 décembre 2026**, sans attendre (§ 13.3, § 13.4) : la dispersion des trames reste à mesurer.
+6. **Ensuite, pour la portée et l'autonomie** : canal unique, cycle propre à chaque tag. **Le cycle est écrit** ; le
+   canal unique existe en variante d'essai, à mesurer avant de le généraliser (§ 13.5).
 
 ### 9.11 Ce qui est vérifié, ce qui ne l'est pas
 
@@ -429,9 +447,10 @@ Firmware 5.0.1 : à ne pas programmer.
   canal sur le toit, les consommations à l'arrêt.
 - **Codé ensuite, le même soir** : § 10 (tag), § 11 (toit), § 12 (portatif). Chacun dit ce qui est essayé sur
   ordinateur et ce qui reste à voir sur les cartes.
-- **Pas commencé** : l'étalonnage du toit (§ 9.5) ; la parabole dans le calcul en marchant, les tours et les points de
-  marche gardés à l'extinction (§ 9.6) ; le canal unique et le rythme propre à chaque tag (§ 9.7) ; la nacelle et le
-  dos de l'écran (§ 9.8).
+- **Codé le 9 décembre** : § 13 (étalonnage du toit, rythme propre à chaque tag, nacelle et dos de l'écran, et trois
+  points venus après la revue).
+- **Pas commencé** : la parabole dans le calcul en marchant, les tours et les points de marche gardés à l'extinction
+  (§ 9.6) ; le canal unique au-delà de sa variante d'essai (§ 13.5).
 
 ### 9.12 Sources
 
@@ -607,6 +626,7 @@ décision est dans `chef/src/secours.h`, sans accès au matériel, essayée sur 
   - après une mise à jour des voies, laisser le toit sous tension une minute. Coupé avant la validation, il retrouve
     l'ancienne image.
 - Le chef et le portatif valident toujours au démarrage, Bluetooth lancé : ils n'ont pas d'interlocuteur obligé.
+  **Changé le 9 décembre** (§ 13.2) : ils valident à la première connexion autorisée.
 
 ### 11.4 Vérifié, et à vérifier sur les cartes
 
@@ -672,6 +692,8 @@ sur une carte.** Aucune ligne échangée avec l'appli ne change.
 | Grille fixe de 2 km de chaque côté (repère, sur ordinateur) | 63 m | 89 m | 12 sur 12 |
 | Maintenant | 65 m | 89 m | 12 sur 12 |
 
+  Depuis le 9 décembre, l'essai simule la réception trame par trame et le niveau est corrigé : 8 m, pire 16 m (§ 13.3).
+
 - Les marches de moins de 300 m autour du départ donnent le même résultat qu'avant, au mètre près.
 - Après un recentrage, seules les mesures gardées comptent. Sur une heure et demie de marche autour d'un nid, le
   résultat est un peu moins fin qu'avec toutes les mesures (20 m d'écart, 35 m annoncés, contre 8 m et 20 m).
@@ -685,8 +707,9 @@ sur une carte.** Aucune ligne échangée avec l'appli ne change.
   écart médian 4 m, pire 10 m. Avec le seuil et une antenne bien pointée (`-DANT=5`) : 20 m et 27 m.
 - L'erreur annoncée reste du bon ordre : l'écart réel ne dépasse pas 2 fois l'erreur annoncée, sur 10 tirages de 12
   marches. Avant, ces marches ne donnaient aucun nid validé.
-- **Pas corrigé.** Piste : donner moins de poids aux mesures faites quand des trames manquent (le compteur des trames
-  du tag dit combien sont perdues). À regarder avec de vraies mesures.
+- **Pas corrigé** le 8 décembre. Piste notée alors : donner moins de poids aux mesures faites quand des trames
+  manquent (le compteur des trames du tag dit combien sont perdues). **Corrigé le 9 décembre**, autrement : le niveau
+  est abaissé d'après la part de trames reçues (§ 13.3).
 - En pratique : arrivé près du nid estimé, finir par des tours sur place.
 
 ### 12.4 Vérifié, et à vérifier sur la carte
@@ -703,3 +726,192 @@ sur une carte.** Aucune ligne échangée avec l'appli ne change.
   - marche de plus de 300 m en suivant un tag : la page Piste garde un nid estimé, l'écran et les boutons ne se
     figent pas pendant la minute de reconstruction.
 - **Pas fait** : tours et points de marche gardés à l'extinction ; calcul en marchant suspendu avec la parabole (§ 9.6).
+
+## 13. Six points de plus : plan de mémoire, image gardée, trames manquées, étalonnage, tags, nacelle
+
+Écrit le 9 décembre 2026, à la demande (« fais les 6 »). Versions : toit 1.9.0 (chef) et 2.3.0 (voies), portatif
+1.9.0, nacelle et dos de l'écran 1.3.0, tag 6.0.0, émetteur d'essai 1.0.0 : les numéros ne changent pas, aucune de ces
+versions n'était publiée. Toit, voies, portatif et tag le sont ce jour-là, à la suite (`docs/PUBLICATION.md`). **Rien
+n'a tourné sur une carte.** Aucune ligne échangée avec l'appli ne change de format ; le toit a une commande de plus
+(`canal`).
+
+### 13.1 Plan de mémoire figé
+
+- Le mégaoctet de chaque carte est partagé entre MCUboot, le programme en service, l'image reçue par Bluetooth et les
+  réglages. Ce plan était recalculé par le SDK à chaque compilation, qui le signalait par un avertissement. Or MCUboot,
+  qui le porte, n'est jamais remplacé par Bluetooth : une image compilée avec d'autres emplacements ne s'installerait
+  plus, et la carte devrait être reprogrammée par câble.
+- **Fait** : chaque firmware à chargeur de démarrage a son `pm_static.yml`. C'est, zone pour zone, le plan calculé
+  jusque-là.
+
+| Firmwares | MCUboot | Programme en service | Image reçue | Réglages |
+|---|---|---|---|---|
+| chef, portatif, dos de l'écran | 0x00000, 48 ko | 0x0C000, 484 ko | 0x85000, 484 ko | 0xFE000, 8 ko |
+| voies, nacelle | 0x00000, 48 ko | 0x0C000, 488 ko | 0x86000, 488 ko | aucun |
+
+- **Les versions déjà publiées ont ce plan** : relu dans leurs fichiers `*_complet_jlink.hex` (toit 1.8.0, voies
+  2.2.0, portatif 1.8.0, nacelle et dos de l'écran 1.2.0), où MCUboot garde l'adresse et la taille des deux
+  emplacements. Un plan commun aux cinq firmwares, plus simple, aurait changé celui des voies et de la nacelle : écarté.
+- La compilation échoue si le plan du dépôt n'est pas pris, si le plan obtenu en diffère, ou si l'image dépasse ce que
+  l'échange des deux emplacements permet (`firmware/essais/plan_memoire.py`). Elle affiche la place prise.
+- **Place prise** (9 décembre) : portatif 91 % de son emplacement (434 ko sur 476 utilisables, 41 ko libres) et 91 % de
+  sa mémoire vive ; chef 53 %, nacelle 46 %, dos de l'écran 43 %, voies 40 %. L'emplacement ne peut plus grandir : la
+  compilation avertit à 95 %. Le portatif n'a plus beaucoup de marge.
+- Ajouter des réglages aux voies ou à la nacelle changerait leur plan : à décider avant de programmer les cartes, ou
+  jamais.
+
+### 13.2 Chef et portatif : une image n'est gardée qu'après une connexion autorisée
+
+- Le chef et le portatif validaient leur nouvelle image dès le démarrage (§ 11.3, dernier point). Une image qui
+  démarre mais dont la liaison Bluetooth ne marche plus restait en place : plus de mise à jour possible sans J-Link.
+- **Fait** : l'image démarre à l'essai. La boucle principale ne la valide qu'après la première connexion autorisée :
+  l'appli, ou l'écran de la voiture pour le toit (`hello` sur un appareil sans code du kit, `auth` réussi sinon).
+  Avant cela, tout redémarrage remet l'ancienne image : panne, chien de garde, extinction.
+- Le portatif l'affiche : « Version 1.9.0 à l'essai, connecter l'appli pour la garder », puis « gardée ». L'appli le
+  dit sur la page des mises à jour.
+- **Prix** : éteint avant d'avoir revu l'appli, l'appareil retrouve l'ancienne version et la mise à jour est à
+  refaire. L'appli se reconnecte seule après le redémarrage : en pratique, quelques secondes.
+- Une image programmée au J-Link n'a rien à valider. La nacelle et le dos de l'écran valident toujours au démarrage.
+- Une mise à jour faite avec un autre outil que l'appli (nRF Connect Device Manager) n'est gardée qu'à la première
+  connexion de l'appli.
+
+### 13.3 Portatif : trames manquées, niveau corrigé
+
+Suite du § 12.3. La piste notée alors, peser moins les mesures prises quand des trames manquent, a été essayée : elle
+ne donne presque rien, parce que loin du nid toutes les mesures sont dans ce cas (nid à 53 m au lieu de 65 m à
+l'arrivée, sur un banc à part). Ce qui marche est de corriger le niveau.
+
+- **Le défaut.** Près de la limite de portée, seules les trames les plus fortes passent. Leur moyenne dépasse le
+  niveau réel, le tag paraît plus près qu'il n'est, et ces mesures tirent le nid vers le marcheur. Sur les marches de
+  l'essai (départ à 900 m), l'effet est plus gros que le § 12.3 ne le disait : quand le marcheur arrive à 100 m du
+  nid, le nid estimé est encore à 246 m du vrai.
+- **Ce que le portatif sait.** Le compteur des trames avance une fois par groupe de trois canaux : il dit combien de
+  groupes le tag a émis. Le portatif écoute un canal à la fois ; à fort signal il reçoit en moyenne une trame par
+  groupe, certains groupes deux fois et d'autres pas du tout (recalculé d'après le plan du tag et l'écoute de 60 ms
+  par canal). La part reçue, comptée sur les 18 derniers groupes (9 s), dit donc ce qui manque.
+- **La correction.** Si seule la part p la plus forte d'une loi normale d'écart-type s passe, sa moyenne dépasse la
+  vraie de s·f(z)/p, où z est le seuil qui laisse passer p. Avec s = 6 dB : 1,2 dB pour 90 % de trames reçues,
+  4,8 dB pour 50 %, 8,4 dB pour 20 %. Chaque mesure (2 s de trames) est abaissée d'autant.
+- **Gardes.** Rien n'est corrigé au-dessus de −72 dBm, et la correction n'est entière que sous −80 dBm : à fort
+  niveau, des trames qui manquent ont une autre cause (radio occupée par un ordre ou par le téléphone, brouillage).
+  Rien n'est mesuré tant que le tag n'est pas entendu depuis 2 s. Tag redémarré ou silence d'une minute : le compte
+  repart de rien.
+- **Résultat** (`firmware/essais/essai_portatif.c`, 5 tirages de 12 marches vers un nid à 900 m ; écart médian entre
+  le nid estimé et le vrai, à l'arrivée à 15 m du nid, pire des 60 marches, puis au moment où le marcheur est à 100 m) :
+
+| Situation simulée | Sans correction | Avec |
+|---|---|---|
+| Référence : trames dispersées de 6 dB, antenne pointée à 40° près | 71 m (pire 109), puis 246 m | 8 m (pire 16), puis 32 m |
+| Trames dispersées de 9 dB | 104 m (141), 167 m | 22 m (57), 73 m |
+| Évanouissement de Rayleigh | 51 m (80), 205 m | 6 m (12), 23 m |
+| Seuil de réception progressif, sur 4 dB | 64 m (113), 242 m | 7 m (15), 28 m |
+| Pointage de l'antenne qui varie lentement | 57 m (89), 213 m | 6 m (19), 27 m |
+| 30 % de trames perdues en plus, quel que soit le niveau | 52 m (118), 246 m | 9 m (26), 69 m |
+| 50 % de trames perdues en plus entre 200 et 400 m du nid | 71 m (136), 248 m | 8 m (27), 76 m |
+| Trames peu dispersées (3 dB), antenne pointée à 5° près | 6 m (12), 36 m | 6 m (10), 45 m |
+| Aucune trame perdue | 5 m, 19 m | 5 m, 18 m |
+
+- **Le seul cas où elle coûte** : des trames peu dispersées. La correction suppose 6 dB, c'est alors trop, et le nid
+  estimé en cours de marche est un peu moins bon (45 m au lieu de 36). À l'arrivée, rien ne change.
+- **Ce qui n'est pas connu** : la dispersion réelle des trames d'un tag porté par un frelon. Elle se mesure avec les
+  trames brutes du portatif (ligne `f`, qui porte le compteur). Une dispersion estimée en marche a été essayée : plus
+  sûre quand la vraie valeur est loin de 6 dB, moins bonne quand elle en est proche, et plus compliquée. Pas gardée.
+- **Tag en recherche à cadence double** (4 groupes par seconde) : le portatif n'en reçoit que 0,62 trame par groupe,
+  et le calcul en tient compte. Ce mode lui donne donc 1,2 fois plus de trames que le rythme normal, pour deux fois
+  plus d'émissions : à revoir avec le canal unique (§ 13.5).
+- Mémoire : une quarantaine d'octets. Le calcul du nid lui-même ne change pas.
+
+### 13.4 Toit : étalonnage
+
+Les deux points du § 9.5.
+
+- **Position de l'instant de la mesure.** La direction vraie du tag se calculait avec la position et la route du
+  moment, alors que la ligne `R` part jusqu'à une seconde après la mesure. `releve.c` établit déjà la position et la
+  route de cet instant : l'étalonnage les reçoit. Essai : voiture à 30 km/h passant à 15 m du tag, toujours du même
+  côté ; orientation trouvée 26° pour 25° vrais, contre 22° avec la position du moment.
+- Sans position de cet instant (GPS trop ancien), la trame n'est pas retenue. Avec le gyroscope, le cap tenu à basse
+  vitesse est celui du moment : ces trames ne servent pas non plus à l'étalonnage. Les relèvements, eux, l'utilisent
+  toujours tel quel : à voir si le toit en reçoit un.
+- **Calcul sur une copie.** `calfin` dure quelques secondes pendant que les relèvements continuent. Il écrivait ses
+  réglages d'essai dans ceux en service : des relèvements pouvaient partir avec. Et un étalonnage refusé remettait une
+  copie entière vieille de quelques secondes. Le calcul se fait maintenant sur une copie ; les réglages en service ne
+  changent qu'à la fin, d'un coup, et seulement pour les antennes (orientation, ouverture, gains, diagramme).
+
+### 13.5 Tags : un cycle par numéro ; variante d'essai à canal unique
+
+Les deux derniers points du § 9.7.
+
+- **Un cycle par numéro.** Tous les tags émettaient toutes les 500 ms exactement. Deux tags dont les trames se
+  rattrapent restaient ensemble tant que leurs horloges ne les avaient pas séparés : 50 cycles de suite, soit 25 s,
+  avec des horloges à 20 millionièmes l'une de l'autre (essai).
+- **Fait** : le cycle dure une demi-seconde, plus 1/1024 s (0,98 ms) par unité du numéro du tag modulo 16 : de 500 à
+  514,6 ms. Une trame dure 0,25 ms. Pour toutes les paires de numéros différents modulo 16 et tous les écarts
+  d'horloge permis (0,05 % chacune), une rencontre dure deux cycles au plus et touche moins d'une trame sur cent.
+- Les trois trames d'un cycle restent aux tiers du cycle : deux tags qui se rencontrent sur un canal ne se rencontrent
+  pas sur les deux autres.
+- Les récepteurs n'ont rien à savoir : ils comptent les trames par leur compteur. L'écoute à bande étroite, elle,
+  cumule les rafales d'un tag d'après leur période : `ecoute.py --tag 12` la calcule de la même façon, et un tag n'est
+  confirmé qu'avec la sienne (`outils/bande_etroite`). L'émetteur d'essai suit la règle de son numéro.
+- **À savoir** : des tags suivis ensemble doivent avoir des numéros différents modulo 16 (1 et 17 ont le même cycle).
+  Le tag 15 émet 3 % de trames en moins que le tag 16.
+- **Canal unique : une variante d'essai, pas le firmware normal.** Le choix demande des mesures : portée sur un seul
+  canal, brouillage, tenue des ordres. La variante (`canal.conf`, tag et émetteur d'essai) émet les trois trames du
+  cycle sur le canal 37, aux mêmes instants : même consommation. Le toit a la commande `canal 37` (38, 39 ; `canal 0`
+  rend les trois), tapée dans le journal de l'appli ; elle tient l'omni et les 4 voies sur ce canal jusqu'au
+  redémarrage. Il reçoit alors 6 trames par seconde au lieu de 2.
+- Le portatif et la nacelle tournent toujours sur les trois canaux : d'un tag à canal unique, ils reçoivent autant
+  qu'avant, une trame par cycle en moyenne (essai du plan du tag).
+- Les variantes sont compilées avec le reste et jointes à la compilation (`essai_canal37_tag_6.0.0.hex`,
+  `emetteur_canal37_1.0.0.hex`), jamais publiées avec une étiquette.
+- **Pas fait** : le portatif et la nacelle sur un seul canal ; le tag qui n'émettrait qu'une trame par cycle pour
+  presque doubler son autonomie. À décider après l'essai.
+
+### 13.6 Nacelle et dos de l'écran
+
+Les deux points du § 9.8.
+
+- **Accusés à 22 dBm**, comme les trames de la nacelle, au lieu de 14 dBm. La nacelle ne perd plus les accusés 8 dB
+  avant que le sol ne perde ses trames. Un accusé dure 13 ms toutes les 500 ms : 2,6 % du temps d'émission.
+- **Temps d'émission compté.** La bande permet 10 % du temps. Avec 8 tags par trame (23 ms), deux trames rejouées par
+  cycle faisaient 13,9 % sur une minute de rattrapage. La nacelle tient maintenant un compte : il se remplit de 9,5 %
+  du temps qui passe, un quart de seconde d'avance au plus. La trame courante part toujours (5 % au plus à elle
+  seule) ; une trame rejouée seulement si le compte la couvre. Même essai : 9,8 %, et les 120 trames d'une coupure de
+  60 s arrivent toutes.
+- Sans tag dans les trames (15 ms), deux rejeux par cycle font 9,3 % : le compte ne retient rien.
+- **À savoir** : après une coupure plus longue que la mémoire de la nacelle (8,5 min) et avec 8 tags par trame, le
+  rattrapage suit tout juste le rythme auquel les trames sortent de la mémoire. Une trame rejouée perdue l'est alors
+  pour de bon.
+- La durée d'une trame est calculée d'après la fiche du SX1262 (`air_duree_us`), valeurs vérifiées à la main.
+
+### 13.7 Appli : contrôle automatique, archive du projet
+
+- `.github/workflows/appli.yml` : types, essais des calculs et des services à chaque changement de `appli/`. Avant,
+  ces contrôles ne tournaient qu'au moment de compiler l'APK, dans l'autre dépôt.
+- `outils/archive_appli.sh` : l'archive `projet.zip` que le dépôt Appli-frelon compile. La recette n'était écrite
+  nulle part (`docs/PUBLICATION.md`, « Publier une nouvelle appli »).
+- L'appli attend les firmwares 1.9.0 (`FIRMWARE_PREVU`).
+
+### 13.8 Vérifié, et à vérifier sur les cartes
+
+- **Essayé sur ordinateur** : 69 vérifications pour le code commun (55 avant), 59 pour le toit (48), 481 pour le
+  portatif (458), 21 769 pour le tag (7 392 : les rencontres de tags font le nombre), 18 pour l'écoute à bande étroite
+  (15). Des erreurs introduites exprès sont détectées : 17 sur 17 dans la correction des trames manquées (une 18e
+  revenait au même calcul), 7 sur 7 dans l'étalonnage.
+- **Compilé** : les cinq firmwares à chargeur de démarrage avec leur plan figé, le tag et l'émetteur avec leurs
+  variantes. Le contrôle des protocoles avec l'appli passe.
+- **Lu, pas essayé** : la validation d'une image après connexion (chef, portatif) ; le compte du temps d'émission
+  dans la boucle de la nacelle ; la commande `canal` du toit.
+- **À mesurer** : la dispersion des trames d'un tag (§ 13.3) ; ce que le toit gagne sur un seul canal (§ 13.5) ; la
+  portée des accusés à 22 dBm et la tenue de l'alimentation du dos de l'écran à cette puissance (§ 13.6).
+- **À faire aux premières cartes** : `MISE_EN_ROUTE.md` (mise à jour gardée après reconnexion, tags de numéros
+  voisins, canal unique, accusés).
+- **Pas fait** : la parabole dans le calcul en marchant, les tours et les points de marche gardés à l'extinction
+  (§ 9.6) ; le cap du gyroscope à l'instant de la mesure (§ 13.4).
+
+### 13.9 Sources
+
+- Plan de mémoire fixe, recherche du fichier `pm_static.yml` et avertissement du SDK :
+  https://github.com/nrfconnect/sdk-nrf/blob/v3.1.0/cmake/sysbuild/partition_manager.cmake
+- Image à l'essai, image gardée, image programmée par câble :
+  https://github.com/nrfconnect/sdk-zephyr/blob/ncs-v3.1.0/subsys/dfu/boot/mcuboot.c
+- Durée d'une trame LoRa : fiche du SX1261/2 (Semtech), « Time-on-Air ».

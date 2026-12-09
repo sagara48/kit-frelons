@@ -115,8 +115,11 @@ static int batt_pct(void)
  * plus depuis 6 s ; retour en SF7 au-dessus de +5 dB */
 static bool lent; static int64_t dern_acq;
 static struct lora_modem_config lc = { .frequency = AIR_FREQ, .bandwidth = BW_500_KHZ, .datarate = SF_7, .coding_rate = CR_4_5,
-				       .preamble_len = 8, .tx_power = 22, .public_network = false };
+				       .preamble_len = 8, .tx_power = AIR_DBM, .public_network = false };
 static void mode(bool tx) { lc.tx = tx; lc.datarate = lent ? SF_9 : SF_7; lora_config(lora, &lc); }
+/* temps d'emission : 10 % au plus dans cette bande ; le compte borne les trames rejouees (commun/include/air.h) */
+static air_compte_t compte;
+static uint32_t duree_us(const air_trame_t *f) { return air_duree_us(23 + 3 * (f->n > AIR_MAXTAGS ? AIR_MAXTAGS : f->n), lent ? AIR_SF_LENT : AIR_SF_RAPIDE); }
 
 #define NR 1024                                           /* 8,5 min de trames gardees pour les rattrapages */
 static air_trame_t R[NR];
@@ -129,6 +132,8 @@ static int64_t rejoue_ms[NR];
 static void envoyer(const air_trame_t *f)
 {
 	uint8_t b[64]; int n = air_ecrire(f, b);
+	air_compte_temps(&compte, k_uptime_get());
+	air_compte_prendre(&compte, duree_us(f));
 	mode(true); lora_send(lora, b, n);
 }
 
@@ -142,6 +147,8 @@ static void rattraper(int max, int64_t limite)
 		if ((uint16_t)(seq - s) > NR - 1) continue;           /* plus gardee */
 		air_trame_t *f = &R[s % NR];
 		if (f->seq != s || k_uptime_get() - rejoue_ms[s % NR] < 3000) continue;
+		air_compte_temps(&compte, k_uptime_get());
+		if (!air_compte_couvre(&compte, duree_us(f))) break;      /* temps d'emission epuise : la suite au cycle suivant */
 		air_trame_t r = *f; r.type = AIR_RATTRAP;
 		envoyer(&r); rejoue_ms[s % NR] = k_uptime_get(); max--;
 	}
@@ -177,7 +184,8 @@ static void cycle(int64_t debut)
 		else if (lent && a.snr > 5) lent = false;
 	}
 	gpio_pin_set_dt(&led, 0);
-	/* rejeux : au plus 2 par trame en SF7, 1 en SF9 (rester sous 10 % du temps d'emission) */
+	/* rejeux : au plus 2 par trame en SF7, 1 en SF9, et seulement si le compte du temps d'emission les couvre (avec
+	 * 8 tags par trame, deux rejeux par cycle feraient 13 % du temps) */
 	if (lent) rattraper(1, debut + 1800); else rattraper(2, debut + 420);
 	if (k_uptime_get() - dern_acq > 6000 && !lent) lent = true;         /* plus de nouvelles du sol : portee doublee */
 	seq += lent ? 4 : 1;                                       /* le numero suit toujours le temps (500 ms par numero) */
@@ -219,6 +227,7 @@ int main(void)
 	}
 	boot_write_img_confirmed();
 	sess = (uint8_t)sys_rand32_get();
+	air_compte_init(&compte, k_uptime_get());
 	uart_irq_callback_set(gps, gps_isr); uart_irq_rx_enable(gps);
 	if (!device_is_ready(lora)) { for (;;) { gpio_pin_toggle_dt(&led); chien(); k_msleep(100); } }   /* LoRa absente : clignote vite */
 	if (bt_enable(NULL)) return 0;

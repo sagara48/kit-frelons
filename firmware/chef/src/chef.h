@@ -70,14 +70,16 @@ void omni_fenetre(rapport_t *r, rapport_t *lp);       /* bascule de fenetre */
 extern ecoute_t g_ecoute;
 void ecoute_chef_tick(void);                          /* a chaque fenetre : annonce aux voies le canal et le format suivants */
 void omni_top(void);                                  /* juste apres l'impulsion SYNC : l'omni les prend en meme temps qu'elles */
+uint8_t ecoute_canal_fixe(int canal);                 /* essai du canal unique : 37 a 39, 0 = les trois ; autre valeur : rien ne change. Renvoie le canal fixe */
 int ordre_lancer(uint8_t tag, uint8_t ordre);         /* 0 : parti, -1 : occupe */
 void ordre_tick(void);
 void nid_diffuser(double lat, double lon, float err, uint8_t tag);
 
 /* ---------- releves (releve.c) ---------- */
 void releve_fenetre(rapport_t r[NV + 1], rapport_t lp[NV + 1]);
-float angle_relatif(const float r[NV], float *q);     /* -1 si impossible */
-float diag(int voie, float e);                         /* niveau relatif d'une voie a e deg de son axe (modele ou diagramme mesure) */
+float angle_relatif(const float r[NV], float *q);     /* -1 si impossible ; avec les reglages en service */
+float angle_relatif_avec(const cfg_t *c, const float r[NV], float *q);   /* avec d'autres reglages (etalonnage) */
+float diag(const cfg_t *c, int voie, float e);         /* niveau relatif d'une voie a e deg de son axe (modele ou diagramme mesure) */
 float modele_panneau(float e, float beam);
 extern bool g_brut;
 extern uint32_t g_n_releves_session;
@@ -85,8 +87,9 @@ extern uint32_t g_n_releves_session;
 /* ---------- etalonnage (calib.c) ---------- */
 void calib_pos(void);
 int calib_debut(uint8_t tag);
-void calib_mesure(uint8_t tag, const float r[NV]);
+void calib_mesure(uint8_t tag, const float r[NV], double lat, double lon, float cap);   /* position et route de l'instant de la mesure */
 void calib_fin(void);
+bool calib_calculer(cfg_t *c, int n, float *err, float *err_diag);   /* le calcul seul, sur la copie c des reglages */
 int calib_n(void);                           /* -1 si pas en cours */
 
 /* ---------- energie (energie.c) ---------- */

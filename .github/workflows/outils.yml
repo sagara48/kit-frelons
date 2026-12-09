@@ -3,9 +3,9 @@ name: Outils
 on:
   push:
     branches: ['**']
-    paths: ['outils/bande_etroite/**', '.github/workflows/outils.yml']
+    paths: ['outils/bande_etroite/**', 'firmware/tag/src/logique.h', '.github/workflows/outils.yml']
   pull_request:
-    paths: ['outils/bande_etroite/**']
+    paths: ['outils/bande_etroite/**', 'firmware/tag/src/logique.h']
   workflow_dispatch:
 jobs:
   bande_etroite:

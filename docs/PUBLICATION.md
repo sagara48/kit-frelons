@@ -13,7 +13,7 @@ Les deux sens sont nécessaires : sans le second, une nouvelle version de l'appl
 
 ## Réglage, une seule fois : le jeton `FRELONS_PAT`
 
-Le dépôt kit-frelons est privé, et chaque compilation ne peut écrire que dans son propre dépôt : il faut un jeton.
+Chaque compilation ne peut écrire que dans son propre dépôt : pour joindre un paquet à l'autre dépôt, il faut un jeton.
 
 1. GitHub → photo de profil → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens**
    → **Generate new token**.
@@ -40,6 +40,35 @@ Dans l'appli : Paramètres → Mises à jour, ou à la connexion d'un appareil e
 
 À la main, c'est toujours possible (Releases → Draft a new release → étiquette `toit-v1.5.1`) ; une étiquette dont le
 numéro ne correspond pas au fichier VERSION est refusée par la compilation.
+
+**Sur l'appareil.** La nouvelle image démarre à l'essai, et l'ancienne revient au redémarrage suivant si elle n'a pas
+été validée :
+
+- toit (chef) et portatif, depuis la 1.9.0 : validée à la première connexion autorisée de l'appli (ou de l'écran, pour
+  le toit). Éteint avant, l'appareil retrouve l'ancienne version : attendre que l'appli se soit reconnectée ;
+- voies, depuis la 2.3.0 : validée après un échange avec le chef. Laisser le toit sous tension une minute ;
+- nacelle et dos de l'écran : validée au démarrage.
+
+**Plan de mémoire.** Il est figé dans chaque firmware (`pm_static.yml`, `firmware/README_nrf.md`) : c'est ce qui
+garantit qu'une image publiée plus tard s'installe sur une carte programmée aujourd'hui. Une compilation dont le plan
+diffère échoue.
+
+## Publier une nouvelle appli
+
+L'APK est compilée par le dépôt Appli-frelon, à partir d'une archive du projet : `projet.zip`.
+
+1. Fusionner les changements de `appli/` sur `main`. Le contrôle « Appli » (types, essais des calculs et des services)
+   doit être vert.
+2. `git fetch`, puis `outils/archive_appli.sh projet.zip` : l'archive contient les fichiers suivis de `appli/` tels
+   qu'ils sont sur `main`, et rien d'autre. Le script refuse une archive incomplète ou qui contiendrait une clé.
+3. Dans Appli-frelon : une branche, `projet.zip` remplacé, une demande de fusion, puis sa fusion. La fusion lance
+   « APK Android » (20 à 30 minutes) : version `apk-<numéro>` avec l'APK, son empreinte, et les paquets des firmwares
+   des dernières étiquettes du kit.
+4. Lire les notes de la version : le certificat de signature doit être celui de la version précédente. Sinon l'APK ne
+   s'installe pas par-dessus l'ancienne (secret `FRELONS_KEYSTORE_B64` absent ou changé).
+
+Si l'appli doit attendre de nouveaux firmwares, monter `FIRMWARE_PREVU` (`appli/src/calc/versions.ts`) dans le même
+changement, et publier les firmwares **avant** l'APK : leurs paquets y seront joints.
 
 ## Écran de la voiture (mise à jour par Wi-Fi)
 

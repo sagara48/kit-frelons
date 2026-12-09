@@ -11,18 +11,19 @@
 | `emetteur/` | émetteur d'essai, sur une carte voie | 1.0.0 | J-Link seulement | aucun (trames d'un tag, numéro 250) |
 | `chargeur/` | chargeur 6 places (CH32V003) | 1.0.0 | WCH-LinkE seulement | — |
 
-Versions du dépôt au 8 décembre 2026 ; celles qui sont publiées sont dans les versions GitHub (`docs/PUBLICATION.md`).
-Toit 1.9.0, voies 2.3.0, portatif 1.9.0, nacelle 1.3.0, dos de l'écran 1.3.0 et tag 6.0.0 ne sont pas publiés
-(dernières publiées : toit 1.8.0, voies 2.2.0, portatif 1.8.0, nacelle 1.2.0, dos de l'écran 1.2.0).
+Versions du dépôt au 9 décembre 2026 ; celles qui sont publiées sont dans les versions GitHub (`docs/PUBLICATION.md`).
+Toit 1.9.0, voies 2.3.0, portatif 1.9.0 et tag 6.0.0 sont publiés depuis le 9 décembre. Nacelle 1.3.0 et dos de
+l'écran 1.3.0 ne le sont pas (dernières publiées : 1.2.0).
 
 Code commun : `commun/` (trames des tags, ordres, SHA-256/HMAC, liaison Bluetooth sécurisée `lien.c`). Carte : `boards/frelons/frelons_e73`.
 Protocoles : `docs/protocoles/radio_et_bus.md` et `appli/src/proto/toit.ts` (référence).
 
-## Versions non publiées : ce qu'elles changent
+## Ce que changent ces versions
 
-Toit 1.9.0 (chef) et 2.3.0 (voies), portatif 1.9.0, nacelle et dos de l'écran 1.3.0, tag 6.0.0. Compilées, essayées sur
+Toit 1.9.0 (chef) et 2.3.0 (voies), portatif 1.9.0, nacelle et dos de l'écran 1.3.0, tag 6.0.0, par rapport aux
+versions d'avant (toit 1.8.0, voies 2.2.0, portatif 1.8.0, nacelle et dos de l'écran 1.2.0). Compilées, essayées sur
 ordinateur pour leur logique (`firmware/essais`), jamais sur les cartes. Raisons : `docs/ETUDE_RADIO_TAG.md` pour le
-tag, `docs/AMELIORATIONS.md`, § 9 à 12, pour le reste.
+tag, `docs/AMELIORATIONS.md`, § 9 à 13, pour le reste.
 
 - **Tag 6.0.0** : radio pilotée directement, un paquet à la fois, plus de PHY codée (section « Tags »).
 - **Écoute des tags en 1M seul**, sans interruption, sur le toit, le portatif et la nacelle (`ECOUTE_CODEE` à 0 dans
@@ -54,6 +55,20 @@ tag, `docs/AMELIORATIONS.md`, § 9 à 12, pour le reste.
   Les points d'un autre tag ne se mélangent plus à ceux du tag suivi.
 - **Portatif : nid en marchant loin du départ.** La grille de calcul suit le marcheur au lieu de rester autour de la
   première mesure : un nid à plus de 600 m du départ est maintenant trouvé.
+- **Portatif : trames manquées** (`docs/AMELIORATIONS.md`, § 13.3). Près de la limite de portée, seules les trames les
+  plus fortes arrivent et le nid estimé était tiré vers le marcheur. Le portatif compte les trames manquées par leur
+  compteur et abaisse le niveau en conséquence.
+- **Chef et portatif : image gardée après une connexion autorisée** (§ 13.2). Une nouvelle image démarre à l'essai ;
+  elle n'est gardée qu'une fois l'appli (ou l'écran, pour le toit) reconnectée. Avant cela, un redémarrage ou une
+  extinction remet l'ancienne. Le portatif l'affiche.
+- **Toit : étalonnage** (§ 13.4). La direction vraie du tag est calculée pour l'instant de la mesure ; `calfin`
+  calcule sur une copie des réglages, sans toucher à ceux qui servent aux relèvements en cours.
+- **Toit : commande `canal 37`** (38, 39, `canal 0`), pour l'essai du canal unique (section « Tags »). Elle tient
+  l'omni et les 4 voies sur un canal jusqu'au redémarrage.
+- **Tag : un cycle par numéro** (§ 13.5). 500 ms plus 0,98 ms par unité du numéro modulo 16 : deux tags ne restent
+  plus ensemble pendant des secondes.
+- **Nacelle et dos de l'écran** (§ 13.6) : accusés à 22 dBm comme les trames ; la nacelle compte son temps d'émission
+  et ne rejoue une trame que s'il reste sous 10 %.
 
 ## Compilation (nRF Connect SDK v3.1.0)
 
@@ -63,6 +78,22 @@ west build -b frelons_e73/nrf52840 -d build_chef firmware/chef --sysbuild -- -DB
 ```
 
 La clé MCUboot n'est jamais versionnée : en CI elle vient du secret `MCUBOOT_KEY_PEM`.
+
+### Plan de mémoire
+
+Chaque dossier à chargeur de démarrage porte son `pm_static.yml` : la place de MCUboot, du programme, de l'image reçue
+par Bluetooth et des réglages dans le mégaoctet de la carte.
+
+| Firmwares | MCUboot | Programme en service | Image reçue | Réglages |
+|---|---|---|---|---|
+| `chef`, `rx_v2`, `sol` | 0x00000, 48 ko | 0x0C000, 484 ko | 0x85000, 484 ko | 0xFE000, 8 ko |
+| `voie`, `nacelle` | 0x00000, 48 ko | 0x0C000, 488 ko | 0x86000, 488 ko | aucun |
+
+- **Ne pas le modifier.** MCUboot n'est jamais remplacé par Bluetooth : une image compilée avec d'autres emplacements
+  ne s'installerait plus, et la carte devrait être reprogrammée par câble. C'est le plan de toutes les versions
+  publiées.
+- La compilation échoue si le plan obtenu diffère de celui du dépôt, ou si l'image ne tient plus
+  (`firmware/essais/plan_memoire.py`). Elle affiche la place prise : 91 % pour le portatif, 40 à 53 % pour les autres.
 
 ## Première programmation (une fois par carte, J-Link)
 
@@ -90,10 +121,10 @@ au J-Link avec `voie_x.y.z_complet_jlink.hex` (l'identité AV/DR/AR/GA vient des
 - **Consommation à l'arrêt (1.9.0)** : le firmware coupe le préampli et endort l'écran et la boussole avant de s'éteindre.
   À mesurer à l'ampèremètre sur l'accu, portatif éteint : il ne doit rester que le GPS.
 - **Voies RF** : `rfcal` depuis l'appli, tag posé à 2-3 m, pour mesurer le gain réel du préampli et de l'atténuateur.
-- **Ordres aux tags (1.9.0, non publié)** : diffusés aussi sur 4 jeux d'annonce à 20 ms, pour les fenêtres d'écoute
+- **Ordres aux tags (1.9.0)** : diffusés aussi sur 4 jeux d'annonce à 20 ms, pour les fenêtres d'écoute
   courtes du tag au firmware 6. Le portatif n'écoute plus la PHY codée (`ECOUTE_CODEE` dans
   `firmware/commun/include/ecoute.h`).
-- **Antenne (1.9.0, non publié)** : menu → « Antenne : directive / parabole », ou commande `ant parabole`. Le tour sur
+- **Antenne (1.9.0)** : menu → « Antenne : directive / parabole », ou commande `ant parabole`. Le tour sur
   place ajuste alors un lobe de 12° au lieu de 60° et dure jusqu'à 150 s. Depuis la 1.9.0, un tag entendu dans une
   partie du tour seulement (limite de portée) donne quand même une direction. Montage : `docs/PARABOLE_PORTATIF.md`.
 
@@ -112,9 +143,12 @@ Liaison LoRa : `docs/protocoles/radio_et_bus.md`, section 5.
   - Un appui court bascule le mode balise, pour une nacelle posée à l'appât. Le voyant s'allume 0,6 s quand le mode passe en marche, 0,1 s quand il s'arrête.
   - Bouton tenu 5 s à l'allumage : mode mise à jour (NACELLE-MAJ) pendant 10 min.
   - Le voyant s'allume pendant chaque émission. S'il clignote vite en continu, le module LoRa ne répond pas.
+  - Après une coupure de la liaison, les trames perdues sont rejouées tant que le temps d'émission reste sous 10 %
+    (1.3.0) : avec beaucoup de tags dans les trames, le rattrapage est plus lent qu'avant.
 - **Dos de l'écran** : il alimente l'écran dès l'allumage. Un appui long de 3 s l'éteint ; le bouton ou l'USB le rallume.
   L'extinction attend la fin de la réception LoRa en cours (2,3 s au plus) pour laisser le module en sommeil (1.3.0).
   - Le voyant brille brièvement à chaque trame reçue et bat lentement le reste du temps.
+  - Les accusés partent à 22 dBm (1.3.0 ; 14 dBm avant).
   - Les trames du drone sont lisibles sans code du kit, comme l'appli les lit. La commande `maj` (SOL-MAJ, 10 min) suit le code du kit.
 - À vérifier à la première mise sous tension : la tension du TCXO de l'E22 (1,8 V supposée, `dio3-tcxo-voltage`). Si le module ne répond pas, essayer 2,2 V ou 3,3 V.
 
@@ -134,14 +168,21 @@ radio directement :
 - ordres (ping, recherche, fin, extinction) : une fenêtre d'écoute de 0,5 à 1,5 ms toutes les 2 s. Il faut un toit ou
   un portatif en 1.9.0, qui diffusent l'ordre assez serré. « loin » et « pres » n'existent plus ;
 - mode recherche : 4 trames par seconde sur chaque canal ; sur le chargeur : une trame toutes les 5 s, à 0 dBm ;
+- **cycle propre à chaque tag** : 500 ms plus 0,98 ms par unité du numéro modulo 16 (500 à 514,6 ms). Des tags suivis
+  ensemble doivent avoir des numéros différents modulo 16 : le 1 et le 17 ont le même cycle ;
 - sous 2,0 V au repos, le tag s'éteint ; le chargeur le rallume ;
 - relecture du 8 décembre (`docs/AMELIORATIONS.md`, § 10) : un erratum de la puce qui ajoute par moments 350 µA en
   veille est contourné au démarrage ; l'entrée du capteur de lumière n'est branchée que le temps de sa lecture.
 
 La logique est dans `firmware/tag/src/logique.h`, essayée sur ordinateur avec une pile simulée
-(`firmware/essais/essai_tag.c`). **Variante d'essai** : `rafale.conf` ajoute la rafale de porteuse de l'écoute à bande
-étroite (`docs/ESSAI_BANDE_ETROITE.md`). Chaque compilation joint `tag_6.0.0.hex` et `essai_tag_6.0.0.hex`
-(Actions → « Firmwares nRF » → `tag_chargeur`) ; seule une étiquette `tag-v*` publie le premier.
+(`firmware/essais/essai_tag.c`). **Variantes d'essai** :
+- `rafale.conf` ajoute la rafale de porteuse de l'écoute à bande étroite (`docs/ESSAI_BANDE_ETROITE.md`) ;
+- `canal.conf` met les trois trames du cycle sur le canal 37, pour l'essai du canal unique : le toit, réglé par la
+  commande `canal 37`, les reçoit alors toutes (`docs/AMELIORATIONS.md`, § 13.5). Le portatif et la nacelle reçoivent
+  ce tag comme un autre.
+
+Chaque compilation joint `tag_6.0.0.hex`, `essai_tag_6.0.0.hex` et `essai_canal37_tag_6.0.0.hex` (Actions →
+« Firmwares nRF » → `tag_chargeur`) ; seule une étiquette `tag-v*` publie le premier.
 
 > ⚠ **Récepteurs à mettre à jour avec ce tag.** Les versions publiées (toit 1.8.0 et voies 2.2.0, portatif 1.8.0,
 > nacelle 1.2.0) écoutent le 1M et la PHY codée, que ce tag n'émet pas. Sans tag entendu depuis 10 s, elles n'écoutent
@@ -181,8 +222,9 @@ ordres. Radio pilotée directement, pas de Bluetooth ni de chargeur de démarrag
 - **Ordres** : ping, recherche, fin, extinction, signés par le code du kit si la carte l'a reçu.
 - **Antenne** : sur la prise du module, câble du préampli retiré. Mode d'emploi : `docs/MISE_EN_ROUTE.md`,
   « Émetteur d'essai ».
-- Chaque compilation joint `emetteur_1.0.0.hex` et `emetteur_rafale_1.0.0.hex` (Actions → « Firmwares nRF » →
-  `tag_chargeur`). Aucun n'est publié avec une étiquette.
+- **Cycle** : celui du tag de son numéro (250 sans numéro : 509,8 ms).
+- Chaque compilation joint `emetteur_1.0.0.hex`, `emetteur_rafale_1.0.0.hex` et `emetteur_canal37_1.0.0.hex`
+  (Actions → « Firmwares nRF » → `tag_chargeur`). Aucun n'est publié avec une étiquette.
 
 ## Chargeur
 

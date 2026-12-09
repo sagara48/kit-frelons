@@ -47,6 +47,8 @@ static inline bool ecoute_tick(ecoute_t *e, uint32_t t)
 /* ---------- canal d'annonce impose (toit : l'omni et les 4 voies sur le meme canal, change chaque seconde) ---------- */
 /* canal suivant : 37, 38, 39, 37... (0 ou une valeur inconnue : 37) */
 static inline uint8_t ecoute_canal_suivant(uint8_t canal) { return canal >= 37 && canal < 39 ? (uint8_t)(canal + 1) : 37; }
+/* canal de la seconde suivante : le canal fixe s'il y en a un (essai du canal unique, 37 a 39), sinon le suivant */
+static inline uint8_t ecoute_canal_a_prendre(uint8_t fixe, uint8_t actuel) { return fixe >= 37 && fixe <= 39 ? fixe : ecoute_canal_suivant(actuel); }
 /* carte des canaux d'ecoute du controleur Nordic (5 octets, un bit par canal) : le canal impose (37 a 39), ou les
  * trois canaux d'annonce a tour de role (0) */
 static inline void ecoute_carte_canaux(uint8_t canal, uint8_t carte[5])

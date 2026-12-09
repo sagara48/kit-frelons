@@ -76,13 +76,15 @@ static bool usb(void) { return nrf_power_usbregstatus_vbusdet_get(NRF_POWER); }
 /* ---------- suivi des trames recues (commun/src/air_suivi.c) ---------- */
 static air_suivi_t suivi;
 
-/* accuse dans le meme facteur d'etalement que la trame, avec son SNR (la nacelle passe en SF9 sous -3 dB) */
+/* Accuse dans le meme facteur d'etalement que la trame, avec son SNR (la nacelle passe en SF9 sous -3 dB), et a la
+ * meme puissance qu'elle : a 14 dBm, la nacelle perdait les accuses 8 dB avant que le SOL ne perde ses trames, et
+ * passait en SF9 (une position toutes les 2 s) alors qu'il la recevait encore. 13 ms toutes les 500 ms : 2,6 % du temps. */
 static void accuser(enum lora_datarate sf, int8_t snr)
 {
 	air_acq_t a; air_suivi_acq(&suivi, &a); a.snr = snr;
 	uint8_t b[16]; int n = air_ecrire_acq(&a, b);
 	struct lora_modem_config c = { .frequency = AIR_FREQ, .bandwidth = BW_500_KHZ, .datarate = sf, .coding_rate = CR_4_5,
-				       .preamble_len = 8, .tx_power = 14, .tx = true, .public_network = false };
+				       .preamble_len = 8, .tx_power = AIR_DBM, .tx = true, .public_network = false };
 	lora_config(lora, &c);
 	lora_send(lora, b, n);
 }
@@ -104,7 +106,7 @@ static K_SEM_DEFINE(lora_arrete, 0, 1);
 static void tache_lora(void)
 {
 	struct lora_modem_config rx = { .frequency = AIR_FREQ, .bandwidth = BW_500_KHZ, .datarate = SF_7, .coding_rate = CR_4_5,
-					.preamble_len = 8, .tx_power = 14, .tx = false, .public_network = false };
+					.preamble_len = 8, .tx_power = AIR_DBM, .tx = false, .public_network = false };
 	if (!device_is_ready(lora)) return;
 	lora_tourne = true;
 	enum lora_datarate sf = SF_7;

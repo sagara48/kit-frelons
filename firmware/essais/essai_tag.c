@@ -120,6 +120,91 @@ static void essai_plan(void)
 	VERIF(cycle_facteur(true, 2050, false) == 60, "jamais plus de 30 s entre deux cycles");
 }
 
+/* ---------- cycle propre a chaque tag ---------- */
+#define TRAME_MS 0.248                                      /* une trame : 31 octets a 1 Mbit/s */
+/* Deux tags aux cycles de ca et cb tics, dont les horloges s'ecartent de `ppm` millioniemes, pendant `cycles` cycles :
+ * plus longue suite de cycles du premier dont une trame en recouvre une de l'autre sur le meme canal. Les trois trames
+ * d'un cycle sont au debut, au tiers et aux deux tiers (canaux 37, 38, 39). *perdues : trames du premier touchees. */
+static int rencontres(uint32_t ca, uint32_t cb, double ppm, double phase_ms, int cycles, int *perdues)
+{
+	double pa = ca * 1000.0 / 32768, pb = cb * 1000.0 / 32768 * (1 + ppm * 1e-6);
+	int suite = 0, pire = 0; *perdues = 0;
+	for (int n = 0; n < cycles; n++) {
+		bool touche = false;
+		for (int c = 0; c < 3; c++) {
+			double t = n * pa + pas_tics(2 * c, ca) * 1000.0 / 32768;     /* trame du premier sur le canal 37 + c */
+			/* la trame de l'autre sur ce canal la plus proche de t */
+			double u = (t - phase_ms - pas_tics(2 * c, cb) * 1000.0 / 32768 * (1 + ppm * 1e-6)) / pb, ecart = (u - floor(u + 0.5)) * pb;
+			if (fabs(ecart) < TRAME_MS) { touche = true; (*perdues)++; }
+		}
+		suite = touche ? suite + 1 : 0;
+		if (suite > pire) pire = suite;
+	}
+	return pire;
+}
+static void essai_cycle(void)
+{
+	/* 16 durees, de 500 a 514,6 ms, par pas de 0,98 ms ; le numero modulo 16 les choisit */
+	VERIF(cycle_tics(0, 32768) == 16384 && cycle_tics(16, 32768) == 16384 && cycle_tics(32, 32768) == 16384, "cycle de base : %u tics", cycle_tics(0, 32768));
+	VERIF(cycle_tics(1, 32768) == 16416 && cycle_tics(15, 32768) == 16864 && cycle_tics(250, 32768) == 16704, "cycles des tags 1, 15 et 250 : %u, %u, %u tics",
+	      cycle_tics(1, 32768), cycle_tics(15, 32768), cycle_tics(250, 32768));
+	for (int i = 1; i <= 250; i++) {
+		uint32_t c = cycle_tics((uint8_t)i, 32768);
+		VERIF(c >= 16384 && c <= 16864 && c == cycle_tics((uint8_t)(i % 16), 32768), "cycle du tag %d : %u tics", i, c);
+		/* les pas ne se rapprochent jamais : 83 ms au moins entre deux evenements radio, comme avec le cycle de base */
+		for (int pas = 0; pas < PAS_PAR_CYCLE; pas++)
+			VERIF(pas_tics(pas + 1, c) - pas_tics(pas, c) >= 2730, "tag %d : pas %d de %u tics", i, pas, pas_tics(pas + 1, c) - pas_tics(pas, c));
+		VERIF(pas_tics(PAS_PAR_CYCLE, c) == c, "tag %d : le dernier pas finit le cycle", i);
+	}
+	/* un calibrage de l'horloge tous les 8 cycles : la fiche de la puce en demande un toutes les 8 s au plus */
+	VERIF(CAL_CYCLES * cycle_tics(15, 32768) / 32768.0 < 8, "calibrage toutes les %.1f s avec le cycle le plus long", CAL_CYCLES * cycle_tics(15, 32768) / 32768.0);
+	/* Rencontres. Meme cycle (numeros egaux modulo 16), horloges a 20 millioniemes l'une de l'autre : quand les trames
+	 * se rattrapent, elles restent ensemble des dizaines de cycles. C'etait le cas de tous les tags. */
+	int perdues, pire = rencontres(cycle_tics(3, 32768), cycle_tics(19, 32768), -20, 0.5, 2400, &perdues);   /* le second rattrape le premier */
+	printf("  deux tags de meme cycle, horloges a 20 ppm : %d cycles de suite en collision (%d trames) en 20 min\n", pire, perdues);
+	VERIF(pire >= 40, "meme cycle : la rencontre ne dure que %d cycles ?", pire);
+	/* Cycles differents : pour toutes les paires de numeros, tous les ecarts d'horloge permis (0,05 % chacune, soit
+	 * 0,1 % entre elles) et plusieurs departs, jamais plus de deux cycles de suite, et moins d'une trame sur 100. */
+	int pire_tout = 0, pire_perdues = 0;
+	for (int a = 0; a < 16; a++) for (int b = 0; b < 16; b++) {
+		if (a == b) continue;
+		for (double ppm = -1000; ppm <= 1000; ppm += 250) for (double ph = 0; ph < 1.0; ph += 0.27) {
+			int p = rencontres(cycle_tics((uint8_t)a, 32768), cycle_tics((uint8_t)b, 32768), ppm, ph, 2400, &perdues);
+			if (p > pire_tout) pire_tout = p;
+			if (perdues > pire_perdues) pire_perdues = perdues;
+		}
+	}
+	printf("  deux tags de cycles differents (toutes les paires, horloges a 0,1 %% pres) : %d cycles de suite au pire, %d trames touchees sur 7200 en 20 min\n", pire_tout, pire_perdues);
+	VERIF(pire_tout <= 2, "cycles differents : %d cycles de suite en collision", pire_tout);
+	VERIF(pire_perdues < 72, "cycles differents : %d trames touchees sur 7200", pire_perdues);
+}
+
+/* ---------- variante « canal unique » ---------- */
+static void essai_canal_unique(void)
+{
+	situation_t jour = { .repos_mv = 2950 }, un = jour; un.canal = 38;
+	bilan_t a = derouler(&jour, 120), b = derouler(&un, 120);
+	VERIF(b.trames[1] == 360 && b.trames[0] == 0 && b.trames[2] == 0, "canal 38 seul : %d/%d/%d trames par minute et par canal", b.trames[0], b.trames[1], b.trames[2]);
+	/* le reste ne change pas : memes instants, memes ecoutes (sur les trois canaux, ou les ordres sont diffuses), meme compteur */
+	VERIF(b.ecoutes == a.ecoutes && b.canaux_ecoute == 7 && b.compteurs == a.compteurs && b.ecart_min_ms == a.ecart_min_ms && b.rafales == a.rafales,
+	      "canal seul : %d ecoutes (canaux %d), compteur %d, ecart %.1f ms", b.ecoutes, b.canaux_ecoute, b.compteurs, b.ecart_min_ms);
+	situation_t rech = un; rech.rech = true;
+	situation_t rech3 = jour; rech3.rech = true;
+	a = derouler(&rech3, 120); b = derouler(&rech, 120);
+	VERIF(b.trames[1] == a.trames[0] + a.trames[1] + a.trames[2] && b.trames[0] == 0 && b.trames[2] == 0 && b.ecoutes == a.ecoutes && b.compteurs == a.compteurs,
+	      "canal seul, recherche : %d trames sur le canal, %d ecoutes", b.trames[1], b.ecoutes);
+	situation_t nid = un; nid.pause_nuit = true;
+	b = derouler(&nid, 120);
+	VERIF(b.trames[1] == 12, "canal seul, au nid : %d trames par minute", b.trames[1]);
+	/* un numero de canal qui n'en est pas un : le plan normal */
+	for (int c = 0; c < 256; c++) {
+		if (c >= 37 && c <= 39) continue;
+		situation_t faux = jour; faux.canal = (uint8_t)c;
+		b = derouler(&faux, 12);
+		VERIF(b.trames[0] == 12 && b.trames[1] == 12 && b.trames[2] == 12, "canal %d : plan normal attendu", c);
+	}
+}
+
 /* ---------- puissance ---------- */
 static void essai_puissance(void)
 {
@@ -550,6 +635,8 @@ int main(void)
 	essai_recepteurs();
 	essai_trame();
 	essai_plan();
+	essai_cycle();
+	essai_canal_unique();
 	essai_puissance();
 	essai_ecoute();
 	essai_ordres();

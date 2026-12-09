@@ -75,6 +75,14 @@ static struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options 
  * annonce aux voies, puis ce qui est en cours sur l'omni. */
 static uint8_t canal_voulu, canal;
 static bool loin;
+/* Essai du canal unique : l'omni et les 4 voies restent sur ce canal (37 a 39) au lieu d'en changer chaque seconde ;
+ * 0 : les trois a tour de role. Non garde : au redemarrage, le toit reprend les trois canaux. */
+static uint8_t canal_fixe;
+uint8_t ecoute_canal_fixe(int c)
+{
+	if (c == 0 || (c >= 37 && c <= 39)) canal_fixe = (uint8_t)c;
+	return canal_fixe;
+}
 /* relance l'ecoute de l'omni dans le format du moment, sur le canal annonce aux voies */
 static void omni_ecoute(void)
 {
@@ -103,7 +111,7 @@ void ecoute_chef_tick(void)
 	 * meme seconde, toutes les antennes mesurent la meme copie de chaque trame, sur la meme frequence */
 	if (++tour >= 5) {
 		tour = 0;
-		uint8_t suivant = ecoute_canal_suivant(canal_voulu);
+		uint8_t suivant = ecoute_canal_a_prendre(canal_fixe, canal_voulu);
 		canal_voulu = voies_canal(suivant) ? suivant : 0;
 	}
 	if (change || ++n >= 10) { n = 0; voies_ecoute(g_ecoute.loin); }

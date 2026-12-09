@@ -8,10 +8,20 @@ référence et ne changent pas. Ce document décrit ce que l'appli ne voit pas :
 
 ## 1. Annonce des tags (BLE 1M, non connectable)
 
-**Firmware 6 du tag** (`firmware/tag`, radio pilotée directement). Le cycle dure 500 ms. Une émission ne porte qu'un
-paquet, sur un seul canal : canal 37 au début du cycle, canal 38 à 167 ms, canal 39 à 333 ms. La pile du tag (600 Ω) ne
-peut pas payer trois paquets à la suite (`docs/ETUDE_RADIO_TAG.md`, § 1). Les trois paquets d'un cycle portent le même
-compteur : un récepteur voit, comme avant, une trame toutes les 500 ms sur chaque canal.
+**Firmware 6 du tag** (`firmware/tag`, radio pilotée directement). Une émission ne porte qu'un paquet, sur un seul
+canal : canal 37 au début du cycle, canal 38 au tiers, canal 39 aux deux tiers. La pile du tag (600 Ω) ne peut pas
+payer trois paquets à la suite (`docs/ETUDE_RADIO_TAG.md`, § 1). Les trois paquets d'un cycle portent le même
+compteur : un récepteur voit, comme avant, une trame par cycle sur chaque canal.
+
+**Durée du cycle : propre à chaque tag.** Une demi-seconde, plus 1/1024 s (0,98 ms) par unité du numéro du tag
+modulo 16 : 500 ms pour les tags 16, 32…, 500,98 ms pour les tags 1, 17…, jusqu'à 514,6 ms pour les tags 15, 31…
+Deux tags de numéros différents modulo 16 ne restent ainsi jamais ensemble plus de deux cycles
+(`docs/AMELIORATIONS.md`, § 13.5). Les récepteurs comptent les trames par leur compteur et n'ont pas à connaître cette
+durée ; l'écoute à bande étroite la calcule de la même façon (`outils/bande_etroite/detecteur.py`).
+
+**Variante d'essai à canal unique** (`canal.conf`, jamais publiée) : les trois paquets du cycle sur le canal 37, aux
+mêmes instants et avec le même compteur. Le toit les reçoit tous quand il est réglé sur ce canal (commande `canal 37`,
+plus bas) ; un récepteur qui tourne sur les trois canaux en reçoit un par cycle en moyenne, comme avec un tag normal.
 
 Un seul champ « données du fabricant » :
 
@@ -39,7 +49,7 @@ Ce que règle le tag lui-même :
   creux. Après une coupure d'alimentation, elle repart de 0 dBm. Les voies, le chef (omni), le portatif et la nacelle
   ajoutent `8 − puissance` au niveau reçu : les distances ne dérivent pas quand la pile baisse.
 - **Rythme** : le tag n'a pas de quartz d'horloge. Il recale son oscillateur sur le quartz de la radio toutes les 4 s,
-  à une place fixe du cycle (417 ms après la première trame, un cycle sur 8) : le cycle dure alors 500 ms à 0,05 %
+  à une place fixe du cycle (aux cinq sixièmes du cycle, un cycle sur 8) : le cycle a alors sa durée à 0,05 %
   près. Sous 2,5 V au repos, en mode recherche, la nuit au nid, sur le chargeur, ou si la tension faiblit pendant le
   calibrage, il y renonce : le cycle peut s'écarter de quelques pour cent.
 - **Mode recherche** (ordre « rech », 10 min) : six trames par cycle au lieu de trois, soit 4 par seconde sur chaque
@@ -80,6 +90,9 @@ Côté récepteurs :
   contre 82 % quand chaque voie change à son tour.
   Le portatif et la nacelle n'imposent pas leur canal : le contrôleur en change à chaque intervalle d'écoute (60 ms).
   Le tag au firmware 6 y est entendu zéro, une ou deux fois par cycle, deux trames par seconde en moyenne.
+- **Canal fixe, pour l'essai du canal unique** (toit 1.9.0) : la commande `canal 37` (38 ou 39) tient l'omni et les
+  4 voies sur ce canal au lieu d'en changer chaque seconde ; `canal 0` rend les trois, `canal` seul dit où on en est.
+  La réponse arrive comme un message du toit (`K,ERR,…`). Le réglage n'est pas gardé au redémarrage.
 
 **Ce qui a disparu avec le firmware 6 : la PHY codée.** Les firmwares 3 à 5 envoyaient aussi l'annonce en PHY codée S8
 (« trame longue portée », une fois sur 10, ou une fois sur 2 après l'ordre « loin »), écoutaient les ordres dans ce
@@ -227,9 +240,9 @@ sont dans `firmware/commun/include/air.h` :
 - fréquence 869,525 MHz (bande g3 : 500 mW et 10 % du temps d'émission permis) ;
 - LoRa SF7, largeur de bande 500 kHz, CR 4/5, préambule de 8, CRC ;
 - mot de synchronisation privé ;
-- puissance : 22 dBm pour la nacelle, 14 dBm pour les accusés du SOL.
+- puissance : 22 dBm pour la nacelle et, depuis la 1.3.0, pour les accusés du SOL (14 dBm avant).
 
-**Trame de la nacelle** (toutes les 500 ms, 14 à 22 ms d'émission), en petit-boutiste :
+**Trame de la nacelle** (toutes les 500 ms, 15 à 23 ms d'émission), en petit-boutiste :
 
 | Octets | Champ |
 |---|---|
@@ -268,6 +281,11 @@ avec une trame toutes les 2 s et une fenêtre d'écoute de 250 ms. Elle repasse 
 **Rattrapage.** La nacelle garde ses 1024 dernières trames, soit 8,5 minutes. Après chaque accusé, elle rejoue au plus
 2 trames manquantes, de la plus ancienne à la plus récente. Une même trame n'est pas rejouée deux fois en moins de 3 s.
 Pour le SOL, ce qui est plus ancien que la plus ancienne trame rejouable est perdu.
+
+**Temps d'émission** (nacelle 1.3.0). La bande permet 10 % du temps. La nacelle tient un compte : il se remplit de
+9,5 % du temps qui passe, avec un quart de seconde d'émission d'avance au plus, et chaque trame émise y prend sa
+durée (15 ms sans tag, 23 ms avec 8 tags en SF7 ; 77 ms au plus en SF9). La trame courante part toujours ; une trame
+rejouée ne part que si le compte la couvre. L'accusé du SOL dure 13 ms (41 ms en SF9), soit 2,6 % du temps.
 
 **Relais.** Le SOL relaie en Bluetooth (« SOL-Frelons ») chaque trame qu'il n'avait pas déjà reçue, sous la forme de
 la ligne `D` ou `d` de `appli/src/calc/vol.ts`. Il y ajoute le niveau et le rapport signal/bruit LoRa mesurés à la

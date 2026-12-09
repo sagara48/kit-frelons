@@ -6,7 +6,7 @@
 export const PROTO_TOIT = 1;
 export const PROTO_PORTATIF = 1;
 /** Firmwares livrés avec cette version de l'appli (paquets de mise à jour du même envoi). */
-export const FIRMWARE_PREVU = { toit: '1.8.0', portatif: '1.8.0', voie: 2 } as const;
+export const FIRMWARE_PREVU = { toit: '1.9.0', portatif: '1.9.0', voie: 2 } as const;
 
 /** Versions annoncées par un appareil ; `absente` : connecté depuis un moment sans réponse à « ver » (firmware d'avant la 1.1.0). */
 export type VersionAppareil = { fw: string; proto: number; voies?: number[]; recuMs: number; absente?: boolean;

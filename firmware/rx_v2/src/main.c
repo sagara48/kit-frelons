@@ -21,15 +21,23 @@ static void cle_poser(const uint8_t *k)
 	if (k) memcpy(g_cfg.cle, k, 32); else memset(g_cfg.cle, 0, 32);
 	g_cfg.cle_ok = k != NULL; cfg_save();
 }
-static const lien_ops_t ops = { .commande = commande, .cle = cle, .cle_poser = cle_poser, .autorisee = annoncer_connexion };
+/* Image a l'essai. Une image recue par Bluetooth demarre d'abord a l'essai : tant que le firmware ne l'a pas validee,
+ * MCUboot remet l'ancienne au demarrage suivant. Elle n'est validee qu'apres une connexion autorisee de l'appli, et par
+ * la boucle principale : une image qui demarre mais a qui on ne peut plus parler, donc qu'on ne pourrait plus remplacer
+ * par Bluetooth, ne reste pas (avant : validee des le demarrage). Une image programmee au J-Link n'a rien a valider.
+ * Prix : eteint avant d'avoir revu l'appli, le portatif retrouve l'ancienne version ; l'ecran le dit au demarrage. */
+static volatile bool connexion_autorisee;
+static void autorisee(void) { connexion_autorisee = true; annoncer_connexion(); }
+static const lien_ops_t ops = { .commande = commande, .cle = cle, .cle_poser = cle_poser, .autorisee = autorisee };
 
 /* chaque trame du tag suivi */
 void trame_suivie(const tagv_t *t, float niveau)
 {
 	led_eclair();
 	tour_trame(niveau);
+	/* toujours appelee : sans position, elle ne mesure rien mais compte la trame (trames manquees, est.c) */
+	est_mesure(g_gps.lat, g_gps.lon, niveau, g_cfg.p1m[t->id], t->p_seq);
 	if (gps_frais()) {
-		est_mesure(g_gps.lat, g_gps.lon, niveau, g_cfg.p1m[t->id]);
 		pas_ajouter(t->id, g_gps.lat, g_gps.lon, t->lisse);
 		mini_ajouter(g_gps.lat, g_gps.lon, t->lisse);
 	}
@@ -47,13 +55,14 @@ int main(void)
 	tour_init();
 	io_init();
 	ui_init();
-	ui_message("RX-Frelons " APP_VERSION_STRING, 1500);
+	bool image_gardee = boot_is_img_confirmed();
+	if (image_gardee) ui_message("RX-Frelons " APP_VERSION_STRING, 1500);
+	else ui_message("Version " APP_VERSION_STRING " a l'essai\nconnecter l'appli\npour la garder", 6000);
 	capteurs_init();
 	gps_init();
 	if (bt_enable(NULL)) return 0;
 	radio_init();
 	lien_init(&ops);
-	boot_write_img_confirmed();
 	bip(2000, 80);
 
 	int64_t t = k_uptime_get();
@@ -70,6 +79,10 @@ int main(void)
 		/* accu vide : extinction propre avant la coupure par la protection */
 		if (tour % 200 == 100 && g_bat >= 0 && g_bat < 3 && !g_charge && k_uptime_get() > 60000) eteindre();
 		k_mutex_unlock(&g_verrou);
+		/* image a l'essai : gardee une fois l'appli revue (un essai par seconde si l'ecriture echoue) */
+		if (!image_gardee && connexion_autorisee && tour % 20 == 10 && !boot_write_img_confirmed()) {
+			image_gardee = true; ui_message("Version " APP_VERSION_STRING " gardee", 2500);
+		}
 		if (tour % 2 == 1) ui_tick();
 		chien();
 		if (extinction_demandee()) extinction();              /* ne revient pas */

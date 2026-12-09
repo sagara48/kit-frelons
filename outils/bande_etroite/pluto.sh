@@ -1,7 +1,8 @@
 #!/bin/sh
 # Écoute d'un tag d'essai avec un ADALM-Pluto (docs/ESSAI_BANDE_ETROITE.md). NON ESSAYÉ SUR MATÉRIEL.
-#   ./pluto.sh 2476                  fréquence de la rafale du tag, en MHz : 2476 + (numéro du tag modulo 3)
-#   ./pluto.sh 2476 --enregistrer essai1.cs16      (les options qui suivent la fréquence vont à ecoute.py)
+#   ./pluto.sh 2476 --tag 12         fréquence de la rafale du tag, en MHz : 2476 + (numéro du tag modulo 3) ;
+#                                    --tag : son numéro, qui fixe la période de ses rafales
+#   ./pluto.sh 2476 --tag 12 --enregistrer essai1.cs16      (les options qui suivent la fréquence vont à ecoute.py)
 #   GAIN=71 ./pluto.sh 2476          gain du récepteur en dB (60 par défaut, 71 au plus à cette fréquence)
 #   PLUTO=usb: ./pluto.sh 2476       autre adresse que ip:192.168.2.1
 # Il faut les outils libiio (sudo apt install libiio-utils) et python3-numpy.

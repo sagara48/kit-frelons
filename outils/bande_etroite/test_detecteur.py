@@ -3,7 +3,10 @@
 import sys
 import numpy as np
 
-from detecteur import Detecteur, Suivi
+import os
+import re
+
+from detecteur import CYCLE_NUMEROS, Detecteur, Suivi, periode_du_tag
 from ecoute import lire
 from simuler import Scene, mesurer
 
@@ -67,6 +70,22 @@ v = np.array([127, -128, 0, 64], dtype=np.int8).tobytes()
 x = lire(v, 'cs8'); verif(abs(x[0] - (127 / 128 - 1j)) < 1e-6 and abs(x[1] - 0.5j) < 1e-6, "lecture des entiers 8 bits signés")
 x = lire(np.array([255, 0], dtype=np.uint8).tobytes(), 'cu8'); verif(abs(x[0] - (127.5 / 128 - 127.5j / 128)) < 1e-6, "lecture des entiers 8 bits non signés")
 x = lire(np.array([2047, -2048], dtype=np.int16).tobytes(), 'cs16'); verif(abs(x[0] - (2047 / 2048 - 1j)) < 1e-6, "lecture des entiers 16 bits (pleine échelle du Pluto)")
+
+# 8. chaque tag a sa période (firmware/tag/src/logique.h) : même règle ici, et un tag n'est suivi qu'avec la sienne
+verif(periode_du_tag(0) == 0.5 and periode_du_tag(16) == 0.5 and periode_du_tag(7) == 0.5 + 7 / 1024 and periode_du_tag(250) == periode_du_tag(10),
+      f"période du tag 7 : {periode_du_tag(7) * 1000:.2f} ms")
+logique = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'firmware', 'tag', 'src', 'logique.h')
+if os.path.exists(logique):
+    c = open(logique, encoding='utf-8').read()
+    m1 = re.search(r'#define CYCLE_NUMEROS (\d+)', c)
+    m2 = re.search(r'tics_par_seconde / 2 \+ \(uint32_t\)\(id % CYCLE_NUMEROS\) \* \(tics_par_seconde / (\d+)\)', c)
+    verif(bool(m1 and m2) and int(m1.group(1)) == CYCLE_NUMEROS and int(m2.group(1)) == 1024, "même règle que le firmware du tag (logique.h, cycle_tics)")
+else:
+    print("      (firmware du tag absent : règle du cycle non comparée)")
+n, ok, faux, pv, pf, _ = mesurer(30, 13.5, 9, 6, fe=FE, dbm=-119, graine=61, periode_s=periode_du_tag(7))
+n0, _, _, pv0, pf0, _ = mesurer(30, 13.5, 9, 6, periode_suivi=0.5, fe=FE, dbm=-119, graine=61, periode_s=periode_du_tag(7))
+verif(pv > 0.8 * (n - 5) and pf == 0 and pv0 == 0 and pf0 == 0,
+      f"tag 7 à -119 dBm (rafales toutes les {periode_du_tag(7) * 1000:.1f} ms) : {pv} confirmations sur {n - 5} avec sa période, {pv0} avec celle du tag 0")
 
 print(f"\n{'ECHEC' if echecs else 'OK'} : {echecs} échec(s)")
 sys.exit(1 if echecs else 0)

@@ -3,9 +3,10 @@
 
 Le tag d'essai émet sa rafale sur 2476, 2477 ou 2478 MHz (2476 + numéro du tag modulo 3). La radio est réglée
 0,5 MHz au-dessus : la raie que tout récepteur de ce genre montre à sa fréquence centrale tombe hors de la bande cherchée.
+Chaque tag a sa période, de 500 à 515 ms selon son numéro : la donner par --tag, sans quoi le cumul ne confirme rien.
 
   ADALM-Pluto (2,5 Méch/s, entiers 16 bits) : le script pluto.sh fait les réglages et lance l'écoute.
-    ./pluto.sh 2476
+    ./pluto.sh 2476 --tag 12
 
   HackRF (2 Méch/s, entiers 8 bits) :
     hackrf_transfer -r - -f 2476500000 -s 2000000 -a 1 -l 32 -g 40 | python3 ecoute.py --fe 2e6 --centre 2476.5 --canaux 2476 --format cs8
@@ -27,7 +28,7 @@ import sys
 import time
 import numpy as np
 
-from detecteur import Detecteur, Suivi
+from detecteur import Detecteur, Suivi, periode_du_tag
 
 FORMATS = {'cs8': (np.int8, 128.0, 0.0), 'cu8': (np.uint8, 128.0, 127.5), 'cs16': (np.int16, 2048.0, 0.0), 'cf32': (np.float32, 1.0, 0.0)}
 
@@ -49,7 +50,8 @@ def main():
     a.add_argument('--pleine-echelle', type=float, help="valeur de la pleine échelle (cs16 : 2048 pour le Pluto, 32768 sinon)")
     a.add_argument('--fichier', help="capture enregistrée (sinon : entrée standard)")
     a.add_argument('--rafale-ms', type=float, default=0.25)
-    a.add_argument('--periode', type=float, default=0.5, help="écart entre deux rafales du tag (s)")
+    a.add_argument('--tag', type=int, help="numéro du tag écouté : fixe la période de ses rafales (0,5 s + 1/1024 s par unité du numéro modulo 16)")
+    a.add_argument('--periode', type=float, help="écart entre deux rafales du tag (s), s'il n'est pas donné par --tag ; 0,5 par défaut")
     a.add_argument('--seuil', type=float, default=13.5, help="dépassement du bruit pour une rafale seule (dB)")
     a.add_argument('--seuil-cumul', type=float, default=9.0, help="seuil des rafales à confirmer par le cumul (dB)")
     a.add_argument('--il-faut', type=int, default=6, help="rafales concordantes pour confirmer un tag")
@@ -63,7 +65,8 @@ def main():
 
     canaux = [float(c) for c in o.canaux.split(',') if c] or [o.centre]
     det = Detecteur(o.fe, [(c - o.centre) * 1e6 for c in canaux], rafale_s=o.rafale_ms / 1000, seuil_db=min(o.seuil, o.seuil_cumul))
-    suivi = Suivi(periode_s=o.periode, il_faut=o.il_faut, tol_s=o.tolerance_ms / 1000, derive_ppm=o.derive_ppm)
+    periode = o.periode if o.periode else periode_du_tag(o.tag) if o.tag is not None else 0.5
+    suivi = Suivi(periode_s=periode, il_faut=o.il_faut, tol_s=o.tolerance_ms / 1000, derive_ppm=o.derive_ppm)
     copie = open(o.enregistrer, 'wb') if o.enregistrer else None
     octets = np.dtype(FORMATS[o.format][0]).itemsize * 2
     bloc = int(o.fe * 0.1) * octets

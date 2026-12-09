@@ -7,10 +7,10 @@ name: Firmwares nRF
 on:
   push:
     branches: ['**']   # sans cette ligne, la seule presence de « tags » limite le declenchement aux etiquettes
-    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/emetteur/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/emetteur/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', 'firmware/essais/plan_memoire.py', '.github/workflows/firmware_nrf.yml']
     tags: ['toit-v*', 'portatif-v*', 'drone-v*', 'tag-v*']
   pull_request:
-    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/emetteur/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**']
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/emetteur/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', 'firmware/essais/plan_memoire.py']
   workflow_dispatch:
 permissions:
   contents: write
@@ -61,8 +61,17 @@ jobs:
           export FRELONS_CLE_MCUBOOT="$RUNNER_TEMP/mcuboot.pem"
           cd ncs
           west build -b frelons_e73/nrf52840 -d build $GITHUB_WORKSPACE/kit/firmware/${{ matrix.appli }} --sysbuild -- \
-            -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware
+            -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware 2>&1 | tee "$RUNNER_TEMP/compilation.log"
           v=$(awk -F' = ' '/MAJOR/{a=$2}/MINOR/{b=$2}/PATCHLEVEL/{c=$2}END{print a"."b"."c}' $GITHUB_WORKSPACE/kit/firmware/${{ matrix.appli }}/VERSION)
+          # Plan de memoire (MCUboot, emplacement du programme, emplacement de l'image recue, reglages) : celui du depot
+          # (pm_static.yml) doit avoir ete pris, le plan obtenu doit etre le sien zone pour zone, et l'image doit tenir
+          # dans son emplacement. Un plan qui change rendrait les cartes deja programmees impossibles a mettre a jour.
+          if grep -q "without pm_static.yml" "$RUNNER_TEMP/compilation.log"; then
+            echo "::error::firmware/${{ matrix.appli }}/pm_static.yml n'a pas ete pris par la compilation"; exit 1
+          fi
+          grep -h "Found partition manager static configuration" "$RUNNER_TEMP/compilation.log"
+          python3 $GITHUB_WORKSPACE/kit/firmware/essais/plan_memoire.py $GITHUB_WORKSPACE/kit/firmware/${{ matrix.appli }}/pm_static.yml \
+            build/partitions.yml build/dfu_application.zip
           # jeux d'annonce : ceux de l'application et ceux du controleur doivent suivre (ordres aux tags : 4 jeux rapides)
           grep -h -E '^CONFIG_BT_(EXT_ADV_MAX_ADV_SET|CTLR_ADV_SET)=' build/${{ matrix.appli }}/zephyr/.config || true
           mkdir -p $GITHUB_WORKSPACE/sortie
@@ -155,11 +164,20 @@ jobs:
             echo "::error::la rafale doit etre dans la variante d'essai, et seulement la"; exit 1
           fi
           cp build_tag_essai/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/essai_tag_${vt}.hex
+          # variante d'essai « canal unique » (canal.conf) : toutes les trames sur le canal 37, pour l'essai avec le toit
+          # regle sur ce canal (commande « canal 37 »). Jamais publiee avec une etiquette, elle non plus.
+          west build -b frelons_tag/nrf52820 -d build_tag_canal $GITHUB_WORKSPACE/kit/firmware/tag --no-sysbuild -- -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware \
+            -DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/kit/firmware/tag/canal.conf
+          if ! grep -q '^CONFIG_TAG_CANAL=37$' build_tag_canal/zephyr/.config || ! grep -q '^CONFIG_TAG_CANAL=0$' build_tag/zephyr/.config \
+             || ! grep -q '^CONFIG_TAG_CANAL=0$' build_tag_essai/zephyr/.config; then
+            echo "::error::le canal unique doit etre dans sa variante d'essai, et seulement la"; exit 1
+          fi
+          cp build_tag_canal/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/essai_canal37_tag_${vt}.hex
           # Erratum 246 de la puce (350 uA de trop en veille, par moments) : son contournement doit etre dans les deux
-          # images (docs/AMELIORATIONS.md, section 10). On le cherche dans le code de demarrage desassemble, affiche pour
+          # trois images (docs/AMELIORATIONS.md, section 10). On le cherche dans le code de demarrage desassemble, affiche pour
           # controle : le compilateur ecrit l'adresse du registre, 0x4007AC84, en deux morceaux (base 0x4007A000 gardee
           # dans le code, decalage 0xC84 = 3204 dans l'instruction d'ecriture), ou d'un seul tenant.
-          for b in build_tag build_tag_essai; do
+          for b in build_tag build_tag_essai build_tag_canal; do
             od=$(sed -n 's/^CMAKE_OBJDUMP:FILEPATH=//p' $b/CMakeCache.txt)
             [ -x "$od" ] || od=$(command -v arm-zephyr-eabi-objdump || find / -name arm-zephyr-eabi-objdump -type f 2>/dev/null | head -1)
             "$od" -d --disassemble=attendre_la_tension $b/zephyr/zephyr.elf | sed -n '/<attendre_la_tension>:/,$p' > $b/demarrage.txt
@@ -184,6 +202,13 @@ jobs:
             echo "::error::emetteur d'essai : la rafale doit etre dans sa variante, et seulement la"; exit 1
           fi
           cp build_emetteur_rafale/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/emetteur_rafale_${ve}.hex
+          # et sa variante a canal unique (canal 37), pour mesurer sur table ce que le toit recoit sur un seul canal
+          west build -b frelons_e73/nrf52840 -d build_emetteur_canal $GITHUB_WORKSPACE/kit/firmware/emetteur --no-sysbuild -- -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware \
+            -DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/kit/firmware/emetteur/canal.conf
+          if ! grep -q '^CONFIG_EMETTEUR_CANAL=37$' build_emetteur_canal/zephyr/.config || ! grep -q '^CONFIG_EMETTEUR_CANAL=0$' build_emetteur/zephyr/.config; then
+            echo "::error::emetteur d'essai : le canal unique doit etre dans sa variante, et seulement la"; exit 1
+          fi
+          cp build_emetteur_canal/zephyr/zephyr.hex $GITHUB_WORKSPACE/sortie/emetteur_canal37_${ve}.hex
           ZEPHYR_SDK_INSTALL_DIR=$RUNNER_TEMP/zephyr-sdk-0.17.1 west build -b frelons_chargeur -d build_chg $GITHUB_WORKSPACE/kit/firmware/chargeur --no-sysbuild -- \
             -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware -DZEPHYR_EXTRA_MODULES=$PWD/modules/hal/wch
           cp build_chg/zephyr/zephyr.bin $GITHUB_WORKSPACE/sortie/chargeur_${vc}.bin

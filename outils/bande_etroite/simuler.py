@@ -73,12 +73,13 @@ class Scene:
         return x
 
 
-def mesurer(duree_s: float, seuil_db: float, seuil_cumul_db: float, il_faut: int, tol_s: float = 0.0003, **scene):
-    """Renvoie (rafales émises, retrouvées au seuil simple, fausses au seuil simple, pistes vraies, pistes fausses, délai de la 1re piste)."""
+def mesurer(duree_s: float, seuil_db: float, seuil_cumul_db: float, il_faut: int, tol_s: float = 0.0003, periode_suivi: float | None = None, **scene):
+    """Renvoie (rafales émises, retrouvées au seuil simple, fausses au seuil simple, pistes vraies, pistes fausses, délai de la 1re piste).
+    periode_suivi : période que le cumul cherche (par défaut celle du tag simulé, periode_s, ou 0,5 s)."""
     sc = Scene(**scene)
     fe = sc.fe
     det = Detecteur(fe, [0.0], rafale_s=sc.rafale_s, seuil_db=min(seuil_db, seuil_cumul_db))
-    suivi = Suivi(periode_s=0.5, il_faut=il_faut, tol_s=tol_s)
+    suivi = Suivi(periode_s=periode_suivi or scene.get('periode_s', 0.5), il_faut=il_faut, tol_s=tol_s)
     bloc = int(fe * 0.1)
     simples, pistes = [], []
     for _ in range(int(duree_s / 0.1)):
