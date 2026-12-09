@@ -13,7 +13,8 @@ apporte, ce que le firmware 1.9.0 du portatif change pour elle, et comment la mo
   4° en médiane et de 13° une fois sur dix. Et à la limite de portée, là où la parabole sert, le tag n'est entendu que
   dans le faisceau : le tour était refusé comme « incomplet ». Le firmware 1.9.0 corrige les deux.
 - **Rien n'est essayé sur du matériel** : le portatif n'est pas encore fabriqué. Le firmware 1.9.0 est compilé, ses
-  calculs sont essayés sur ordinateur (`firmware/essais/essai_portatif.c`). Il n'est pas publié.
+  calculs sont essayés sur ordinateur (`firmware/essais/essai_portatif.c`). Il est publié depuis le 9 décembre 2026
+  (`portatif-v1.9.0`).
 - Coût : 80 € la parabole, plus un câble et un pied (`COMMANDE_ESSAI_RADIO.md`).
 
 ## 1. Ce que change le firmware 1.9.0 du portatif

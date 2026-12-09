@@ -39,8 +39,8 @@ les propositions sont donc classées par le moment où elles peuvent se faire, p
      existe en variante d'essai ;
    - nacelle et dos de l'écran : accusés à pleine puissance, temps d'émission tenu sous 10 %.
 
-   Toit 1.9.0, voies 2.3.0, portatif 1.9.0 et tag 6.0.0 sont publiés ce jour-là, avec ces six points. La nacelle et
-   le dos de l'écran 1.3.0 ne le sont pas.
+   Toit 1.9.0, voies 2.3.0, portatif 1.9.0 et tag 6.0.0 sont publiés ce jour-là, avec ces six points ; la nacelle et
+   le dos de l'écran 1.3.0 aussi, un peu plus tard dans la journée.
 
 ## 1. Tant que les cartes ne sont pas lancées : l'USB-C
 
@@ -89,7 +89,7 @@ et un fichier de plus à faire remplacer par PCBWay. À décider carte par carte
   commande avant l'extinction, si la fiche du module le permet (à lire, non vérifié) ; un transistor sur son
   alimentation à la prochaine révision, comme sur la nacelle.
 - **Parabole de 24 dBi** (`PARABOLE_PORTATIF.md`) : ≈ 80 €, portée multipliée par 2,7 à 5 d'après la simulation. Le
-  firmware 1.9.0 qui va avec est compilé, pas publié : à publier après un premier essai du portatif.
+  firmware 1.9.0 qui va avec est publié depuis le 9 décembre, sans avoir tourné sur une carte.
 - **Prises d'antenne** : l'antenne va sur J7 (U.FL) et le module sur J8 (SMA), à l'inverse de la sérigraphie
   (`BROCHAGE.md`). Deux rallonges à prévoir : U.FL → SMA de traversée, IPEX → SMA mâle.
 - **À la première mise sous tension** : axes de la boussole, type de l'écran (`firmware/README_nrf.md`).
@@ -117,7 +117,8 @@ et un fichier de plus à faire remplacer par PCBWay. À décider carte par carte
   un portatif en 1.9.0 refuse cet ordre d'office. **Fait** : l'ordre et son automatisme n'apparaissent plus (réglage
   expert pour des tags des firmwares 4 et 5).
 - **Versions attendues** (`src/calc/versions.ts`) : toit et portatif 1.8.0. À passer à 1.9.0 le jour où ces versions
-  sont publiées, pas avant : l'appli proposerait une mise à jour qui n'existe pas encore.
+  sont publiées, pas avant : l'appli proposerait une mise à jour qui n'existe pas encore. **Fait le 9 décembre**, à la
+  publication (§ 13.7).
 - **Premier essai réel** : Bluetooth avec le toit et le portatif, mise à jour par Bluetooth, boussole et GPS du
   téléphone n'ont jamais tourné sur le matériel (`appli/LISEZMOI.md`). Le banc d'essai et le journal de mise au point
   sont faits pour cette séance. Aucune fonction nouvelle avant elle : c'est elle qui dira quoi corriger.
@@ -731,9 +732,9 @@ sur une carte.** Aucune ligne échangée avec l'appli ne change.
 
 Écrit le 9 décembre 2026, à la demande (« fais les 6 »). Versions : toit 1.9.0 (chef) et 2.3.0 (voies), portatif
 1.9.0, nacelle et dos de l'écran 1.3.0, tag 6.0.0, émetteur d'essai 1.0.0 : les numéros ne changent pas, aucune de ces
-versions n'était publiée. Toit, voies, portatif et tag le sont ce jour-là, à la suite (`docs/PUBLICATION.md`). **Rien
-n'a tourné sur une carte.** Aucune ligne échangée avec l'appli ne change de format ; le toit a une commande de plus
-(`canal`).
+versions n'était publiée. Toutes le sont ce jour-là, à la suite (`docs/PUBLICATION.md`), sauf l'émetteur d'essai, qui
+n'a pas d'étiquette de publication. **Rien n'a tourné sur une carte.** Aucune ligne échangée avec l'appli ne change de
+format ; le toit a une commande de plus (`canal`).
 
 ### 13.1 Plan de mémoire figé
 

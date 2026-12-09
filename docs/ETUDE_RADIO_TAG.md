@@ -214,7 +214,7 @@ Le comparateur d'alimentation, sur lequel reposent la mesure de la pile et toute
 l'horloge rapide tourne (fiche de la puce). C'est le cas partout où le firmware s'en sert : processeur éveillé pour les
 mesures, quartz en marche pendant une émission, une écoute ou un calibrage.
 
-**Ce qui change pour les récepteurs** (toit 1.9.0, voies 2.3.0, portatif 1.9.0, publiés le 9 décembre ; nacelle 1.3.0, non publiée) :
+**Ce qui change pour les récepteurs** (toit 1.9.0, voies 2.3.0, portatif 1.9.0, nacelle 1.3.0 ; publiés le 9 décembre) :
 
 - les ordres partent plus serrés (ci-dessus) ; « loin » et « pres » sont refusés tout de suite ;
 - ils n'écoutent plus la PHY codée. Avant, ils y passaient la moitié de leur temps, et des minutes entières après 10 s
