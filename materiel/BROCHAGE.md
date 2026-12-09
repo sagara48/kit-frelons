@@ -445,3 +445,48 @@ bord). Effet négligeable à 2,4 GHz (1 mm de broche en l'air, de l'ordre de 0,2
 connecteur quand on visse le câble. À demander pour les cartes de série : connecteur poussé contre le bord (les pattes
 dépassent alors un peu des pastilles, sur le vernis, sans rien toucher) et les deux pattes du dessous soudées, la photo
 ne montrant pas cette face. Projet de réponse dans `toit_voie/pcbway/mail_2026-12-08.txt`.
+
+## Cuivre en pistes et pastilles (question de PCBWay du 9 décembre 2026)
+
+Question reçue sur le circuit imprimé du portatif (W1173826AS3FR7) : « all track layers in the files you sent are solid
+copper. We cannot optimize the data under this condition. Please provide revised files ». L'outil de dessin des cartes
+écrit chaque couche de cuivre en surfaces (G36/G37), pistes et pastilles réunies île par île : le fabricant ne peut ni
+compenser la gravure des pistes ni ajuster la largeur des pistes à 50 Ω, ce que la notice lui demande pourtant.
+La capture jointe à la question montre la couche « gtl+1 » avec 224 surfaces sombres et 1 claire : c'est le cuivre du
+dessus de la V2.1.1 (225 surfaces), pas celui de la V2.1.2 (233) ni de la V2.1 (227). Les boutons corrigés n'étaient
+donc pas dans ce dossier de travail.
+
+**Portatif V2.1.3** (`portatif/gerber_v213/`, notice `README_v213.txt`, archive `recepteur_v213_pcbway.zip`) : les
+quatre couches de cuivre de la V2.1.2 récrites par `python3 materiel/outils/pistes_pastilles.py`, sans changer leur
+image. Les huit autres fichiers sont ceux de la V2.1.2, à l'octet près.
+
+| Couche | Pastilles | Traits | Surfaces | Écart avec la V2.1.2 |
+|---|---|---|---|---|
+| Dessus | 467 (299 CMS lues sur la pâte, 17 lues sur le vernis, 149 vias, 2 de l'USB-C) | 354, de 0,15 à 0,8 mm | 14 : le carré sous l'antenne GPS et 13 coins de bouts carrés | 0,5 µm au plus |
+| Dessous | 170 (151 vias, 19 lues sur le vernis) | 79, de 0,2 à 0,8 mm | aucune | 0,5 µm au plus |
+| Plan L2 | 82 dégagements ronds, en clair | — | le plan, 13 dégagements non ronds en clair | 0,7 µm au plus |
+| Plan L3 | 118 dégagements ronds, en clair | — | le plan, 17 dégagements non ronds en clair | 0,7 µm au plus |
+
+- Méthode : une pastille est un rectangle de pâte, une ouverture simple du vernis rétrécie de 0,04 mm ou le cercle d'un
+  via ; un bord droit qui n'est pas celui d'une pastille est le flanc d'une piste, dont la largeur est lue sur l'arrondi
+  qui le termine ou sur le flanc d'en face ; ce qui n'est ni l'un ni l'autre reste une surface. Les pistes de 0,35 mm
+  (29 traits dessus, 4 dessous) sont celles à impédance contrôlée.
+- L'écart vient des arrondis : un cercle vrai dépasse d'une flèche le polygone de 64 à 128 côtés qu'il remplace. Les
+  13 coins sont ceux des pistes à bout carré laissées par les coupes des V2.1.1 et V2.1.2 (8 aux boutons, 3 près de U2)
+  et du pont entre deux pastilles (2) : un trait à bout rond ne les couvre pas.
+- Contrôles : image relue par `outils/gbr.py`, qui lit désormais pastilles et traits (tableau ci-dessus ; même nombre
+  d'îles, 232, 1, 1 et 126, et de trous) ; même résultat en faisant lire les fichiers par la bibliothèque gerbonara ;
+  images dessinées par pygerber avant et après : aucune différence de plus de deux points à 12,5 µm par point sur les
+  faces, plans identiques au point près à 25 µm par point ; 106 signaux avant et après, les 1 009 points sondés
+  (ouvertures de vernis des deux faces, trous sur les quatre couches) répartis de la même façon ; brochages des
+  21 composants contrôlés identiques à ceux de la V2.1.2 (`outils/brochages_cartes.py`). `pistes_pastilles.py
+  --verifier` refait le premier contrôle dans la CI « Matériel ».
+- Limites : vernis, pâte et sérigraphie restent en surfaces (PCBWay ne parle que des couches de pistes) ; une pastille
+  sans pâte ni ouverture de vernis simple resterait une surface ; le fichier écrit dépend de la version de shapely à la
+  dernière décimale, le contrôle non.
+- `outils/nets.py` cherchait `gbr.py` dans un dossier de travail hors du dépôt, avant celui du dépôt : corrigé.
+- Projet de réponse : `portatif/pcbway/mail_2026-12-09.txt`.
+
+Le toit chef V1.1 et le dos de l'écran V1.1 sortent du même outil de dessin et auront sans doute la même question.
+Essai à blanc de `pistes_pastilles.py` sur leurs fichiers, le 9 décembre : même nombre d'îles, écart de 0,7 µm au plus.
+Leurs fichiers ne sont pas refaits tant que ce n'est pas demandé.

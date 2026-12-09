@@ -68,6 +68,7 @@ def chef(C):
     C.controler("Q1", "SOT23", {"egal": [(2, ("U6", 1)), (3, ("U2", 5))], "diff": [(1, 2), (1, 3)]}, nom="AO3401A")
     bouton(C, "SW1")
 
+@carte("Portatif V2.1.3", "portatif/gerber_v213/recepteur_v213", "portatif/recepteur_v21_centroid.csv")   # cuivre en pistes et pastilles
 @carte("Portatif V2.1.2", "portatif/gerber_v212/recepteur_v212", "portatif/recepteur_v21_centroid.csv")
 @carte("Portatif", "portatif/gerber_v211/recepteur_v211", "portatif/recepteur_v21_centroid.csv")
 def portatif(C):
@@ -106,7 +107,7 @@ def nacelle(C):
     bouton(C, "SW1")
 
 # ecarts connus (materiel/BROCHAGE.md, controle du 2 decembre 2026) : le controle echoue seulement sur un ecart nouveau
-CONNUS = {(c, "U16"): "AMBIGU" for c in ("Toit chef", "Toit chef V1.1", "Portatif", "Portatif V2.1.2")}   # USBLC6 symetrique : sans consequence
+CONNUS = {(c, "U16"): "AMBIGU" for c in ("Toit chef", "Toit chef V1.1", "Portatif", "Portatif V2.1.2", "Portatif V2.1.3")}   # USBLC6 symetrique : sans consequence
 # boutons TS-1102S, controle du 7 decembre 2026 : entree et masse chacune sur les deux pastilles d'un meme cote (BROCHAGE.md).
 # Corrige par coupe du cuivre sur le portatif V2.1.2, le dos de l'ecran V1.1 et le toit chef V1.1 : ces cartes rendent OK.
 CONNUS.update({(c, sw): "MEME COTE" for c, sws in (("Toit chef", ["SW1"]), ("Portatif", ["SW1", "SW2", "SW3", "SW4"]),

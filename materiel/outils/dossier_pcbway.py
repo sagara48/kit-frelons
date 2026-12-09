@@ -1,4 +1,4 @@
-"""Archives à envoyer à PCBWay pour les cartes corrigées : portatif V2.1.1 et V2.1.2, dos de l'écran V1.1, toit chef V1.1.
+"""Archives à envoyer à PCBWay pour les cartes corrigées : portatif V2.1.1, V2.1.2 et V2.1.3, dos de l'écran V1.1, toit chef V1.1.
 
 Chaque archive contient la notice de la version (rangée sous le nom README.txt), ses Gerber et perçages (rangés dans
 gerber/), la nomenclature et le fichier de placement de la carte.
@@ -26,6 +26,10 @@ ARCHIVES = {
         notice="portatif/README_v212.txt", gerber="portatif/gerber_v212", n=12,
         bom=("recepteur_v212_BOM_PCBWAY.csv", "portatif/recepteur_v21_BOM_PCBWAY.csv"),
         cpl=("recepteur_v212_CPL_PCBWAY.csv", "portatif/recepteur_v21_CPL_PCBWAY.csv")),
+    "portatif/recepteur_v213_pcbway.zip": dict(                           # cuivre en pistes et pastilles (outils/pistes_pastilles.py)
+        notice="portatif/README_v213.txt", gerber="portatif/gerber_v213", n=12, date=(2026, 12, 9, 12, 0, 0),
+        bom=("recepteur_v213_BOM_PCBWAY.csv", "portatif/recepteur_v21_BOM_PCBWAY.csv"),
+        cpl=("recepteur_v213_CPL_PCBWAY.csv", "portatif/recepteur_v21_CPL_PCBWAY.csv")),
     "dos_ecran/dos_ecran_v11_pcbway.zip": dict(
         notice="dos_ecran/README_v11.txt", gerber="dos_ecran/gerber_v11", n=13,
         bom=("dos_ecran_v11_BOM_PCBWAY.csv", "dos_ecran/dos_ecran_BOM.csv"),
@@ -54,7 +58,7 @@ def archiver(nom):
     assert not manquants, f"fichiers absents de la notice de {nom} : {manquants}"
     with zipfile.ZipFile(os.path.join(M, nom), "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for n in sorted(c):
-            info = zipfile.ZipInfo(n, date_time=DATE)
+            info = zipfile.ZipInfo(n, date_time=a.get("date", DATE))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
             with open(os.path.join(M, c[n]), "rb") as f:
