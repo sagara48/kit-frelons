@@ -1,0 +1,15 @@
+/* Emetteur d'essai sur une carte voie (materiel/BROCHAGE.md, « Toit, carte voie ») : cavaliers de J5 et LED.
+ * Le bus (I2C, SYNC) ne sert pas : la carte est seule, alimentee par VSYS et GND de son connecteur J3. */
+&wdt0 { status = "okay"; };
+/ {
+	emetteur {
+		compatible = "gpio-keys";
+		id0: id0 { gpios = <&gpio1 11 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>; };   /* cavalier pose = 1 */
+		id1: id1 { gpios = <&gpio1 10 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>; };
+		id2: id2 { gpios = <&gpio0 28 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>; };
+	};
+	leds {
+		compatible = "gpio-leds";
+		led: led { gpios = <&gpio0 29 GPIO_ACTIVE_HIGH>; };
+	};
+};

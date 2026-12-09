@@ -31,6 +31,12 @@ extern cfg_t g_cfg;
 void cfg_init(void);
 void cfg_save(void);              /* differe de quelques secondes (usure de la memoire) */
 void cfg_flush(void);             /* ecrit tout de suite ce qui attend (avant l'extinction) */
+/* Points de relevement (tour.c), gardes dans les reglages pour survivre a une extinction, un changement d'accu ou un
+ * redemarrage : position du tour, direction du tag, precision de cette direction ; tag suivi et heure du dernier point. */
+typedef struct { double lat, lon; float brg, sig; } point_t;
+typedef struct { uint8_t n, tag; uint8_t libre[2]; uint32_t utc; point_t p[16]; } points_t;
+void points_ecrire(const points_t *p);    /* ecrits peu apres, hors de la boucle principale ; *p doit rester en place */
+const points_t *points_gardes(void);      /* ceux qui ont ete relus au demarrage ; NULL s'il n'y en a pas */
 
 /* ---------- GPS (gps.c) ---------- */
 typedef struct { bool fix; int sats; double lat, lon; float cap, kmh, hdop; int64_t utc, utc_ms, vu_ms; } gps_t;
@@ -90,6 +96,8 @@ void trame_suivie(const tagv_t *t, float niveau);
 /* ---------- tour sur soi-meme et points (tour.c) ---------- */
 typedef struct { bool actif, ok; int pct; float brg, ctr; int n; float sig; } tour_t;   /* sig : precision de la direction (deg), -1 inconnue */
 extern tour_t g_tour;
+void tour_init(void);             /* au demarrage : points de relevement gardes, a reprendre */
+void tour_points_tick(void);      /* 1 Hz : les reprend des que l'heure est connue */
 void tour_debut(void);
 void tour_tick(void);             /* 10 Hz */
 void tour_trame(float niveau);
@@ -106,6 +114,7 @@ extern est_t g_est;
 void est_raz(void);
 void est_mesure(double lat, double lon, float niveau, float p1m);
 void est_tick(void);              /* 1 Hz */
+void est_pas(void);               /* 10 Hz : reconstruction de la grille, une mesure gardee a la fois */
 
 /* ---------- carte et navigation (carte.c) ---------- */
 typedef struct { int32_t lat, lon; uint32_t utc; int8_t rssi; uint8_t tag; bool env; } pas_t;

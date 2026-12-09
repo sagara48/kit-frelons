@@ -6,9 +6,12 @@
  * Tag entendu dans une partie du tour seulement (limite de portee, cas normal avec la parabole) : le tour est valable
  * des que tous les caps ont ete explores assez longtemps ; la direction est cherchee la ou des trames sont arrivees
  * et la precision vient de la largeur du secteur entendu.
- * « Ajouter le point » garde (position, direction) ; a partir de 2 points, les directions sont croisees (moindres carres). */
+ * « Ajouter le point » garde (position, direction) ; a partir de 2 points, les directions sont croisees (moindres carres).
+ * Les points sont ecrits dans les reglages a chaque changement et repris au demarrage s'ils sont du meme tag et de la
+ * meme sortie (moins de 12 h) : une extinction, un changement d'accu ou un redemarrage ne les fait plus perdre. */
 #include "porta.h"
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 #define NB 36
@@ -26,8 +29,10 @@ static float lobe_deg(void) { return g_cfg.antenne ? 12.f : 60.f; }
 static float lobe_plancher(void) { return g_cfg.antenne ? 22.f : 15.f; }
 static int64_t tour_max_ms(void) { return g_cfg.antenne ? 150000 : 90000; }
 static int64_t t0, dern_sw;
-typedef struct { double lat, lon; float brg, sig; } fix_t;
-static fix_t F[NFIX]; static int nf;
+static points_t P;                          /* points de relevement, tels qu'ils sont gardes dans les reglages (porta.h) */
+_Static_assert(NFIX == sizeof P.p / sizeof P.p[0], "NFIX : taille du tableau des points gardes");
+#define POINTS_MAX_S (12 * 3600)            /* points plus vieux que cela au demarrage : une autre sortie, ils ne sont pas repris */
+static const points_t *attente;             /* points relus au demarrage, ni repris ni ecartes encore */
 typedef struct { uint8_t tag; float brg, ctr; int n; bool fix; double lat, lon; int64_t utc; bool envoye; } tourmem_t;
 static tourmem_t T[NTOURS]; static int nt;
 
@@ -47,12 +52,12 @@ void antenne_choisir(int a)
 	ui_message(g_cfg.antenne ? "Antenne : parabole 24 dBi\n(tour en 1 minute)" : "Antenne : directive", 2500);
 }
 
-int tour_nfix(void) { return nf; }
+int tour_nfix(void) { return P.n; }
 /* direction en degres entiers de 0 a 359, comme l'appli l'a toujours recue (359,75 ne doit pas devenir 360) */
 static int brg_entier(float b) { return (((int)lrintf(b)) % 360 + 360) % 360; }
 static void ligne_sw(void)
 {
-	lien_printf("{\"type\":\"sw\",\"act\":%d,\"pct\":%d,\"ok\":%d,\"brg\":%d,\"nfix\":%d}", g_tour.actif, g_tour.pct, g_tour.ok, brg_entier(g_tour.brg), nf);
+	lien_printf("{\"type\":\"sw\",\"act\":%d,\"pct\":%d,\"ok\":%d,\"brg\":%d,\"nfix\":%d}", g_tour.actif, g_tour.pct, g_tour.ok, brg_entier(g_tour.brg), P.n);
 }
 static void ligne_tour(tourmem_t *t)
 {
@@ -194,12 +199,43 @@ void tour_tick(void)
 }
 
 /* ---------- points et croisement ---------- */
+/* Au demarrage : les points gardes attendent que l'heure soit connue (horloge, sinon GPS) pour etre repris. */
+void tour_init(void)
+{
+	P.n = 0;
+	attente = points_gardes();
+	if (attente && (attente->n == 0 || attente->n > NFIX)) attente = NULL;
+}
+/* Chaque seconde. Les points gardes sont repris s'ils sont du tag suivi et de la meme sortie ; sinon ils sont ecartes
+ * (un autre tag, ou le meme numero pose plus tard sur un autre frelon : ce n'est pas le meme nid). */
+void tour_points_tick(void)
+{
+	if (!attente) return;
+	int64_t u = gps_utc();
+	if (!u) return;
+	const points_t *g = attente;
+	attente = NULL;
+	if (P.n) return;                                           /* un point a deja ete pris depuis le demarrage */
+	if (g_cfg.tag < 0 || g->tag != (uint8_t)g_cfg.tag || !g->utc || u < g->utc || u - g->utc > POINTS_MAX_S) return;
+	for (int i = 0; i < g->n; i++) {
+		const point_t *q = &g->p[i];
+		if (!(fabs(q->lat) <= 90 && fabs(q->lon) <= 180 && q->brg >= 0 && q->brg < 360 && q->sig > 0 && q->sig <= 90)) return;
+	}
+	P = *g;
+	char m[64]; snprintf(m, sizeof m, "%d point%s de releve repris\n(menu : les effacer)", P.n, P.n > 1 ? "s" : "");
+	ui_message(m, 3000);
+	ligne_sw();
+}
 int tour_fixer(void)
 {
 	if (!g_tour.ok || !gps_frais()) { ui_message(g_tour.ok ? "Pas de position GPS" : "Faire d'abord un tour", 2000); return -1; }
+	tour_points_tick();                                        /* le GPS vient de donner l'heure : points gardes repris d'abord */
 	float s = g_tour.sig; if (s < 0) s = 25;
-	if (nf == NFIX) { memmove(F, F + 1, sizeof F[0] * (NFIX - 1)); nf--; }
-	F[nf++] = (fix_t){ g_gps.lat, g_gps.lon, g_tour.brg, s };
+	if (P.n && P.tag != (uint8_t)g_cfg.tag) P.n = 0;           /* les points d'un autre tag ne se croisent pas avec celui-ci */
+	if (P.n == NFIX) { memmove(P.p, P.p + 1, sizeof P.p[0] * (NFIX - 1)); P.n--; }
+	P.p[P.n++] = (point_t){ g_gps.lat, g_gps.lon, g_tour.brg, s };
+	P.tag = (uint8_t)g_cfg.tag; P.utc = (uint32_t)gps_utc();
+	points_ecrire(&P);
 	g_tour.ok = false;                                         /* un tour = un point */
 	bip(2600, 80);
 	ligne_sw();
@@ -209,35 +245,41 @@ int tour_fixer(void)
 		fp_diffuser((uint8_t)g_cfg.tag, la, lo, e);
 		cible_poser(la, lo, "Nid (tours)");
 	}
-	return nf;
+	return P.n;
 }
-void tour_effacer(void) { nf = 0; ligne_sw(); }
+void tour_effacer(void)
+{
+	attente = NULL;                                            /* effaces avant d'avoir ete repris : ils ne reviendront pas */
+	P.n = 0; P.utc = (uint32_t)gps_utc();
+	points_ecrire(&P);
+	ligne_sw();
+}
 
 bool tour_nid(double *lat, double *lon, float *err)
 {
-	if (nf < 2) return false;
-	double la0 = F[0].lat, lo0 = F[0].lon, kx = 111320.0 * cos(la0 * 0.017453292519943295), ky = 110540.0;
+	if (P.n < 2) return false;
+	double la0 = P.p[0].lat, lo0 = P.p[0].lon, kx = 111320.0 * cos(la0 * 0.017453292519943295), ky = 110540.0;
 	double A = 0, B = 0, C = 0, D = 0, E = 0;
-	for (int i = 0; i < nf; i++) {
-		double px = (F[i].lon - lo0) * kx, py = (F[i].lat - la0) * ky, b = (double)F[i].brg * 0.017453292519943295;
-		double nx = cos(b), ny = -sin(b), w = 1.0 / (double)(F[i].sig * F[i].sig), c = nx * px + ny * py;
+	for (int i = 0; i < P.n; i++) {
+		double px = (P.p[i].lon - lo0) * kx, py = (P.p[i].lat - la0) * ky, b = (double)P.p[i].brg * 0.017453292519943295;
+		double nx = cos(b), ny = -sin(b), w = 1.0 / (double)(P.p[i].sig * P.p[i].sig), c = nx * px + ny * py;
 		A += w * nx * nx; B += w * nx * ny; C += w * ny * ny; D += w * nx * c; E += w * ny * c;
 	}
 	double det = A * C - B * B;
 	if (det < 1e-9 * (A + C) * (A + C)) return false;          /* directions presque paralleles */
 	double x = (C * D - B * E) / det, y = (A * E - B * D) / det;
 	double inv = 0; int devant = 0;
-	for (int i = 0; i < nf; i++) {
-		double px = (F[i].lon - lo0) * kx, py = (F[i].lat - la0) * ky, b = (double)F[i].brg * 0.017453292519943295;
+	for (int i = 0; i < P.n; i++) {
+		double px = (P.p[i].lon - lo0) * kx, py = (P.p[i].lat - la0) * ky, b = (double)P.p[i].brg * 0.017453292519943295;
 		double dx = x - px, dy = y - py, dist = hypot(dx, dy);
 		if (dx * sin(b) + dy * cos(b) > 0) devant++;
-		double e = dist * tan((double)F[i].sig * 0.017453292519943295); if (e < 5) e = 5;
+		double e = dist * tan((double)P.p[i].sig * 0.017453292519943295); if (e < 5) e = 5;
 		inv += 1 / (e * e);
 	}
-	if (devant < nf - (nf > 3)) return false;                  /* croisement derriere les observateurs */
+	if (devant < P.n - (P.n > 3)) return false;                  /* croisement derriere les observateurs */
 	/* geometrie : angle maximal entre deux directions */
 	float amax = 0;
-	for (int i = 0; i < nf; i++) for (int j = i + 1; j < nf; j++) { float a = fabsf(ecart_deg(F[i].brg, F[j].brg)); if (a > 90) a = 180 - a; if (a > amax) amax = a; }
+	for (int i = 0; i < P.n; i++) for (int j = i + 1; j < P.n; j++) { float a = fabsf(ecart_deg(P.p[i].brg, P.p[j].brg)); if (a > 90) a = 180 - a; if (a > amax) amax = a; }
 	if (amax < 15) return false;
 	double e = sqrt(1 / inv) / sin((double)amax * 0.017453292519943295);
 	if (e > 2000) return false;

@@ -49,11 +49,12 @@ extern uint8_t g_voie_fw[NV], g_voie_proto[NV];
 extern uint16_t g_voie_rst[NV];             /* cause du dernier redemarrage de chaque voie (masque hwinfo) */
 void voies_init(void);
 void voies_sync(void);                       /* impulsion SYNC (debut d'une fenetre) */
-/* rapports de la fenetre qui vient de se fermer ; ceux de la longue portee ne sont lus qu'avec ECOUTE_CODEE */
+/* rapports de la fenetre qui vient de se fermer ; ceux de la longue portee ne sont lus qu'avec ECOUTE_CODEE. Relance
+ * aussi les 4 voies par RST quand l'une est muette ou que le bus est bloque (secours.h). */
 void voies_lire(rapport_t r[NV], rapport_t lp[NV]);
 void voies_info(void);
 bool voies_a_relire(void);                   /* une voie vient d'apparaitre : appeler voies_info sans attendre */
-int voies_maj(void);
+int voies_maj(void);                         /* commande de mise a jour aux 4 voies ; suspend les relances 15 min */
 void voies_reset(void);
 /* ecoute de la PHY codee seule (voies de protocole 3 au moins) et canal d'annonce (protocole 4, 0 = les trois) : les
  * voies de protocole 5 les appliquent a l'impulsion SYNC suivante, toutes ensemble */

@@ -59,6 +59,10 @@ Ce que règle le tag lui-même :
 - **Variante d'essai** (`rafale.conf`) : en plus, une rafale de porteuse pure de 0,25 ms par cycle, à 83 ms de la
   première trame, sur 2476 MHz + (numéro du tag modulo 3). Voir `docs/ESSAI_BANDE_ETROITE.md`.
 
+**Émetteur d'essai** (`firmware/emetteur`, sur une carte voie) : il envoie ces mêmes trames, au même rythme, sous le
+numéro 250 par convention, et écoute les ordres comme un tag. Il annonce toujours +8 dBm et une pile à 2,95 V ; sa
+puissance réelle se règle par cavaliers (+8, 0, −8 ou −20 dBm), sa température est annoncée inconnue.
+
 Côté récepteurs :
 
 - **Écoute en 1M seul** (toit 1.9.0, voies 2.3.0, portatif 1.9.0, nacelle 1.3.0) : le tag n'émet plus en PHY codée,
@@ -144,13 +148,15 @@ un cavalier posé valant 0 (`docs/MISE_EN_ROUTE.md`, « Toit : voies ») :
 **SYNC** : le chef envoie une impulsion de 100 µs toutes les 200 ms. Chaque voie clôt alors sa fenêtre de mesure et
 prépare un rapport. Les 4 voies mesurent ainsi exactement sur la même fenêtre.
 
-**RST** : relié au RESET de toutes les voies. Le chef le tient à l'état haut. Une impulsion basse de 10 ms redémarre les 4 voies.
+**RST** : relié au RESET de toutes les voies. Le chef le tient à l'état haut. Une impulsion basse de 10 ms redémarre
+les 4 voies. Le chef l'envoie à son démarrage et, depuis le toit 1.9.0, quand une voie est muette ou que le bus est
+bloqué (« Voie muette, bus bloqué », plus bas).
 
 Le chef écrit un octet de commande, puis lit la réponse :
 
 | Commande | Réponse |
 |---|---|
-| 0x01 INFO | 8 octets : version du firmware, protocole (2), ID, cause du dernier redémarrage (masque hwinfo de Zephyr sur un octet ; le blocage du processeur, bit 8, passe en bit 6), temps depuis le démarrage (s, 4 octets LE) |
+| 0x01 INFO | 8 octets : version du firmware, protocole du bus (5 pour les voies 2.3.0), ID, cause du dernier redémarrage (masque hwinfo de Zephyr sur un octet ; le blocage du processeur, bit 8, passe en bit 6), temps depuis le démarrage (s, 4 octets LE) |
 | 0x02 RAPPORT | 1 octet n (au plus 12), 1 octet numéro de fenêtre, puis n × 7 octets : tag, RSSI max (int8), RSSI moyen (int8), nombre de trames, dernier compteur du tag, état du tag, pile du tag |
 | 0x03 RAPPORT_LP | même format, trames en PHY codée (longue portée) seulement |
 | 0x12 ECOUTE_LOIN | (protocole 3 des voies) aucune : la voie n'écoute plus que la PHY codée ; répétée toutes les 2 s |
@@ -168,6 +174,33 @@ tour : le toit marche, moins bien, et le chef le signale à l'appli par une lign
 
 Le chef lit les 4 rapports juste après chaque SYNC. Une voie qui ne répond pas est comptée absente dans `voiesOk` de la ligne S.
 Si une voie redémarre (sa cause de redémarrage change), le chef envoie la ligne `E,voie,...`.
+
+Un rapport complet fait 86 octets (2 + 12 tags × 7). Le pilote I2C de la voie doit pouvoir le contenir : son tampon est
+de 96 octets depuis les voies 2.3.0. Avec les 64 octets par défaut des versions 2.0.0 à 2.2.0, un rapport de 9 tags ou
+plus n'est pas préparé, la voie retient l'horloge du bus et plus aucune voie n'est lisible.
+
+**Voie muette, bus bloqué (toit 1.9.0).** Le chef relance les 4 voies par RST (la ligne est commune), et le dit à
+l'appli et à l'écran par une ligne `K,ERR`.
+
+- **Voie sourde aux impulsions SYNC.** Le numéro de fenêtre d'un rapport avance à chaque impulsion reçue par la voie.
+  S'il n'a pas bougé depuis la lecture précédente, la voie rend le rapport de la fenêtre d'avant : le chef ne le
+  compte pas, comme si elle n'avait pas répondu.
+- **Voie muette.** Après 5 lectures sans rapport valable (1 s), la voie est absente de `voiesOk`. Si elle avait déjà
+  répondu depuis le démarrage du chef et qu'elle se tait 10 s : `K,ERR,voie AV sans reponse : relance des 4 voies`,
+  puis l'impulsion RST. Une relance toutes les 5 min au plus. Après 3 relances sans effet :
+  `K,ERR,voie AV toujours sans reponse apres 3 relances`, et le chef n'y touche plus tant que la voie n'a pas
+  répondu de nouveau. Une voie jamais vue (non branchée) ne déclenche rien.
+- **Bus bloqué.** Une voie absente ne répond pas à son adresse, et l'échec revient en moins d'une milliseconde. Quand
+  une ligne du bus est tenue, l'échange met 500 ms à échouer. Le chef suspend alors tous les échanges pendant 2 s (sa
+  boucle garde son rythme) et relance les voies tout de suite : `K,ERR,bus des voies bloque : relance des 4 voies`.
+  Puis toutes les 10 s, 3 fois au plus, et `K,ERR,bus des voies toujours bloque apres 3 relances`.
+- **Mise à jour.** Après la commande MAJ, aucune relance pendant 15 min : une voie qui installe sa nouvelle image se
+  tait une demi-minute, et une relance couperait l'envoi en cours vers les autres.
+
+**Image d'une voie (voies 2.3.0).** Après une mise à jour, la voie ne valide sa nouvelle image auprès de MCUboot qu'une
+fois son écoute lancée, une impulsion SYNC reçue et un rapport lu par le chef. Une image qui n'y arrive pas n'est pas
+gardée : l'ancienne revient au redémarrage suivant, que la relance ci-dessus provoque. Si le Bluetooth ne démarre pas,
+la voie attend son chien de garde (4 s).
 
 La voie omni est le module du chef lui-même : il fait la même mesure de son côté, rangée à l'indice 4 dans la ligne R.
 

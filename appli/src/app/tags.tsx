@@ -41,7 +41,7 @@ export default function Tags() {
   const [filtre, setFiltre] = useState<'pose' | 'dispo' | 'pile' | 'recharge' | 'silence' | 'tous'>(q.filtre === 'silence' || q.filtre === 'recharge' ? q.filtre : 'tous');
   const rr = reglagesRecharge();
   const ordres = useOrdres();
-  const conso = { capaciteMah: P.tagCapaciteMah, veilleUa: P.tagVeilleUa, trameUc: P.tagTrameUc, lpUc: P.tagLpUc, cnUc: P.tagCnUc };
+  const conso = { capaciteMah: P.tagCapaciteMah, veilleUa: P.tag6VeilleUa, trameUc: P.tag6TrameUc, ecouteUc: P.tag6EcouteUc, calibrageUc: P.tag6CalibrageUc };
   const relais = relaisOrdre();
 
   const ids = new Set<number>([...Object.keys(e.tags), ...Object.keys(e.fiches), ...Object.keys(e.portatif.autres)].map(Number));
@@ -80,7 +80,7 @@ export default function Tags() {
   return (
     <ScrollView style={s.ecran} contentContainerStyle={s.contenu}>
       <EnTete titre="Mes tags" />
-      <Text style={s.discret}>Un tag rechargé tient environ {texteDuree(autonomieH(conso))} (11 h de nuit au nid, où il émet moins).</Text>
+      <Text style={s.discret}>Un tag rechargé tient environ {texteDuree(autonomieH(conso))} avec 11 h de nuit au nid, où il émet moins, et {texteDuree(autonomieH(conso, 0))} s'il reste au jour. Calcul, pas encore mesuré.</Text>
       <Text style={s.discret}>{vues.length} tags connus · {poses.length} posé{poses.length > 1 ? 's' : ''} sur un frelon</Text>
       <Puces options={[['tous', `Tous (${vues.length})`], ['pose', `Posés (${poses.length})`], ['dispo', `Disponibles (${dispo.length})`], ['pile', `Pile faible (${pile.length})`], ['recharge', `À recharger (${aRecharger.length})`], ['silence', `Sans nouvelles (${silence.length})`]]} valeur={filtre} onChange={setFiltre} />
       {filtre === 'recharge' && aRecharger.length > 0 && (
@@ -168,7 +168,7 @@ export default function Tags() {
                 {!!texteOrdre(v.id, now) && <Text style={{ color: C.encre, fontWeight: '700', marginBottom: 6 }}>{texteOrdre(v.id, now)}</Text>}
                 {relais !== null && (
                   <View style={[s.ligne, { gap: 6, flexWrap: 'wrap' }]}>
-                    {([['ping', 'Répond ?'], (ordres.rechJusqua[v.id] ?? 0) > now ? ['fin', 'Arrêter la recherche'] : ['rech', 'Recherche 10 min'], (ordres.loin[v.id] ?? 0) > now ? ['pres', 'Portée normale'] : ['loin', 'Longue portée +'], ['off', 'Désactiver']] as [OrdreTag, string][]).map(([o, t]) => (
+                    {([['ping', 'Répond ?'], (ordres.rechJusqua[v.id] ?? 0) > now ? ['fin', 'Arrêter la recherche'] : ['rech', 'Recherche 10 min'], ...(P.tagLonguePortee ? [(ordres.loin[v.id] ?? 0) > now ? ['pres', 'Portée normale'] : ['loin', 'Longue portée +']] : []), ['off', 'Désactiver']] as [OrdreTag, string][]).map(([o, t]) => (
                       <Pressable key={o} onPress={() => demanderOrdre(v.id, o)} disabled={ordres.suivis[v.id]?.etat === 'envoi'}
                         style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: o === 'off' ? C.alerte : C.encre, opacity: ordres.suivis[v.id]?.etat === 'envoi' ? 0.4 : 1 }}>
                         <Text style={{ color: o === 'off' ? C.alerte : C.encre, fontWeight: '700', fontSize: police.mini }}>{t}</Text>

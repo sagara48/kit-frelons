@@ -10,11 +10,11 @@ les propositions sont donc classées par le moment où elles peuvent se faire, p
    l'écran et, s'il est encore temps, le portatif. La charge marche alors avec un câble USB-C → USB-C dans les deux sens.
 2. **Pour ne pas dépendre des tags** : un émetteur d'essai, sur la cinquième carte voie. Il envoie les mêmes trames
    qu'un tag, à une puissance connue, sur une alimentation ordinaire. Toit, portatif et appli peuvent être essayés et
-   la portée mesurée dès l'arrivée des cartes, que les tags tiennent ou non sur leur pile.
+   la portée mesurée dès l'arrivée des cartes, que les tags tiennent ou non sur leur pile. **Son firmware est écrit** (§ 2).
 3. **Portatif** : son GPS reste alimenté quand il est éteint ; à traiter par le firmware si le module accepte une
    mise en veille par commande, sinon par un interrupteur à la prochaine révision.
-4. **Appli** : l'autonomie des tags y est estimée à 49 heures, le calcul en donne 10 à 30. À corriger avant la
-   première sortie. Pour le reste, ne plus rien ajouter avant un premier essai réel.
+4. **Appli** : l'autonomie des tags y était estimée à 49 heures, le calcul en donne 10 à 30. **Corrigé le 8 décembre**
+   (§ 5). Pour le reste, ne plus rien ajouter avant un premier essai réel.
 5. **Portée**, qui reste la limite : la parabole du portatif (≈ 80 €, firmware prêt) puis l'écoute à bande étroite
    (≈ 240 à 280 € de radio logicielle, essai à faire). Rien de nouveau à ajouter aux études.
 6. **Corrigé ce jour dans la documentation** : l'identité des voies se règle par des cavaliers, pas par des soudures.
@@ -22,6 +22,13 @@ les propositions sont donc classées par le moment où elles peuvent se faire, p
    et du dos de l'écran, et le changement de canal du toit à l'impulsion de synchro. **Ces points sont codés** (toit
    1.9.0, voies 2.3.0, portatif 1.9.0, dos de l'écran 1.3.0 ; compilés, essayés sur ordinateur, non publiés).
    L'écoute des récepteurs en 1M seul, que la revue demandait aussi, était déjà faite avec le tag 6.0.0 (§ 9, « État »).
+8. **Suite du 8 décembre**, dans les mêmes versions non publiées :
+   - tag 6.0.0 relu en entier, trois corrections (§ 10) ;
+   - toit : une voie muette ou un bus bloqué fait relancer les voies, et une voie ne garde une nouvelle image qu'après
+     avoir échangé avec le chef. En chemin, un défaut des voies publiées : au-delà de 8 tags entendus ensemble, le bus
+     des voies se bloquait (§ 11) ;
+   - portatif : les points de relèvement survivent à une extinction, et le nid en marchant est trouvé même à plus de
+     600 m du départ (§ 12).
 
 ## 1. Tant que les cartes ne sont pas lancées : l'USB-C
 
@@ -48,11 +55,13 @@ et un fichier de plus à faire remplacer par PCBWay. À décider carte par carte
   ponts de soudure du script d'origine : un cavalier de 2,54 mm par bit à 0, rien à souder. Il en faut 8 (3 pour AV,
   2 pour DR, 2 pour AR, 1 pour GA), non fournis avec les cartes. Documentation corrigée (`MISE_EN_ROUTE.md`,
   `BROCHAGE.md`, `protocoles/radio_et_bus.md`, `firmware/README_nrf.md`).
-- **Émetteur d'essai sur la cinquième voie.** Cinq cartes voie sont commandées, quatre servent. Un firmware pour la
-  cinquième enverrait les trames d'un tag (un numéro réservé, la puissance au choix) par la prise d'antenne du module,
-  sans passer par le préampli. Usages : vérifier la chaîne toit → appli et portatif → appli sans tag ; mesurer la portée
-  réelle et le diagramme des antennes à puissance connue ; étalonner. Il reste à l'alimenter par son connecteur de bus
-  (5 V) : un câble à faire. À écrire.
+- **Émetteur d'essai sur la cinquième voie.** Cinq cartes voie sont commandées, quatre servent. La cinquième devient un
+  tag de référence : les trames d'un tag au firmware 6, à puissance connue, par la prise d'antenne du module, sans
+  passer par le préampli. Usages : vérifier la chaîne toit → appli et portatif → appli sans tag ; mesurer la portée
+  réelle et le diagramme des antennes ; essayer les ordres ; étalonner. **Écrit le 8 décembre 2026**
+  (`firmware/emetteur`, 1.0.0) : puissance de +8 à −20 dBm par les cavaliers, scénario « nid », écoute des ordres comme
+  un tag. Compilé, essayé sur ordinateur pour ses réglages, jamais sur carte. Il reste le câble d'alimentation à faire
+  (5 V sur le connecteur de bus) et une antenne à prise IPEX. Mode d'emploi : `MISE_EN_ROUTE.md`.
 - **Cap à l'arrêt.** Le firmware du chef sait déjà suivre un gyroscope (MPU-6050 ou LSM6DS3) posé sur le bus des voies
   (`firmware/README_nrf.md`, « Toit : fonctions ajoutées ») ; sans lui, le cap n'existe qu'en roulant. Il manque le
   module (quelques euros) et son câble. À faire après les premiers essais, si les relèvements à l'arrêt comptent.
@@ -86,9 +95,17 @@ et un fichier de plus à faire remplacer par PCBWay. À décider carte par carte
 
 ## 5. Appli
 
-- **Autonomie des tags** : `src/calc/autonomie.ts` compte 22 µC par trame et annonce 49 heures ; l'étude en compte 32
-  et donne 10 à 30 heures selon la puissance. L'appli promet donc trop, y compris dans « tags à recharger ». À aligner
-  sur le calcul dès maintenant, puis sur la mesure.
+- **Autonomie des tags** : `src/calc/autonomie.ts` comptait 22 µC par trame et annonçait 49 heures ; l'étude en compte
+  32 pour le firmware 5 et donne 10 à 30 heures selon la puissance. L'appli promettait donc trop, y compris dans
+  « tags à recharger ». **Fait le 8 décembre** : elle calcule avec le rythme et les charges du firmware 6 (85 µA de
+  jour, 9 µA la nuit), et annonce 20 h avec 11 h de nuit au nid, 12 h sans. À remplacer par la mesure dès qu'il y en a
+  une.
+- **Longue portée** (trouvé le 8 décembre) : l'appli demandait encore seule l'ordre « loin » dès que le signal du tag
+  suivi faiblissait, et montrait le bouton « Longue portée + ». Le firmware 6 n'a plus de longue portée, et un toit ou
+  un portatif en 1.9.0 refuse cet ordre d'office. **Fait** : l'ordre et son automatisme n'apparaissent plus (réglage
+  expert pour des tags des firmwares 4 et 5).
+- **Versions attendues** (`src/calc/versions.ts`) : toit et portatif 1.8.0. À passer à 1.9.0 le jour où ces versions
+  sont publiées, pas avant : l'appli proposerait une mise à jour qui n'existe pas encore.
 - **Premier essai réel** : Bluetooth avec le toit et le portatif, mise à jour par Bluetooth, boussole et GPS du
   téléphone n'ont jamais tourné sur le matériel (`appli/LISEZMOI.md`). Le banc d'essai et le journal de mise au point
   sont faits pour cette séance. Aucune fonction nouvelle avant elle : c'est elle qui dira quoi corriger.
@@ -126,8 +143,10 @@ portatif, nacelle, dos de l'écran, tag 5.0.1, tag d'essai 0.1.0, code commun. S
 Les points sont classés par ce qu'ils changent aux premiers essais.
 
 **État.** La revue a été écrite sans rien modifier. Les points 1 à 3 (§ 9.2 à 9.4) ont ensuite été codés le même jour,
-à la demande : chaque paragraphe dit ce qui a été fait et ce qui s'est écarté de la proposition. Le reste n'est pas
-commencé. Résumé des versions : `firmware/README_nrf.md`, « Versions non publiées ».
+à la demande : chaque paragraphe dit ce qui a été fait et ce qui s'est écarté de la proposition. Le soir même ont
+suivi l'émetteur d'essai (§ 2), la relecture du tag 6.0.0 (§ 10), la voie muette et l'image des voies (§ 11), les
+points gardés et le nid en marchant du portatif (§ 12). Le reste n'est pas commencé (§ 9.11). Résumé des versions :
+`firmware/README_nrf.md`, « Versions non publiées ».
 
 **Corrigé le même jour, à la fusion.** La revue et le code ont été écrits sur une branche partie avant le travail du
 6 décembre sur le tag (`ETUDE_RADIO_TAG.md`, § 1.4), que la branche principale avait déjà reçu. Ce travail contenait
@@ -153,12 +172,13 @@ suivent sont corrigés en conséquence, et le § 9.7 a été relu contre le firm
 3. **Extinction** : le portatif laisse son préampli alimenté, le dos de l'écran laisse son module LoRa en réception
    (§ 9.4). **Fait.**
 4. **Toit** : relance d'une voie muette, mise à jour des voies plus sûre, changement de canal au top de synchro,
-   réglages protégés à la mise à jour (§ 9.5). Les deux derniers sont faits.
+   réglages protégés à la mise à jour (§ 9.5). **Fait** (les deux premiers : § 11).
 5. **Portatif** : points de relèvement gardés à l'extinction, calcul du nid en marchant limité à 600 m (§ 9.6).
+   **Fait** (§ 12).
 6. **Tag** : le firmware 6.0.0 a déjà le chien de garde, le processeur endormi pendant l'émission et les ordres.
    Restent le canal unique, qui triple les trames utiles ou double presque l'autonomie, et le rythme identique de
    tous les tags (§ 9.7).
-7. **À écrire** : l'émetteur d'essai (§ 2). C'est lui qui permettra de mesurer tout ce qui est calculé ici.
+7. **L'émetteur d'essai** (§ 2) : écrit le 8 décembre. C'est lui qui permettra de mesurer tout ce qui est calculé ici.
 
 ### 9.2 L'écoute des récepteurs
 
@@ -294,15 +314,13 @@ Ces consommations à l'arrêt sont lues dans le code et les fiches, pas mesurée
 ### 9.5 Toit (chef et voies)
 
 - **Voie muette.** Après 5 lectures ratées (1 s), le chef marque la voie absente et continue sans elle
-  (`chef/src/voies.c`). Il ne tente rien : la ligne de remise à zéro des voies ne sert qu'au démarrage, et le bus n'est
-  jamais dégagé. Proposition : dégager le bus au démarrage et après 5 échecs sur toutes les voies ; si une voie ne
-  répond plus depuis 10 s, impulsion de remise à zéro (la ligne est commune : les 4 voies redémarrent ensemble), une
-  fois toutes les 5 minutes au plus, avec une ligne `E` vers l'appli.
-- **Mise à jour d'une voie.** La voie confirme sa nouvelle image dès le démarrage, avant tout échange avec le chef et
-  sans vérifier que le Bluetooth a démarré (`voie/src/main.c`). Une image dont le bus ne marcherait pas serait gardée,
-  et la voie ne pourrait plus recevoir l'ordre de mise à jour : il faudrait la sonde. Proposition : confirmer l'image à
-  la première commande valide du chef, Bluetooth démarré ; sinon le chargeur de démarrage revient à l'ancienne image
-  au redémarrage suivant.
+  (`chef/src/voies.c`). Il ne tentait rien : la ligne de remise à zéro des voies ne servait qu'au démarrage.
+  **Fait le 8 décembre** (§ 11) : une voie muette depuis 10 s fait relancer les 4 voies, 3 fois au plus. Le bus
+  bloqué et la voie sourde aux impulsions de synchro, trouvés en chemin, sont traités aussi.
+- **Mise à jour d'une voie.** La voie confirmait sa nouvelle image dès le démarrage, avant tout échange avec le chef et
+  sans vérifier que le Bluetooth avait démarré (`voie/src/main.c`). Une image dont le bus ne marcherait pas était
+  gardée, et la voie ne pouvait plus recevoir l'ordre de mise à jour : il fallait la sonde. **Fait le 8 décembre**
+  (§ 11.3) : l'image n'est gardée qu'après un échange avec le chef ; sinon l'ancienne revient.
 - **Changement de canal au top de synchro** : § 9.2. **Fait** (chef 1.9.0, voies 2.3.0).
 - **Réglages du chef.** Ils ne sont relus que si leur taille est celle de la structure (`chef/src/config.c`). Le
   portatif a une garde à la compilation qui interdit de changer cette taille par mégarde ; le chef n'en avait pas. Un
@@ -321,13 +339,13 @@ Ces consommations à l'arrêt sont lues dans le code et les fiches, pas mesurée
 
 - **Écoute** : § 9.2. **Extinction** : § 9.4.
 - **Points gardés.** Les 16 points de relèvement, les 20 derniers tours et les 2 000 points de marche sont en mémoire
-  vive (`tour.c`, `carte.c`) : une extinction entre deux points, un changement d'accu ou un redémarrage les efface. La
-  mémoire flash de la carte (W25Q32) n'est pas utilisée par ce firmware. Proposition : points de relèvement dans les
-  réglages (quelques centaines d'octets), points de marche non encore envoyés à l'appli dans la flash.
+  vive (`tour.c`, `carte.c`) : une extinction entre deux points, un changement d'accu ou un redémarrage les effaçait.
+  **Fait le 8 décembre pour les points de relèvement** (§ 12.1) : ils sont écrits dans les réglages. Les tours et les
+  points de marche pas encore envoyés à l'appli restent en mémoire vive ; la mémoire flash de la carte (W25Q32) n'est
+  toujours pas utilisée par ce firmware.
 - **Nid en marchant.** La grille fait 61 × 61 cases de 20 m, centrée sur la première mesure, soit 600 m de chaque
-  côté, et n'est jamais recentrée (`est.c`). Si le nid est à plus de 600 m du point de départ, le calcul bute sur le
-  bord et ne valide jamais. Proposition : garder les mesures (une toutes les 2 s au plus) et reconstruire la grille
-  autour du meilleur point quand il approche du bord.
+  côté, et n'était jamais recentrée (`est.c`). Avec un nid à plus de 600 m du point de départ, le calcul butait sur le
+  bord et ne validait jamais. **Fait le 8 décembre** (§ 12.2) : la grille suit le marcheur.
 - **Parabole.** Avec le réglage « parabole », `est.c` garde le modèle de l'antenne directive (12 dB entre l'avant et
   l'arrière). La parabole sert en point fixe (`PARABOLE_PORTATIF.md`) : suspendre le calcul en marchant tant qu'elle
   est choisie.
@@ -353,8 +371,7 @@ la branche principale. Relu contre son code le 8 décembre :
   6 trames utiles par seconde au lieu de 2 à pile égale, ou le même suivi avec le tiers des trames, donc une autonomie
   presque doublée. Demande le tag et tous les récepteurs ; côté récepteurs, la commande de canal existe déjà (toit).
 
-Le reste du 6.0.0 (réglage de la puissance sur la tension, calibrage de l'horloge, fin de vie) n'a pas été relu ici :
-il a sa propre relecture dans `ETUDE_RADIO_TAG.md`, § 1.4.
+Le reste du 6.0.0 a été relu en entier ensuite : § 10.
 
 Firmware 5.0.1 : à ne pas programmer.
 
@@ -386,9 +403,13 @@ Firmware 5.0.1 : à ne pas programmer.
    firmwares compilent (nRF Connect SDK 3.1.0, Actions GitHub) ; les essais sur ordinateur couvrent la suite des
    canaux et la boucle d'envoi ; le contrôle des protocoles avec l'appli passe. **Rien n'est publié, rien n'a tourné
    sur une carte.**
-2. **L'outil de mesure** : l'émetteur d'essai sur la cinquième voie (§ 2).
-3. **Après un premier essai** : toit (voie muette, confirmation de l'image, étalonnage), points gardés du portatif.
-4. **Ensuite, pour la portée et l'autonomie** : canal unique, cycle propre à chaque tag.
+2. **L'outil de mesure** : l'émetteur d'essai sur la cinquième voie (§ 2). **Écrit le 8 décembre 2026**, à essayer
+   dès l'arrivée des cartes.
+3. **Toit : voie muette et confirmation de l'image.** **Écrit le 8 décembre 2026** (§ 11), avant tout essai : c'est
+   la mise à jour des voies et la tenue du bus, mieux vaut les avoir dès les premières cartes.
+4. **Portatif : points de relèvement gardés, nid en marchant loin du départ.** **Écrit le 8 décembre 2026** (§ 12).
+5. **Après un premier essai** : étalonnage du toit ; biais du nid en marchant à la limite de portée (§ 12.3).
+6. **Ensuite, pour la portée et l'autonomie** : canal unique, cycle propre à chaque tag.
 
 ### 9.11 Ce qui est vérifié, ce qui ne l'est pas
 
@@ -406,7 +427,11 @@ Firmware 5.0.1 : à ne pas programmer.
   rien n'y endort un pilote sans qu'on le demande. À confirmer quand même à la première mise sous tension (GPS, écran).
 - **À mesurer sur les cartes** : la part réelle des trames reçues dans chaque écoute, la simultanéité du changement de
   canal sur le toit, les consommations à l'arrêt.
-- **Pas commencé** : tout le reste de cette revue (§ 9.5 à 9.8, hors points marqués « fait »).
+- **Codé ensuite, le même soir** : § 10 (tag), § 11 (toit), § 12 (portatif). Chacun dit ce qui est essayé sur
+  ordinateur et ce qui reste à voir sur les cartes.
+- **Pas commencé** : l'étalonnage du toit (§ 9.5) ; la parabole dans le calcul en marchant, les tours et les points de
+  marche gardés à l'extinction (§ 9.6) ; le canal unique et le rythme propre à chaque tag (§ 9.7) ; la nacelle et le
+  dos de l'écran (§ 9.8).
 
 ### 9.12 Sources
 
@@ -417,3 +442,264 @@ Firmware 5.0.1 : à ne pas programmer.
 - Forum Nordic, écoute du 1M et de la PHY codée ensemble (chaque fenêtre sous la moitié de l'intervalle) :
   https://devzone.nordicsemi.com/f/nordic-q-a/106691/scanning-on-coded-phy-and-1m-simultaneously
 - Préampli SKY65405-21 (12 mA en marche, mode arrêt) : https://www.skyworksinc.com/Products/Amplifiers/SKY65405-21
+
+## 10. Tag : relecture du firmware 6.0.0
+
+Ajouté le 8 décembre 2026, à la demande (« fais les 5 points »). Le firmware 6.0.0 n'avait été relu ici que sur trois
+points (§ 9.7). Relus en entier cette fois : `firmware/tag/src/main.c` et `logique.h`, `prj.conf`, `Kconfig`,
+`rafale.conf`, la carte (`firmware/boards/frelons/frelons_tag`), `programmer.py`, `firmware/commun/src/tag.c`.
+
+La logique (plan du cycle, puissance, écoute, ordres, pile simulée) est déjà couverte par 7 392 vérifications sur
+ordinateur (`firmware/essais/essai_tag.c`). La relecture a donc porté sur ce que ces essais ne voient pas : les
+registres de la puce, le démarrage, les entrées, la programmation. Le code a été comparé à la liste des errata du
+nRF52820 telle que le SDK la connaît (`nrf52_erratas.h`), au démarrage de la puce (`system_nrf52.c`) et à celui de
+Zephyr (`soc/nordic/nrf52/soc.c`), à la révision du nRF Connect SDK 3.1.0. **Rien n'a tourné sur une carte.**
+
+### 10.1 Trois choses corrigées
+
+1. **Erratum 246 de la puce : du courant de veille en trop, par moments.** Nordic décrit, pour le nRF52820 comme pour
+   ses voisins, environ 350 µA de trop en veille quand le processeur touche la mémoire au moment où un périphérique y
+   accède lui-même. Le surplus dure jusqu'à l'accès suivant de ce périphérique. Ici le périphérique est la radio, à
+   chaque trame et à chaque écoute, et le tag consomme 85 µA de jour et 9 µA la nuit : un tel épisode qui durerait
+   jusqu'à l'écoute suivante (4 s la nuit) pèserait lourd.
+   - Le contournement est une écriture dans un registre, « après chaque redémarrage ». Ni le démarrage de la puce ni
+     Zephyr ne la font : Nordic l'ajoute lui-même à la main dans son essai de consommation (`sdk-nrf`,
+     `tests/benchmarks/current_consumption`).
+   - **Fait** : écriture ajoutée au tout début du démarrage du tag, seulement si le SDK dit que la puce est concernée.
+     Coût annoncé : 40 µA au plus, et seulement quand l'horloge rapide tourne, soit quelques millisecondes par seconde.
+   - La compilation refuse une image où cette écriture manquerait : elle désassemble le code de démarrage des deux
+     images du tag et y cherche l'adresse du registre.
+   - Limite : la page de l'erratum propre au nRF52820 n'a pas pu être ouverte d'ici (lien redirigé). Le texte du
+     contournement vient du même erratum sur les nRF52805, nRF52810 et nRF52840, identique sur les trois ; la table
+     des matières des errata du nRF52820 porte le même numéro et le même titre. À confirmer sur sa fiche (révision 3,
+     v1.2, n° 246).
+2. **Capteur de lumière : entrée branchée seulement pour la lecture.** Le phototransistor et sa résistance de 10 MΩ
+   donnent un niveau qui varie lentement. En pénombre, il peut rester longtemps entre les seuils bas et haut de
+   l'entrée, et une entrée numérique branchée sur un tel niveau consomme. Le firmware la laissait branchée en
+   permanence, y compris tag éteint (la puce garde la configuration de ses broches à l'arrêt).
+   - **Fait** : l'entrée est branchée 20 µs toutes les 2 s, le temps de la lecture, et débranchée le reste du temps.
+   - C'est une précaution, pas un défaut constaté : la fiche du nRF52820 ne chiffre pas ce courant. Les fiches plus
+     récentes de Nordic (série nRF54L) demandent en toutes lettres de ne pas laisser une entrée entre ses deux seuils.
+3. **Programmation : une puce neuve est verrouillée.** Les révisions récentes du nRF52 (révision 3 pour le nRF52820)
+   sortent d'usine avec l'accès de programmation fermé ; seul un effacement complet par l'accès de secours
+   (`nrfjprog --recover`) l'ouvre. `programmer.py` commençait par une programmation directe, que la puce neuve aurait
+   refusée. **Fait** : le script commence par `--recover` (deux essais), puis programme, écrit le numéro et la clé.
+
+### 10.2 Vérifié, rien à changer
+
+- **Radio.** Adresse d'accès des annonces, contrôle de 3 octets sans l'adresse, blanchiment par le numéro du canal,
+  longueur sur 8 bits, 37 octets au plus : conformes au Bluetooth et à la trame que les récepteurs lisent.
+  - Erratum 245 (contrôle faux si l'adresse est comprise dans son calcul) : le firmware l'en exclut.
+  - Erratum 248 (lecture fausse d'un champ du registre de mode) : le firmware écrit ce registre, ne le relit jamais.
+- **Démarrage.** Les errata 36 (registres de l'horloge), 66 (capteur de température) et 136 (causes de redémarrage)
+  sont contournés par le démarrage de la puce, avant le firmware. Le 136 compte ici : le tag lit les causes de
+  redémarrage pour décider d'un départ prudent.
+- **Alimentation.** Le régulateur reste en mode linéaire (le convertisseur n'est pas câblé sur la carte) : c'est le
+  réglage par défaut de la puce dans Zephyr, et la carte du tag n'y touche pas.
+- **Chien de garde.** Il compte pendant le sommeil. Celui de l'attente au réveil (2 s) est effacé par le redémarrage
+  qu'il provoque, et le firmware peut ensuite régler le sien (10 s).
+- **Seuils du comparateur** : codes 6, 8 et 10 pour 1,9, 2,1 et 2,3 V, conformes à la table de la puce.
+- **Paquets reçus.** La longueur annoncée est bornée avant toute lecture ; un paquet plus long que le tampon est refusé.
+- **Rythme.** Écoutes aux cycles pairs, mesures et calibrage aux cycles impairs, jamais deux dans le même cycle.
+
+### 10.3 À regarder au premier tag
+
+- **Tension annoncée.** Le firmware attend 30 µs après avoir armé le comparateur avant de le lire ; la fiche ne donne
+  pas son temps d'établissement. Sur une alimentation réglable, comparer la tension annoncée par le tag à un
+  voltmètre, de 2,0 à 2,9 V. Une tension annoncée trop haute voudrait dire que 30 µs ne suffisent pas.
+- **Courant de veille.** Le calcul suppose 1,7 µA. Le mesurer tag dans le noir, puis en pénombre.
+- **En quittant la platine de programmation.** Après une programmation, la puce peut rester en « mode débogage », qui
+  consomme 2 à 3 mA. La pile du tag ne peut pas les fournir : le tag redémarre alors de lui-même en quittant la
+  platine, et repart prudemment (0 dBm, sans écoute la première minute). C'est normal, et le mode débogage est quitté.
+
+### 10.4 Notes, sans changement
+
+- **Rafale de la variante d'essai** : le processeur reste éveillé pendant la rafale (0,3 ms), au lieu de dormir comme
+  pendant une trame. Environ un dixième de charge en plus par rafale. À reprendre si la variante sert longtemps.
+- **Écoute** : après un paquet reçu, le firmware l'examine avant de relancer la réception (quelques dizaines de
+  microsecondes sourdes). Sans effet au rythme actuel des ordres, un paquet toutes les 6 ms par canal.
+- **Ordres rejouables.** Un ordre signé capté par un tiers peut être rediffusé plus tard : la signature ne porte pas
+  de compteur. Le numéro d'ordre n'écarte que la rediffusion immédiate. Risque faible pour ce kit, à connaître.
+- **Texte à corriger** : `firmware/README_nrf.md` citait les billes dans le désordre (corrigé : C7 = P0.00, capteur de
+  lumière ; D7 = P0.01, chargeur, comme `materiel/BROCHAGE.md` et la carte du firmware).
+- Rythme identique de tous les tags et canal unique : § 9.7.
+
+### 10.5 Sources
+
+- Erratum 246, texte et contournement (nRF52805, même erratum) :
+  https://docs.nordicsemi.com/r/bundle/errata_nrf52805_rev2/page/err/nrf52805/rev2/latest/anomaly_805_246.html
+- Erratum 246 sur le nRF52840 (même contournement) :
+  https://docs.nordicsemi.com/r/bundle/errata_nrf52840_rev2/page/err/nrf52840/rev2/latest/anomaly_840_246.html
+- Explication d'un ingénieur de Nordic (durée du surplus, contournement « toujours », absent du démarrage de la puce) :
+  https://devzone.nordicsemi.com/f/nordic-q-a/76911/when-how-does-nrf52805-erratum-246-system-intermittent-extra-current-consumption-when-going-to-sleep-exactly-apply
+- Le contournement appliqué à la main par Nordic :
+  https://github.com/nrfconnect/sdk-nrf/blob/main/tests/benchmarks/current_consumption/uart_console/src/main.c
+- Accès de programmation verrouillé d'usine sur les révisions récentes :
+  https://devzone.nordicsemi.com/nordic/nordic-blog/b/blog/posts/working-with-the-nrf52-series-improved-approtect
+- Mode débogage et consommation après programmation :
+  https://devzone.nordicsemi.com/f/nordic-q-a/16598/is-calling-nvic_systemreset-enough-after-flashing/63488
+- Entrée laissée entre ses deux seuils (fiche du nRF54L15, « Pin configuration ») :
+  https://docs.nordicsemi.com/r/bundle/ps_nrf54l15/page/gpio.html-concept_o12_bgv_bs
+
+## 11. Toit : voie muette, bus bloqué, image d'une voie
+
+Écrit le 8 décembre 2026 : les deux points du § 9.5, et ce que leur lecture a fait trouver. Chef 1.9.0 et voies 2.3.0,
+toujours non publiés. Lu pour cela, à la révision du nRF Connect SDK 3.1.0 : le pilote du bus côté chef et côté voie,
+la validation d'une image, le gestionnaire de mise à jour, et la fiche de la puce pour l'esclave du bus (§ 11.5).
+**Rien n'a tourné sur une carte.**
+
+### 11.1 Un défaut trouvé en lisant le pilote : le rapport de 9 tags
+
+- Une voie répond au chef par un rapport de 2 octets, plus 7 par tag entendu dans la fenêtre, 12 tags au plus : 86
+  octets. Son pilote recopie cette réponse dans un tampon de 64 octets par défaut. Une réponse plus longue est refusée,
+  et rien n'est préparé.
+- D'après la fiche de la puce, l'esclave retient alors l'horloge du bus jusqu'à ce qu'une réponse soit prête. Ici elle
+  ne le sera jamais. Le bus est commun : plus aucune voie n'est lisible. La boucle de la voie tourne toujours, son
+  chien de garde ne voit rien.
+- Il suffit de 9 tags entendus par une même voie dans la même fenêtre de 200 ms (65 octets). Calcul simple, une trame
+  par tag toutes les 500 ms sur le canal écouté : avec 8 tags à portée, jamais ; avec 9, une fois par quart d'heure ;
+  avec 10, en deux minutes ; avec 12, en un quart de minute. Exemple : le chargeur plein posé dans la voiture.
+- Vu du chef (lu dans le code) : chaque échange attend 500 ms au lieu d'une fraction de milliseconde, soit 2 s par
+  fenêtre. Le plus souvent son chien de garde (4 s) le relance dans les secondes qui suivent, et son démarrage relance
+  les voies : le toit repart seul, liaison avec l'appli coupée, sans rien dire. Sinon il reste sans voies.
+- Les voies publiées (2.0.0 à 2.2.0) ont ce tampon de 64 octets.
+- **Fait** : tampon porté à 96 octets (`voie/prj.conf`). La compilation refuse un tampon plus petit qu'un rapport
+  complet.
+
+### 11.2 Voie muette, voie sourde, bus bloqué (chef)
+
+Le chef n'a qu'un remède, la ligne RST, commune aux 4 voies : elles redémarrent ensemble, une seconde sans mesure. La
+décision est dans `chef/src/secours.h`, sans accès au matériel, essayée sur ordinateur ; `voies.c` lui donne les faits.
+
+- **Voie muette.** Elle a déjà répondu depuis le démarrage du chef et ne donne plus de rapport depuis 10 s : relance.
+  Puis une relance toutes les 5 min au plus, 3 en tout. Ensuite le chef le dit une fois et laisse les trois autres
+  travailler ; le compte repart quand la voie répond. Une voie jamais vue (non branchée) ne déclenche rien : le chef a
+  déjà relancé les voies à son démarrage.
+- **Voie sourde aux impulsions de synchro** (trouvé en chemin). Une voie qui ne voit plus l'impulsion rend à chaque
+  lecture le même rapport, celui de sa dernière fenêtre. Le chef le comptait à chaque fois : un tag parti restait
+  « entendu » par cette voie, au même niveau, et faussait la direction. Le rapport porte un numéro de fenêtre depuis
+  la première version des voies ; le chef le regarde maintenant. Un rapport dont le numéro n'a pas avancé ne compte
+  pas, et la voie est traitée comme muette.
+- **Bus bloqué.** Une voie absente ne répond pas à son adresse : l'échec revient en moins d'une milliseconde. Une
+  ligne tenue fait attendre le pilote 500 ms. Après un échec aussi lent, le chef suspend tous les échanges 2 s (sa
+  boucle garde son rythme) et relance les voies tout de suite, puis toutes les 10 s, 3 fois au plus. Des voies restées
+  en 2.2.0 (§ 11.1) sont ainsi dépannées en une seconde, liaison avec l'appli gardée.
+- **Pendant une mise à jour des voies** : aucune relance dans les 15 min qui suivent la commande. Une voie qui
+  installe sa nouvelle image se tait une demi-minute, et une relance couperait l'envoi en cours vers les autres.
+- **Messages** : des lignes `K,ERR`, que l'appli (« Toit : … ») et l'écran affichent déjà. Aucune ligne nouvelle à
+  décoder. Le § 9.5 parlait d'une ligne `E` : l'appli n'en lit que la cause du redémarrage, pas le texte.
+- **Écarté** : dégager le bus par des impulsions d'horloge, proposé au § 9.5. Le pilote du chef le fait déjà après
+  chaque échange non abouti, et une voie qui retient l'horloge n'y répond pas.
+
+### 11.3 Image d'une voie gardée après un échange avec le chef
+
+- L'appli envoie l'image « à essayer » : MCUboot l'installe au redémarrage, et remet l'ancienne au redémarrage suivant
+  si le firmware ne l'a pas validée. La voie validait dès le démarrage, sans condition.
+- **Fait** : la voie valide quand son écoute est lancée, qu'elle a reçu une impulsion de synchro et que le chef a lu
+  un rapport. En service, c'est dans la seconde qui suit son démarrage. L'écoute est arrêtée le temps de l'écriture.
+- Une image qui ne sait plus parler au chef reste muette pour lui : à la fin des 15 min, il relance les voies, et
+  l'ancienne image revient. Si le Bluetooth ne démarre pas, la voie ne fait plus semblant de marcher : elle attend son
+  chien de garde (4 s), comme le chef.
+- À savoir :
+  - une voie dont le fil de synchro ou le bus est coupé ne garde pas une nouvelle image ;
+  - tant qu'une image n'est pas validée, la voie refuse l'envoi d'une autre : le gestionnaire de mise à jour protège
+    l'image de retour ;
+  - après une mise à jour des voies, laisser le toit sous tension une minute. Coupé avant la validation, il retrouve
+    l'ancienne image.
+- Le chef et le portatif valident toujours au démarrage, Bluetooth lancé : ils n'ont pas d'interlocuteur obligé.
+
+### 11.4 Vérifié, et à vérifier sur les cartes
+
+- **Essayé sur ordinateur** (`firmware/essais/essai_toit.c`, 23 vérifications) : voie muette, deux voies muettes,
+  voie jamais vue, retour d'une voie, bus bloqué puis libéré, attente pendant la mise à jour, numéro de fenêtre figé.
+  Six erreurs introduites exprès dans la logique sont toutes détectées.
+- **Compilé** : chef et voie. Le contrôle des protocoles avec l'appli passe, messages compris.
+- **Lu, pas essayé** : le délai de 500 ms du pilote du chef, le refus d'une réponse de plus de 64 octets, l'horloge
+  retenue par la voie, le retour à l'ancienne image.
+- **À faire aux premières cartes** (`MISE_EN_ROUTE.md`, « Toit : voies ») :
+  - débrancher une voie en marche : message et relance des trois autres après 10 s ;
+  - mettre à jour une voie : elle revient dans `voiesOk` en moins d'une minute, et garde sa version après une coupure
+    du toit ;
+  - plus de 8 tags près d'une voie : le toit ne décroche plus.
+- **Bus bloqué : pas d'essai simple.** Il faudrait tenir une ligne du bus à la masse, sur un connecteur où la broche
+  voisine est l'alimentation. À ne tenter qu'avec une résistance de 100 Ω en série dans le fil, entre SDA (broche 5)
+  et la masse, une seconde : message « bus des voies bloque », relance, et l'appli reste connectée.
+
+### 11.5 Sources
+
+- Fiche du nRF52840, esclave du bus (horloge retenue tant que la réponse n'est pas préparée) :
+  https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/twis.html
+- Pilote de l'esclave (tampon, réponse trop longue refusée) et taille par défaut :
+  https://github.com/nrfconnect/sdk-zephyr/blob/ncs-v3.1.0/drivers/i2c/i2c_nrfx_twis.c
+  https://github.com/nrfconnect/sdk-zephyr/blob/ncs-v3.1.0/drivers/i2c/Kconfig.nrfx
+- Pilote du maître (délai de 500 ms, bus dégagé après un échange non abouti) :
+  https://github.com/nrfconnect/sdk-zephyr/blob/ncs-v3.1.0/drivers/i2c/i2c_nrfx_twim.c
+- Validation d'une image, et image de retour protégée par le gestionnaire de mise à jour :
+  https://github.com/nrfconnect/sdk-zephyr/blob/ncs-v3.1.0/subsys/dfu/boot/mcuboot.c
+  https://github.com/nrfconnect/sdk-zephyr/blob/ncs-v3.1.0/subsys/mgmt/mcumgr/grp/img_mgmt/src/img_mgmt_state.c
+
+## 12. Portatif : points de relèvement gardés, nid en marchant loin du départ
+
+Écrit le 8 décembre 2026 : les deux premiers points du § 9.6. Portatif 1.9.0, toujours non publié. **Rien n'a tourné
+sur une carte.** Aucune ligne échangée avec l'appli ne change.
+
+### 12.1 Points de relèvement gardés à l'extinction
+
+- Chaque point ajouté ou effacé est écrit dans les réglages du portatif, dans le quart de seconde (392 octets, à côté
+  des réglages existants). L'extinction écrit ce qui attend encore.
+- Au démarrage, les points sont repris s'ils sont **du tag suivi** et s'ils ont **moins de 12 heures**. Au-delà, c'est
+  une autre sortie : le même numéro de tag peut avoir été reposé sur un autre frelon, donc viser un autre nid.
+  Le portatif affiche « 2 points de relevé repris ».
+- Si l'heure manque au démarrage (horloge non réglée), la décision attend le GPS.
+- Les données relues sont contrôlées (nombre de points, positions, directions) ; au moindre doute, rien n'est repris.
+- **Menu du portatif : « Effacer les points de relevé »** (nouveau). Avant, seule l'appli pouvait les effacer, ou
+  l'extinction ; l'extinction ne les efface plus.
+- **Trouvé en chemin** : les points n'étaient pas attachés à un tag. En changeant de tag suivi sans les effacer, on
+  croisait les directions de deux tags. Le premier point pris pour un autre tag écarte maintenant ceux du précédent.
+
+### 12.2 Nid en marchant : la grille suit le marcheur
+
+- La grille couvre toujours 600 m de chaque côté de son centre. Dès que le marcheur s'éloigne de plus de 300 m de ce
+  centre, elle est recentrée sur lui. Il garde ainsi au moins 300 m de grille devant lui.
+- Pour cela, les 600 dernières mesures sont gardées (position, niveau, cap de l'antenne : 6 octets chacune, 3,6 ko),
+  soit 40 minutes de marche. La grille est reconstruite à partir d'elles, une mesure par dixième de seconde : une
+  minute au plus, pendant laquelle la dernière estimation reste affichée.
+- Sur les mêmes marches simulées (`firmware/essais/essai_portatif.c`), nid à 900 m du départ, en vue directe :
+
+| | Écart médian | Pire | Estimations validées |
+|---|---|---|---|
+| Avant (grille fixe) | 231 m | 496 m | 0 sur 12 |
+| Grille fixe de 2 km de chaque côté (repère, sur ordinateur) | 63 m | 89 m | 12 sur 12 |
+| Maintenant | 65 m | 89 m | 12 sur 12 |
+
+- Les marches de moins de 300 m autour du départ donnent le même résultat qu'avant, au mètre près.
+- Après un recentrage, seules les mesures gardées comptent. Sur une heure et demie de marche autour d'un nid, le
+  résultat est un peu moins fin qu'avec toutes les mesures (20 m d'écart, 35 m annoncés, contre 8 m et 20 m).
+
+### 12.3 Ce que cela fait apparaître : le nid tiré vers le départ, à la limite de portée
+
+- Dans l'essai ci-dessus, l'estimation validée reste à 65 m du nid alors que le marcheur est arrivé à 15 m de lui. La
+  grille n'y est pour rien : une grille sans limite donne la même chose.
+- Cause : près de la limite de portée, seules les trames les plus fortes sont reçues. Les mesures prises là sont trop
+  optimistes, et il y en a beaucoup dans une longue approche. Même essai sans seuil de réception (`-DSEUIL=-200`) :
+  écart médian 4 m, pire 10 m. Avec le seuil et une antenne bien pointée (`-DANT=5`) : 20 m et 27 m.
+- L'erreur annoncée reste du bon ordre : l'écart réel ne dépasse pas 2 fois l'erreur annoncée, sur 10 tirages de 12
+  marches. Avant, ces marches ne donnaient aucun nid validé.
+- **Pas corrigé.** Piste : donner moins de poids aux mesures faites quand des trames manquent (le compteur des trames
+  du tag dit combien sont perdues). À regarder avec de vraies mesures.
+- En pratique : arrivé près du nid estimé, finir par des tours sur place.
+
+### 12.4 Vérifié, et à vérifier sur la carte
+
+- **Essayé sur ordinateur** : 25 vérifications de plus (458 pour le portatif). Points repris à l'identique, attente de
+  l'heure, 13 heures après, autre tag, points effacés, données abîmées ; nid à 900 m, longues marches avec plus de
+  mesures que la mémoire n'en garde, estimation figée pendant une reconstruction, départ à plus de 16 km. Quatorze
+  erreurs introduites exprès dans la logique sont détectées ; deux autres ne changent rien de visible (un contrôle
+  doublé par un autre, un arrondi du centre de la grille). Les essais nouveaux passent sur 120 tirages différents.
+- **Compilé** : portatif. Mémoire vive : 3,6 ko de plus pour les mesures, 0,8 ko pour les points.
+- **À faire à la première carte** (`MISE_EN_ROUTE.md`, « Portatif ») :
+  - deux tours, deux points, extinction, rallumage : « 2 points de relevé repris », même nid ;
+  - le menu efface les points, et ils ne reviennent pas au rallumage suivant ;
+  - marche de plus de 300 m en suivant un tag : la page Piste garde un nid estimé, l'écran et les boutons ne se
+    figent pas pendant la minute de reconstruction.
+- **Pas fait** : tours et points de marche gardés à l'extinction ; calcul en marchant suspendu avec la parabole (§ 9.6).

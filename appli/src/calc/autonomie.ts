@@ -1,22 +1,24 @@
-/** Autonomie des tags : consommation moyenne d'après le rythme des trames (firmware 7) et la charge de chaque sorte de
- *  trame, mesurée au PPK2 (outils/analyse_ppk2.py) ou estimée en attendant. Sans dépendance au téléphone (testé). */
+/** Autonomie des tags : consommation moyenne d'après le rythme du firmware 6 du tag (firmware/tag/src/logique.h) et la
+ *  charge de chaque sorte d'événement. Les charges sont celles du calcul (scripts/calc_tag_radio.ts,
+ *  docs/ETUDE_RADIO_TAG.md § 1.5), à +8 dBm, en attendant la mesure. Sans dépendance au téléphone (testé). */
 export type Conso = {
-  capaciteMah: number; // pile du tag
-  veilleUa: number;    // entre les trames
-  trameUc: number;     // trame normale (1M, 3 canaux)
-  lpUc: number;        // trame longue portée (codée S8)
-  cnUc: number;        // trame connectable (écoute des ordres)
+  capaciteMah: number;  // pile du tag
+  veilleUa: number;     // entre deux événements, mesures de lumière et de pile comprises
+  trameUc: number;      // une trame, sur un seul canal
+  ecouteUc: number;     // une écoute des ordres (fenêtre de 1,5 ms)
+  calibrageUc: number;  // un calibrage de l'horloge
 };
-/** Valeurs estimées (nRF52820 à +8 dBm), à remplacer par les mesures. */
-export const CONSO_ESTIMEE: Conso = { capaciteMah: 1, veilleUa: 3, trameUc: 22, lpUc: 115, cnUc: 26 };
+/** Valeurs calculées (nRF52820 sans convertisseur, +8 dBm), à remplacer par les mesures. */
+export const CONSO_ESTIMEE: Conso = { capaciteMah: 1, veilleUa: 1.8, trameUc: 11.9, ecouteUc: 18.9, calibrageUc: 10.6 };
 
-const PERIODE_S = 1.03, NUIT_S = 15.03, RECH_S = 0.53;
-/** Courant moyen (µA) selon le mode : jour (1 trame/s, longue portée 1 sur 10, connectable 2 sur 10), nuit (1 / 15 s,
- *  sans longue portée), recherche (1 / 0,5 s, longue portée 1 sur 5). */
+/** Courant moyen (µA) selon le mode, au rythme du firmware 6 :
+ *  - jour : 6 trames par seconde (2 cycles, 3 canaux), une écoute toutes les 2 s, un calibrage toutes les 4 s ;
+ *  - nuit (au nid depuis une heure) : 3 trames toutes les 15 s, une écoute toutes les 4 s, pas de calibrage ;
+ *  - recherche : 11 trames et une écoute par seconde, pas de calibrage. */
 export function courantMoyen(c: Conso, mode: 'jour' | 'nuit' | 'recherche'): number {
-  if (mode === 'nuit') return c.veilleUa + (4 * c.trameUc + c.cnUc) / (5 * NUIT_S);
-  if (mode === 'recherche') return c.veilleUa + (2 * c.trameUc + 2 * c.lpUc + c.cnUc * 2 + 4 * c.trameUc) / (10 * RECH_S);
-  return c.veilleUa + (7 * c.trameUc + c.lpUc + 2 * c.cnUc) / (10 * PERIODE_S);
+  if (mode === 'nuit') return c.veilleUa + (3 * c.trameUc) / 15 + c.ecouteUc / 4;
+  if (mode === 'recherche') return c.veilleUa + 11 * c.trameUc + c.ecouteUc;
+  return c.veilleUa + 6 * c.trameUc + c.ecouteUc / 2 + c.calibrageUc / 4;
 }
 /** Autonomie en heures, pile pleine, pour une journée type (heures de nuit = tag au nid dans le noir). */
 export function autonomieH(c: Conso, heuresNuit = 11): number {

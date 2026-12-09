@@ -126,6 +126,19 @@ le cuivre). On lit l'identité dans `V` comme v0 à v3.
 **Essai radio** : poser un tag allumé à 5 m. Des lignes `R` arrivent ; la voie tournée vers le tag a le niveau le plus fort.
 Ensuite, faire l'étalonnage depuis l'appli : `calpos` près du tag posé, `cal <tag>`, tours en voiture, puis `calfin`.
 
+**Voie muette, bus bloqué** (toit 1.9.0, voies 2.3.0 ; `docs/AMELIORATIONS.md`, § 11) :
+
+| Essai | Attendu | Sinon |
+|---|---|---|
+| Débrancher le câble d'une voie, toit en marche | après 10 s, l'appli affiche « Toit : voie … sans reponse : relance des 4 voies » ; les trois autres s'éteignent une seconde et reviennent (`voiesOk`) | pas de message : chef resté en 1.8.0 |
+| Laisser la voie débranchée | deux autres relances à 5 min d'écart, puis « toujours sans reponse apres 3 relances » ; plus rien ensuite | relances sans fin : à signaler |
+| Rebrancher la voie | elle revient dans `voiesOk` sans autre relance | |
+| Plus de 8 tags allumés près du toit | les lignes `R` continuent, `voiesOk` reste à 15 | `voiesOk` tombe à 0 par moments : voies restées en 2.2.0 (tampon de 64 octets) |
+
+**Mise à jour des voies depuis l'appli** : chaque voie redémarre sur sa nouvelle image, puis la garde dès qu'elle a
+échangé avec le chef, en moins d'une minute. Laisser le toit sous tension pendant ce temps. Une voie qui retrouve son
+ancienne version après une coupure n'avait pas validé : vérifier son fil SYNC et son bus, puis recommencer.
+
 ## Portatif
 
 | Étape | Attendu | Sinon |
@@ -166,6 +179,17 @@ pas entendu et un autre l'est deux fois, ce tag émettant un canal à la fois.
 **Tour sur place** : tag à 30-50 m ; SW2 sur la page Piste lance le tour. Tourner lentement (20 à 30 s par tour), puis
 regarder la direction donnée. Après un 2e tour à 30-50 m de là, « ajouter le point » donne le nid.
 
+**Points gardés** (firmware 1.9.0) : après ces deux points, éteindre le portatif (SW4 tenu 3 s) puis le rallumer.
+- Attendu : le message « 2 points de relevé repris », et « 2 points » sur la page Tour. Dehors sans horloge réglée, le
+  message n'arrive qu'avec la position GPS.
+- Menu (SW3 tenu 3 s) → « Effacer les points de relevé » : la page Tour affiche « 0 point », et ils ne reviennent pas
+  au rallumage suivant.
+- Rien n'est repris après 12 heures, ni si un autre tag est suivi au rallumage : c'est voulu.
+
+**Nid en marchant, loin du départ** (firmware 1.9.0) : suivre un tag en marchant plus de 300 m. La ligne « Nid estimé »
+de la page Piste doit rester affichée. Tous les 300 m le calcul est refait pendant une minute au plus : l'estimation ne
+bouge pas pendant ce temps, l'écran et les boutons doivent rester vifs. Sinon : le noter, avec la distance parcourue.
+
 ## Nacelle
 
 | Étape | Attendu | Sinon |
@@ -193,6 +217,53 @@ au-dessus de -110 dBm. Les coupures sont rattrapées : des lignes `d` arrivent a
 | Nacelle allumée | LED du dos qui clignote à chaque trame ; lignes `D` dans l'appli | voir ⚠ LoRa de la nacelle |
 | Extinction | bouton tenu 3 s : écran et dos s'éteignent ; le bouton ou l'USB rallume. Firmware 1.3.0 : l'extinction finit 2,3 s au plus après le relâchement, le temps d'arrêter la réception LoRa | |
 
+## Émetteur d'essai (cinquième carte voie)
+
+La cinquième carte voie devient un émetteur qui envoie les trames d'un tag au firmware 6, à une puissance connue, sur
+une alimentation ordinaire (`firmware/emetteur`, **jamais essayé sur carte**). Il sert à essayer le toit, le portatif
+et l'appli sans dépendre des tags, à mesurer la portée, et à essayer les ordres de bout en bout.
+
+> ⚠ **Antenne.** Sur une carte voie, le module est relié au préampli par un petit câble. Le préampli ne marche que dans
+> le sens de la réception. **Retirer ce câble de la prise du module et y brancher l'antenne directement** (antenne à
+> prise IPEX, ou rallonge IPEX → SMA) avant de mettre l'émetteur sous tension.
+
+1. **Alimentation** : 5 V (chargeur USB, batterie externe) sur le connecteur J3, broche 1 (VSYS) et broche 3 (GND). Un
+   câble JST PH 6 points à faire, deux fils. Les autres broches restent libres.
+2. **Programmation** au J-Link, comme un tag, avec le même script :
+
+   ```
+   python3 firmware/tag/programmer.py emetteur_1.0.0.hex 250      # le code du kit est demandé au clavier
+   ```
+
+   Le fichier `emetteur_1.0.0.hex` est joint à chaque compilation (GitHub → Actions → « Firmwares nRF » →
+   `tag_chargeur`). Avec le code du kit, l'émetteur n'accepte que les ordres signés, comme un tag du kit ; avec
+   `--sans-code`, il les accepte tous. Le numéro 250 est celui de l'émetteur par convention : ne pas le donner à un tag.
+3. **Cavaliers de J5**, relus toutes les 2 s (on peut les changer sous tension) :
+
+| Cavaliers posés | Effet |
+|---|---|
+| aucun | +8 dBm, comme un tag à pile pleine |
+| ID0 | 0 dBm : niveaux affichés 8 dB plus bas |
+| ID1 | −8 dBm : 16 dB plus bas |
+| ID0 et ID1 | −20 dBm : 28 dB plus bas |
+| ID2, en plus | scénario « nid » : 3 min dehors, 1 min au nid, en boucle |
+
+   La trame annonce toujours +8 dBm : baisser la puissance revient à éloigner l'émetteur. Avec 28 dB de moins, la
+   limite de réception se trouve environ 13 fois plus près qu'à pleine puissance (25 fois en terrain dégagé) : on peut
+   la chercher à pied.
+
+| Vérification | Attendu | Sinon |
+|---|---|---|
+| LED | un éclat deux fois par seconde | clignote très vite : le quartz de la radio ne démarre pas ; éteinte : alimentation, programmation |
+| Annonce | le toit ou le portatif voit le tag 250, firmware 6, pile 2,95 V, +8 dBm ; l'appli nRF Connect montre un appareil sans nom, données de fabricant `FFFF 46 52 02 FA…` | rien : antenne branchée sur le module ? |
+| Rythme | portatif en mode brut, tag 250 suivi : environ 120 lignes par minute (§ « Portatif », écoute des tags) | autour de 60 : portatif d'avant le 1.9.0 |
+| Atténuation | cavalier ID0 posé : le niveau affiché baisse d'environ 8 dB dans les 2 s | inchangé : cavalier, ou broche ID0 |
+| Ordres | `ordre 250 ping` depuis l'appli, toit ou portatif en 1.9.0 : `ok` en 5 à 30 s ; « Recherche » : la LED passe à quatre éclats par seconde pendant 10 min | `echec` : code du kit différent, ou récepteur d'avant le 1.9.0 |
+| Scénario « nid » | cavalier ID2 : « au nid » au bout de 3 min, pendant 1 min ; l'appli compte les sorties et affiche les durées | |
+
+L'ordre « Désactiver » éteint l'émetteur comme un tag : couper puis remettre son alimentation pour le rallumer.
+Variante `emetteur_rafale_1.0.0.hex` : le même, avec la rafale de l'essai à bande étroite (`docs/ESSAI_BANDE_ETROITE.md`).
+
 ## Tags
 
 > ⚠ **Programmer le firmware 6.0.0, pas le 5.0.1.** D'après le calcul (`docs/ETUDE_RADIO_TAG.md`, § 1), le 5.0.1 demande
@@ -207,6 +278,9 @@ Programmation avec la platine (pointes VDD, GND, SWDIO, SWDCLK) :
 python3 programmer.py tag_6.0.0.hex 12        # numéro 12 ; le code du kit est demandé au clavier
 ```
 
+Le script commence par un effacement complet (`nrfjprog --recover`) : une puce neuve est livrée avec l'accès de
+programmation verrouillé, et c'est ce qui l'ouvre.
+
 Le fichier `tag_6.0.0.hex` est joint à chaque compilation (GitHub → Actions → « Firmwares nRF » → `tag_chargeur`), avec
 `essai_tag_6.0.0.hex`, le même firmware plus la rafale de l'essai à bande étroite (`docs/ESSAI_BANDE_ETROITE.md`).
 
@@ -215,7 +289,7 @@ Brochage V4.2 vérifié sur la table Nordic : capteur de lumière sur P0.00 (bil
 | Vérification | Attendu | Sinon |
 |---|---|---|
 | Annonce | le portatif ou le toit voit le tag 12 dans les 2 s, firmware 6 ; sans eux : l'appli nRF Connect montre un appareil sans nom, données de fabricant `FFFF 46 52 02…` | rien : vérifier que la programmation a abouti ; quartz 32 MHz ; pile sous 2,3 V (le tag attend alors 2 s avant de démarrer) |
-| Pile | 2,5 à 3,0 V (au-dessus de 2,8 V, la valeur affichée est 2,95 V) | 0 : le comparateur de tension (POFCON) ne répond pas comme prévu |
+| Pile | 2,5 à 3,0 V (au-dessus de 2,8 V, la valeur affichée est 2,95 V). Sur une alimentation réglable, de 2,0 à 2,8 V : la valeur affichée suit le voltmètre à 0,1 V près | 0 : le comparateur de tension (POFCON) ne répond pas comme prévu ; valeur trop haute : le firmware lit le comparateur trop tôt (30 µs, `vdd_sous`) |
 | Nid | tag caché dans la main : « au nid » au bout de 4 s, « en chasse » 4 s après l'avoir découvert (c'est aussi le test de la Recette des cartes) | toujours « nid » ou jamais : capteur LS1 mal soudé ou à l'envers (collecteur = pastille du haut, côté VDD) |
 | Chargeur | tag posé : drapeau « chargeur » (ligne `chg` du portatif) dans les 10 s ; le tag passe au ralenti (une trame toutes les 5 s, 0 dBm) | contact du tag ou pointe P3 du chargeur |
 | Ordres | `ordre 12 ping` depuis l'appli, avec un toit ou un portatif en 1.9.0 : réponse `ok` en 5 à 30 s | `echec` : le code du kit diffère entre l'appli et le tag (reprogrammer le tag) ; récepteur d'avant le 1.9.0 ; ou tension trop basse pour l'écoute (voir « Essai avec la pile reproduite ») |
@@ -228,6 +302,10 @@ causée. Si la pile est vide (sous 2,0 V au repos), il s'éteint aussitôt : le 
 une programmation au J-Link ou un réveil par le chargeur, il démarre normalement. Pour les vérifications ci-dessus,
 attendre donc trois minutes si l'alimentation vient d'être branchée.
 
+**En quittant la platine.** Un tag à pile qu'on retire de la platine juste après sa programmation peut redémarrer à ce
+moment : la puce est parfois restée en « mode débogage » (2 à 3 mA), que la pile ne peut pas fournir. Il repart alors
+en départ prudent, et le mode débogage est quitté. C'est normal ; attendre trois minutes là aussi.
+
 ### Consommation du tag
 
 À faire sur 2 ou 3 tags, avant d'en programmer des dizaines :
@@ -239,6 +317,7 @@ attendre donc trois minutes si l'alimentation vient d'être branchée.
 |---|---|---|
 | Jour, firmware 6.0.0 | 85 µA à +8 dBm, 68 µA à +4 dBm, 54 µA à 0 dBm | dont 9 µA pour l'écoute des ordres et 3 µA pour le calibrage de l'horloge ; 109 µA avec la rafale de la variante d'essai |
 | Nuit (tag dans le noir depuis 1 h) | environ 9 µA | une trame toutes les 15 s, une écoute toutes les 4 s |
+| Pénombre (capteur à moitié couvert), même rythme que de jour | comme de jour | nettement plus : l'entrée du capteur de lumière consomme entre ses deux seuils (`docs/AMELIORATIONS.md`, § 10.1) |
 | Mode recherche | environ 150 µA | 10 minutes au plus |
 | Contact du chargeur relié au 3,0 V (ralenti) | environ 15 µA | sur le chargeur, la pile se stabilise alors vers 2,97 V |
 | Pour mémoire, firmware 5.0.1 | 330 µA de jour, 230 µA de nuit | les « 10 à 30 µA » écrits ici auparavant étaient faux |

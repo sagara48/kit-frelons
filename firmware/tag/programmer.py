@@ -6,15 +6,21 @@
 
 La cle = SHA-256("frelons-kit:" + code normalise), comme l'appli (appli/src/calc/hmac.ts) et l'ecran.
 Necessite nrfjprog (nRF Command Line Tools) et un J-Link relie aux pastilles SWDIO / SWDCLK / GND / VDD du tag.
+
+Le script commence par « nrfjprog --recover » : une puce neuve (nRF52820 revision 3) est livree avec l'acces de
+programmation verrouille, et seul cet effacement complet l'ouvre. Sur un tag deja programme il efface tout de la meme
+facon, ce que le script faisait deja.
 """
 import argparse, getpass, hashlib, re, struct, subprocess, sys
 
 UICR_CUSTOMER = 0x10001080
 
-def nrfjprog(*a):
-    r = subprocess.run(["nrfjprog", "-f", "NRF52", *a], capture_output=True, text=True)
-    if r.returncode:
-        sys.exit(f"nrfjprog {' '.join(a)} : echec\n{r.stdout}{r.stderr}")
+def nrfjprog(*a, essais=1):
+    for n in range(essais):
+        r = subprocess.run(["nrfjprog", "-f", "NRF52", *a], capture_output=True, text=True)
+        if not r.returncode:
+            return
+    sys.exit(f"nrfjprog {' '.join(a)} : echec\n{r.stdout}{r.stderr}")
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -31,7 +37,10 @@ def main():
             sys.exit("code vide (utiliser --sans-code pour un tag sans code)")
         cle = hashlib.sha256(("frelons-kit:" + code).encode()).digest()
     print(f"Programmation du tag {a.numero}...")
-    nrfjprog("--program", a.hex, "--chiperase", "--verify")
+    # Effacement complet par l'acces de secours : ouvre une puce neuve, verrouillee a la livraison. Deux essais : sur un
+    # tag en marche, son chien de garde peut interrompre le premier (erratum 176 de la puce).
+    nrfjprog("--recover", essais=2)
+    nrfjprog("--program", a.hex, "--verify")
     nrfjprog("--memwr", hex(UICR_CUSTOMER), "--val", str(a.numero))
     if cle:
         for i, (w,) in enumerate(struct.iter_unpack("<I", cle)):

@@ -961,9 +961,21 @@ function fauxAppareil(mtu: number) {
   // --- autonomie des tags
   {
     const A = await import('../src/calc/autonomie');
-    const j = A.courantMoyen(A.CONSO_ESTIMEE, 'jour'), n = A.courantMoyen(A.CONSO_ESTIMEE, 'nuit'), h = A.autonomieH(A.CONSO_ESTIMEE);
-    chk(j > 30 && j < 38 && n < 6 && h > 40 && h < 60, `autonomie : ${j.toFixed(1)} µA le jour, ${n.toFixed(1)} µA la nuit, ${Math.round(h)} h par jour type`);
-    chk(Math.abs(A.resteH(A.CONSO_ESTIMEE, 50, 2) - (h / 2 - 2)) < 0.01 && A.texteDuree(50) === '2,1 j', 'autonomie restante');
+    const j = A.courantMoyen(A.CONSO_ESTIMEE, 'jour'), n = A.courantMoyen(A.CONSO_ESTIMEE, 'nuit'), r = A.courantMoyen(A.CONSO_ESTIMEE, 'recherche');
+    const h = A.autonomieH(A.CONSO_ESTIMEE), h0 = A.autonomieH(A.CONSO_ESTIMEE, 0);
+    // firmware 6 du tag : mêmes chiffres que le calcul (docs/ETUDE_RADIO_TAG.md § 1.5) et que la pile simulée des essais
+    // du firmware (firmware/essais/essai_tag.c) : 85 µA de jour, 9 la nuit, 151 en recherche, 20 h et 12 h
+    chk(Math.abs(j - 85) < 2 && Math.abs(n - 9) < 1 && Math.abs(r - 151) < 3 && Math.abs(h - 20) < 1 && Math.abs(h0 - 12) < 0.7,
+      `autonomie (tag firmware 6) : ${j.toFixed(1)} µA le jour, ${n.toFixed(1)} µA la nuit, ${r.toFixed(0)} µA en recherche, ${h.toFixed(1)} h par jour type, ${h0.toFixed(1)} h sans nuit`);
+    const Pa = await import('../src/calc/parametres');
+    chk(Pa.DEFAUTS.tag6TrameUc === A.CONSO_ESTIMEE.trameUc && Pa.DEFAUTS.tag6EcouteUc === A.CONSO_ESTIMEE.ecouteUc && Pa.DEFAUTS.tag6CalibrageUc === A.CONSO_ESTIMEE.calibrageUc
+      && Pa.DEFAUTS.tag6VeilleUa === A.CONSO_ESTIMEE.veilleUa && Pa.DEFAUTS.tagCapaciteMah === A.CONSO_ESTIMEE.capaciteMah && Pa.DEFAUTS.tagLonguePortee === false,
+      'autonomie : les paramètres par défaut sont ceux du calcul ; longue portée éteinte par défaut (firmware 6)');
+    // un téléphone qui a gardé les valeurs d'avant (22 µC par trame, 3 µA de veille) ne les applique pas au nouveau calcul
+    const vieux = Pa.normaliser({ tagTrameUc: 22, tagVeilleUa: 3, tagLpUc: 115, tagCnUc: 26, autoLoin: true });
+    chk(vieux.tag6TrameUc === 11.9 && vieux.tag6VeilleUa === 1.8 && !('tagTrameUc' in vieux) && vieux.tagLonguePortee === false && vieux.autoLoin === true,
+      'autonomie : les anciennes valeurs enregistrées sont laissées de côté ; un ancien « longue portée automatique » ne suffit plus à l\'activer');
+    chk(Math.abs(A.resteH(A.CONSO_ESTIMEE, 50, 2) - (h / 2 - 2)) < 0.01 && A.texteDuree(50) === '2,1 j' && A.texteDuree(h) === '20 h', 'autonomie restante');
   }
   // --- approche par la route
   {

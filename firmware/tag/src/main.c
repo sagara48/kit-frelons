@@ -19,7 +19,9 @@
  *   - au reveil, si la tension est basse, la puce se rendort deux secondes (chien de garde), une fois ;
  *   - apres une coupure d'alimentation, le tag repart au plus bas : 0 dBm, pas d'ecoute ni de calibrage la premiere
  *     minute, puis il remonte tant que la tension tient ; si la pile est vide (sous 2,0 V), il s'eteint aussitot ;
- *   - sous 2,0 V au repos deux minutes de suite, le tag s'eteint ; le chargeur le rallume.
+ *   - sous 2,0 V au repos deux minutes de suite, le tag s'eteint ; le chargeur le rallume ;
+ *   - l'entree du capteur de lumiere n'est branchee que le temps de sa lecture (niveau analogique : lumiere()) ;
+ *   - l'erratum 246 de la puce (courant de veille en trop, par moments) est contourne au demarrage.
  * Variante d'essai (rafale.conf, CONFIG_TAG_RAFALE) : une rafale de porteuse pure de 0,25 ms par cycle, pour l'ecoute
  * a bande etroite (docs/ESSAI_BANDE_ETROITE.md).
  * Numero du tag et cle du kit dans l'UICR (programmer.py, jamais dans le depot) :
@@ -35,6 +37,7 @@
 #include <zephyr/sys/poweroff.h>
 #include <hal/nrf_gpio.h>
 #include <nrfx.h>
+#include <nrf_erratas.h>
 #include <soc/nrfx_coredep.h>
 #include "tag.h"
 #include "logique.h"
@@ -111,6 +114,12 @@ static bool garde_lire(void)
  * chien de garde : un compteur d'attentes n'y survivrait pas). */
 static int attendre_la_tension(void)
 {
+	/* Erratum 246 de la puce, « consommation supplementaire intermittente a l'endormissement » : environ 350 uA en
+	 * veille, par moments, jusqu'a l'acces memoire suivant de la radio (ce tag en consomme 85 de jour et 9 la nuit).
+	 * Contournement donne par Nordic, a appliquer apres chaque redemarrage ; ni le demarrage de la puce ni Zephyr ne
+	 * le font (docs/AMELIORATIONS.md, section 10). Cout annonce : 40 uA au plus, seulement horloge rapide en marche. */
+	BUILD_ASSERT(NRF52_ERRATA_246_PRESENT, "erratum 246 : puce non reconnue par l'en-tete de Nordic, le contournement serait retire");
+	if (nrf52_errata_246()) *(volatile uint32_t *)0x4007AC84ul = 0x00000002ul;
 	raison = NRF_POWER->RESETREAS;
 	NRF_POWER->RESETREAS = raison;                            /* ecrire 1 efface : le temoin ne vaut que pour ce demarrage */
 	if ((raison & POWER_RESETREAS_DOG_Msk) || !vdd_sous(SEUIL_REVEIL)) return 0;
@@ -308,6 +317,18 @@ static bool calibrer_horloge(void)
 }
 
 /* ---------- mesures ---------- */
+/* Capteur de lumiere : un phototransistor et 10 Mohm, donc un niveau qui varie lentement et peut rester longtemps entre
+ * les seuils bas et haut de l'entree (penombre). Une entree numerique laissee branchee sur un tel niveau consomme : les
+ * fiches Nordic demandent de l'eviter. Le tampon d'entree n'est donc branche que le temps de la lecture, toutes les
+ * 2 s ; il reste debranche le reste du temps, et tag eteint (la configuration des broches est conservee a l'arret). */
+static bool lumiere(void)
+{
+	nrf_gpio_cfg_input(lum.pin, NRF_GPIO_PIN_NOPULL);
+	nrfx_coredep_delay_us(20);
+	bool l = nrf_gpio_pin_read(lum.pin) != 0;
+	nrf_gpio_cfg_default(lum.pin);
+	return l;
+}
 static int temperature(void)
 {
 	NRF_TEMP->EVENTS_DATARDY = 0;
@@ -322,7 +343,7 @@ static int temperature(void)
 static bool mesurer(void)
 {
 	static int n;
-	bool l = gpio_pin_get_dt(&lum) == 1;
+	bool l = lumiere();
 	if (l) { clair++; sombre = 0; } else { sombre++; clair = 0; }
 	/* 2 mesures de suite (4 s) : l'appli compte elle-meme les sorties (calc/activite.ts) et la recette des cartes
 	 * demande de cacher le tag dans la main quelques secondes */
@@ -364,7 +385,7 @@ static void numero_et_cle(void)
 
 int main(void)
 {
-	gpio_pin_configure_dt(&lum, GPIO_INPUT);
+	nrf_gpio_cfg_default(lum.pin);                            /* capteur de lumiere : entree branchee a la lecture seulement */
 	gpio_pin_configure_dt(&chg, GPIO_INPUT | GPIO_PULL_DOWN);
 	numero_et_cle();
 	hf = z_nrf_clock_control_get_onoff(CLOCK_CONTROL_NRF_SUBSYS_HF);

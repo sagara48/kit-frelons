@@ -1,7 +1,8 @@
 /* Voie du toit (x 4) : ecoute les tags sur son panneau directif et rend compte au chef par I2C.
  * Fenetres de mesure synchronisees par l'impulsion SYNC du chef ; protocole : docs/protocoles/radio_et_bus.md (section 3).
  * Ecoute : 1M seul (ECOUTE_CODEE a 0, commun/include/ecoute.h) ; le chef choisit le canal, et la voie applique le
- * changement a l'impulsion SYNC suivante, en meme temps que les trois autres. */
+ * changement a l'impulsion SYNC suivante, en meme temps que les trois autres.
+ * Apres une mise a jour, la nouvelle image n'est gardee qu'une fois prouvee en service avec le chef (garder_image). */
 #include <zephyr/kernel.h>
 #include <zephyr/dfu/mcuboot.h>
 #include <zephyr/drivers/gpio.h>
@@ -80,6 +81,24 @@ static volatile bool top_loin;
 static volatile uint8_t top_canal;
 static K_SEM_DEFINE(top, 0, 1);
 
+/* ---------- image gardee une fois en service ---------- */
+/* Apres une mise a jour, MCUboot demarre la nouvelle image a l'essai : tant qu'elle ne s'est pas validee, il remet
+ * l'ancienne au redemarrage suivant. La voie ne se valide donc qu'une fois prouvee en service : ecoute des tags
+ * lancee, impulsion SYNC recue, rapport lu par le chef. Une image qui ne sait plus parler au chef reste muette pour
+ * lui : il relance les voies (chef/src/secours.h), et l'ancienne image revient. Une image deja gardee, ou programmee
+ * au J-Link, n'est pas concernee. */
+static bool ecoute_ok, image_gardee;
+static volatile bool vu_sync, vu_rapport;
+static void ecoute_lancer(void);
+static void garder_image(void)
+{
+	if (image_gardee || !ecoute_ok || !vu_sync || !vu_rapport) return;
+	image_gardee = true;
+	bt_le_scan_stop();                                       /* radio au repos : l'ecriture en memoire n'attend pas son tour */
+	boot_write_img_confirmed();
+	ecoute_lancer();
+}
+
 static struct gpio_callback sync_cb;
 static volatile uint32_t dernier_sync;
 static bool chef_la(void) { return k_uptime_get_32() - dernier_sync < 2000; }
@@ -92,6 +111,7 @@ static void sur_sync(const struct device *d, struct gpio_callback *cb, uint32_t 
 	k_spin_unlock(&verrou, k);
 	dernier_sync = k_uptime_get_32();
 	top_loin = veut_loin; top_canal = veut_canal;
+	vu_sync = true;
 	k_sem_give(&top);
 }
 
@@ -99,6 +119,10 @@ static void sur_sync(const struct device *d, struct gpio_callback *cb, uint32_t 
 enum { CMD_INFO = 1, CMD_RAPPORT = 2, CMD_RAPPORT_LP = 3, CMD_MAJ = 0x10, CMD_RAZ = 0x11, CMD_ECOUTE_LOIN = 0x12, CMD_ECOUTE_DOUBLE = 0x13,
        CMD_CANAL_37 = 0x14, CMD_CANAL_38 = 0x15, CMD_CANAL_39 = 0x16, CMD_CANAL_TOUS = 0x17 };
 static uint8_t cmd, tx[2 + MAX_TAGS * 7];
+/* Le pilote copie la reponse dans son propre tampon (64 octets par defaut) et, si elle n'y tient pas, ne la prepare
+ * pas : la voie retient alors l'horloge du bus sans fin, et plus aucune voie n'est lisible. Un rapport de 9 tags ou
+ * plus fait 65 octets au moins : le tampon est agrandi dans prj.conf, et la compilation le controle ici. */
+BUILD_ASSERT(CONFIG_I2C_NRFX_TWIS_BUF_SIZE >= sizeof tx, "tampon du pilote I2C trop petit pour un rapport complet (prj.conf)");
 static volatile bool demande_maj, demande_raz;
 
 static int t_write_requested(struct i2c_target_config *c) { return 0; }
@@ -121,6 +145,7 @@ static int remplir(uint8_t **b, uint32_t *len)
 		tx[0] = APP_VERSION_MAJOR; tx[1] = PROTO; tx[2] = id; tx[3] = cause;
 		memcpy(tx + 4, &up, 4); n = 8;
 	} else if (cmd == CMD_RAPPORT || cmd == CMD_RAPPORT_LP) {
+		if (cmd == CMD_RAPPORT) vu_rapport = true;
 		k_spinlock_key_t k = k_spin_lock(&verrou);
 		fenetre_t *f = &pret[cmd == CMD_RAPPORT_LP];
 		tx[0] = f->n; tx[1] = num_fenetre; n = 2;
@@ -145,6 +170,15 @@ static struct i2c_target_config tcfg = { .callbacks = &tcb };
 /* ---------- ecoute : format et canal ---------- */
 static bool fait_loin; static uint8_t fait_canal;            /* derniere demande appliquee (boucle principale) */
 static struct bt_le_scan_param sp = { .type = BT_LE_SCAN_TYPE_PASSIVE, .options = ECOUTE_OPTIONS_DEPART, .interval = 0x0060, .window = 0x0060 };
+/* Lance l'ecoute avec les options de sp ; si le controleur les refuse, avec celles de depart, puis sans option. Note
+ * si l'ecoute tourne (garder_image). */
+static void ecoute_lancer(void)
+{
+	int e = bt_le_scan_start(&sp, NULL);
+	if (e) { sp.options = ECOUTE_OPTIONS_DEPART; e = bt_le_scan_start(&sp, NULL); }
+	if (e) { sp.options = BT_LE_SCAN_OPT_NONE; e = bt_le_scan_start(&sp, NULL); }
+	ecoute_ok = !e;
+}
 /* Relance l'ecoute dans le format et sur le canal demandes, s'ils ont change. Une demande refusee par le controleur
  * n'est pas retentee tant qu'elle ne change pas (le chef change de canal chaque seconde). */
 static void ecoute_appliquer(bool l, uint8_t c)
@@ -159,7 +193,7 @@ static void ecoute_appliquer(bool l, uint8_t c)
 	ecoute_carte_canaux(c, cm.channel_map);
 	hci_vs_sdc_scan_channel_map_set(&cm);
 	sp.options = ecoute_options(l);
-	if (bt_le_scan_start(&sp, NULL)) { sp.options = ECOUTE_OPTIONS_DEPART; if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); } }
+	ecoute_lancer();
 }
 /* Attend `ms`. A chaque impulsion SYNC recue pendant ce temps, applique l'ecoute demandee a cet instant : les 4 voies
  * changent ainsi ensemble, a quelques millisecondes pres, et chaque fenetre de mesure se fait sur un seul canal. */
@@ -214,14 +248,17 @@ int main(void)
 	tcfg.address = 0x30 + id;
 	i2c_target_register(i2c, &tcfg);
 
-	bt_enable(NULL);
-	boot_write_img_confirmed();                              /* image demarree : MCUboot la garde (sinon retour a l'ancienne) */
+	/* Sans Bluetooth, la voie n'entend rien : le chien de garde la relance (4 s). Une image a l'essai n'est alors pas
+	 * validee, et MCUboot remet l'ancienne. */
+	if (bt_enable(NULL)) return 0;
+	image_gardee = boot_is_img_confirmed();                  /* deja gardee, ou programmee au J-Link : rien a valider */
 	bt_le_scan_cb_register(&scan_cb);
 	/* ecoute de depart (1M seul sans ECOUTE_CODEE), trois canaux, jusqu'aux ordres du chef */
-	if (bt_le_scan_start(&sp, NULL)) { sp.options = BT_LE_SCAN_OPT_NONE; bt_le_scan_start(&sp, NULL); }
+	ecoute_lancer();
 
 	for (;;) {
 		wdt_feed(wdt, wdt_canal);
+		garder_image();
 		/* plus de chef : ecoute de depart, trois canaux, sans attendre d'impulsion */
 		if (!chef_la()) { veut_loin = false; veut_canal = 0; ecoute_appliquer(false, 0); }
 		if (demande_raz) { k_sleep(K_MSEC(5)); sys_reboot(SYS_REBOOT_COLD); }

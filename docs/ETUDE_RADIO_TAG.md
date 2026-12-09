@@ -19,7 +19,7 @@ tout le reste.
    - Trame courte sur 3 canaux : elle passe si le condensateur de 47 µF garde sa valeur, pas s'il en perd plus de la
      moitié sous 3 V, ce qui est courant pour cette taille. À vérifier.
    - Autonomie : de l'ordre de 12 heures de vol à pleine puissance avec le firmware 6, pas les 2 jours que l'appli
-     estime.
+     estimait (corrigé le 8 décembre : elle fait maintenant le même calcul).
    - Sur le chargeur (3,0 V par 2,2 kΩ), un tag au firmware 5.0.1 ne se serait jamais chargé.
 
    Sur une alimentation de laboratoire ou sur la platine de programmation, tout marcherait : le défaut n'apparaît
@@ -249,8 +249,10 @@ Au rythme de jour du firmware 6 (85 µA), 2,81 V. D'où le ralenti du chargeur :
   **Compter une dizaine d'heures de vol à pleine puissance**, à mesurer.
 - Le calcul compte 0,8 ms de processeur autour de chaque paquet. Le firmware 6 fait dormir le processeur pendant
   l'émission : la mesure devrait être un peu en dessous.
-- L'appli (`calc/autonomie.ts`) estime 22 µC par trame et 49 h. Le calcul donne 32 µC sans convertisseur (15 µC avec) :
-  l'estimation supposait les courants d'une puce avec convertisseur. Elle sera à remplacer par la mesure.
+- L'appli (`calc/autonomie.ts`) estimait 22 µC par trame et 49 h, avec les courants d'une puce à convertisseur et le
+  rythme d'un firmware plus ancien. Depuis le 8 décembre 2026 elle reprend les charges et le rythme de ce tableau pour
+  le firmware 6 à +8 dBm : 20 h avec 11 h de nuit au nid, 12 h sans. Ces valeurs restent à remplacer par la mesure
+  (Paramètres → Consommation des tags).
 - Pour comparer : le tag du commerce de même poids annonce environ 4 heures.
 
 ### 1.6 À faire dès les premiers tags
