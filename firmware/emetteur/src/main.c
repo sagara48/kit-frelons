@@ -5,8 +5,9 @@
  * et les antennes ; essayer les ordres (ping, recherche, fin, extinction) de bout en bout.
  *
  * Ce qu'il fait comme un tag au firmware 6 (firmware/tag) : memes paquets, construits par le meme code (logique.h du
- * tag) ; meme cycle de 500 ms, un canal par emission (37 au debut, 38 a 167 ms, 39 a 333 ms) ; meme ecoute des
- * ordres, une fenetre de 1,5 ms toutes les 2 s, signature verifiee par la cle du kit ; meme mode recherche.
+ * tag) ; meme cycle (500 a 515 ms selon le numero), un canal par emission (37 au debut, 38 au tiers du cycle, 39 aux
+ * deux tiers) ; meme ecoute des ordres, une fenetre de 1,5 ms toutes les 2 s, signature verifiee par la cle du kit ;
+ * meme mode recherche.
  * Ce qu'il ne fait pas : regler sa puissance et son rythme sur une pile (il n'en a pas), dormir entre deux trames.
  *
  * Reglages par les cavaliers de J5, relus toutes les 2 s (src/reglages.h) :
@@ -18,7 +19,8 @@
  *
  * ANTENNE : l'emetteur sort par la prise du module. Le cable qui relie d'ordinaire cette prise au preampli de la carte
  * doit etre retire et l'antenne branchee sur le module : le preampli ne marche que dans le sens de la reception.
- * Variante (rafale.conf, CONFIG_EMETTEUR_RAFALE) : la rafale de porteuse de l'ecoute a bande etroite, en plus. */
+ * Variantes : rafale.conf (CONFIG_EMETTEUR_RAFALE), la rafale de porteuse de l'ecoute a bande etroite, en plus ;
+ * canal.conf (CONFIG_EMETTEUR_CANAL), toutes les trames sur un seul canal d'annonce, comme la variante du tag. */
 #include <zephyr/kernel.h>
 #include <zephyr/irq.h>
 #include <zephyr/drivers/gpio.h>
@@ -38,8 +40,8 @@
 #define PILE_ANNONCEE 95                                   /* 2,95 V : ce qu'annonce un tag dont la pile depasse 2,8 V */
 #define RAFALE_US 250
 #define ECOUTE_US 1500                                     /* fenetre d'un tag a pile pleine */
-#define CYCLE_TICS (CONFIG_SYS_CLOCK_TICKS_PER_SEC / 2)
 BUILD_ASSERT(CONFIG_SYS_CLOCK_TICKS_PER_SEC >= 10000, "horloge trop grossiere pour un cycle en 6 pas de 83 ms");
+BUILD_ASSERT(CONFIG_EMETTEUR_CANAL == 0 || (CONFIG_EMETTEUR_CANAL >= 37 && CONFIG_EMETTEUR_CANAL <= 39), "EMETTEUR_CANAL : 0, 37, 38 ou 39");
 
 static const struct gpio_dt_spec cav[3] = { GPIO_DT_SPEC_GET(DT_NODELABEL(id0), gpios), GPIO_DT_SPEC_GET(DT_NODELABEL(id1), gpios),
 					    GPIO_DT_SPEC_GET(DT_NODELABEL(id2), gpios) };
@@ -205,17 +207,19 @@ int main(void)
 	radio_regler();
 	regler();
 
-	int64_t debut = k_uptime_ticks() + CYCLE_TICS / PAS_PAR_CYCLE;
-	for (uint32_t n = 0; ; n++, debut += CYCLE_TICS) {
+	const uint32_t cycle = cycle_tics(id, CONFIG_SYS_CLOCK_TICKS_PER_SEC);   /* le cycle du tag de ce numero : 500 a 515 ms */
+	int64_t debut = k_uptime_ticks() + cycle / PAS_PAR_CYCLE;
+	for (uint32_t n = 0; ; n++, debut += cycle) {
 		/* le plan d'un tag de jour, pile pleine : trois trames par cycle, une ecoute toutes les 2 s (logique.h du tag) */
-		situation_t s = { .rech = od.rech, .rafale = IS_ENABLED(CONFIG_EMETTEUR_RAFALE), .repos_mv = 2950, .cran_ecoute = ECOUTE_CRANS - 1 };
+		situation_t s = { .rech = od.rech, .rafale = IS_ENABLED(CONFIG_EMETTEUR_RAFALE), .repos_mv = 2950, .cran_ecoute = ECOUTE_CRANS - 1,
+				  .canal = CONFIG_EMETTEUR_CANAL };
 		plan_t plan;
 		plan_faire(&plan, &s);
 		for (int pas = 0; pas < PAS_PAR_CYCLE; pas++) {
 			int canal = 0, action = plan_pas(&plan, n, pas, &canal);
 			bool mesures = mesures_prevues(n, pas);
 			if (action == PAS_RIEN && !mesures) continue;
-			k_sleep(K_TIMEOUT_ABS_TICKS(debut + pas_tics(pas, CYCLE_TICS)));
+			k_sleep(K_TIMEOUT_ABS_TICKS(debut + pas_tics(pas, cycle)));
 			if (mesures) {
 				regler();
 				if (canal_wdt >= 0) wdt_feed(wdt, canal_wdt);

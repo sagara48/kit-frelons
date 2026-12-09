@@ -173,6 +173,8 @@ static void essai_ecoute(void)
 	/* canal impose sur le toit : 37, 38, 39, 37... ; carte des canaux du controleur (bits 37 a 39 dans le dernier octet) */
 	VERIF(ecoute_canal_suivant(0) == 37 && ecoute_canal_suivant(37) == 38 && ecoute_canal_suivant(38) == 39 && ecoute_canal_suivant(39) == 37
 	      && ecoute_canal_suivant(200) == 37, "suite des canaux");
+	VERIF(ecoute_canal_a_prendre(0, 37) == 38 && ecoute_canal_a_prendre(0, 39) == 37 && ecoute_canal_a_prendre(38, 37) == 38 && ecoute_canal_a_prendre(38, 38) == 38
+	      && ecoute_canal_a_prendre(39, 0) == 39 && ecoute_canal_a_prendre(12, 38) == 39 && ecoute_canal_a_prendre(40, 39) == 37, "canal fixe (essai du canal unique)");
 	uint8_t c[5];
 	ecoute_carte_canaux(37, c); VERIF(c[0] == 0xFF && c[3] == 0xFF && c[4] == 0x3F, "carte du canal 37 : %02x", c[4]);
 	ecoute_carte_canaux(38, c); VERIF(c[4] == 0x5F, "carte du canal 38 : %02x", c[4]);

@@ -134,9 +134,26 @@ static inline bool cal_permis(cal_t *c, int repos_mv)
 }
 static inline void cal_suite(cal_t *c, bool alerte) { c->sur = !alerte; if (alerte) c->pause = CAL_PAUSE; }
 
-/* ---------- plan d'un cycle de 500 ms en 6 pas de 83 ms ----------
+/* ---------- duree du cycle : propre a chaque tag ----------
+ * Avec le meme cycle pour tous, deux tags dont les trames se rattrapent emettent ensemble pendant des secondes : leurs
+ * horloges ne s'ecartent que d'une fraction de milliseconde par cycle, et une trame dure 0,25 ms. Chaque tag a donc
+ * son cycle : une demi-seconde, plus 1/1024 s (0,98 ms) par unite de son numero modulo 16, soit 500 a 514,6 ms.
+ * Deux tags de numeros differents modulo 16 se decalent d'au moins 0,98 ms par cycle (0,48 ms si leurs deux horloges,
+ * justes a 0,05 % pres, s'ecartent au pire dans l'autre sens) : une rencontre coute une trame, deux au pire, sur un
+ * seul canal, puisque les trois trames du cycle sont aux tiers d'un cycle qui n'a pas la meme duree.
+ * Les recepteurs n'ont rien a savoir (ils comptent les trames par leur compteur) ; l'ecoute a bande etroite, qui
+ * cumule les rafales d'un tag d'apres leur periode, la calcule de la meme facon (outils/bande_etroite/detecteur.py).
+ * Des tags suivis ensemble doivent avoir des numeros differents modulo 16. */
+#define CYCLE_NUMEROS 16
+static inline uint32_t cycle_tics(uint8_t id, uint32_t tics_par_seconde)
+{
+	return tics_par_seconde / 2 + (uint32_t)(id % CYCLE_NUMEROS) * (tics_par_seconde / 1024);
+}
+
+/* ---------- plan d'un cycle (500 a 515 ms) en 6 pas (83 a 86 ms) ----------
  * Jamais plus d'un paquet a la fois, et 83 ms entre deux evenements radio : la pile (600 ohms) recharge les
  * condensateurs entre deux (constante de temps 31 ms).
+ * Le cycle dure 500 a 515 ms selon le numero du tag (ci-dessus) : les durees ci-dessous sont celles d'un cycle de 500 ms.
  *   normal    : pas 0 trame sur le canal 37 ; pas 2 canal 38 ; pas 4 canal 39 ; meme compteur pour les trois.
  *               pas 1 : rafale de porteuse (variante d'essai seulement) ; pas 3 : ecoute des ordres, toutes les 2 s
  *               (4 s apres une heure au nid, chaque seconde en recherche, jamais sous 2,5 V) ;
@@ -148,9 +165,13 @@ static inline void cal_suite(cal_t *c, bool alerte) { c->sur = !alerte; if (aler
  *   chargeur  : un cycle toutes les 5 s, a 0 dBm, pour que la pile se remplisse (le chargeur donne 3,0 V par 2,2 kohms). */
 enum { PAS_RIEN, PAS_TRAME, PAS_RAFALE, PAS_ECOUTE };
 #define PAS_PAR_CYCLE 6
-typedef struct { bool rech, chargeur, pause_nuit, a_bout, rafale; int repos_mv; uint8_t cran_ecoute; } situation_t;
+typedef struct {
+	bool rech, chargeur, pause_nuit, a_bout, rafale; int repos_mv; uint8_t cran_ecoute;
+	uint8_t canal;      /* variante d'essai « canal unique » : 37 a 39, toutes les trames sur ce canal ; 0 : les trois */
+} situation_t;
 typedef struct {
 	bool rech;          /* mode recherche */
+	uint8_t canal;      /* canal unique (37 a 39), ou 0 */
 	bool rapide;        /* recherche a cadence double */
 	bool rafale;        /* rafale de porteuse au pas 1 */
 	uint8_t facteur;    /* hors recherche : un cycle emis sur `facteur` */
@@ -160,6 +181,7 @@ typedef struct {
 static inline void plan_faire(plan_t *p, const situation_t *s)
 {
 	p->rech = s->rech; p->rafale = s->rafale;
+	p->canal = (uint8_t)(s->canal >= 37 && s->canal <= 39 ? s->canal : 0);
 	p->rapide = s->rech && !s->a_bout && s->repos_mv >= 2400;
 	p->facteur = (uint8_t)(s->rech ? 1 : s->chargeur ? 10 : cycle_facteur(s->pause_nuit, s->repos_mv, s->a_bout));
 	/* sous 2,5 V au repos (pile vide a l'echelle du kit) : plus d'ecoute, la tension ne tiendrait pas meme une sonde */
@@ -172,13 +194,15 @@ static inline int plan_pas(const plan_t *p, uint32_t cycle, int pas, int *canal)
 {
 	static const uint8_t C[3] = { 37, 38, 39 };
 	if (pas == 3 && p->ecoute && cycle % p->ecoute == 0) { *canal = C[(cycle / p->ecoute) % 3]; return PAS_ECOUTE; }
-	if (p->rech && p->rapide) { *canal = C[pas % 3]; return PAS_TRAME; }
+	/* canal unique : memes trames aux memes instants, toutes sur le canal choisi (l'ecoute des ordres, elle, continue
+	 * de tourner sur les trois : les recepteurs diffusent leurs ordres partout) */
+	if (p->rech && p->rapide) { *canal = p->canal ? p->canal : C[pas % 3]; return PAS_TRAME; }
 	if (!plan_actif(p, cycle)) return PAS_RIEN;
 	switch (pas) {
-	case 0: *canal = 37; return PAS_TRAME;
+	case 0: *canal = p->canal ? p->canal : 37; return PAS_TRAME;
 	case 1: return p->rafale ? PAS_RAFALE : PAS_RIEN;
-	case 2: *canal = 38; return PAS_TRAME;
-	case 4: *canal = 39; return PAS_TRAME;
+	case 2: *canal = p->canal ? p->canal : 38; return PAS_TRAME;
+	case 4: *canal = p->canal ? p->canal : 39; return PAS_TRAME;
 	default: return PAS_RIEN;
 	}
 }

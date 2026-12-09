@@ -8,7 +8,7 @@ Ce module ne dépend que de numpy : il tourne tel quel sur un Raspberry Pi (pyth
 
     d = Detecteur(fe=2.5e6, canaux_hz=[0.0])          # canaux : écart à la fréquence centrale de la capture
     for bloc in blocs_iq: rafales = d.traiter(bloc)    # bloc : tableau numpy complexe
-    s = Suivi(periode_s=0.5); for r in rafales: piste = s.ajouter(r)
+    s = Suivi(periode_s=periode_du_tag(12)); for r in rafales: piste = s.ajouter(r)   # tag 12
 """
 from __future__ import annotations
 
@@ -17,6 +17,15 @@ import math
 import numpy as np
 
 LN2 = math.log(2.0)
+
+CYCLE_NUMEROS = 16
+
+
+def periode_du_tag(numero: int) -> float:
+    """Durée du cycle d'un tag, donc écart entre deux de ses rafales (s) : une demi-seconde, plus 1/1024 s par unité
+    de son numéro modulo 16. C'est la règle du firmware (firmware/tag/src/logique.h, cycle_tics) : deux tags de
+    numéros différents modulo 16 n'ont pas la même période, et le cumul ne confond pas leurs rafales."""
+    return 0.5 + (numero % CYCLE_NUMEROS) / 1024
 
 
 @dataclass

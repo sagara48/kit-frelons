@@ -53,7 +53,7 @@
  * Zephyr qui les feraient de leur cote (un calibrage toutes les 4 s, n'importe quand) ne doivent pas etre compiles. */
 BUILD_ASSERT(!IS_ENABLED(CONFIG_CLOCK_CONTROL_NRF_K32SRC_RC_CALIBRATION), "prj.conf : CONFIG_CLOCK_CONTROL_NRF_K32SRC_RC_CALIBRATION=n");
 BUILD_ASSERT(!IS_ENABLED(CONFIG_TEMP_NRF5), "le capteur de temperature est lu directement : pas de pilote Zephyr");
-#define CYCLE_TICS (CONFIG_SYS_CLOCK_TICKS_PER_SEC / 2)
+BUILD_ASSERT(CONFIG_TAG_CANAL == 0 || (CONFIG_TAG_CANAL >= 37 && CONFIG_TAG_CANAL <= 39), "TAG_CANAL : 0, 37, 38 ou 39");
 
 static const struct gpio_dt_spec lum = GPIO_DT_SPEC_GET(DT_NODELABEL(lumiere), gpios);
 static const struct gpio_dt_spec chg = GPIO_DT_SPEC_GET(DT_NODELABEL(chargeur), gpios);
@@ -405,10 +405,12 @@ int main(void)
 		puis_prudent(&puis); ecoute_suspendre(&ec); calib.pause = CAL_PAUSE_DEPART;
 	} else { puis_depart(&puis, repos_mv()); ecoute_depart(&ec); }
 
-	int64_t debut = k_uptime_ticks() + CYCLE_TICS / PAS_PAR_CYCLE;
-	for (uint32_t n = 0; ; n++, debut += CYCLE_TICS) {
+	const uint32_t cycle = cycle_tics(id, CONFIG_SYS_CLOCK_TICKS_PER_SEC);   /* 500 a 515 ms selon le numero du tag */
+	int64_t debut = k_uptime_ticks() + cycle / PAS_PAR_CYCLE;
+	for (uint32_t n = 0; ; n++, debut += cycle) {
 		situation_t s = {
 			.rech = od.rech, .chargeur = sur_chargeur, .a_bout = puis.a_bout, .rafale = IS_ENABLED(CONFIG_TAG_RAFALE),
+			.canal = CONFIG_TAG_CANAL,
 			.pause_nuit = nuit && noir_depuis >= 0 && k_uptime_get() - noir_depuis > 3600000,   /* au nid depuis une heure */
 			.repos_mv = repos_mv(), .cran_ecoute = ec.cran,
 		};
@@ -419,7 +421,7 @@ int main(void)
 			bool mesures = mesures_prevues(n, pas);
 			bool calibrage = plan_calibrage(&plan, n, pas, action) && cal_permis(&calib, repos_mv());
 			if (action == PAS_RIEN && !mesures && !calibrage) continue;
-			k_sleep(K_TIMEOUT_ABS_TICKS(debut + pas_tics(pas, CYCLE_TICS)));
+			k_sleep(K_TIMEOUT_ABS_TICKS(debut + pas_tics(pas, cycle)));
 			if (mesures) {                                    /* au repos, avant l'emission eventuelle de ce pas */
 				if (mesurer()) action = PAS_RIEN;             /* pile mesuree : la trame de ce pas (mode recherche) saute */
 				if (ec.cran == ECOUTE_SUSPENDUE) ecoute_sautee(&ec);

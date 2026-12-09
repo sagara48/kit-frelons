@@ -70,6 +70,7 @@ void omni_fenetre(rapport_t *r, rapport_t *lp);       /* bascule de fenetre */
 extern ecoute_t g_ecoute;
 void ecoute_chef_tick(void);                          /* a chaque fenetre : annonce aux voies le canal et le format suivants */
 void omni_top(void);                                  /* juste apres l'impulsion SYNC : l'omni les prend en meme temps qu'elles */
+uint8_t ecoute_canal_fixe(int canal);                 /* essai du canal unique : 37 a 39, 0 = les trois ; autre valeur : rien ne change. Renvoie le canal fixe */
 int ordre_lancer(uint8_t tag, uint8_t ordre);         /* 0 : parti, -1 : occupe */
 void ordre_tick(void);
 void nid_diffuser(double lat, double lon, float err, uint8_t tag);

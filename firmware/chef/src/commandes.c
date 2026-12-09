@@ -46,6 +46,13 @@ static void executer(char *l)
 		lien_printf("K,ROT,%.0f,%.0f", (double)x, (double)g_cfg.fwd);
 	}
 	else if (!strcmp(c, "brut")) g_brut = x > 0;
+	else if (!strcmp(c, "canal")) {
+		/* essai du canal unique : « canal 37 » (38, 39) tient l'omni et les voies sur ce canal jusqu'au redemarrage,
+		 * « canal 0 » rend les trois ; « canal » seul dit ou on en est. La reponse part comme un message du toit. */
+		uint8_t f = ecoute_canal_fixe(n > 1 ? atoi(a[1]) : -1);
+		if (f) lien_printf("K,ERR,ecoute sur le canal %u seul (essai ; jusqu'au redemarrage)", f);
+		else lien_printf("K,ERR,ecoute sur les trois canaux");
+	}
 	else if (!strcmp(c, "pat") && n > 1 && x == 0) { g_cfg.pat_ok = false; cfg_save(); ligne_c(); }   /* retour au modele */
 	else if (!strcmp(c, "nid") && n > 4) {
 		double la = strtod(a[1], NULL), lo = strtod(a[2], NULL);

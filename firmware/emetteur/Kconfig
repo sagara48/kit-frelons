@@ -13,4 +13,12 @@ config EMETTEUR_RAFALE
 	  La meme rafale que la variante d'essai du tag : 0,25 ms de porteuse non modulee entre deux trames, sur
 	  2476 MHz + (numero modulo 3). Voir docs/ESSAI_BANDE_ETROITE.md.
 
+config EMETTEUR_CANAL
+	int "Canal unique : toutes les trames sur ce canal d'annonce (37, 38 ou 39 ; 0 = les trois)"
+	default 0
+	range 0 39
+	help
+	  La meme variante que celle du tag (firmware/tag, canal.conf) : pour mesurer sur table ce que le toit recoit
+	  quand il ecoute le meme canal (commande « canal 37 »).
+
 source "Kconfig.zephyr"

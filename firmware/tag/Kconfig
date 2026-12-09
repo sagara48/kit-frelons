@@ -5,4 +5,14 @@ config TAG_RAFALE
 	  Variante d'essai : une rafale de porteuse non modulee de 0,25 ms entre deux trames, sur 2476 MHz + (numero du
 	  tag modulo 3). Sert a l'essai decrit dans docs/ESSAI_BANDE_ETROITE.md. Coute environ un quart d'autonomie.
 
+config TAG_CANAL
+	int "Canal unique : toutes les trames sur ce canal d'annonce (37, 38 ou 39 ; 0 = les trois)"
+	default 0
+	range 0 39
+	help
+	  Variante d'essai (canal.conf). Un recepteur n'ecoute qu'un canal a la fois : avec les trois canaux, deux trames
+	  sur trois ne lui servent pas. Avec un seul canal, le toit regle sur le meme (commande « canal 37 ») recoit les
+	  trois trames de chaque cycle. Le portatif et la nacelle, qui tournent sur les trois canaux, en recoivent une
+	  par cycle en moyenne, comme avant. Meme consommation que le firmware normal.
+
 source "Kconfig.zephyr"

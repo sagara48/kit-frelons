@@ -406,17 +406,19 @@ static void essai_trames_manquees(void)
 
 /* Trames que le portatif recoit par groupe emis, a fort signal : le plan du tag (tag/src/logique.h) contre l'ecoute du
  * portatif (un canal a la fois, 60 ms chacun) et le regroupement de radio.c (receptions d'un meme groupe a moins de
- * 120 ms). est.c en a besoin pour savoir combien de trames manquent. */
-static double trames_par_groupe(bool rech, int repos_mv, double phase, double derive, double *entendus)
+ * 120 ms). est.c en a besoin pour savoir combien de trames manquent. `numero` : celui du tag, qui fixe la duree de
+ * son cycle ; `canal` : variante a canal unique (0 : les trois canaux). */
+static double trames_par_groupe(bool rech, uint8_t numero, uint8_t canal, double phase, double derive, double *entendus)
 {
-	situation_t s = { .rech = rech, .repos_mv = repos_mv, .cran_ecoute = 0 };
+	situation_t s = { .rech = rech, .repos_mv = 2800, .cran_ecoute = 0, .canal = canal };
 	plan_t p; plan_faire(&p, &s);
+	uint32_t tics = cycle_tics(numero, 32768);
 	long groupes = 0, appels = 0, grp_entendus = 0; uint8_t seq = 0, p_seq = 0; double p_ms = -1000; bool entendu = false;
 	for (uint32_t c = 0; c < 4000; c++) for (int pas = 0; pas < PAS_PAR_CYCLE; pas++) {
-		int canal = 0; double t = phase + c * (500.0 + derive) + pas * 500.0 / PAS_PAR_CYCLE;
-		int action = plan_pas(&p, c, pas, &canal);
+		int ca = 0; double t = phase + (c * (double)tics + pas_tics(pas, tics)) * 1000 / 32768 * (1 + derive * 1e-6);
+		int action = plan_pas(&p, c, pas, &ca);
 		if (plan_nouvelle(&p, c, pas)) { seq++; groupes++; entendu = false; }
-		if (action != PAS_TRAME || 37 + (long)floor(t / 60) % 3 != canal) continue;
+		if (action != PAS_TRAME || 37 + (long)floor(t / 60) % 3 != ca) continue;
 		if (!entendu) { entendu = true; grp_entendus++; }
 		if (seq == p_seq && t - p_ms < 120) continue;          /* regroupee avec la reception precedente */
 		p_seq = seq; p_ms = t; appels++;
@@ -426,17 +428,31 @@ static double trames_par_groupe(bool rech, int repos_mv, double phase, double de
 }
 static void essai_plan_du_tag(void)
 {
-	double n = 0, r = 0, gn = 0, gr = 0, g; int k = 0;
-	for (double phase = 0; phase < 180; phase += 7.3) for (double derive = -0.25; derive <= 0.25; derive += 0.25) {
-		n += trames_par_groupe(false, 2800, phase, derive, &g); gn += g;
-		r += trames_par_groupe(true, 2800, phase, derive, &g); gr += g;
-		k++;
+	/* tous les cycles (numeros 0 a 15), horloges a 0,05 % pres, tous les departs */
+	double n = 0, r = 0, gn = 0, gr = 0, u = 0, g, nmin = 9, nmax = 0, rmin = 9, rmax = 0; int k = 0;
+	for (int num = 0; num < 16; num++) {
+		double nn = 0, rr = 0; int kk = 0;
+		for (double phase = 0; phase < 180; phase += 7.3) for (double derive = -500; derive <= 500; derive += 500) {
+			nn += trames_par_groupe(false, (uint8_t)num, 0, phase, derive, &g); gn += g;
+			rr += trames_par_groupe(true, (uint8_t)num, 0, phase, derive, &g); gr += g;
+			u += trames_par_groupe(false, (uint8_t)num, 38, phase, derive, &g);
+			kk++;
+		}
+		n += nn; r += rr; k += kk; nn /= kk; rr /= kk;
+		if (nn < nmin) nmin = nn;
+		if (nn > nmax) nmax = nn;
+		if (rr < rmin) rmin = rr;
+		if (rr > rmax) rmax = rr;
 	}
-	n /= k; r /= k; gn /= k; gr /= k;
-	printf("  trames recues par groupe a fort signal : %.2f au rythme normal (%.0f %% des groupes entendus), %.2f en recherche a cadence double (%.0f %%)\n",
-	       n, 100 * gn, r, 100 * gr);
-	VERIF(fabs(n - EST_PAR_GROUPE) < 0.03, "rythme normal : %.3f trame par groupe, est.c suppose %.2f", n, (double)EST_PAR_GROUPE);
-	VERIF(fabs(r - EST_PAR_GROUPE_RAPIDE) < 0.03, "recherche a cadence double : %.3f trame par groupe, est.c suppose %.2f", r, (double)EST_PAR_GROUPE_RAPIDE);
+	n /= k; r /= k; gn /= k; gr /= k; u /= k;
+	printf("  trames recues par groupe a fort signal : %.2f au rythme normal (%.0f %% des groupes entendus), %.2f en recherche a cadence double (%.0f %%), %.2f avec un tag a canal unique\n",
+	       n, 100 * gn, r, 100 * gr, u);
+	VERIF(fabs(n - EST_PAR_GROUPE) < 0.03 && nmin > EST_PAR_GROUPE - 0.05 && nmax < EST_PAR_GROUPE + 0.05,
+	      "rythme normal : %.3f trame par groupe (%.3f a %.3f selon le numero du tag), est.c suppose %.2f", n, nmin, nmax, (double)EST_PAR_GROUPE);
+	VERIF(fabs(r - EST_PAR_GROUPE_RAPIDE) < 0.03 && rmin > EST_PAR_GROUPE_RAPIDE - 0.06 && rmax < EST_PAR_GROUPE_RAPIDE + 0.06,
+	      "recherche a cadence double : %.3f trame par groupe (%.3f a %.3f), est.c suppose %.2f", r, rmin, rmax, (double)EST_PAR_GROUPE_RAPIDE);
+	/* tag a canal unique : le portatif, qui tourne sur les trois canaux, en recoit autant qu'avant */
+	VERIF(fabs(u - EST_PAR_GROUPE) < 0.03, "tag a canal unique : %.3f trame par groupe, est.c suppose %.2f", u, (double)EST_PAR_GROUPE);
 }
 
 /* Parabole de 24 dBi sur le portatif : NP tours d'une minute (6 deg/s), nid a 300 m dans une direction quelconque.
