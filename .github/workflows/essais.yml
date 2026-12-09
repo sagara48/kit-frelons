@@ -13,3 +13,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: firmware/essais/lancer.sh
+      # plans de memoire figes des cinq firmwares a chargeur de demarrage : ils tiennent debout (la compilation, elle,
+      # verifie que le plan obtenu est bien celui-la)
+      - name: Plans de memoire
+        run: |
+          python3 -c "import yaml" 2>/dev/null || pip install -q pyyaml
+          for a in chef voie rx_v2 nacelle sol; do python3 firmware/essais/plan_memoire.py firmware/$a/pm_static.yml; done

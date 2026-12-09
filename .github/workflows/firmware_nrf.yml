@@ -7,10 +7,10 @@ name: Firmwares nRF
 on:
   push:
     branches: ['**']   # sans cette ligne, la seule presence de « tags » limite le declenchement aux etiquettes
-    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/emetteur/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', '.github/workflows/firmware_nrf.yml']
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/emetteur/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', 'firmware/essais/plan_memoire.py', '.github/workflows/firmware_nrf.yml']
     tags: ['toit-v*', 'portatif-v*', 'drone-v*', 'tag-v*']
   pull_request:
-    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/emetteur/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**']
+    paths: ['firmware/chef/**', 'firmware/voie/**', 'firmware/rx_v2/**', 'firmware/nacelle/**', 'firmware/sol/**', 'firmware/tag/**', 'firmware/emetteur/**', 'firmware/chargeur/**', 'firmware/commun/**', 'firmware/boards/**', 'firmware/essais/plan_memoire.py']
   workflow_dispatch:
 permissions:
   contents: write
@@ -61,10 +61,17 @@ jobs:
           export FRELONS_CLE_MCUBOOT="$RUNNER_TEMP/mcuboot.pem"
           cd ncs
           west build -b frelons_e73/nrf52840 -d build $GITHUB_WORKSPACE/kit/firmware/${{ matrix.appli }} --sysbuild -- \
-            -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware
+            -DBOARD_ROOT=$GITHUB_WORKSPACE/kit/firmware 2>&1 | tee "$RUNNER_TEMP/compilation.log"
           v=$(awk -F' = ' '/MAJOR/{a=$2}/MINOR/{b=$2}/PATCHLEVEL/{c=$2}END{print a"."b"."c}' $GITHUB_WORKSPACE/kit/firmware/${{ matrix.appli }}/VERSION)
-          # plan de memoire calcule par la compilation (chargeur de demarrage, emplacements de l'image, reglages)
-          echo "::group::plan de memoire (${{ matrix.appli }})"; cat build/partitions.yml; echo "::endgroup::"
+          # Plan de memoire (MCUboot, emplacement du programme, emplacement de l'image recue, reglages) : celui du depot
+          # (pm_static.yml) doit avoir ete pris, le plan obtenu doit etre le sien zone pour zone, et l'image doit tenir
+          # dans son emplacement. Un plan qui change rendrait les cartes deja programmees impossibles a mettre a jour.
+          if grep -q "without pm_static.yml" "$RUNNER_TEMP/compilation.log"; then
+            echo "::error::firmware/${{ matrix.appli }}/pm_static.yml n'a pas ete pris par la compilation"; exit 1
+          fi
+          grep -h "Found partition manager static configuration" "$RUNNER_TEMP/compilation.log"
+          python3 $GITHUB_WORKSPACE/kit/firmware/essais/plan_memoire.py $GITHUB_WORKSPACE/kit/firmware/${{ matrix.appli }}/pm_static.yml \
+            build/partitions.yml build/dfu_application.zip
           # jeux d'annonce : ceux de l'application et ceux du controleur doivent suivre (ordres aux tags : 4 jeux rapides)
           grep -h -E '^CONFIG_BT_(EXT_ADV_MAX_ADV_SET|CTLR_ADV_SET)=' build/${{ matrix.appli }}/zephyr/.config || true
           mkdir -p $GITHUB_WORKSPACE/sortie
