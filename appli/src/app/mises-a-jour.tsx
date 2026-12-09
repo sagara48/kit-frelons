@@ -127,7 +127,7 @@ export default function MisesAJour() {
         <Text style={{ color: C.encre, lineHeight: 21 }}>Tags : par le gabarit de programmation (pas de mise à jour sans fil).</Text>
         <Text style={{ color: C.encre, lineHeight: 21 }}>Écran 7" de la voiture : par câble USB depuis le PC.</Text>
       </Carte>
-      <Text style={[s.discret, { fontSize: police.mini }]}>Gardez le téléphone à moins de 2 m et l'appareil allumé (sur secteur si possible). À la fin, il redémarre tout seul sur la nouvelle version ; si elle ne démarre pas, l'ancienne revient.</Text>
+      <Text style={[s.discret, { fontSize: police.mini }]}>Gardez le téléphone à moins de 2 m et l'appareil allumé (sur secteur si possible). À la fin, il redémarre tout seul sur la nouvelle version ; si elle ne démarre pas, l'ancienne revient. Toit et portatif : laissez l'appli s'y reconnecter avant de les éteindre, c'est à ce moment qu'ils gardent la nouvelle version.</Text>
     </ScrollView>
   );
 }
