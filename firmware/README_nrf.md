@@ -12,8 +12,9 @@
 | `chargeur/` | chargeur 6 places (CH32V003) | 1.0.0 | WCH-LinkE seulement | — |
 
 Versions du dépôt au 9 décembre 2026 ; celles qui sont publiées sont dans les versions GitHub (`docs/PUBLICATION.md`).
-Toit 1.9.0, voies 2.3.0, portatif 1.9.0 et tag 6.0.0 sont publiés depuis le 9 décembre. Nacelle 1.3.0 et dos de
-l'écran 1.3.0 ne le sont pas (dernières publiées : 1.2.0).
+Toit 1.9.0, voies 2.3.0, portatif 1.9.0, nacelle 1.3.0, dos de l'écran 1.3.0 et tag 6.0.0 sont publiés depuis le
+9 décembre. L'émetteur d'essai et le chargeur n'ont pas d'étiquette de publication : leurs fichiers sont joints à
+chaque compilation (Actions → « Firmwares nRF » → `tag_chargeur`).
 
 Code commun : `commun/` (trames des tags, ordres, SHA-256/HMAC, liaison Bluetooth sécurisée `lien.c`). Carte : `boards/frelons/frelons_e73`.
 Protocoles : `docs/protocoles/radio_et_bus.md` et `appli/src/proto/toit.ts` (référence).
@@ -27,7 +28,7 @@ tag, `docs/AMELIORATIONS.md`, § 9 à 13, pour le reste.
 
 - **Tag 6.0.0** : radio pilotée directement, un paquet à la fois, plus de PHY codée (section « Tags »).
 - **Écoute des tags en 1M seul**, sans interruption, sur le toit, le portatif et la nacelle (`ECOUTE_CODEE` à 0 dans
-  `commun/include/ecoute.h`, choix fait à la compilation). Les versions publiées écoutent deux formats : sans tag
+  `commun/include/ecoute.h`, choix fait à la compilation). Les versions d'avant écoutent deux formats : sans tag
   entendu depuis 10 s, elles n'écoutent plus que la PHY codée pendant 60 s.
 - **Ordres aux tags** (toit, portatif) : diffusés aussi sur 4 jeux d'annonce à 20 ms, pour la fenêtre d'écoute courte
   du tag 6.0.0.
@@ -46,7 +47,7 @@ tag, `docs/AMELIORATIONS.md`, § 9 à 13, pour le reste.
 - **Toit : voie muette, bus bloqué** (`docs/AMELIORATIONS.md`, § 11). Une voie muette depuis 10 s, ou un bus des
   voies bloqué, fait relancer les 4 voies par le chef, 3 fois au plus ; l'appli et l'écran reçoivent un message
   « Toit : … ». Le rapport d'une voie qui n'a pas vu l'impulsion de synchro ne compte plus deux fois.
-- **Voies : tampon du bus agrandi.** Avec le tampon par défaut des versions publiées (64 octets), un rapport de 9 tags
+- **Voies : tampon du bus agrandi.** Avec le tampon par défaut des versions d'avant (64 octets), un rapport de 9 tags
   ou plus bloquait le bus des voies.
 - **Voies : image gardée après un échange avec le chef.** Une nouvelle image qui ne sait plus lui parler n'est pas
   validée, et l'ancienne revient. Après une mise à jour des voies, laisser le toit sous tension une minute.
@@ -184,7 +185,7 @@ La logique est dans `firmware/tag/src/logique.h`, essayée sur ordinateur avec u
 Chaque compilation joint `tag_6.0.0.hex`, `essai_tag_6.0.0.hex` et `essai_canal37_tag_6.0.0.hex` (Actions →
 « Firmwares nRF » → `tag_chargeur`) ; seule une étiquette `tag-v*` publie le premier.
 
-> ⚠ **Récepteurs à mettre à jour avec ce tag.** Les versions publiées (toit 1.8.0 et voies 2.2.0, portatif 1.8.0,
+> ⚠ **Récepteurs à mettre à jour avec ce tag.** Les versions d'avant (toit 1.8.0 et voies 2.2.0, portatif 1.8.0,
 > nacelle 1.2.0) écoutent le 1M et la PHY codée, que ce tag n'émet pas. Sans tag entendu depuis 10 s, elles n'écoutent
 > plus que la PHY codée pendant 60 s : le tag est alors inaudible. Leurs ordres, diffusés toutes les 100 ms seulement,
 > se perdent 7 fois sur 10. Avec le tag 6.0.0, mettre le toit 1.9.0 et les voies 2.3.0, le portatif 1.9.0 et la
