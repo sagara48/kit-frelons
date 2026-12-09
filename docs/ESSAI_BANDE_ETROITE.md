@@ -27,8 +27,10 @@
 
 La variante d'essai est le firmware 6 du tag (`ETUDE_RADIO_TAG.md`, § 1.4), avec une rafale en plus :
 
-- cycle de 500 ms : trame sur le canal 37, **rafale de porteuse**, trame sur le 38, trame sur le 39, avec 83 ms entre
-  deux émissions pour que la pile recharge les condensateurs ;
+- cycle de 500 à 515 ms selon le numéro du tag (500 ms plus 0,98 ms par unité du numéro modulo 16 : 511,7 ms pour le
+  tag 12) : trame sur le canal 37, **rafale de porteuse**, trame sur le 38, trame sur le 39, avec 83 ms au moins entre
+  deux émissions pour que la pile recharge les condensateurs. Le cumul des rafales se fait sur cette période :
+  **donner le numéro du tag à l'écoute** (`--tag 12`), sans quoi aucune ligne « TAG » ne sort ;
 - rafale sur **2476, 2477 ou 2478 MHz** : 2476 + le reste de la division du numéro du tag par 3 (tag 12 : 2476 ;
   tag 13 : 2477 ; tag 14 : 2478) ;
 - tout le reste comme le firmware 6 : mêmes trames, puissance réglée sur la tension, ordres (ping, recherche, fin,
@@ -64,7 +66,7 @@ Brancher le Pluto en USB, puis :
 
 ```
 iio_attr -S                      # doit lister le Pluto (ip:192.168.2.1 ou usb:…)
-./pluto.sh 2476                  # règle la radio et lance l'écoute du tag 12
+./pluto.sh 2476 --tag 12         # règle la radio et lance l'écoute du tag 12
 ```
 
 `pluto.sh` règle la radio 0,5 MHz au-dessus du tag, à 2,5 millions d'échantillons par seconde, gain fixe de 60 dB.
@@ -96,12 +98,13 @@ Pour revenir au firmware sans rafale, reprogrammer le tag avec `tag_6.0.0.hex`.
    « Essai avec la pile reproduite »). Le compteur doit avancer sans jamais repartir de zéro pendant dix minutes.
    - Il repart de zéro : la tension s'effondre encore. C'est le premier résultat à connaître, avant tout essai de
      portée : noter au bout de combien de temps, et avec quelle résistance en série.
-3. **La radio logicielle voit-elle la rafale ?** Tag à 2 ou 3 m de l'antenne, `./pluto.sh 2476`. Deux lignes par
+3. **La radio logicielle voit-elle la rafale ?** Tag 12 à 2 ou 3 m de l'antenne, `./pluto.sh 2476 --tag 12`. Deux lignes par
    seconde, avec le même écart en kHz à chaque fois (c'est l'écart des quartz du tag et de la radio), puis des lignes
    « TAG confirmé ».
    - Rien : essayer `GAIN=40 ./pluto.sh 2476` (récepteur saturé de près), puis vérifier la fréquence du tag.
-   - Des rafales mais pas de ligne « TAG » : l'horloge du tag est moins régulière que prévu. Enregistrer une minute
-     (§ 7) et rejouer avec `--tolerance-ms 0.6`.
+   - Des rafales mais pas de ligne « TAG » : vérifier d'abord le numéro donné par `--tag` (il fixe la période
+     attendue). Sinon l'horloge du tag est moins régulière que prévu : enregistrer une minute (§ 7) et rejouer avec
+     `--tolerance-ms 0.6`.
    - L'avertissement « retard » s'affiche : l'ordinateur ne suit pas. Fermer les autres programmes, ou passer sur un
      portable.
 4. **Les fausses alarmes.** Tag éteint (ordre « off ») ou reprogrammé sans la rafale, laisser tourner dix minutes dans
@@ -149,9 +152,10 @@ But : la distance où le Bluetooth décroche, celle où la rafale seule décroch
 | 50 m | | | | |
 | … | | | | |
 
-- Garder une minute de capture aux arrêts où le signal devient faible : `./pluto.sh 2476 --enregistrer bois_300m.cs16`
-  (600 Mo par minute). Elle se rejoue ensuite avec d'autres réglages, sans retourner sur le terrain :
-  `python3 ecoute.py --fichier bois_300m.cs16 --fe 2.5e6 --centre 2476.5 --canaux 2476 --format cs16`
+- Garder une minute de capture aux arrêts où le signal devient faible :
+  `./pluto.sh 2476 --tag 12 --enregistrer bois_300m.cs16` (600 Mo par minute). Elle se rejoue ensuite avec d'autres
+  réglages, sans retourner sur le terrain :
+  `python3 ecoute.py --fichier bois_300m.cs16 --fe 2.5e6 --centre 2476.5 --canaux 2476 --format cs16 --tag 12`
 - Décrochage : la dernière distance où l'on reçoit encore la moitié de ce qui est émis (10 trames en 10 s sur un
   canal, une rafale par seconde).
 
@@ -190,7 +194,8 @@ terrain, avec des antennes comparables.
 - **Un seul canal à la fois** avec `pluto.sh` : les tags dont le numéro a le même reste par 3. Pour les trois
   fréquences ensemble, il faut 3 millions d'échantillons par seconde ; à essayer une fois le reste validé.
 - **La rafale ne porte pas le numéro du tag.** Deux tags sur la même fréquence se distinguent par leur écart en kHz,
-  qui ne change pas d'une rafale à l'autre.
+  qui ne change pas d'une rafale à l'autre, et depuis le 9 décembre par leur période, propre à chaque numéro
+  (modulo 16) : le cumul lancé avec `--tag 12` ne confirme que le tag 12 et ceux de même période (28, 44…).
 - **Réglementation : à vérifier.** La rafale est une porteuse pure, pas une émission Bluetooth. L'étude retient la
   règle des appareils de faible portée à 2,4 GHz (10 mW rayonnés) ; je n'ai pas vérifié qu'une porteuse pure y entre
   sans autre condition.

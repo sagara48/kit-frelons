@@ -41,6 +41,18 @@ Dans l'appli : Paramètres → Mises à jour, ou à la connexion d'un appareil e
 À la main, c'est toujours possible (Releases → Draft a new release → étiquette `toit-v1.5.1`) ; une étiquette dont le
 numéro ne correspond pas au fichier VERSION est refusée par la compilation.
 
+**Sur l'appareil.** La nouvelle image démarre à l'essai, et l'ancienne revient au redémarrage suivant si elle n'a pas
+été validée :
+
+- toit (chef) et portatif, depuis la 1.9.0 : validée à la première connexion autorisée de l'appli (ou de l'écran, pour
+  le toit). Éteint avant, l'appareil retrouve l'ancienne version : attendre que l'appli se soit reconnectée ;
+- voies, depuis la 2.3.0 : validée après un échange avec le chef. Laisser le toit sous tension une minute ;
+- nacelle et dos de l'écran : validée au démarrage.
+
+**Plan de mémoire.** Il est figé dans chaque firmware (`pm_static.yml`, `firmware/README_nrf.md`) : c'est ce qui
+garantit qu'une image publiée plus tard s'installe sur une carte programmée aujourd'hui. Une compilation dont le plan
+diffère échoue.
+
 ## Publier une nouvelle appli
 
 L'APK est compilée par le dépôt Appli-frelon, à partir d'une archive du projet : `projet.zip`.
