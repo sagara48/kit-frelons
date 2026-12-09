@@ -1,11 +1,14 @@
 /* Liaison LoRa nacelle -> dos de l'ecran (SOL) : E22-900M22S (SX1262), 869,525 MHz, SF7, 500 kHz, CR 4/5, CRC.
- * Bande g3 (869,4-869,65 MHz) : 500 mW et 10 % du temps permis ; une trame ~25 ms toutes les 500 ms (5 %).
+ * Bande g3 (869,4-869,65 MHz) : 500 mW et 10 % du temps permis. Une trame de 15 a 23 ms toutes les 500 ms (3 a 5 %) ;
+ * avec les trames rejouees apres une coupure, la nacelle tient le compte de son temps d'emission (air_compte_t).
  * Detail : docs/protocoles/radio_et_bus.md, section 5. */
 #pragma once
+#include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 
 #define AIR_FREQ 869525000
+#define AIR_DBM 22          /* puissance d'emission : trames de la nacelle et accuses du SOL (22 dBm, le maximum du module) */
 #define AIR_MAGIC 0xF7
 #define AIR_TRAME 'D'       /* trame courante */
 #define AIR_RATTRAP 'd'     /* trame rejouee apres une coupure */
@@ -71,8 +74,42 @@ static inline int air_lire_acq(const uint8_t *b, int len, air_acq_t *a)
 	return 0;
 }
 
+/* ---------- temps d'emission ----------
+ * Duree d'une trame LoRa de `octets` octets, en microsecondes, avec les reglages de la liaison : 500 kHz (2 us par
+ * element, donc 2^SF x 2 us par symbole), CR 4/5, preambule de 8 symboles, en-tete explicite, CRC. Formule de la fiche
+ * du SX1262 : preambule + 4,25 + 8 + 5 x plafond((8 x octets - 4 x SF + 44) / (4 x SF)) symboles. */
+static inline uint32_t air_duree_us(int octets, int sf)
+{
+	uint32_t ts = (1u << sf) * 2;
+	int num = 8 * octets - 4 * sf + 44, charge = num > 0 ? (num + 4 * sf - 1) / (4 * sf) * 5 : 0;
+	return ts * (uint32_t)(8 + 8 + charge) + ts * 17 / 4;
+}
+/* Compte du temps d'emission de la nacelle : la bande permet 10 % du temps, mesure sur une heure. Le compte se remplit
+ * de 9,5 % du temps qui passe (95 us par ms), jusqu'a un quart de seconde d'emission d'avance, et chaque trame emise y
+ * prend sa duree. La trame courante part toujours : seule, elle prend 5 % au plus. Une trame rejouee apres une coupure
+ * ne part que si le compte la couvre. Sur toute duree, le temps d'emission ne depasse donc pas 9,5 % plus un quart de
+ * seconde : 9,9 % sur une minute, 9,5 % sur une heure. */
+#define AIR_COMPTE_MAX_US 250000
+#define AIR_COMPTE_US_PAR_MS 95
+typedef struct { int32_t us; int64_t ms; } air_compte_t;
+static inline void air_compte_init(air_compte_t *c, int64_t ms) { c->us = AIR_COMPTE_MAX_US; c->ms = ms; }
+/* a appeler avant chaque emission : le temps passe depuis le dernier appel remplit le compte */
+static inline void air_compte_temps(air_compte_t *c, int64_t ms)
+{
+	int64_t d = ms - c->ms;
+	if (d <= 0) return;
+	c->ms = ms;
+	int64_t v = c->us + (d > 3600000 ? 3600000 : d) * AIR_COMPTE_US_PAR_MS;
+	c->us = (int32_t)(v > AIR_COMPTE_MAX_US ? AIR_COMPTE_MAX_US : v);
+}
+static inline bool air_compte_couvre(const air_compte_t *c, uint32_t us) { return c->us >= 0 && (uint32_t)c->us >= us; }
+static inline void air_compte_prendre(air_compte_t *c, uint32_t us)
+{
+	int64_t v = (int64_t)c->us - us;
+	c->us = (int32_t)(v < -AIR_COMPTE_MAX_US ? -AIR_COMPTE_MAX_US : v);
+}
+
 /* ---------- suivi des trames (commun/src/air_suivi.c) ---------- */
-#include <stdbool.h>
 #define AIR_FEN 1024
 typedef struct { bool suivi; uint8_t sess; uint16_t cont, dernier; uint8_t recues[AIR_FEN / 8]; } air_suivi_t;
 /* SOL : note une trame recue ; vrai si elle est nouvelle (a relayer) */

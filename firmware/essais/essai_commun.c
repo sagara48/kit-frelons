@@ -76,18 +76,25 @@ static void essai_trames_lora(void)
 /* Simulation de la liaison : la nacelle emet toutes les 500 ms, le SOL accuse ; pertes aleatoires dans les deux sens,
  * puis une coupure de 60 s (drone derriere une colline) et une de 10 min (plus longue que la memoire de la nacelle). */
 #define NR 1024
+/* temps d'emission : tags par trame, compte tenu ou non (comme avant), et resultat : la plus forte part du temps emise
+ * sur une minute glissante, le nombre de trames rejouees */
+static int sim_tags; static bool sim_sans_compte; static double sim_part_max; static int sim_rejeux;
 static int simuler(double perte, int coupure_debut, int coupure_duree, int ncycles, int *recues, int *doublons, int *attendues, uint32_t graine)
 {
-	static air_trame_t R[NR]; static int64_t rejoue[NR]; static uint8_t vu[65536];
+	static air_trame_t R[NR]; static int64_t rejoue[NR]; static uint8_t vu[65536]; static uint32_t emis[120];
 	air_suivi_t sol = { 0 }; air_acq_t acq = { 0 }; bool acq_ok = false;
-	memset(vu, 0, sizeof vu); *recues = *doublons = 0;
+	memset(vu, 0, sizeof vu); memset(emis, 0, sizeof emis); *recues = *doublons = 0; sim_part_max = 0; sim_rejeux = 0;
 	uint32_t s = graine; uint16_t seq = 0; int64_t t = 0;
+	air_compte_t compte; air_compte_init(&compte, t);
+	uint32_t duree = air_duree_us(23 + 3 * sim_tags, AIR_SF_RAPIDE); uint64_t minute = 0;
 	for (int c = 0; c < ncycles; c++, seq++, t += 500) {
 		bool coupe = c >= coupure_debut && c < coupure_debut + coupure_duree;
 		air_trame_t f = { .type = AIR_TRAME, .sess = 5, .seq = seq, .plus_ancien = c >= NR - 1 ? (uint16_t)(seq - (NR - 1)) : 0 };
 		R[seq % NR] = f; rejoue[seq % NR] = -100000; vu[seq] = 0;   /* nouveau tour de numerotation */
 		air_trame_t envois[3]; int ne = 0; envois[ne++] = f;
-		/* trame courante */
+		minute -= emis[c % 120]; emis[c % 120] = duree;
+		/* trame courante : elle part toujours */
+		air_compte_temps(&compte, t); air_compte_prendre(&compte, duree);
 		bool passe = !coupe && alea01(&s) > perte;
 		if (passe) {
 			if (air_suivi_noter(&sol, &f)) { if (vu[f.seq]++) (*doublons)++; else (*recues)++; }
@@ -100,11 +107,15 @@ static int simuler(double perte, int coupure_debut, int coupure_duree, int ncycl
 			for (int i = 0; i < nm && fait < 2; i++) {
 				uint16_t q = m[i];
 				if ((uint16_t)(seq - q) > NR - 1 || R[q % NR].seq != q || t - rejoue[q % NR] < 3000) continue;
+				if (!sim_sans_compte && !air_compte_couvre(&compte, duree)) break;   /* temps d'emission epuise */
+				air_compte_prendre(&compte, duree); emis[c % 120] += duree; sim_rejeux++;
 				air_trame_t r = R[q % NR]; r.type = AIR_RATTRAP; rejoue[q % NR] = t; fait++;
 				if (!coupe && alea01(&s) > perte && air_suivi_noter(&sol, &r)) { if (vu[r.seq]++) (*doublons)++; else (*recues)++; }
 			}
 		}
 		(void)envois; (void)ne;
+		minute += emis[c % 120];
+		if (c >= 119 && minute / 60e6 > sim_part_max) sim_part_max = minute / 60e6;
 	}
 	/* trames qu'on pouvait encore recuperer : toutes sauf celles sorties de la memoire de la nacelle pendant la coupure */
 	int perdues_memoire = coupure_duree > NR - 1 ? coupure_duree - (NR - 1) : 0;
@@ -125,6 +136,47 @@ static void essai_liaison(void)
 	simuler(0.30, 1 << 30, 0, 70000, &r, &d, &a, 5);           /* plus de 65536 trames : le numero fait le tour */
 	VERIF(d == 0 && r >= 69998, "numero qui fait le tour, 30 %% de pertes : %d / 70000 recues, %d doublons", r, d);
 	printf("  liaison LoRa simulee : rattrapage verifie (pertes, coupures de 1 et 10 min, numero qui fait le tour)\n");
+}
+
+/* Temps d'emission de la nacelle : duree des trames, et compte qui borne les trames rejouees a 10 % du temps */
+static void essai_temps_emission(void)
+{
+	/* durees calculees a la main d'apres la fiche du SX1262 (500 kHz, CR 4/5, preambule de 8, en-tete explicite, CRC) */
+	VERIF(air_duree_us(23, 7) == 15424 && air_duree_us(47, 7) == 23104, "trames en SF7 : %u et %u us (15,4 et 23,1 ms attendus)", air_duree_us(23, 7), air_duree_us(47, 7));
+	VERIF(air_duree_us(47, 9) == 77056 && air_duree_us(16, 7) == 12864 && air_duree_us(16, 9) == 41216, "trame en SF9 %u us, accuses %u et %u us", air_duree_us(47, 9), air_duree_us(16, 7), air_duree_us(16, 9));
+	/* la trame courante seule : 5 % au plus, dans les deux modes */
+	VERIF(air_duree_us(47, 7) < 500 * 50 && air_duree_us(47, 9) < 2000 * 50, "la trame courante depasse 5 %% du temps");
+	/* le compte : plein au depart, 95 us par ms, un quart de seconde au plus */
+	air_compte_t c; air_compte_init(&c, 1000);
+	VERIF(air_compte_couvre(&c, 250000) && !air_compte_couvre(&c, 250001), "compte au depart : %d us", c.us);
+	air_compte_prendre(&c, 200000); air_compte_temps(&c, 2000);
+	VERIF(c.us == 145000, "apres 0,2 s d'emission et 1 s d'attente : %d us (145000 attendus)", c.us);
+	air_compte_temps(&c, 1500); VERIF(c.us == 145000, "le temps ne recule pas");
+	air_compte_temps(&c, 3600000LL * 24 * 60); VERIF(c.us == AIR_COMPTE_MAX_US, "apres 60 jours : %d us", c.us);
+	for (int i = 0; i < 100; i++) air_compte_prendre(&c, 77000);
+	VERIF(c.us == -AIR_COMPTE_MAX_US && !air_compte_couvre(&c, 1), "compte borne en bas : %d us", c.us);
+	/* Coupure de 60 s puis rattrapage, 8 tags par trame (23 ms). Sans compte, deux rejeux par cycle : 13 % du temps.
+	 * Avec : moins de 10 %, et toutes les trames arrivent quand meme (la nacelle rejoue aussi pendant la coupure, sans
+	 * savoir que rien ne passe : ces rejeux-la sont perdus dans les deux cas). */
+	int r, d, a;
+	sim_tags = 8; sim_sans_compte = true;
+	simuler(0.0, 600, 120, 3000, &r, &d, &a, 3);
+	double sans = sim_part_max; int rejeux_sans = sim_rejeux;
+	sim_sans_compte = false;
+	simuler(0.0, 600, 120, 3000, &r, &d, &a, 3);
+	printf("  nacelle, 8 tags par trame, rattrapage apres 60 s de coupure : %.1f %% du temps d'emission sur une minute sans compte, %.1f %% avec\n", 100 * sans, 100 * sim_part_max);
+	VERIF(sans > 0.11, "sans compte : %.1f %% (plus de 11 %% attendus)", 100 * sans);
+	VERIF(sim_part_max < 0.10, "avec le compte : %.2f %% du temps d'emission sur une minute", 100 * sim_part_max);
+	VERIF(r == a && d == 0 && sim_rejeux < rejeux_sans, "avec le compte : %d / %d trames recues, %d rejouees (%d sans compte)", r, a, sim_rejeux, rejeux_sans);
+	/* pertes et longue coupure, 8 tags : jamais plus de 10 % */
+	simuler(0.15, 600, 1200, 6000, &r, &d, &a, 7);
+	VERIF(sim_part_max < 0.10 && d == 0, "8 tags, 15 %% de pertes, coupure de 10 min : %.2f %% du temps, %d doublons", 100 * sim_part_max, d);
+	/* sans tag (trames de 15 ms), le compte ne retient rien : deux rejeux par cycle font 9,3 % */
+	sim_tags = 0; sim_sans_compte = true;
+	simuler(0.0, 600, 120, 3000, &r, &d, &a, 3); rejeux_sans = sim_rejeux; sans = sim_part_max;
+	sim_sans_compte = false;
+	simuler(0.0, 600, 120, 3000, &r, &d, &a, 3);
+	VERIF(sim_rejeux == rejeux_sans && sim_part_max == sans && sim_part_max < 0.095 && r == a, "sans tag : %.2f %% du temps, %d rejeux (%d sans compte)", 100 * sim_part_max, sim_rejeux, rejeux_sans);
 }
 
 /* mode longue portee (SF9) au milieu : une trame tous les 4 numeros, drapeau AIR_LENT ; pertes 20 % ;
@@ -316,6 +368,7 @@ int main(void)
 	essai_tags();
 	essai_trames_lora();
 	essai_liaison();
+	essai_temps_emission();
 	essai_lent();
 	return BILAN("commun");
 }
