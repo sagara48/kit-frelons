@@ -1,0 +1,34 @@
+# Appli : types, essais des calculs et des services, a chaque changement de son dossier.
+# La compilation de l'APK (depot Appli-frelon) refait les deux premiers controles ; ici ils tournent des la demande de
+# fusion, avant que l'archive du projet ne soit preparee (outils/archive_appli.sh, docs/PUBLICATION.md).
+name: Appli
+on:
+  push:
+    branches: ['**']
+    paths: ['appli/**', 'outils/archive_appli.sh', '.github/workflows/appli.yml']
+  pull_request:
+    paths: ['appli/**', 'outils/archive_appli.sh']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  essais:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 20 }
+      - name: Fichiers générés
+        working-directory: appli
+        run: pip install pillow && python3 scripts/preparer.py
+      - name: Dépendances (versions figées par package-lock.json)
+        working-directory: appli
+        run: npm ci --legacy-peer-deps
+      - name: Types
+        working-directory: appli
+        run: npx tsc --noEmit
+      - name: Essais des calculs et des services
+        working-directory: appli
+        run: npx tsx scripts/test_calculs.ts && npx tsx scripts/test_services.ts
+      - name: Archive du projet (celle que le dépôt Appli-frelon compile)
+        run: outils/archive_appli.sh "$RUNNER_TEMP/projet.zip" HEAD
