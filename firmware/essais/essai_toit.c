@@ -15,7 +15,10 @@ bool lien_connecte(void) { return true; }
 void boite_ecrire(const char *l, int64_t u) { (void)l; (void)u; }
 int64_t gps_utc(void) { return 1764600000 + essai_ms / 1000; }
 void cfg_save(void) {}
-bool gps_position_a(int64_t t, double *lat, double *lon, float *cap, float *kmh) { (void)t; (void)lat; (void)lon; (void)cap; (void)kmh; return false; }
+/* position et route de la voiture a l'instant t, quand l'essai fournit un trajet ; sinon inconnues */
+static bool (*trajet)(int64_t t, double *lat, double *lon, float *cap, float *kmh);
+bool gps_position_a(int64_t t, double *lat, double *lon, float *cap, float *kmh) { return trajet ? trajet(t, lat, lon, cap, kmh) : false; }
+K_MUTEX_DEFINE(g_verrou);
 ecoute_t g_ecoute;
 static bool voies_v3 = true;
 bool voies_ecoute_possible(void) { return voies_v3; }
@@ -79,7 +82,7 @@ static float etalonner(double fwd, double beam, const double g[4], double bruit)
 			double b = atan2(-x, -y) * 180 / M_PI, phi = fmod(b - cap + 720, 360);
 			double d = hypot(x, y), niv = -45 - 22 * log10(d / 10);
 			float r[4]; mesures(phi, niv, fwd, beam, g, bruit, r);
-			calib_mesure(7, r);
+			calib_mesure(7, r, g_gps.lat, g_gps.lon, g_gps.cap);
 		}
 	}
 	calib_fin();
@@ -135,7 +138,7 @@ static void essai_etalonnage(void)
 			double b = atan2(-x, -y) * 180 / M_PI, phi = fmod(b - cap + 720, 360);
 			double d = hypot(x, y), niv = -45 - 22 * log10(d / 10);
 			float r[4]; mesures(phi, niv, fwd, beam, g, 2.0, r);
-			calib_mesure(7, r);
+			calib_mesure(7, r, g_gps.lat, g_gps.lon, g_gps.cap);
 		}
 	}
 	int n = calib_n();
@@ -147,9 +150,96 @@ static void essai_etalonnage(void)
 	VERIF(fabs(g_cfg.beam - beam) < 12, "ouverture %.1f au lieu de %.0f", g_cfg.beam, beam);
 	for (int i = 0; i < 4; i++) VERIF(fabs(g_cfg.gain[i] - g[i]) < 1.0, "gain voie %d : %.2f au lieu de %.1f", i, g_cfg.gain[i], g[i]);
 	/* trop peu de trames : refus */
-	calib_debut(7); for (int i = 0; i < 10; i++) { essai_ms += 500; float r[4] = { -60, -70, -80, -75 }; g_gps.vu_ms = essai_ms; g_gps.lat += 0.0005; calib_mesure(7, r); }
+	calib_debut(7); for (int i = 0; i < 10; i++) { essai_ms += 500; float r[4] = { -60, -70, -80, -75 }; g_gps.vu_ms = essai_ms; g_gps.lat += 0.0005; calib_mesure(7, r, g_gps.lat, g_gps.lon, g_gps.cap); }
 	calib_fin();
 	VERIF(!strncmp(derniere, "K,ERR", 5), "10 trames acceptees : %s", derniere);
+}
+
+/* ---------- etalonnage : instant de la mesure, calcul sur une copie ---------- */
+/* La voiture passe a 15 m du tag a 30 km/h, dans 8 directions, le tag toujours a sa gauche : au plus pres, la direction
+ * du tag tourne de 32 deg par seconde. Passe numero p commencee a l'instant t0. */
+static const double E_LA = 45.05, E_LO = 3.88;
+static int e_passe; static int64_t e_t0;
+static void e_ou(int64_t t, double *x, double *y, double *cap)
+{
+	*cap = e_passe * 45 + 10;
+	double c = *cap * M_PI / 180, s = -150 + 30 / 3.6 * (t - e_t0) / 1000.0;
+	*x = s * sin(c) + 15 * cos(c); *y = s * cos(c) - 15 * sin(c);
+}
+static bool e_trajet(int64_t t, double *lat, double *lon, float *cap, float *kmh)
+{
+	double x, y, c; e_ou(t, &x, &y, &c);
+	*lat = E_LA + y / 110540; *lon = E_LO + x / (111320 * cos(E_LA * M_PI / 180)); *cap = (float)c; *kmh = 30;
+	return true;
+}
+/* Les 8 passes, par fenetres de 200 ms comme sur le toit : les niveaux des 4 voies sont ceux du milieu de la fenetre,
+ * la ligne R (et la mesure d'etalonnage) part chaque seconde. `instant` : le GPS sait dire ou etait la voiture a
+ * l'instant de la mesure. Renvoie le nombre de trames retenues pour l'etalonnage. */
+static int e_rouler(double fwd, double beam, const double g[4], bool instant)
+{
+	static rapport_t r[NV + 1], lp[NV + 1];
+	trajet = NULL; g_gps = (gps_t){ .fix = true, .lat = E_LA, .lon = E_LO, .vu_ms = essai_ms };
+	calib_pos(); calib_debut(7);
+	trajet = instant ? e_trajet : NULL;
+	for (e_passe = 0; e_passe < 8; e_passe++) {
+		e_t0 = essai_ms;
+		for (int f = 0; f < 180; f++) {                       /* 36 s : 300 m */
+			essai_ms += 200;
+			double x, y, cap; e_ou(essai_ms - 100, &x, &y, &cap);
+			double phi = fmod(atan2(-x, -y) * 180 / M_PI - cap + 720, 360), niv = -45 - 22 * log10(hypot(x, y) / 10);
+			float v[4]; mesures(phi, niv, fwd, beam, g, 0.5, v);
+			memset(r, 0, sizeof r); memset(lp, 0, sizeof lp);
+			for (int k = 0; k < NV; k++) if (v[k] > -127) { r[k].n = 1; r[k].m[0] = (mes_t){ 7, (int8_t)lrintf(v[k]), (int8_t)lrintf(v[k]), 1, (uint8_t)f, 62, 95 }; }
+			/* le GPS du moment : la voiture a deja avance */
+			float c, k; e_trajet(essai_ms, &g_gps.lat, &g_gps.lon, &c, &k); g_gps.cap = c; g_gps.kmh = k; g_gps.vu_ms = essai_ms;
+			releve_fenetre(r, lp);
+		}
+	}
+	trajet = NULL;
+	return calib_n();
+}
+static void essai_etalonnage_instant(void)
+{
+	const double fwd = 25, beam = 80, g[4] = { 2, -1.5, 0, -0.5 };
+	graine = 4242;
+	g_cfg.fwd = 0; g_cfg.beam = 70; g_cfg.pat_ok = false; for (int i = 0; i < 4; i++) g_cfg.gain[i] = 0;
+	g_cfg.n_releves = 0;
+	int n = e_rouler(fwd, beam, g, true);
+	/* le calcul sur une copie : les reglages en service ne bougent pas, meme quand il reussit */
+	cfg_t avant = g_cfg, copie = g_cfg; float err, err_diag;
+	bool ok = calib_calculer(&copie, n, &err, &err_diag);
+	VERIF(!memcmp(&avant, &g_cfg, sizeof avant), "le calcul de l'etalonnage a touche aux reglages en service");
+	/* avec la position du moment au lieu de celle de l'instant de la mesure, l'orientation trouvee est 22 deg */
+	VERIF(ok && fabs(ecart(copie.fwd, fwd)) < 2, "calcul sur la copie : orientation %.1f au lieu de %.0f (%d trames)", copie.fwd, fwd, n);
+	VERIF(err < 8, "erreur annoncee %.1f deg : calculee avec d'autres reglages que ceux trouves ?", err);
+	/* « calfin » pose les reglages des antennes et ne change pas les autres */
+	g_cfg.vmin = 7; uint32_t nr = g_cfg.n_releves;
+	calib_fin();
+	printf("  etalonnage en roulant, position de l'instant de la mesure (%d trames) : %s\n", n, derniere);
+	VERIF(n >= 200, "trames retenues : %d", n);
+	VERIF(derniere[0] == 'K' && derniere[2] != 'E', "resultat : %s", derniere);
+	VERIF(fabs(ecart(g_cfg.fwd, fwd)) < 2, "orientation %.1f au lieu de %.0f", g_cfg.fwd, fwd);
+	VERIF(g_cfg.fwd == copie.fwd && g_cfg.beam == copie.beam && !memcmp(g_cfg.gain, copie.gain, sizeof copie.gain) && g_cfg.pat_ok == copie.pat_ok,
+	      "calfin ne pose pas les reglages calcules");
+	VERIF(g_cfg.vmin == 7 && g_cfg.n_releves == nr, "calfin a change d'autres reglages (vmin %.0f, %u releves)", g_cfg.vmin, g_cfg.n_releves);
+	g_cfg.vmin = 4;
+	/* etalonnage incoherent (niveaux sans rapport avec la direction) : les reglages restent tels quels */
+	g_gps = (gps_t){ .fix = true, .lat = E_LA, .lon = E_LO, .vu_ms = essai_ms };
+	calib_pos(); calib_debut(7);
+	for (int i = 0; i < 120; i++) {
+		essai_ms += 500;
+		float r[4]; for (int k = 0; k < 4; k++) r[k] = (float)(-70 + 12 * gauss(&graine));
+		double a = i * 37 * M_PI / 180;
+		calib_mesure(7, r, E_LA + 60 * cos(a) / 110540, E_LO + 60 * sin(a) / 78000, (float)fmod(i * 53, 360));
+	}
+	avant = g_cfg;
+	calib_fin();
+	VERIF(!strncmp(derniere, "K,ERR,etalonnage incoherent", 27), "niveaux au hasard : %s", derniere);
+	VERIF(!memcmp(&avant, &g_cfg, sizeof avant), "etalonnage refuse, mais reglages changes");
+	/* sans la position de l'instant de la mesure (GPS trop ancien), aucune trame n'est retenue */
+	n = e_rouler(fwd, beam, g, false);
+	VERIF(n == 0, "trames retenues sans position de l'instant de la mesure : %d", n);
+	calib_fin();
 }
 
 /* trames longue portee : pas de relevement en ecoute double, relevement de qualite reduite en ecoute « loin » */
@@ -306,6 +396,7 @@ int main(void)
 	essai_longue_portee();
 	essai_etalonnage();
 	essai_diagramme();
+	essai_etalonnage_instant();
 	essai_secours();
 	return BILAN("toit");
 }
