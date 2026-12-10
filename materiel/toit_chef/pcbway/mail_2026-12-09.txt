@@ -1,0 +1,27 @@
+Projet de réponse à PCBWay sur le devis final du toit chef, 9 décembre 2026.
+Pièces jointes : T-3FR14W1173826A-2units-toit_chef_BOM_PCBWAY2026-12-09_reply.xls et ../toit_chef_v11_pcbway.zip
+(déjà envoyée le 7 décembre, jointe de nouveau pour que la demande de confirmation soit sans ambiguïté).
+
+Subject: Order W1173826AS3 - toit_chef (T-3FR14W1173826A): BOM quotation confirmed, Gerber files V1.1
+
+Hello,
+
+This is about the board toit_chef of order W1173826AS3 (assembly T-3FR14W1173826A).
+
+1) BOM
+Thank you for the quotation of 9 December. I attach it with my answers in the "Customer Reply" column. The BOM is confirmed and all the parts you propose are accepted:
+- U3: 8205A, HXY MOSFET, TSSOP-8, LCSC C5148694: accepted.
+- U5: W25Q32JVSSIQ, Winbond: the delivery time of 7-10 workdays is accepted. Please do not replace this part.
+- U4: DW01A as quoted. Slkor DW01A is also accepted.
+- LED1: there is no polarity mark on the silkscreen. The cathode is the pad connected to GND (the pad away from R9); the anode is the pad next to R9.
+
+2) Gerber files (important)
+Please make this board from the corrected files V1.1 (toit_chef_v11_pcbway.zip, sent on 7 December and attached again). Only the top copper differs from the first files: two short traces were removed at the push button SW1. Two of the four pads of SW1 are now not connected: this is intended.
+Could you confirm that toit_chef will be made from V1.1?
+
+Please send me the placement photos before reflow.
+
+Thank you for your help.
+
+Best regards,
+Nicolas

@@ -394,6 +394,8 @@ les pattes de deux boutons voisins.
 PCBWay renvoie pour chaque carte un devis de composants (`.xls`) avec ses questions ; les réponses vont dans la colonne
 « Customer Reply ». Outil : `python3 materiel/outils/repondre_pcbway.py devis.xls reponses.csv sortie.xls` (il refuse
 d'écrire si une question reste sans réponse et vérifie que rien d'autre ne change). Fichiers dans `<carte>/pcbway/`.
+Le devis final d'une carte (assemblage et circuits imprimés chiffrés) n'a plus de colonne de questions : l'outil y
+demande une réponse aux lignes qui portent une référence d'achat ou un délai.
 
 | Carte | Repère | Nomenclature | Retenu | Pourquoi |
 |---|---|---|---|---|
@@ -435,6 +437,22 @@ arrêté : il y est remplacé d'avance par le 8205A HXY (C5148694), le câblage 
 deux autres cartes (contrôlé dans le cuivre, broche TD du DW01A sans liaison). Sens de LED1, sans repère en sérigraphie :
 cathode sur la pastille reliée à la masse, à Y = 36,6 mm (la plus éloignée de R9). Projet de mail dans
 `toit_chef/pcbway/mail_2026-12-07.txt`.
+
+Devis final du 9 décembre pour 2 cartes (`T-3FR14W1173826A-2units-toit_chef_BOM_PCBWAY2026-12-09.xls`) : composants
+50,02 $, assemblage 88 $, circuits imprimés 280,85 $, soit 418,87 $. Réponses dans `reponses_2026-12-09.csv` et dans le
+fichier `..._reply.xls` à renvoyer (22 lignes) ; projet de mail dans `toit_chef/pcbway/mail_2026-12-09.txt`.
+- Contrôles : les 30 lignes du devis sont celles de la nomenclature du dépôt (repères, quantités, références LCSC,
+  boîtiers, type de pose) ; la somme des lignes est bien le coût des composants.
+- Le devis part de la nomenclature d'origine, où PCBWay a remplacé U3 à la main (8205A, C5148694), comme demandé le
+  7 décembre. Les notes de la rev B n'y sont donc pas : le sens de LED1 est redonné dans les réponses (pastille à la
+  masse relue dans le cuivre V1.1, à Y = 36,6 mm), ainsi que le DW01A Slkor accepté.
+- Références d'achat (20 lignes) : valeur, boîtier et tension relus dans chaque référence. Deux n'étaient sur aucun
+  autre devis et ont été relues sur leur page LCSC : F1 = Ruilon SMD1812P150TF/16 (C20810 ; 1,5 A, 16 V, pour 5 V au
+  plus sur la carte) et J2 = Zhouri 2.54-1*4 (C5116483 ; barrette mâle 1 × 4 au pas de 2,54 mm, traversante).
+- U5 (W25Q32JVSSIQ) : 3,55 $ pièce et 7 à 10 jours ouvrés d'approvisionnement, acceptés. Pas de remplacement : le
+  firmware du chef contrôle l'identifiant de la puce (`jedec-id` EF 40 16 dans `firmware/chef/app.overlay`).
+- Le devis ne dit pas de quels Gerber la carte sera faite : la confirmation de la V1.1 est redemandée dans le mail.
+  L'USB-C (plus haut) n'est pas corrigé dans la V1.1.
 
 **Voie** (`toit_voie/pcbway/`) : photo du 8 décembre d'une carte nue portant le seul connecteur SMA J1, soudé à la main
 (essai de pose, avant les composants). Lecture de la photo, mise à l'échelle sur les pastilles de J2 (84 points par mm) :

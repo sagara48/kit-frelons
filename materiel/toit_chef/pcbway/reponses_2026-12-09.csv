@@ -1,0 +1,23 @@
+Designator;Reply
+U2;OK
+U3;OK: 8205A accepted (HXY MOSFET, TSSOP-8, LCSC C5148694).
+U4;OK. Slkor DW01A is also accepted, as on our board dos_ecran.
+U5;OK: delivery time of 7-10 workdays accepted. Please keep exactly Winbond W25Q32JVSSIQ, no substitute.
+U6;OK
+F1;OK
+J1;OK
+J3,J4,J5,J6;OK
+R1,R2;OK
+R3,R10,R11;OK
+R4,R9;OK
+R12;OK
+R5;OK
+R6;OK
+R7,R8;OK
+C3;OK
+C4;OK
+C5;OK
+C6,C9;OK
+C7,C8;OK
+LED1;OK. Polarity (no mark on the silkscreen): cathode = pad connected to GND, at Y = 36.6 mm (the pad away from R9). Anode = pad next to R9.
+J2;OK
