@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: pip install shapely networkx matplotlib
+      - run: pip install shapely networkx matplotlib scipy
       - name: Empreinte nRF52820 (9 tags du panneau V4.2)
         run: |
           python3 materiel/outils/verifier_wlcsp.py materiel/tag_v42/gerber/tag_v42_panel_pcbway-F_Mask.gts \
@@ -27,5 +27,11 @@ jobs:
         run: python3 materiel/portatif/corriger_boutons.py --verifier
       - name: Dos de l'ecran V1.1 et toit chef V1.1 (bouton en diagonale, rien d'autre de change)
         run: python3 materiel/outils/boutons_diagonale.py --verifier
+      - name: Portatif V2.1.3 (cuivre en pistes et pastilles, meme image du cuivre que la V2.1.2)
+        run: python3 materiel/outils/pistes_pastilles.py --verifier
+      - name: Portatif V2.1.3 (pistes radio ramenees de 0,35 a 0,3048 mm par PCBWay, aucune ne se detache)
+        run: python3 materiel/outils/largeur_pistes.py --verifier
+      - name: Impedance des pistes radio du portatif sur l'empilage de PCBWay (49,4 ohms)
+        run: python3 materiel/outils/microruban.py --verifier
       - name: Archives PCBWay (portatif, dos de l'ecran, toit chef) identiques aux fichiers du depot
         run: python3 materiel/outils/dossier_pcbway.py --verifier

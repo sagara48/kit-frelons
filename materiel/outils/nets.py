@@ -1,4 +1,4 @@
-import sys, glob, csv; sys.path.insert(0, '/home/claude/fab/outils')
+import sys, glob, csv, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # le gbr.py du depot, pas une copie d'ailleurs
 from gbr import *
 from shapely.geometry import Point
 from shapely.strtree import STRtree

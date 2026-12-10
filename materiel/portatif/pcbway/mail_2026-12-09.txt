@@ -1,0 +1,32 @@
+Projet de réponse à la question de PCBWay du 9 décembre 2026 sur le circuit imprimé du portatif (W1173826AS3FR7) :
+« all track layers in the files you sent are solid copper ».
+Pièce jointe : ../recepteur_v213_pcbway.zip.
+
+Subject: Order W1173826AS3FR7 - recepteur_v21: revised Gerber files V2.1.3 (tracks as lines, pads as flashes)
+
+Hello,
+
+Thank you for your question about PCB W1173826AS3FR7 (board recepteur_v21, assembly T-3FR8W1173826A).
+
+You are right: our design tool wrote every copper layer as filled regions. Please find attached the revised files V2.1.3 (recepteur_v213_pcbway.zip). They replace all the Gerber files sent before.
+
+1) What changes in V2.1.3: only the data format of the four copper files
+- Top and bottom copper: every track is now a line drawn with a round aperture, and every SMD pad, through-hole pad and via pad is a flash. The copper that is neither a track nor a pad remains a region: the 24 x 24 mm copper square under the GPS antenna and 13 very small pieces on the top layer.
+- Inner layers L2 and L3 are planes: one region each. The round clearances around the holes are flashes in clear polarity.
+- The copper image is the same as before: the difference is below 0.001 mm. Nothing was moved, added or removed.
+- Solder mask, paste, silkscreen, board outline and drill files are identical to the previous files.
+
+2) Impedance
+The impedance controlled RF traces are the lines drawn with the 0.35 mm aperture. You can now adjust their width to get 50 ohm, as asked in the README.
+
+3) Important: the two corrections sent before are included
+- U2 (TP4056): the copper under U2 is the corrected one (V2.1.1).
+- SW1 to SW4: two short traces were removed at each push button (V2.1.2). Two of the four pads of each button are not connected: this is intended.
+The layer "gtl+1" of your screenshot is the top copper of V2.1.1, without the correction of the push buttons. Please make sure that the board is made from V2.1.3.
+
+Could you confirm that V2.1.3 is suitable for your CAM and that PCB W1173826AS3FR7 will be made from it?
+
+Thank you for your help.
+
+Best regards,
+Nicolas

@@ -463,3 +463,116 @@ bord). Effet négligeable à 2,4 GHz (1 mm de broche en l'air, de l'ordre de 0,2
 connecteur quand on visse le câble. À demander pour les cartes de série : connecteur poussé contre le bord (les pattes
 dépassent alors un peu des pastilles, sur le vernis, sans rien toucher) et les deux pattes du dessous soudées, la photo
 ne montrant pas cette face. Projet de réponse dans `toit_voie/pcbway/mail_2026-12-08.txt`.
+
+## Cuivre en pistes et pastilles (question de PCBWay du 9 décembre 2026)
+
+Question reçue sur le circuit imprimé du portatif (W1173826AS3FR7) : « all track layers in the files you sent are solid
+copper. We cannot optimize the data under this condition. Please provide revised files ». L'outil de dessin des cartes
+écrit chaque couche de cuivre en surfaces (G36/G37), pistes et pastilles réunies île par île : le fabricant ne peut ni
+compenser la gravure des pistes ni ajuster la largeur des pistes à 50 Ω, ce que la notice lui demande pourtant.
+La capture jointe à la question montre la couche « gtl+1 » avec 224 surfaces sombres et 1 claire : c'est le cuivre du
+dessus de la V2.1.1 (225 surfaces), pas celui de la V2.1.2 (233) ni de la V2.1 (227). Les boutons corrigés n'étaient
+donc pas dans ce dossier de travail.
+
+**Portatif V2.1.3** (`portatif/gerber_v213/`, notice `README_v213.txt`, archive `recepteur_v213_pcbway.zip`) : les
+quatre couches de cuivre de la V2.1.2 récrites par `python3 materiel/outils/pistes_pastilles.py`, sans changer leur
+image. Les huit autres fichiers sont ceux de la V2.1.2, à l'octet près.
+
+| Couche | Pastilles | Traits | Surfaces | Écart avec la V2.1.2 |
+|---|---|---|---|---|
+| Dessus | 467 (299 CMS lues sur la pâte, 17 lues sur le vernis, 149 vias, 2 de l'USB-C) | 354, de 0,15 à 0,8 mm | 14 : le carré sous l'antenne GPS et 13 coins de bouts carrés | 0,5 µm au plus |
+| Dessous | 170 (151 vias, 19 lues sur le vernis) | 79, de 0,2 à 0,8 mm | aucune | 0,5 µm au plus |
+| Plan L2 | 82 dégagements ronds, en clair | — | le plan, 13 dégagements non ronds en clair | 0,7 µm au plus |
+| Plan L3 | 118 dégagements ronds, en clair | — | le plan, 17 dégagements non ronds en clair | 0,7 µm au plus |
+
+- Méthode : une pastille est un rectangle de pâte, une ouverture simple du vernis rétrécie de 0,04 mm ou le cercle d'un
+  via ; un bord droit qui n'est pas celui d'une pastille est le flanc d'une piste, dont la largeur est lue sur l'arrondi
+  qui le termine ou sur le flanc d'en face ; ce qui n'est ni l'un ni l'autre reste une surface. Les traits de 0,35 mm
+  (29 dessus, 4 dessous) sont les pistes à impédance contrôlée, plus une liaison de U2 (2 traits du dessus, voir la
+  section suivante).
+- L'écart vient des arrondis : un cercle vrai dépasse d'une flèche le polygone de 64 à 128 côtés qu'il remplace. Les
+  13 coins sont ceux des pistes à bout carré laissées par les coupes des V2.1.1 et V2.1.2 (8 aux boutons, 3 près de U2)
+  et du pont entre deux pastilles (2) : un trait à bout rond ne les couvre pas.
+- Contrôles : image relue par `outils/gbr.py`, qui lit désormais pastilles et traits (tableau ci-dessus ; même nombre
+  d'îles, 232, 1, 1 et 126, et de trous) ; même résultat en faisant lire les fichiers par la bibliothèque gerbonara ;
+  images dessinées par pygerber avant et après : aucune différence de plus de deux points à 12,5 µm par point sur les
+  faces, plans identiques au point près à 25 µm par point ; 106 signaux avant et après, les 1 009 points sondés
+  (ouvertures de vernis des deux faces, trous sur les quatre couches) répartis de la même façon ; brochages des
+  21 composants contrôlés identiques à ceux de la V2.1.2 (`outils/brochages_cartes.py`). `pistes_pastilles.py
+  --verifier` refait le premier contrôle dans la CI « Matériel ».
+- Limites : vernis, pâte et sérigraphie restent en surfaces (PCBWay ne parle que des couches de pistes) ; une pastille
+  sans pâte ni ouverture de vernis simple resterait une surface ; le fichier écrit dépend de la version de shapely à la
+  dernière décimale, le contrôle non.
+- `outils/nets.py` cherchait `gbr.py` dans un dossier de travail hors du dépôt, avant celui du dépôt : corrigé.
+- Projet de réponse : `portatif/pcbway/mail_2026-12-09.txt`.
+
+Le toit chef V1.1 et le dos de l'écran V1.1 sortent du même outil de dessin et auront sans doute la même question.
+Essai à blanc de `pistes_pastilles.py` sur leurs fichiers, le 9 décembre : même nombre d'îles, écart de 0,7 µm au plus.
+Leurs fichiers ne sont pas refaits tant que ce n'est pas demandé.
+
+## Empilage, impédance et sérigraphie du portatif (questions de PCBWay du 10 décembre 2026)
+
+PCBWay a relu la V2.1.3 (« We reviewed the new file ») et pose deux questions sur le circuit W1173826AS3FR7, chacune
+avec une seule réponse proposée. Réponse : A et A (`portatif/pcbway/mail_2026-12-10.txt`).
+
+**1. Empilage et impédance** : fiche reçue, `portatif/pcbway/W1173826AS3FR7_stackup_impedance_2026-12-10.pdf`.
+
+| Couche | Matière | Épaisseur |
+|---|---|---|
+| L1, dessus | cuivre « 0.5_PT_1 OZ » (0,5 oz rechargé à 1 oz) | 0,0356 mm |
+| Isolant | préimprégné S1000HB, 7628 (46) | 0,1902 mm |
+| L2, plan de masse | cuivre de 1 oz | 0,0351 mm |
+| Âme | S1000H de 1,1 mm, cuivre compris | 1,029 mm |
+| L3, plan du 3,3 V | cuivre de 1 oz | 0,0351 mm |
+| Isolant | préimprégné S1000HB, 7628 (46) | 0,1902 mm |
+| L4, dessous | cuivre « 0.5_PT_1 OZ » | 0,0356 mm |
+
+Épaisseur calculée après pressage 1,51 mm, carte finie 1,60 mm. Une seule ligne d'impédance : microruban sous vernis,
+L1 au-dessus de L2, 50 Ω demandés ; largeur dessinée 0,35 mm, ramenée à 0,3048 mm (12 mil au pied de la piste, 11,5 mil
+au sommet), 49,4 Ω ± 5 annoncés. Paramètres du calcul de PCBWay : isolant de 7,487 mil et de permittivité 4,74, cuivre
+de 1,4 mil, vernis de 0,8 mil sur l'isolant et de 0,6 mil sur la piste, de permittivité 4,2.
+
+Contrôles faits avant d'accepter :
+- **Impédance refaite** par `python3 materiel/outils/microruban.py` (calcul du champ sur une grille, piste en trapèze
+  et vernis compris) : 49,4 Ω pour 0,3048 mm, comme la fiche ; 45,9 Ω pour les 0,35 mm dessinés. Le même calcul, sans
+  vernis, tombe à 0,1 % des formules de Hammerstad et Jensen. Le dessin supposait un isolant de 0,21 mm (0,35 mm y
+  donne 50 Ω) : l'isolant de PCBWay étant plus mince, la piste doit être plus étroite.
+- **Aucune piste ne se détache** : `python3 materiel/outils/largeur_pistes.py` redessine les traits de 0,35 mm à
+  0,3048 mm sur le même axe. Mêmes îles (232 dessus), y compris en rognant tout le cuivre de 0,05 mm, et chaque bout
+  de piste est à l'intérieur d'une pastille, d'un via ou d'une autre piste (à 0,025 mm du bord au moins) : les
+  raccords se font donc sur toute la nouvelle largeur.
+- **Inventaire des traits de 0,35 mm** : dessus, 29 traits en 12 pistes, 57,90 mm ; dessous, 4 traits en 2 pistes,
+  22,15 mm. Le plan L2 est continu sous les pistes du dessus, sauf aux dégagements des vias en bout de piste.
+- Deux des 29 traits du dessus ne sont pas des pistes radio : la liaison de la broche 8 (CE) de U2 au 5 V (6,80 mm,
+  refaite en 0,35 mm à la V2.1.1). Sans elle, la broche 4 reste reliée au 5 V : elle n'alimente que l'entrée CE, donc
+  l'affiner avec les autres est sans effet.
+- Les deux pistes du dessous sont des tronçons radio au-dessus du plan L3 : la liaison de l'antenne GPS ANT1 au
+  commutateur U12 (14,20 mm) et le passage du commutateur U15 vers C15 et le préampli (7,95 mm, sous la piste de
+  dérivation). La notice envoyée ne signalait que le premier. La fiche de PCBWay ne traite que L1 : ces tronçons
+  restent à 0,35 mm, soit 45,9 Ω. L'écart ne se mesure pas : coefficient de réflexion de 0,07 au plus (affaiblissement
+  de réflexion de 23 dB), soit 0,02 dB de perte. Le mail dit qu'ils peuvent rester ainsi, pour éviter une question.
+- Rien d'autre sur la carte ne dépend de l'empilage : pas d'antenne gravée, connecteurs SMA de bord prévus pour 1,6 mm.
+
+**2. Sérigraphie** : « all the silkscreen characters in your design are too small in height to be printed », seule
+réponse proposée « Accept that the characters will be blurry and illegible ». Minimum de PCBWay : 0,8 mm de haut et
+0,15 mm de trait (pages « Capabilities » et « PCB Manufacturing tolerances » de son site). Mesure par
+`python3 materiel/outils/hauteur_textes.py` :
+
+| Carte | Textes | Hauteur | Trait médian | Sous 0,8 mm |
+|---|---|---|---|---|
+| Portatif V2.1.3 | 84 | 0,26 à 1,21 mm, médiane 0,33 | 0,08 mm | 83 |
+| Toit chef V1.1 | 29 | 0,20 à 0,53 mm, médiane 0,34 | 0,08 mm | 29 |
+| Toit voie | 17 | 0,20 à 0,56 mm, médiane 0,34 | 0,08 mm | 17 |
+| Dos de l'écran V1.1 | 24 | 0,20 à 1,48 mm, médiane 0,36 | 0,09 mm | 22 |
+| Platine de programmation rev2, livrée | 15 | 0,45 à 0,68 mm, médiane 0,61 | 0,15 mm | 15 |
+
+- Sur la platine livrée (photo du 9 décembre), les textes de 0,6 mm se lisent et ceux de 0,45 mm sont flous. Ceux du
+  portatif, plus petits et deux fois plus fins, seront illisibles.
+- Sans conséquence : la pose des composants se fait d'après le fichier de placement, les brochages sont dans ce
+  document, et les repères utiles ne sont pas des textes ou sont assez gros : contours (traits de 0,16 mm au moins),
+  points de broche 1 (0,3 mm au moins), « 18650 » (1,2 mm de haut) et le « + » du support de pile (0,88 mm, trait de
+  0,23 mm).
+- Pas de sérigraphie refaite : les textes n'existent que sous forme de surfaces dans le Gerber, il faudrait les
+  redessiner un par un, pour une carte de plus à faire relire.
+- Les trois autres cartes en fabrication auront la même question, avec la même réponse.
+- Pour une prochaine carte : `pcblib.text` avec `size` de 1,1 au moins (majuscule = 0,73 × `size`, trait = 0,2 × `size`).
