@@ -29,6 +29,8 @@ jobs:
         run: python3 materiel/outils/boutons_diagonale.py --verifier
       - name: Portatif V2.1.3 (cuivre en pistes et pastilles, meme image du cuivre que la V2.1.2)
         run: python3 materiel/outils/pistes_pastilles.py --verifier
+      - name: Sens des LED (cathode sur la pastille a la masse, comme annonce au monteur)
+        run: python3 materiel/outils/sens_led.py --verifier
       - name: Portatif V2.1.3 (pistes radio ramenees de 0,35 a 0,3048 mm par PCBWay, aucune ne se detache)
         run: python3 materiel/outils/largeur_pistes.py --verifier
       - name: Impedance des pistes radio du portatif sur l'empilage de PCBWay (49,4 ohms)

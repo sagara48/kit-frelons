@@ -576,3 +576,34 @@ réponse proposée « Accept that the characters will be blurry and illegible »
   redessiner un par un, pour une carte de plus à faire relire.
 - Les trois autres cartes en fabrication auront la même question, avec la même réponse.
 - Pour une prochaine carte : `pcblib.text` avec `size` de 1,1 au moins (majuscule = 0,73 × `size`, trait = 0,2 × `size`).
+
+## Sens des LED (question de PCBWay du 10 décembre 2026 sur la nacelle)
+
+Question reçue pendant le montage de la nacelle, avec une image de LED1 et de R9 : « The incoming part KT-0603R has
+no polarity and can be placed freely. Could you please confirm the pad orientation requirement? » La KT-0603R (LCSC
+C2286, LED rouge 0603 de KENTO) a bien un sens : sa fiche technique nomme ses deux bornes cathode et anode, avec un
+repère vert sur la pièce. Ce qui manque, c'est le repère sur la carte : aucune LED n'en a en sérigraphie (contrôle du
+2 décembre), et la nomenclature de la nacelle, comme celle du toit voie, ne disait pas quelle pastille est la cathode.
+
+Toutes ces LED sont commandées à l'état haut (broche du nRF52840, résistance série de 1 kΩ, anode ; cathode à la masse).
+`python3 materiel/outils/sens_led.py` relit le cuivre : la cathode est la pastille reliée à la masse, l'anode celle reliée
+à la résistance, dont l'autre pastille part vers la broche de commande.
+
+| Carte | LED | Cathode (masse) | Anode | Donné à PCBWay |
+|---|---|---|---|---|
+| Nacelle | LED1 | X = 41,60 mm, à gauche, loin de R9 | X = 43,20 mm, contre R9 | le 10 décembre (réponse ci-dessous) |
+| Toit voie | LED1 | X = 3,80 mm, à gauche, côté bord de carte | X = 5,40 mm, contre R1 | le 10 décembre, dans la même réponse |
+| Dos de l'écran V1.1 | LED1 | X = 140,40 mm, côté bord de carte | X = 138,80 mm, contre R9 | le 7 décembre |
+| Toit chef V1.1 | LED1 | Y = 36,60 mm, loin de R9 | Y = 38,20 mm, contre R9 | les 7 et 9 décembre |
+| Portatif V2.1.3 | LED1 | Y = 77,55 mm, loin de R11 | Y = 79,45 mm, contre R11 | le 7 décembre |
+
+La règle est la même partout : la cathode est la pastille la plus éloignée de la résistance série.
+
+- Réponse préparée : `nacelle/pcbway/mail_2026-12-10.txt`, avec deux schémas de pose tracés par le même outil
+  (`--images`) : `nacelle/pcbway/nacelle_drone_LED1_polarity.png` et `toit_voie/pcbway/toit_voie_LED1_polarity.png`.
+- Le toit voie était déjà en montage le 8 décembre (photo du connecteur SMA) : la réponse demande de contrôler le sens
+  de LED1 sur ces cartes. À vérifier aussi à la réception : une LED posée à l'envers ne s'allume pas, sans autre dégât
+  (3,3 V en inverse pour 5 V admis).
+- La note de polarité est ajoutée à la ligne LED1 des nomenclatures de la nacelle et du toit voie, comme sur les autres
+  cartes.
+- Le sens des LED est désormais contrôlé à chaque modification (`sens_led.py --verifier` dans la CI « Matériel »).

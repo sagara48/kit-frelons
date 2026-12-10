@@ -15,5 +15,5 @@ Item,Qty per board,Designator,Manufacturer,Mfg Part #,Description / Value,Packag
 14,2,"C3,C4",,,1uF 0603,0603,SMD,LCSC,C15849,
 15,3,"C5,C9,C11",,,100nF 0603,0603,SMD,LCSC,C14663,
 16,1,C10,,,10uF 0603,0603,SMD,LCSC,C19702,
-17,1,LED1,,,LED red 0603,0603,SMD,LCSC,C2286,
+17,1,LED1,,,LED red 0603,0603,SMD,LCSC,C2286,"No polarity mark on the board: cathode = pad connected to GND, at X = 41.6 mm (the pad away from R9)"
 18,2,"R4,R5",,,1M 0603 1%,0603,SMD,LCSC,C22935,Bottom side: battery divider (LiPo -> P0.05)
