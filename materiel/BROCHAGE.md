@@ -491,7 +491,8 @@ de la carte et son corps, le bout des pattes (4,2 mm) ayant été aligné sur le
 bord). Effet négligeable à 2,4 GHz (1 mm de broche en l'air, de l'ordre de 0,2 nH), mais la carte ne soutient plus le
 connecteur quand on visse le câble. À demander pour les cartes de série : connecteur poussé contre le bord (les pattes
 dépassent alors un peu des pastilles, sur le vernis, sans rien toucher) et les deux pattes du dessous soudées, la photo
-ne montrant pas cette face. Projet de réponse dans `toit_voie/pcbway/mail_2026-12-08.txt`.
+ne montrant pas cette face. Projet de réponse dans `toit_voie/pcbway/mail_2026-12-08.txt`. Suite : photos de la première
+carte montée, à la fin de ce document.
 
 ## Cuivre en pistes et pastilles (question de PCBWay du 9 décembre 2026)
 
@@ -636,3 +637,63 @@ La règle est la même partout : la cathode est la pastille la plus éloignée d
 - La note de polarité est ajoutée à la ligne LED1 des nomenclatures de la nacelle et du toit voie, comme sur les autres
   cartes.
 - Le sens des LED est désormais contrôlé à chaque modification (`sens_led.py --verifier` dans la CI « Matériel »).
+- Toit voie : LED1 est posée dans ce sens sur la première carte montée (photos du 9 décembre, section suivante).
+
+## Photos de la première carte voie montée (PCBWay, 10 décembre 2026)
+
+Huit photos de la première carte de la commande T-3FR16W1173826A, prises le 9 décembre avant la soudure à la main :
+« Please check if components are assembled at the right positions and confirm if the polarity and orientation for
+parts are OK? If no problem, we will proceed with post-soldering ASAP ». Deux vues de dessus, dont une recopiée avec
+les repères de PCBWay (« K » et « A » aux deux bouts de LED1, « 1 » à un coin de U3), une vue de dessous et quatre vues
+de côté.
+
+`python3 materiel/outils/photo_montage.py toit_voie photo.jpg sortie/` redresse une photo dans le repère de la carte
+à partir des quatre trous de fixation, puis trace par-dessus les ouvertures du vernis, la sérigraphie et les points du
+fichier de placement : chaque composant se compare à sa place. Quatre trous en rectangle laissent deux sens possibles ;
+c'est l'accord de l'image avec les pastilles et la sérigraphie qui tranche (0,54 dans le bon sens contre 0,11 à
+l'envers sur la vue de dessus principale, à 61 points par mm).
+
+| Composant | Relevé sur les photos | Attendu | Résultat |
+|---|---|---|---|
+| Les 23 composants du fichier de placement | présents, chacun sur ses pastilles ; aucune pastille vide | | conforme |
+| U1 (E73-2G4M08S1CX, gravé sur le blindage) | prise IPEX du côté du préampli, crénelures en face des pastilles sur trois côtés | rotation 180 du fichier de placement | conforme |
+| U3 (SKY65405-21) | point de broche 1 dans le coin (17,7 ; 43,5), contre R2 ; c'est le coin marqué « 1 » par PCBWay | broche 1 (mise en marche) sur la pastille reliée à R2 | conforme |
+| LED1 (KT-0603R) | repère vert sur la pastille à X = 3,8 mm, côté bord de carte ; bout marqué « K » par PCBWay | cathode à X = 3,8 mm (tableau des LED) | conforme |
+| R1 | marquée 01B, soit 1 kΩ | 1 kΩ | conforme |
+| U2 (ME6211, marqué S2…) | trois pattes vers J3, deux vers C2 | un seul sens possible | conforme |
+| J2 (U.FL), J3 (JST PH) | languette du signal vers C15 ; entrée du JST vers le bord de la carte | un seul sens possible | conforme |
+| Condensateurs, inductances, perle, R2 et R3 | L3 et L4 identiques, C13 et C15 identiques, aspect de chaque pièce conforme à sa nature | | conforme, valeurs non lisibles |
+| J4, J5 | sur le dessus, une broche soudée par barrette | le reste est la soudure à la main que PCBWay attend de faire | en attente |
+| J1 (SMA) | bon côté, broche centrale sur sa pastille, deux pattes soudées dessus et deux dessous | demandes du 8 décembre | conforme, mais à 0,8 mm du bord |
+
+**Connecteur SMA J1.** Les pattes du dessous sont soudées, comme demandé le 8 décembre. Le connecteur n'est toujours
+pas en butée : il reste 0,8 mm entre le bord de la carte et la face de sa bride, le bout des pattes (Y = 50,0) étant
+aligné sur le fond des pastilles (de Y = 49,8 à 52,6), comme sur la photo d'essai du 8. La bride monte à 3,6 mm
+au-dessus de la carte (bride de 6,35 mm de côté, dont l'axe est à 0,4 mm au-dessus de la carte : la broche centrale
+est posée dessus) : elle paraît décalée sur une photo, et la mesure corrige cette parallaxe.
+- La position de l'appareil se retrouve à partir des quatre trous et de la focale notée dans la photo (100 mm en
+  équivalent 24 × 36) : à 192 mm au-dessus de la carte, à la verticale de (38,0 ; 26,4), pour la vue principale ; à
+  252 mm et (14,0 ; −9,0) pour la seconde ; à 217 mm sous la carte et (−16,9 ; 22,4) pour la vue de dessous.
+- Contrôle sur les barrettes (`--barrettes J4,J5`) : le sommet des dix broches, à 8,5 mm au-dessus de la carte, est vu
+  décalé de 0,3 à 1,7 mm ; il est à 0,12 mm en moyenne de la place calculée (0,21 mm sur la seconde vue).
+- Face de la bride, six relevés sur trois photos, le bord de la carte étant à Y = 53,00. Chaque relevé est un Y lu
+  sur l'image redressée et une hauteur au-dessus du plan photographié, ramenés à la vraie place par `--point` :
+  vue principale, arête du haut de la bride (54,17 ; 3,56 mm) → 53,65, haut du disque isolant (54,14 ; 2,4) → 53,79,
+  bas du disque (53,66 ; −1,64) → 53,89 ; seconde vue, arête du haut (54,72 ; 3,56) → 53,82, centre du disque
+  (53,95 ; 0,38) → 53,86 ; vue de dessous, arête du bas de la bride (53,95 ; 1,2) → 53,78. Moyenne 53,8 mm : il
+  reste 0,8 mm, entre 0,65 et 0,9 selon le relevé.
+
+Effet négligeable à 2,4 GHz, comme le 8 décembre, et la carte est acceptée ainsi. Poussé en butée, le connecteur
+dépasserait le fond des pastilles de 0,6 mm, sur le vernis, sans rien toucher : c'est redemandé pour les autres cartes.
+
+- Ce que les photos ne montrent pas : les soudures sous U3 et sous le module, et la valeur des pièces sans marquage.
+  Les essais de `docs/MISE_EN_ROUTE.md` les couvrent (3,3 V, programmation, essai radio de chaque voie).
+- Réponse préparée : `toit_voie/pcbway/mail_2026-12-10.txt` (accord pour continuer, toutes les broches de J4 et J5 à
+  souder, J1 en butée sur les autres cartes).
+- Images gardées, tirées des photos par l'outil (les photos d'origine ne sont pas dans le dépôt) :
+  `toit_voie/pcbway/photos_2026-12-09_dessus.jpg` (carte entière, superposition), `…_U3.jpg` (boîtier éclairci, point
+  de broche 1 en bas à droite), `…_LED1.jpg` et `…_J1.jpg` (règle en mm).
+- L'outil est contrôlé dans la CI « Matériel » sur deux photos de synthèse, dessus et dessous, dont la réponse est
+  connue (`photo_montage.py --verifier`) : recalage à 0,03 mm, appareil retrouvé à 0,2 mm près, parallaxe corrigée à
+  0,04 mm. Il sert aussi pour les photos des quatre autres cartes (`nacelle`, `dos_ecran`, `toit_chef`, `portatif`) ;
+  la nacelle n'a que trois trous de fixation : lui donner quatre repères à la main (`--reperes`).

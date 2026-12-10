@@ -44,6 +44,9 @@ et les autres cartes ne se chargent que dans un sens de la fiche (défaut d'empr
 - [ ] Cavaliers d'identité posés sur J5 selon le tableau des voies (8 cavaliers de 2,54 mm, non fournis avec les cartes).
 - [ ] Programmation J-Link de chaque carte, tableaux « Toit » plus bas.
 - [ ] Câbles des voies : même ordre aux deux bouts (câble droit).
+- [ ] Voies : connecteur SMA J1 regardé de dessus. Sur la première carte montée, il reste 0,8 mm entre sa bride et le
+      bord de la carte (photos du 9 décembre, `materiel/BROCHAGE.md`) : sans effet sur la radio, mais visser le câble
+      d'antenne à la main, en tenant le corps du connecteur.
 
 **Dos de l'écran, nacelle, portatif**
 - [ ] 3,3 V présent ; programmation J-Link ; tableaux correspondants plus bas.
