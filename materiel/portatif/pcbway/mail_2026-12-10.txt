@@ -1,0 +1,24 @@
+Projet de réponse aux deux questions de PCBWay du 10 décembre 2026 sur le circuit imprimé du portatif (W1173826AS3FR7),
+posées après relecture des fichiers V2.1.3 (« We reviewed the new file ») :
+1. « all the silkscreen characters in your design are too small in height to be printed. Please confirm:
+   A: Accept that the characters will be blurry and illegible. »
+2. « The attachment contains our stackup and impedance adjustments. Please confirm: A: Agree. »
+Pièce reçue : W1173826AS3FR7_stackup_impedance_2026-12-10.pdf (reçue dans W1173826AS3FR7.zip). Rien à joindre à la réponse.
+
+Subject: Re: Order W1173826AS3FR7 - answers to your 2 engineering questions (A and A)
+
+Hello,
+
+Thank you for reviewing the new files (V2.1.3). Here are our answers for PCB W1173826AS3FR7:
+
+1) Silkscreen characters: A.
+We accept that the characters will be blurry and illegible. Please print the silkscreen as it is.
+
+2) Stackup and impedance: A, agree.
+We agree with your document "Engineering stackup & impedance": finished board thickness 1.60 mm, 7628 prepreg of 0.1902 mm between L1 and L2, and the 50 ohm lines of L1 (reference L2) adjusted from 0.35 mm to 0.3048 mm.
+The four 0.35 mm lines of the bottom layer can stay at 0.35 mm: no impedance control is needed on that layer.
+
+Please go on with the production.
+
+Best regards,
+Nicolas
