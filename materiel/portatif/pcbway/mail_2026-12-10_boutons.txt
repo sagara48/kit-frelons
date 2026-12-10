@@ -1,0 +1,20 @@
+Projet de mail à PCBWay du 10 décembre 2026 : remplacement des boutons TS-1102S du portatif, du dos de l'écran et du
+toit chef par un bouton à pattes repliées (« J-lead ») qui tient sur les pastilles actuelles, après le refus de monter
+le bouton de la nacelle (commande T-3FR10W1173826A, voir materiel/nacelle/pcbway/mail_2026-12-10_SW1.txt).
+Rien à joindre. Hauteur des boutons bas : 5,0 mm proposés (TL3301AF160QJ) pour 4,5 mm aujourd'hui ; 4,3 mm avec
+TL3301NF160QJ.
+
+Subject: SMT orders T-3FR8W1173826A, T-3FR12W1173826A, T-3FR14W1173826A - replacement of the tactile switches
+
+Hello,
+
+On order T-3FR10W1173826A you found that the switch TS-1102S-B-L-B is larger than its pads. The same footprint is used on three other SMT orders. To avoid the same problem, please replace their switches by the J-lead version of a 6 x 6 mm tactile switch, which fits our pads (4 pads of 1.2 x 1.5 mm, from 5.0 to 7.4 mm across, pitch 4.5 mm):
+
+- T-3FR8W1173826A (recepteur_v21), SW1, SW2, SW3, SW4: E-Switch TL3301BF160QJ (6 x 6 mm, J-lead, height 9.5 mm, 160 gf) instead of TS-1102S-B-L-B.
+- T-3FR12W1173826A (dos_ecran), SW1: E-Switch TL3301AF160QJ (6 x 6 mm, J-lead, height 5.0 mm, 160 gf) instead of TS-1102S-A-B-B.
+- T-3FR14W1173826A (toit_chef), SW1: E-Switch TL3301AF160QJ instead of TS-1102S-A-B-B.
+
+An equivalent 6 x 6 mm J-lead tactile switch of another brand is accepted if its overall width across the leads is 7.2 mm or less, with the same height (for example C&K PTS645 J-type). Please check the fit on the pads when you receive the parts, and tell me if there is a price difference.
+
+Best regards,
+Nicolas

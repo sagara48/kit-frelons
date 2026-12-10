@@ -363,15 +363,44 @@ chaque borne relie l'entrée à la masse et **le bouton est vu enfoncé en perma
   haut à droite, 1,56 mm² retirés. Toit chef : entrée (P0.29) en bas à droite, masse en haut à gauche, 0,74 mm² retirés.
   Mêmes contrôles : rien d'ajouté, rien de retiré ailleurs, tous les autres fichiers identiques à ceux d'origine (ceux
   que PCBWay a reçus), 204 et 215 pastilles sur les mêmes liaisons, relecture par un second lecteur Gerber.
-- **Nacelle (un bouton), et toute carte fabriquée avec les fichiers d'origine** : à la réception, bouton relâché, mesurer
-  au multimètre entre les deux côtés du bouton. Continuité → retouche : dessouder et relever deux pattes en diagonale
-  (une de chaque côté).
+- **Nacelle (un bouton)** : le cuivre n'est pas corrigé. Le bouton n'est pas monté par PCBWay (voir plus bas) : le
+  souder à la main sur **deux pastilles en diagonale seulement** (une de chaque côté), après avoir coupé au ras du corps
+  les deux autres pattes. Sur toute autre carte fabriquée avec les fichiers d'origine et bouton monté : bouton relâché,
+  mesurer au multimètre entre les deux côtés ; continuité → dessouder et relever deux pattes en diagonale.
 - Contrôle automatique : `brochages_cartes.py` rend pour chaque bouton « OK » (marche dans les deux cas) ou « MEME COTE »
   (enfoncé en permanence si les pattes face à face sont reliées).
 
 Par ailleurs, les pastilles (centre à ± 3,1 mm) sont plus rentrées que l'écartement des pattes du TS-1102S (8,6 mm hors tout) :
 soudure à surveiller sur les photos de pose. Sur le portatif, les boutons sont au pas de 9 mm : il reste 0,4 mm entre
 les pattes de deux boutons voisins.
+
+**10 décembre 2026 : PCBWay ne monte pas le bouton de la nacelle** (commande T-3FR10W1173826A) : « the received component
+TS-1102S-B-L-B is larger than the pads, so it cannot be assembled. Could you please confirm the correct part number? »
+- Mesure sur sa photo, à l'échelle des pastilles (7,4 mm d'un bord extérieur à l'autre) : pattes à 8,6 mm hors tout,
+  soit 0,6 mm de dépassement de chaque côté ; il ne reste que 0,4 mm du pied de chaque patte sur sa pastille, plus le
+  talon. La référence est la bonne (pattes en aile de mouette) : c'est l'empreinte qui est trop courte, sur les quatre
+  cartes qui portent ce bouton (nacelle, portatif, dos de l'écran, toit chef ; pastilles de 1,2 × 1,5 mm à ± 3,1 mm).
+- **Nacelle** : réponse préparée (`nacelle/pcbway/mail_2026-12-10_SW1.txt`) : ne pas monter le bouton, laisser les
+  pastilles libres et envoyer les boutons en vrac. Une référence qui tient sur les pastilles ne suffirait pas : sur
+  cette carte, soudé sur ses quatre pastilles, le bouton serait vu enfoncé en permanence (câblage du même côté,
+  ci-dessus). Soudure à la main, avec du flux : couper deux pattes en diagonale, poser le talon des deux autres sur
+  leur pastille, souder au talon et le long des 0,4 mm de pied, puis une goutte de colle sous le corps pour la tenue.
+  Contrôle au multimètre : pas de continuité bouton relâché, continuité enfoncé.
+- **Portatif, dos de l'écran, toit chef** (câblage déjà en diagonale, montage pas encore commencé) : bouton 6 × 6 à
+  pattes repliées sous le corps (« J-lead »), qui tient sur les pastilles actuelles. Fiches relues : C&K PTS645
+  type J, 6,6 ± 0,5 mm hors tout au pas de 4,5 mm ; Würth 430 483 (J-bend), 7,2 mm hors tout, pastilles conseillées
+  de 5,4 à 8,4 mm. Nos pastilles vont de 5,0 à 7,4 mm : elles dépassent encore la patte de chaque côté.
+  Référence proposée, de même force et de même hauteur que l'actuelle : **E-Switch TL3301BF160QJ** (9,5 mm, 160 gf,
+  en stock chez Digi-Key et Mouser) pour SW1 à SW4 du portatif ; **TL3301AF160QJ** (5,0 mm) pour le dos de l'écran et
+  le toit chef, ou TL3301NF160QJ (4,3 mm), l'actuel faisant 4,5 mm. Le dessin coté d'E-Switch n'a pas pu être lu :
+  le mail (`portatif/pcbway/mail_2026-12-10_boutons.txt`) demande à PCBWay de contrôler la pose à réception et
+  accepte un équivalent de 7,2 mm hors tout au plus. Les nomenclatures ne sont pas modifiées tant que PCBWay n'a pas
+  répondu. À défaut : boutons non montés, soudés à la main sur leurs quatre pattes, en vérifiant sur le portatif
+  qu'aucune soudure ne relie les pattes de deux boutons voisins (0,4 mm entre elles).
+- Empreintes de la bibliothèque KiCad pour les 6 × 6 à pattes en aile de mouette (PTS645, B3S-1000, B3FS) : pastilles
+  de 1,55 à 1,6 mm centrées à ± 4 mm, soit de 3,2 à 4,8 mm du centre. Les nôtres s'arrêtent à 3,7 mm.
+- Prochaines révisions : l'empreinte `bouton6x6` de `empreintes.py` (pastilles de 1,5 mm centrées à ± 3,85 mm, soit
+  de 3,1 à 4,6 mm) couvre des pattes qui finissent à 4,3 mm : valeur confirmée par cette photo.
 
 ### Empreintes corrigées pour les prochaines révisions (`materiel/outils/empreintes.py`)
 
@@ -381,7 +410,7 @@ les pattes de deux boutons voisins.
 - `led0603`, `led0805`, `sod323` (1N4148WS), `sma_diode` (SS34) : trait de cathode en sérigraphie.
 - `bouton6x6` (TS-1102S) : les deux signaux sur deux pastilles en diagonale. Le bouton fonctionne alors quel que soit le
   sens des liaisons internes : la réponse de PCBWay ne change plus le câblage, seulement l'écartement des pastilles
-  (± 3,85 mm provisoire, à caler sur la fiche).
+  (± 3,85 mm, confirmé le 10 décembre par la photo de PCBWay : pattes à 8,6 mm hors tout).
 - Lancé seul (et dans la CI « Matériel »), le fichier contrôle l'ordre des pastilles dans les 4 orientations.
 
 ### Divers

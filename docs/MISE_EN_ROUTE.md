@@ -15,6 +15,10 @@ et les autres cartes ne se chargent que dans un sens de la fiche (défaut d'empr
 **Toutes les cartes, avant la première mise sous tension**
 - [ ] Photo des deux faces (référence en cas de doute plus tard).
 - [ ] Contrôle visuel : ponts de soudure, composants manquants, LED et diodes dans le bon sens (cathode côté masse pour les LED).
+- [ ] Boutons : la nacelle arrive **sans son bouton** (pastilles trop courtes pour le TS-1102S, PCBWay ne le soude
+      pas) : le souder à la main sur **deux pattes en diagonale seulement**, les deux autres coupées (voir
+      `materiel/BROCHAGE.md`, « Boutons TS-1102S »). Portatif, dos de l'écran, toit chef : bouton à pattes repliées
+      monté par PCBWay si la référence de remplacement est acceptée ; sinon boutons en vrac, à souder sur quatre pattes.
 - [ ] Boutons TS-1102S, **au multimètre, bouton relâché** : pas de continuité entre les deux côtés du bouton. Continuité permanente
       = bouton vu toujours appuyé : relever deux pattes en diagonale (voir `materiel/BROCHAGE.md`, « Boutons TS-1102S »).
       Le portatif V2.1.2, le dos de l'écran V1.1 et le toit chef V1.1 sont câblés pour marcher dans les deux cas.
