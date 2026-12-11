@@ -706,6 +706,16 @@ dépasserait le fond des pastilles de 0,6 mm, sur le vernis, sans rien toucher :
   0,04 mm. Il sert aussi pour les photos des quatre autres cartes (`nacelle`, `dos_ecran`, `toit_chef`, `portatif`) ;
   la nacelle n'a que trois trous de fixation : lui donner quatre repères à la main (`--reperes`).
 
+**11 décembre : « Did you check the orientation of LED1 for this project? Is it correct? »** PCBWay renvoie la même
+archive (même empreinte SHA-256, mêmes huit photos). Réponse : oui (`toit_voie/pcbway/mail_2026-12-11.txt`).
+- Sur la photo aux repères de PCBWay, redressée dans le repère de la carte, « K » est écrit à gauche de la LED, côté
+  bord de carte (pastille à X = 3,8 mm, à la masse), et « A » entre la LED et R1 (pastille à X = 5,4 mm) : c'est le
+  sens du tableau des LED. Le repère vert de la LED est du côté « K » sur les deux prises de vue.
+- Le repère vert des LED KENTO désigne la cathode : la fiche de la KT-0805G numérote l'anode ① et fait poser la pièce
+  d'après son repère vert de cathode (relevé dans github.com/boernerc20/esphome-room-node/pull/18), et le dessin de la
+  KT-0603B porte un triangle vert tourné vers la borne 2, négative (guide de la KT-0603B sur flux.ai). Le dessin de
+  la KT-0603R elle-même n'a pas pu être relu : la preuve reste l'allumage de la LED à la mise sous tension.
+
 ## Toit chef : piste du GPS, pastilles de J1, empilage et sérigraphie (questions de PCBWay du 11 décembre 2026)
 
 Quatre questions sur le circuit W1173826AS3FR13 (toit chef V1.1), avec trois images et la fiche d'empilage

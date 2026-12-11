@@ -1,0 +1,15 @@
+Projet de réponse à PCBWay, qui renvoie le 11 décembre 2026 les photos de la première carte voie et demande :
+« Did you check the orientation of LED1 for this project? Is it correct? »
+
+Subject: Order W1173826AS3 - toit_voie (T-3FR16W1173826A): LED1 orientation is correct
+
+Hello,
+
+Yes, I checked LED1 on your pictures: its orientation is correct.
+
+On picture 1 you marked K on the pad away from R1 (the pad nearest to the board edge) and A on the pad next to R1. This is what the board needs: the cathode on the pad connected to GND (away from R1) and the anode on the pad connected to R1. The green mark of the LED is on the K side.
+
+You can proceed.
+
+Best regards,
+Nicolas
