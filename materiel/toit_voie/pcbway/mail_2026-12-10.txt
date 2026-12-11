@@ -1,0 +1,20 @@
+Projet de réponse à PCBWay sur les photos de la première carte voie montée (« sample pictures »), 10 décembre 2026.
+
+Subject: Order W1173826AS3 - toit_voie (T-3FR16W1173826A): sample pictures OK
+
+Hello,
+
+Thank you for the sample pictures of order T-3FR16W1173826A (board toit_voie). I checked them against the pick-and-place file: all the components are at the right positions, and the polarity and orientation are OK.
+
+- U1 (E73 module): IPEX connector on the U3 / J1 side: OK.
+- U3 (SKY65405-21): pin 1 at the corner next to R2, where you wrote "1": OK.
+- LED1: cathode (green mark, "K" on your picture) on the pad away from R1, anode next to R1: OK.
+- U2, J2, J3 and the passives: OK.
+- J1: correct side, top and bottom legs soldered: OK.
+
+You can proceed with the post-soldering. Please solder all the pins of J4 and J5.
+
+One remark about J1, not blocking: on this sample there is still a gap of about 0.8 mm between the board edge and the connector body, because the leg tips were aligned with the end of the pads. This sample can stay as it is. On the other boards, please push the connector fully against the board edge before soldering: the legs and the centre pin will then extend about 0.8 mm beyond the pads, which is not a problem.
+
+Best regards,
+Nicolas

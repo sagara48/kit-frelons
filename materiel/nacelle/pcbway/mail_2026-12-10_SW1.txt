@@ -1,0 +1,18 @@
+Projet de réponse à la question de PCBWay du 10 décembre 2026 sur le bouton de la nacelle (commande de montage
+T-3FR10W1173826A, photo « 5095.png » du bouton posé sur ses pastilles) : « For SW1---the received component
+TS-1102S-B-L-B is larger than the pads, so it cannot be assembled. Could you please confirm the correct part number? »
+Rien à joindre. Les boutons des trois autres commandes font l'objet d'un second mail
+(materiel/portatif/pcbway/mail_2026-12-10_boutons.txt).
+
+Subject: Re: SMT order T-3FR10W1173826A - SW1: do not assemble, send the switches loose
+
+Hello,
+
+Thank you for the photo. The part number is correct (XKB TS-1102S-B-L-B). The mistake is in our footprint: the pads are too short for the gull-wing leads of this switch.
+
+Please do not assemble SW1 on this order: leave its four pads empty and send the purchased switches loose with the boards. We will solder them by hand.
+
+All the other components can be assembled as planned.
+
+Best regards,
+Nicolas

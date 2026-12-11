@@ -13,7 +13,7 @@ Item,Qty per board,Designator,Manufacturer,Mfg Part #,Description / Value,Packag
 12,1,FB1,Sunlord,GZ1005D601TF,Ferrite bead 600R 0402,0402,SMD,LCSC,C14182,
 13,1,R2,,,100R 0402,0402,SMD,LCSC,C25076,
 14,1,R1,,,1k 0603,0603,SMD,LCSC,C21190,
-15,1,LED1,,,LED red 0603,0603,SMD,LCSC,C2286,
+15,1,LED1,,,LED red 0603,0603,SMD,LCSC,C2286,"No polarity mark on the board: cathode = pad connected to GND, at X = 3.8 mm (the pad away from R1, nearest to the board edge)"
 16,1,J1,,SMA-KWE901,SMA female edge mount SMA-KWE901,SMA edge,SMD,LCSC,C914553,
 17,1,J2,Hirose,U.FL-R-SMT,U.FL-R-SMT,U.FL,SMD,LCSC,C88374,
 18,1,J3,JST,S6B-PH-SM4-TB,JST PH 6 pins SMD side entry S6B-PH-SM4-TB,PH 2.0 SMD,SMD,LCSC,C265405,

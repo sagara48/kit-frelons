@@ -264,6 +264,12 @@ pas exister sur la carte fabriquée. En rev2.1, un pont de cuivre de 0,5 mm les 
 **Carte livrée en rev2** (`rev2_verification.png`) : vérifier au multimètre la continuité entre les broches 3, 5 et 9 de J2 et la
 masse. Si elle manque, faire une goutte de soudure entre chaque pastille et sa via.
 
+**Pointes soudées sur la première platine (11 décembre 2026).** Deux photos de dessus, calées sur le cuivre (points de
+mesure, vias, trou de fixation) : une fois retirés le décalage et le grossissement communs dus à la hauteur des
+sommets (3,5 mm), l'écart de chaque sommet au motif du dessin est de 0,1 mm (DIO, CLK), 0,2 mm (3V1) et 0,2 à 0,3 mm
+(GND), à ± 0,15 mm près ; les pastilles du tag font 0,9 mm, la limite est donc 0,45 mm. Après nettoyage du flux :
+3,0 V entre 3V1 et GND, aucune continuité entre pointes voisines.
+
 ## Contrôle des autres cartes (1er décembre 2026)
 
 Les liaisons de chaque carte ont été relues en suivant le cuivre :
@@ -363,15 +369,44 @@ chaque borne relie l'entrée à la masse et **le bouton est vu enfoncé en perma
   haut à droite, 1,56 mm² retirés. Toit chef : entrée (P0.29) en bas à droite, masse en haut à gauche, 0,74 mm² retirés.
   Mêmes contrôles : rien d'ajouté, rien de retiré ailleurs, tous les autres fichiers identiques à ceux d'origine (ceux
   que PCBWay a reçus), 204 et 215 pastilles sur les mêmes liaisons, relecture par un second lecteur Gerber.
-- **Nacelle (un bouton), et toute carte fabriquée avec les fichiers d'origine** : à la réception, bouton relâché, mesurer
-  au multimètre entre les deux côtés du bouton. Continuité → retouche : dessouder et relever deux pattes en diagonale
-  (une de chaque côté).
+- **Nacelle (un bouton)** : le cuivre n'est pas corrigé. Le bouton n'est pas monté par PCBWay (voir plus bas) : le
+  souder à la main sur **deux pastilles en diagonale seulement** (une de chaque côté), après avoir coupé au ras du corps
+  les deux autres pattes. Sur toute autre carte fabriquée avec les fichiers d'origine et bouton monté : bouton relâché,
+  mesurer au multimètre entre les deux côtés ; continuité → dessouder et relever deux pattes en diagonale.
 - Contrôle automatique : `brochages_cartes.py` rend pour chaque bouton « OK » (marche dans les deux cas) ou « MEME COTE »
   (enfoncé en permanence si les pattes face à face sont reliées).
 
 Par ailleurs, les pastilles (centre à ± 3,1 mm) sont plus rentrées que l'écartement des pattes du TS-1102S (8,6 mm hors tout) :
 soudure à surveiller sur les photos de pose. Sur le portatif, les boutons sont au pas de 9 mm : il reste 0,4 mm entre
 les pattes de deux boutons voisins.
+
+**10 décembre 2026 : PCBWay ne monte pas le bouton de la nacelle** (commande T-3FR10W1173826A) : « the received component
+TS-1102S-B-L-B is larger than the pads, so it cannot be assembled. Could you please confirm the correct part number? »
+- Mesure sur sa photo, à l'échelle des pastilles (7,4 mm d'un bord extérieur à l'autre) : pattes à 8,6 mm hors tout,
+  soit 0,6 mm de dépassement de chaque côté ; il ne reste que 0,4 mm du pied de chaque patte sur sa pastille, plus le
+  talon. La référence est la bonne (pattes en aile de mouette) : c'est l'empreinte qui est trop courte, sur les quatre
+  cartes qui portent ce bouton (nacelle, portatif, dos de l'écran, toit chef ; pastilles de 1,2 × 1,5 mm à ± 3,1 mm).
+- **Nacelle** : réponse préparée (`nacelle/pcbway/mail_2026-12-10_SW1.txt`) : ne pas monter le bouton, laisser les
+  pastilles libres et envoyer les boutons en vrac. Une référence qui tient sur les pastilles ne suffirait pas : sur
+  cette carte, soudé sur ses quatre pastilles, le bouton serait vu enfoncé en permanence (câblage du même côté,
+  ci-dessus). Soudure à la main, avec du flux : couper deux pattes en diagonale, poser le talon des deux autres sur
+  leur pastille, souder au talon et le long des 0,4 mm de pied, puis une goutte de colle sous le corps pour la tenue.
+  Contrôle au multimètre : pas de continuité bouton relâché, continuité enfoncé.
+- **Portatif, dos de l'écran, toit chef** (câblage déjà en diagonale, montage pas encore commencé) : bouton 6 × 6 à
+  pattes repliées sous le corps (« J-lead »), qui tient sur les pastilles actuelles. Fiches relues : C&K PTS645
+  type J, 6,6 ± 0,5 mm hors tout au pas de 4,5 mm ; Würth 430 483 (J-bend), 7,2 mm hors tout, pastilles conseillées
+  de 5,4 à 8,4 mm. Nos pastilles vont de 5,0 à 7,4 mm : elles dépassent encore la patte de chaque côté.
+  Référence proposée, de même force et de même hauteur que l'actuelle : **E-Switch TL3301BF160QJ** (9,5 mm, 160 gf,
+  en stock chez Digi-Key et Mouser) pour SW1 à SW4 du portatif ; **TL3301AF160QJ** (5,0 mm) pour le dos de l'écran et
+  le toit chef, ou TL3301NF160QJ (4,3 mm), l'actuel faisant 4,5 mm. Le dessin coté d'E-Switch n'a pas pu être lu :
+  le mail (`portatif/pcbway/mail_2026-12-10_boutons.txt`) demande à PCBWay de contrôler la pose à réception et
+  accepte un équivalent de 7,2 mm hors tout au plus. Les nomenclatures ne sont pas modifiées tant que PCBWay n'a pas
+  répondu. À défaut : boutons non montés, soudés à la main sur leurs quatre pattes, en vérifiant sur le portatif
+  qu'aucune soudure ne relie les pattes de deux boutons voisins (0,4 mm entre elles).
+- Empreintes de la bibliothèque KiCad pour les 6 × 6 à pattes en aile de mouette (PTS645, B3S-1000, B3FS) : pastilles
+  de 1,55 à 1,6 mm centrées à ± 4 mm, soit de 3,2 à 4,8 mm du centre. Les nôtres s'arrêtent à 3,7 mm.
+- Prochaines révisions : l'empreinte `bouton6x6` de `empreintes.py` (pastilles de 1,5 mm centrées à ± 3,85 mm, soit
+  de 3,1 à 4,6 mm) couvre des pattes qui finissent à 4,3 mm : valeur confirmée par cette photo.
 
 ### Empreintes corrigées pour les prochaines révisions (`materiel/outils/empreintes.py`)
 
@@ -381,7 +416,7 @@ les pattes de deux boutons voisins.
 - `led0603`, `led0805`, `sod323` (1N4148WS), `sma_diode` (SS34) : trait de cathode en sérigraphie.
 - `bouton6x6` (TS-1102S) : les deux signaux sur deux pastilles en diagonale. Le bouton fonctionne alors quel que soit le
   sens des liaisons internes : la réponse de PCBWay ne change plus le câblage, seulement l'écartement des pastilles
-  (± 3,85 mm provisoire, à caler sur la fiche).
+  (± 3,85 mm, confirmé le 10 décembre par la photo de PCBWay : pattes à 8,6 mm hors tout).
 - Lancé seul (et dans la CI « Matériel »), le fichier contrôle l'ordre des pastilles dans les 4 orientations.
 
 ### Divers
@@ -451,6 +486,14 @@ fichier `..._reply.xls` à renvoyer (22 lignes) ; projet de mail dans `toit_chef
   plus sur la carte) et J2 = Zhouri 2.54-1*4 (C5116483 ; barrette mâle 1 × 4 au pas de 2,54 mm, traversante).
 - U5 (W25Q32JVSSIQ) : 3,55 $ pièce et 7 à 10 jours ouvrés d'approvisionnement, acceptés. Pas de remplacement : le
   firmware du chef contrôle l'identifiant de la puce (`jedec-id` EF 40 16 dans `firmware/chef/app.overlay`).
+- Note de PCBWay du 11 décembre sur les marques réellement livrées (« please kindly note it ») : U3 = 8205A HXY
+  MOSFET, « the same as that supplied for T-3FR8W1173826A U3 », Fortune étant arrêté ; U4 = DW01A PUOLOP (迪浦), comme
+  sur le portatif. Le devis du toit chef portait encore « Fortune » sur ces deux lignes. Rien ne change à l'achat : ce
+  sont les deux références LCSC de la nomenclature (C5148694 et C351410). DW01A PUOLOP relu : boîtier SOT-23-6L, même
+  brochage (1 OD, 2 mesure du courant, 3 OC, 4 TD à laisser sans liaison, 5 VCC, 6 GND), coupure de charge à 4,3 V et
+  de décharge à 2,5 V d'après la fiche de la référence chez JLCPCB ; la fiche technique elle-même n'a pas pu être
+  ouverte. Accepté : `toit_chef/pcbway/mail_2026-12-11_U3_U4.txt`. Le portatif reçoit donc lui aussi un DW01A PUOLOP ;
+  pour le dos de l'écran, c'est le Slkor proposé par PCBWay et accepté le 7 décembre.
 - Le devis ne dit pas de quels Gerber la carte sera faite : la confirmation de la V1.1 est redemandée dans le mail.
   L'USB-C (plus haut) n'est pas corrigé dans la V1.1.
 
@@ -462,7 +505,8 @@ de la carte et son corps, le bout des pattes (4,2 mm) ayant été aligné sur le
 bord). Effet négligeable à 2,4 GHz (1 mm de broche en l'air, de l'ordre de 0,2 nH), mais la carte ne soutient plus le
 connecteur quand on visse le câble. À demander pour les cartes de série : connecteur poussé contre le bord (les pattes
 dépassent alors un peu des pastilles, sur le vernis, sans rien toucher) et les deux pattes du dessous soudées, la photo
-ne montrant pas cette face. Projet de réponse dans `toit_voie/pcbway/mail_2026-12-08.txt`.
+ne montrant pas cette face. Projet de réponse dans `toit_voie/pcbway/mail_2026-12-08.txt`. Suite : photos de la première
+carte montée, à la fin de ce document.
 
 ## Cuivre en pistes et pastilles (question de PCBWay du 9 décembre 2026)
 
@@ -576,3 +620,147 @@ réponse proposée « Accept that the characters will be blurry and illegible »
   redessiner un par un, pour une carte de plus à faire relire.
 - Les trois autres cartes en fabrication auront la même question, avec la même réponse.
 - Pour une prochaine carte : `pcblib.text` avec `size` de 1,1 au moins (majuscule = 0,73 × `size`, trait = 0,2 × `size`).
+
+## Sens des LED (question de PCBWay du 10 décembre 2026 sur la nacelle)
+
+Question reçue pendant le montage de la nacelle, avec une image de LED1 et de R9 : « The incoming part KT-0603R has
+no polarity and can be placed freely. Could you please confirm the pad orientation requirement? » La KT-0603R (LCSC
+C2286, LED rouge 0603 de KENTO) a bien un sens : sa fiche technique nomme ses deux bornes cathode et anode, avec un
+repère vert sur la pièce. Ce qui manque, c'est le repère sur la carte : aucune LED n'en a en sérigraphie (contrôle du
+2 décembre), et la nomenclature de la nacelle, comme celle du toit voie, ne disait pas quelle pastille est la cathode.
+
+Toutes ces LED sont commandées à l'état haut (broche du nRF52840, résistance série de 1 kΩ, anode ; cathode à la masse).
+`python3 materiel/outils/sens_led.py` relit le cuivre : la cathode est la pastille reliée à la masse, l'anode celle reliée
+à la résistance, dont l'autre pastille part vers la broche de commande.
+
+| Carte | LED | Cathode (masse) | Anode | Donné à PCBWay |
+|---|---|---|---|---|
+| Nacelle | LED1 | X = 41,60 mm, à gauche, loin de R9 | X = 43,20 mm, contre R9 | le 10 décembre (réponse ci-dessous) |
+| Toit voie | LED1 | X = 3,80 mm, à gauche, côté bord de carte | X = 5,40 mm, contre R1 | le 10 décembre, dans la même réponse |
+| Dos de l'écran V1.1 | LED1 | X = 140,40 mm, côté bord de carte | X = 138,80 mm, contre R9 | le 7 décembre |
+| Toit chef V1.1 | LED1 | Y = 36,60 mm, loin de R9 | Y = 38,20 mm, contre R9 | les 7 et 9 décembre |
+| Portatif V2.1.3 | LED1 | Y = 77,55 mm, loin de R11 | Y = 79,45 mm, contre R11 | le 7 décembre |
+
+La règle est la même partout : la cathode est la pastille la plus éloignée de la résistance série.
+
+- Réponse préparée : `nacelle/pcbway/mail_2026-12-10.txt`, avec deux schémas de pose tracés par le même outil
+  (`--images`) : `nacelle/pcbway/nacelle_drone_LED1_polarity.png` et `toit_voie/pcbway/toit_voie_LED1_polarity.png`.
+- Le toit voie était déjà en montage le 8 décembre (photo du connecteur SMA) : la réponse demande de contrôler le sens
+  de LED1 sur ces cartes. À vérifier aussi à la réception : une LED posée à l'envers ne s'allume pas, sans autre dégât
+  (3,3 V en inverse pour 5 V admis).
+- La note de polarité est ajoutée à la ligne LED1 des nomenclatures de la nacelle et du toit voie, comme sur les autres
+  cartes.
+- Le sens des LED est désormais contrôlé à chaque modification (`sens_led.py --verifier` dans la CI « Matériel »).
+- Toit voie : LED1 est posée dans ce sens sur la première carte montée (photos du 9 décembre, section suivante).
+
+## Photos de la première carte voie montée (PCBWay, 10 décembre 2026)
+
+Huit photos de la première carte de la commande T-3FR16W1173826A, prises le 9 décembre avant la soudure à la main :
+« Please check if components are assembled at the right positions and confirm if the polarity and orientation for
+parts are OK? If no problem, we will proceed with post-soldering ASAP ». Deux vues de dessus, dont une recopiée avec
+les repères de PCBWay (« K » et « A » aux deux bouts de LED1, « 1 » à un coin de U3), une vue de dessous et quatre vues
+de côté.
+
+`python3 materiel/outils/photo_montage.py toit_voie photo.jpg sortie/` redresse une photo dans le repère de la carte
+à partir des quatre trous de fixation, puis trace par-dessus les ouvertures du vernis, la sérigraphie et les points du
+fichier de placement : chaque composant se compare à sa place. Quatre trous en rectangle laissent deux sens possibles ;
+c'est l'accord de l'image avec les pastilles et la sérigraphie qui tranche (0,54 dans le bon sens contre 0,11 à
+l'envers sur la vue de dessus principale, à 61 points par mm).
+
+| Composant | Relevé sur les photos | Attendu | Résultat |
+|---|---|---|---|
+| Les 23 composants du fichier de placement | présents, chacun sur ses pastilles ; aucune pastille vide | | conforme |
+| U1 (E73-2G4M08S1CX, gravé sur le blindage) | prise IPEX du côté du préampli, crénelures en face des pastilles sur trois côtés | rotation 180 du fichier de placement | conforme |
+| U3 (SKY65405-21) | point de broche 1 dans le coin (17,7 ; 43,5), contre R2 ; c'est le coin marqué « 1 » par PCBWay | broche 1 (mise en marche) sur la pastille reliée à R2 | conforme |
+| LED1 (KT-0603R) | repère vert sur la pastille à X = 3,8 mm, côté bord de carte ; bout marqué « K » par PCBWay | cathode à X = 3,8 mm (tableau des LED) | conforme |
+| R1 | marquée 01B, soit 1 kΩ | 1 kΩ | conforme |
+| U2 (ME6211, marqué S2…) | trois pattes vers J3, deux vers C2 | un seul sens possible | conforme |
+| J2 (U.FL), J3 (JST PH) | languette du signal vers C15 ; entrée du JST vers le bord de la carte | un seul sens possible | conforme |
+| Condensateurs, inductances, perle, R2 et R3 | L3 et L4 identiques, C13 et C15 identiques, aspect de chaque pièce conforme à sa nature | | conforme, valeurs non lisibles |
+| J4, J5 | sur le dessus, une broche soudée par barrette | le reste est la soudure à la main que PCBWay attend de faire | en attente |
+| J1 (SMA) | bon côté, broche centrale sur sa pastille, deux pattes soudées dessus et deux dessous | demandes du 8 décembre | conforme, mais à 0,8 mm du bord |
+
+**Connecteur SMA J1.** Les pattes du dessous sont soudées, comme demandé le 8 décembre. Le connecteur n'est toujours
+pas en butée : il reste 0,8 mm entre le bord de la carte et la face de sa bride, le bout des pattes (Y = 50,0) étant
+aligné sur le fond des pastilles (de Y = 49,8 à 52,6), comme sur la photo d'essai du 8. La bride monte à 3,6 mm
+au-dessus de la carte (bride de 6,35 mm de côté, dont l'axe est à 0,4 mm au-dessus de la carte : la broche centrale
+est posée dessus) : elle paraît décalée sur une photo, et la mesure corrige cette parallaxe.
+- La position de l'appareil se retrouve à partir des quatre trous et de la focale notée dans la photo (100 mm en
+  équivalent 24 × 36) : à 192 mm au-dessus de la carte, à la verticale de (38,0 ; 26,4), pour la vue principale ; à
+  252 mm et (14,0 ; −9,0) pour la seconde ; à 217 mm sous la carte et (−16,9 ; 22,4) pour la vue de dessous.
+- Contrôle sur les barrettes (`--barrettes J4,J5`) : le sommet des dix broches, à 8,5 mm au-dessus de la carte, est vu
+  décalé de 0,3 à 1,7 mm ; il est à 0,12 mm en moyenne de la place calculée (0,21 mm sur la seconde vue).
+- Face de la bride, six relevés sur trois photos, le bord de la carte étant à Y = 53,00. Chaque relevé est un Y lu
+  sur l'image redressée et une hauteur au-dessus du plan photographié, ramenés à la vraie place par `--point` :
+  vue principale, arête du haut de la bride (54,17 ; 3,56 mm) → 53,65, haut du disque isolant (54,14 ; 2,4) → 53,79,
+  bas du disque (53,66 ; −1,64) → 53,89 ; seconde vue, arête du haut (54,72 ; 3,56) → 53,82, centre du disque
+  (53,95 ; 0,38) → 53,86 ; vue de dessous, arête du bas de la bride (53,95 ; 1,2) → 53,78. Moyenne 53,8 mm : il
+  reste 0,8 mm, entre 0,65 et 0,9 selon le relevé.
+
+Effet négligeable à 2,4 GHz, comme le 8 décembre, et la carte est acceptée ainsi. Poussé en butée, le connecteur
+dépasserait le fond des pastilles de 0,6 mm, sur le vernis, sans rien toucher : c'est redemandé pour les autres cartes.
+
+- Ce que les photos ne montrent pas : les soudures sous U3 et sous le module, et la valeur des pièces sans marquage.
+  Les essais de `docs/MISE_EN_ROUTE.md` les couvrent (3,3 V, programmation, essai radio de chaque voie).
+- Réponse préparée : `toit_voie/pcbway/mail_2026-12-10.txt` (accord pour continuer, toutes les broches de J4 et J5 à
+  souder, J1 en butée sur les autres cartes).
+- Images gardées, tirées des photos par l'outil (les photos d'origine ne sont pas dans le dépôt) :
+  `toit_voie/pcbway/photos_2026-12-09_dessus.jpg` (carte entière, superposition), `…_U3.jpg` (boîtier éclairci, point
+  de broche 1 en bas à droite), `…_LED1.jpg` et `…_J1.jpg` (règle en mm).
+- L'outil est contrôlé dans la CI « Matériel » sur deux photos de synthèse, dessus et dessous, dont la réponse est
+  connue (`photo_montage.py --verifier`) : recalage à 0,03 mm, appareil retrouvé à 0,2 mm près, parallaxe corrigée à
+  0,04 mm. Il sert aussi pour les photos des quatre autres cartes (`nacelle`, `dos_ecran`, `toit_chef`, `portatif`) ;
+  la nacelle n'a que trois trous de fixation : lui donner quatre repères à la main (`--reperes`).
+
+**11 décembre : « Did you check the orientation of LED1 for this project? Is it correct? »** PCBWay renvoie la même
+archive (même empreinte SHA-256, mêmes huit photos). Réponse : oui (`toit_voie/pcbway/mail_2026-12-11.txt`).
+- Sur la photo aux repères de PCBWay, redressée dans le repère de la carte, « K » est écrit à gauche de la LED, côté
+  bord de carte (pastille à X = 3,8 mm, à la masse), et « A » entre la LED et R1 (pastille à X = 5,4 mm) : c'est le
+  sens du tableau des LED. Le repère vert de la LED est du côté « K » sur les deux prises de vue.
+- Le repère vert des LED KENTO désigne la cathode : la fiche de la KT-0805G numérote l'anode ① et fait poser la pièce
+  d'après son repère vert de cathode (relevé dans github.com/boernerc20/esphome-room-node/pull/18), et le dessin de la
+  KT-0603B porte un triangle vert tourné vers la borne 2, négative (guide de la KT-0603B sur flux.ai). Le dessin de
+  la KT-0603R elle-même n'a pas pu être relu : la preuve reste l'allumage de la LED à la mise sous tension.
+
+## Toit chef : piste du GPS, pastilles de J1, empilage et sérigraphie (questions de PCBWay du 11 décembre 2026)
+
+Quatre questions sur le circuit W1173826AS3FR13 (toit chef V1.1), avec trois images et la fiche d'empilage
+`toit_chef/pcbway/W1173826AS3FR13_stackup_impedance_2026-12-11.pdf`. Réponse : a aux quatre
+(`toit_chef/pcbway/mail_2026-12-11.txt`).
+
+**1. « Please confirm whether the impedance traces we selected are correct »** : oui. Le cuivre du toit chef est
+écrit en surfaces : la piste et ses deux pastilles n'en font qu'une, et PCBWay donne le centre de celle qu'il a
+choisie sur le dessous (« Surface, XC=99.475, YC=53.675 »). C'est exactement le centre de l'île du réseau GPS_RF.
+- Dessous : de la traversée (103,60 ; 40,70), pastille de 0,5 mm, à la broche de l'antenne ANT1 (96,00 ; 66,00),
+  pastille de 1,8 mm, en passant par (103,60 ; 66,00). Axe de 32,90 mm, piste de 0,35 mm : la surface du fichier est
+  cet axe épaissi plus ses deux pastilles, à 0,0008 mm² près sur 13,86.
+- Dessus : 2 mm de piste entre la broche 11 de U10 (entrée radio du module GPS) et la même traversée. Ils restent à
+  0,35 mm, soit 45,9 Ω sur moins d'un trentième de longueur d'onde à 1,575 GHz : réflexion inférieure à 0,02.
+- C'est la seule piste à impédance contrôlée de la carte (note de `toit_chef/README_v11.txt`).
+
+**2. « The IC spacing is very tight and short circuits may occur »**, avec la proposition de rogner une pastille de
+1 mil : accepté. L'image montre le connecteur USB-C J1, pas une puce. Il y a 0,07 mm (2,76 mil) entre la pastille
+d'une patte du capot (2,5 × 1,4 mm, percée à 0,6 mm) et celle de la broche de masse voisine, aux deux bouts du
+connecteur : en (5,93 ; 20,38) et en (5,93 ; 27,55). Les deux pastilles sont à la masse, et l'ouverture du vernis les
+réunit déjà : un pont entre elles est sans effet.
+- `python3 materiel/outils/ecarts_cuivre.py` cherche tous les écarts de cuivre sous les 5 mil annoncés dans les
+  notices : ce sont les deux seuls du toit chef. Le même dessin de connecteur en donne deux sur le portatif (J1) et
+  quatre sur le dos de l'écran (J1 et J2), tous entre deux pastilles de masse ; aucun sur la nacelle ni le toit voie.
+  La réponse le signale pour ces deux autres cartes.
+
+**3. Empilage et impédance** : accepté. L'empilage est celui du portatif, à 0,3 µm près sur l'isolant du dessus
+(0,1905 mm au lieu de 0,1902 ; 1,52 mm calculés après pressage, carte finie 1,60 mm). Une seule ligne d'impédance :
+microruban sous vernis, L4 au-dessus de L3, 50 Ω demandés ; 13,78 mil dessinés, ramenés à 12 mil (11,5 au sommet),
+49,4 Ω ± 5 annoncés, avec les mêmes paramètres de calcul que pour le portatif.
+- `microruban.py` : 49,4 Ω à 0,3048 mm, 45,9 Ω aux 0,35 mm dessinés.
+- `largeur_pistes.py` : L3 est le plan du 3,3 V ; il est plein sous 94,2 % de la piste, le reste étant ses deux
+  dégagements autour de la traversée et de la broche de l'antenne (à 1,15 mm au plus d'un bout). Aucun autre cuivre
+  du dessous à moins de 0,77 mm : la piste est bien un microruban. Redessinée en 0,3048 mm sur le même axe, elle
+  reste d'un seul tenant avec ses pastilles. La réponse donne l'axe à PCBWay, qui doit redessiner une surface.
+
+**4. Sérigraphie du dessous** : il n'y en a pas. `toit_chef_v11-B_Silkscreen.gbo` ne contient que son en-tête
+(76 octets), d'où la question. Même fichier vide pour le toit voie et le portatif ; la nacelle (32 formes) et le dos de
+l'écran (16 formes) ont une sérigraphie de dessous.
+
+Les trois contrôles tournent dans la CI « Matériel » (`ecarts_cuivre.py --verifier`, `largeur_pistes.py --verifier`,
+`microruban.py --verifier`).

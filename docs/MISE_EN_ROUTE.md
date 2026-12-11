@@ -15,6 +15,10 @@ et les autres cartes ne se chargent que dans un sens de la fiche (défaut d'empr
 **Toutes les cartes, avant la première mise sous tension**
 - [ ] Photo des deux faces (référence en cas de doute plus tard).
 - [ ] Contrôle visuel : ponts de soudure, composants manquants, LED et diodes dans le bon sens (cathode côté masse pour les LED).
+- [ ] Boutons : la nacelle arrive **sans son bouton** (pastilles trop courtes pour le TS-1102S, PCBWay ne le soude
+      pas) : le souder à la main sur **deux pattes en diagonale seulement**, les deux autres coupées (voir
+      `materiel/BROCHAGE.md`, « Boutons TS-1102S »). Portatif, dos de l'écran, toit chef : bouton à pattes repliées
+      monté par PCBWay si la référence de remplacement est acceptée ; sinon boutons en vrac, à souder sur quatre pattes.
 - [ ] Boutons TS-1102S, **au multimètre, bouton relâché** : pas de continuité entre les deux côtés du bouton. Continuité permanente
       = bouton vu toujours appuyé : relever deux pattes en diagonale (voir `materiel/BROCHAGE.md`, « Boutons TS-1102S »).
       Le portatif V2.1.2, le dos de l'écran V1.1 et le toit chef V1.1 sont câblés pour marcher dans les deux cas.
@@ -22,7 +26,12 @@ et les autres cartes ne se chargent que dans un sens de la fiche (défaut d'empr
 
 **Platine de programmation (rev2)**
 - [ ] Continuité entre les broches 3, 5, 9 du connecteur J-Link et la masse (sinon goutte de soudure, voir plus bas).
+- [ ] Pointes soudées à la main : flux enlevé à l'alcool isopropylique, chaque piston descend et remonte franchement ;
+      au multimètre, continuité entre chaque pointe et son point de mesure, aucune entre GND et 3V1, GND et CLK, DIO et CLK
+      (0,25 mm seulement entre pastilles voisines).
 - [ ] USB branché : LED allumée, 3,0 V entre les pointes VDD et GND (2,95 à 3,05 V).
+- [ ] Alignement : feutre sur les quatre sommets, tag posé dans le cadre puis retiré ; les quatre marques doivent tomber
+      dans les pastilles de 0,9 mm du tag. Sinon, réchauffer la soudure de la pointe décalée pour la redresser.
 
 **Chargeur (rev2)**
 - [ ] Réparation des places 5 et 6 faite (`materiel/BROCHAGE.md`).
@@ -40,6 +49,9 @@ et les autres cartes ne se chargent que dans un sens de la fiche (défaut d'empr
 - [ ] Cavaliers d'identité posés sur J5 selon le tableau des voies (8 cavaliers de 2,54 mm, non fournis avec les cartes).
 - [ ] Programmation J-Link de chaque carte, tableaux « Toit » plus bas.
 - [ ] Câbles des voies : même ordre aux deux bouts (câble droit).
+- [ ] Voies : connecteur SMA J1 regardé de dessus. Sur la première carte montée, il reste 0,8 mm entre sa bride et le
+      bord de la carte (photos du 9 décembre, `materiel/BROCHAGE.md`) : sans effet sur la radio, mais visser le câble
+      d'antenne à la main, en tenant le corps du connecteur.
 
 **Dos de l'écran, nacelle, portatif**
 - [ ] 3,3 V présent ; programmation J-Link ; tableaux correspondants plus bas.

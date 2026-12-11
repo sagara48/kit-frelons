@@ -1,0 +1,25 @@
+Projet de réponse à la question de PCBWay du 10 décembre 2026 sur la LED de la nacelle (image « 5093.png » : LED1 et R9,
+vue de dessus) : « The incoming part KT-0603R has no polarity and can be placed freely. Could you please confirm the pad
+orientation requirement? »
+À joindre : nacelle_drone_LED1_polarity.png (ce dossier) et toit_voie_LED1_polarity.png (materiel/toit_voie/pcbway/).
+
+Subject: Re: nacelle_drone - LED1 (KT-0603R): polarity and pad orientation
+
+Hello,
+
+Thank you for asking. LED1 is a red LED (KENTO KT-0603R): it is polarized and cannot be placed freely. Its datasheet names the two terminals Cathode and Anode (green mark on the part).
+
+Board nacelle_drone, LED1, in your picture (top view, "LED" text below the part):
+- Cathode (-): LEFT pad, the pad connected to the GND copper, away from R9 (X = 41.6 mm).
+- Anode (+): RIGHT pad, the pad next to R9 (X = 43.2 mm).
+Please see the attached drawing nacelle_drone_LED1_polarity.png.
+
+The board toit_voie (T-3FR16W1173826A) uses the same part for LED1 and has no polarity mark either:
+- Cathode (-): the pad connected to GND, away from R1, nearest to the board edge (X = 3.8 mm).
+- Anode (+): the pad next to R1 (X = 5.4 mm).
+Drawing attached: toit_voie_LED1_polarity.png. If these boards are already assembled, please check the direction of LED1 on them.
+
+This is the same rule as on our other boards (dos_ecran, toit_chef, recepteur): the cathode of the LED is the pad away from its series resistor.
+
+Best regards,
+Nicolas

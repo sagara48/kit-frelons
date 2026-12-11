@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""Pistes d'une largeur donnee dans un cuivre ecrit en traits (portatif V2.1.3) : inventaire, plan de reference
-dessous, et effet d'un changement de largeur fait par le fabricant (ajustement a 50 ohms, meme axe).
+"""Pistes a impedance controlee dont le fabricant change la largeur (ajustement a 50 ohms, meme axe) : inventaire,
+plan de reference dessous, et verification que rien ne se detache.
 
-Question de PCBWay du 10 decembre 2026 (W1173826AS3FR7) : pistes de 0,35 mm du dessus ramenees a 0,3048 mm.
+- Portatif V2.1.3, cuivre ecrit en traits. Question de PCBWay du 10 decembre 2026 (W1173826AS3FR7) : pistes de
+  0,35 mm du dessus ramenees a 0,3048 mm.
+- Toit chef V1.1, cuivre ecrit en surfaces. Questions de PCBWay du 11 decembre 2026 (W1173826AS3FR13) : la piste
+  choisie sur le dessous est-elle la bonne, et accord sur son passage de 0,35 a 0,3048 mm au-dessus de L3.
 
-    python3 largeur_pistes.py               # portatif V2.1.3 : traits de 0,35 mm, passage a 0,3048 mm
+    python3 largeur_pistes.py               # les deux cartes
     python3 largeur_pistes.py --verifier    # meme calcul, erreur si une piste se detache ou si l'inventaire a change
 """
 import sys, os, re, math
 H = os.path.dirname(os.path.abspath(__file__)); M = os.path.join(H, "..")
 sys.path.insert(0, H)
 import gbr
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 JETONS = r'%[^%]*%|[^*%]+\*'
@@ -106,9 +109,60 @@ def couche(base, cuivre, plan, largeur, nouvelle, erosion=0.05):
                 rognees=(iles(largeur, erosion), iles(nouvelle, erosion)))
 
 
+def surface(base, cuivre, plan, points, largeur, nouvelle, pastilles):
+    """piste d'un cuivre ecrit en surfaces : l'ile qui porte l'axe `points` doit etre cet axe epaissi de `largeur`, plus
+    ses pastilles ; le plan de reference doit etre plein dessous, sauf dans ses degagements autour des deux bouts ;
+    redessinee a `nouvelle` sur le meme axe, la piste doit rester d'un seul tenant avec ses pastilles"""
+    iles = gbr.couche(base + "-" + cuivre)
+    a = LineString(points)
+    ile = next(g for g in iles if g.contains(a.interpolate(0.5, normalized=True)))
+    modele = unary_union([a.buffer(largeur / 2, gbr.SEG)] + list(pastilles))
+    P = unary_union(gbr.couche(base + "-" + plan))
+    bande = a.buffer(largeur / 2, gbr.SEG); nu = bande.difference(P)
+    bouts_ = (Point(points[0]), Point(points[-1]))
+    loin = max((min(b.distance(Point(q)) for b in bouts_) for g in getattr(nu, "geoms", [nu]) if not g.is_empty for q in g.exterior.coords), default=0.0)
+    neuf = unary_union([a.buffer(nouvelle / 2, gbr.SEG)] + list(pastilles))
+    b = ile.bounds
+    return dict(longueur=a.length, aire=ile.area, ecart=ile.symmetric_difference(modele).area, plan=1 - nu.area / bande.area, nu_loin=loin,
+                voisin=min((g.distance(ile) for g in iles if g is not ile), default=float("inf")),
+                tenant=neuf.geom_type == "Polygon" and all(neuf.buffer(1e-6).contains(p) for p in pastilles),
+                centre=((b[0] + b[2]) / 2, (b[1] + b[3]) / 2))
+
+
 PORTATIF = dict(base=os.path.join(M, "portatif/gerber_v213/recepteur_v213"), largeur=0.35, nouvelle=0.3048,
                 couches=[("dessus", "F_Cu.gtl", "In1_Cu.g2", "L2"), ("dessous", "B_Cu.gbl", "In2_Cu.g3", "L3")],
                 attendu={"dessus": (29, 12, 57.90, 232), "dessous": (4, 2, 22.15, 126)})
+
+# Toit chef V1.1 : reseau GPS_RF, de la broche d'entree radio de U10 a la broche de l'antenne ANT1. `repere` : centre
+# de la surface que PCBWay a choisie sur le dessous (« Surface, XC=99.475, YC=53.675 » sur son image du 11 decembre).
+# Par piste : nom, cuivre, plan de reference, axe, pastilles des deux bouts, longueur attendue de l'axe, et distance
+# minimale attendue a tout autre cuivre de la couche (au moins deux largeurs sur le dessous : la piste est un microruban).
+TOIT_CHEF = dict(base=os.path.join(M, "toit_chef/gerber_v11/toit_chef_v11"), largeur=0.35, nouvelle=0.3048, repere=(99.475, 53.675),
+                 pistes=[("dessous, de la traversee a l'antenne : celle que PCBWay ajuste", "B_Cu.gbl", "In2_Cu.g3", "L3",
+                          [(103.6, 40.7), (103.6, 66.0), (96.0, 66.0)], [Point(103.6, 40.7).buffer(0.25, gbr.SEG), Point(96.0, 66.0).buffer(0.9, gbr.SEG)], 32.90, 0.7),
+                         ("dessus, de U10 a la traversee : laissee a 0,35 mm", "F_Cu.gtl", "In1_Cu.g2", "L2",
+                          [(100.85, 40.7), (103.6, 40.7)], [box(100.35, 40.35, 101.35, 41.05), Point(103.6, 40.7).buffer(0.25, gbr.SEG)], 2.75, 0.35)])   # broches voisines de U10
+
+
+def toit_chef():
+    c = TOIT_CHEF; ok = True
+    print(f"Toit chef V1.1 : reseau GPS_RF, pistes de {c['largeur']} mm dans un cuivre ecrit en surfaces")
+    for n, (nom, cuivre, plan, nplan, points, pastilles, longueur, libre) in enumerate(c["pistes"]):
+        r = surface(c["base"], cuivre, plan, points, c["largeur"], c["nouvelle"], pastilles)
+        print(f"== {nom}")
+        print(f"   axe de {r['longueur']:.2f} mm : " + " -> ".join(f"({x:g}, {y:g})" for x, y in points))
+        print(f"   la surface du fichier est cet axe en {c['largeur']} mm plus ses deux pastilles, a {r['ecart']:.4f} mm2 pres sur {r['aire']:.2f} mm2")
+        print(f"   plan {nplan} sous {100 * r['plan']:.1f} % de la piste ; le reste est a {r['nu_loin']:.2f} mm au plus d'un bout (degagements du plan) ;"
+              f" autre cuivre de la couche a {r['voisin']:.2f} mm au plus pres")
+        print(f"   redessinee en {c['nouvelle']} mm sur le meme axe : " + ("d'un seul tenant avec ses pastilles" if r["tenant"] else "DETACHEE"))
+        if abs(r["longueur"] - longueur) > 0.005 or r["ecart"] > 0.02 or r["nu_loin"] > 1.25 or r["voisin"] < libre or not r["tenant"]: ok = False
+        if n == 0:
+            juste = math.hypot(r["centre"][0] - c["repere"][0], r["centre"][1] - c["repere"][1]) < 0.002
+            print(f"   centre de la surface : ({r['centre'][0]:.3f}, {r['centre'][1]:.3f}) ; surface choisie par PCBWay : ({c['repere'][0]}, {c['repere'][1]})"
+                  + (" : c'est elle" if juste else " : CE N'EST PAS ELLE"))
+            ok &= juste
+    return ok
+
 
 if __name__ == "__main__":
     c = PORTATIF; ok = True
@@ -127,4 +181,7 @@ if __name__ == "__main__":
         if any(v < 0 for p in r["pistes"] for v in p["bouts"]): ok = False   # un bout de piste ne tiendrait que par son arrondi
     print("Aucune piste ne se detache : memes iles, meme en rognant le cuivre de 0,05 mm, et chaque bout de piste est dans une "
           "pastille, un via ou une autre piste." if ok else "ECART : piste detachee, raccord affaibli ou inventaire change.")
-    if "--verifier" in sys.argv and not ok: sys.exit(1)
+    ok2 = toit_chef()
+    print("La piste choisie par PCBWay est la bonne, le plan est plein dessous et rien ne se detache a la nouvelle largeur."
+          if ok2 else "ECART sur la piste du toit chef.")
+    if "--verifier" in sys.argv and not (ok and ok2): sys.exit(1)

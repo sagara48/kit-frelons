@@ -1,0 +1,18 @@
+Projet de réponse aux quatre questions de PCBWay du 11 décembre 2026 sur le circuit du toit chef (W1173826AS3FR13).
+
+Subject: Order W1173826AS3 - toit_chef (W1173826AS3FR13): answers to the 4 engineering questions
+
+Hello,
+
+Here are my answers for the board toit_chef (W1173826AS3FR13).
+
+1. a. Correct. The trace you selected is the net GPS_RF on the bottom layer, from the via at X 103.60 / Y 40.70 mm to the pad of the GPS antenna ANT1 at X 96.00 / Y 66.00 mm. It is drawn 0.35 mm (13.78 mil) wide and it is the only impedance-controlled trace of the board. The same net has a 2 mm section on the top layer, between the pad of U10 and this via: it is too short to matter, please keep it as drawn.
+
+2. a. You may shave the pad by 1 mil. These two pads are on the same net (GND): the large one is a shell pad of the USB-C connector J1 and the other one is its GND pin, and the solder mask opening already joins them. A short circuit between them has no effect. It is the same at the other end of J1, and on the USB-C connectors of the boards recepteur_v21 (J1) and dos_ecran (J1, J2) of this order.
+
+3. a. OK. I accept the stack-up and the adjusted width of 12 mil (49.4 ohm) for this trace on L4, with L3 as reference. L3 is a continuous plane under the whole trace. Please keep the same centre line: X 103.60 / Y 40.70 -> X 103.60 / Y 66.00 -> X 96.00 / Y 66.00, and leave the via pad and the antenna pad unchanged.
+
+4. a. Top-layer legend only. The bottom legend file is empty on purpose.
+
+Best regards,
+Nicolas
