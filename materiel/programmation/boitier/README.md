@@ -31,7 +31,9 @@ Boîtier 50 × 34 × 11,6 mm. Le couvercle porte :
 Les cotes viennent des Gerber ; trois sont supposées, à corriger dans `boitier.py` si besoin :
 - épaisseur de la carte : 1,6 mm (`EP_CARTE`) ;
 - hauteur des composants sous le couvercle : 3,6 mm de place (`SUR_CARTE`) ; J2 passe par son ouverture ;
-- tag posé libre sur les pointes à 3,7 mm de la carte, soit 1,3 mm sous le dessus du couvercle.
+- tag posé libre sur les pointes à 3,7 mm de la carte, soit 1,3 mm sous le dessus du couvercle. Pointes achetées
+  (QUARKZMAN, 3,5 mm) : corps Ø 1,5 × 1,5 mm, piston Ø 0,9 mm sorti de 2 mm ; la hauteur est donc confirmée, seule la
+  course n'est pas donnée (moins de 2 mm). Tag enfoncé, il descend d'autant : appuyer du doigt ou avec une gomme de crayon.
 
 ```
 python3 boitier.py              # contrôles, STL, STEP et plan
