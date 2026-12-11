@@ -8,7 +8,7 @@ Deux calculs independants :
   est celui de la plus fine de deux grilles (pas de 1 um pres de la piste), l'ecart entre les deux est affiche.
 
 Dimensions en mm. Usage :
-    python3 microruban.py                      # empilage PCBWay du portatif (W1173826AS3FR7), pistes de 0,3048 et 0,35 mm
+    python3 microruban.py                      # empilage PCBWay du portatif (W1173826AS3FR7) et du toit chef (W1173826AS3FR13)
     python3 microruban.py --verifier           # meme calcul, erreur si le resultat s'ecarte des valeurs attendues
     python3 microruban.py H ER W1 [W2 T C1 C2 CER]
 """
@@ -115,6 +115,9 @@ def champ_fin(*a, pas=0.002, **k):
 
 MIL = 0.0254
 PORTATIF = dict(h=7.487 * MIL, er=4.74, t=1.4 * MIL, c1=0.8 * MIL, c2=0.6 * MIL, cer=4.2)    # fiche PCBWay du 10 decembre 2026
+# Toit chef (W1173826AS3FR13, fiche du 11 decembre 2026) : piste du dessous (L4) au-dessus de L3, 13,78 mil ramenes a
+# 12 mil (11,5 en haut), 49,4 ohms annonces. Les cotes de la fiche sont celles du portatif, sur l'autre face.
+TOIT_CHEF = dict(h=7.487 * MIL, er=4.74, t=1.4 * MIL, c1=0.8 * MIL, c2=0.6 * MIL, cer=4.2)
 
 if __name__ == "__main__":
     if len(sys.argv) >= 4 and "--verifier" not in sys.argv:
@@ -142,4 +145,12 @@ if __name__ == "__main__":
     zd, ed = hammerstad(0.35, 0.21, p["er"], 0.035)
     print(f"Hypothese du dessin : 0,35 mm sur un preimpregne de 0,21 mm, sans vernis : {zd:.1f} ohm")
     print("Fiche de PCBWay : 49,4 ohm pour 0,3048 mm." + ("" if ok else "  ECART avec les valeurs attendues."))
+    if TOIT_CHEF == PORTATIF:
+        print("Toit chef (W1173826AS3FR13) : memes cotes sur la fiche, pour la piste du dessous au-dessus de L3 : meme resultat, "
+              "49,4 ohm a 0,3048 mm et 45,9 ohm a 0,35 mm.")
+    else:
+        q = TOIT_CHEF
+        z, e, d = champ_fin(12 * MIL, q["h"], q["er"], w2=11.5 * MIL, t=q["t"], c1=q["c1"], c2=q["c2"], cer=q["cer"])
+        print(f"Toit chef (W1173826AS3FR13) : piste de 0,3048 mm : {z:.2f} ohm sous vernis")
+        ok &= abs(z - 49.4) < 0.3
     if "--verifier" in sys.argv and not ok: sys.exit(1)

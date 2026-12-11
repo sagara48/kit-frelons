@@ -697,3 +697,46 @@ dépasserait le fond des pastilles de 0,6 mm, sur le vernis, sans rien toucher :
   connue (`photo_montage.py --verifier`) : recalage à 0,03 mm, appareil retrouvé à 0,2 mm près, parallaxe corrigée à
   0,04 mm. Il sert aussi pour les photos des quatre autres cartes (`nacelle`, `dos_ecran`, `toit_chef`, `portatif`) ;
   la nacelle n'a que trois trous de fixation : lui donner quatre repères à la main (`--reperes`).
+
+## Toit chef : piste du GPS, pastilles de J1, empilage et sérigraphie (questions de PCBWay du 11 décembre 2026)
+
+Quatre questions sur le circuit W1173826AS3FR13 (toit chef V1.1), avec trois images et la fiche d'empilage
+`toit_chef/pcbway/W1173826AS3FR13_stackup_impedance_2026-12-11.pdf`. Réponse : a aux quatre
+(`toit_chef/pcbway/mail_2026-12-11.txt`).
+
+**1. « Please confirm whether the impedance traces we selected are correct »** : oui. Le cuivre du toit chef est
+écrit en surfaces : la piste et ses deux pastilles n'en font qu'une, et PCBWay donne le centre de celle qu'il a
+choisie sur le dessous (« Surface, XC=99.475, YC=53.675 »). C'est exactement le centre de l'île du réseau GPS_RF.
+- Dessous : de la traversée (103,60 ; 40,70), pastille de 0,5 mm, à la broche de l'antenne ANT1 (96,00 ; 66,00),
+  pastille de 1,8 mm, en passant par (103,60 ; 66,00). Axe de 32,90 mm, piste de 0,35 mm : la surface du fichier est
+  cet axe épaissi plus ses deux pastilles, à 0,0008 mm² près sur 13,86.
+- Dessus : 2 mm de piste entre la broche 11 de U10 (entrée radio du module GPS) et la même traversée. Ils restent à
+  0,35 mm, soit 45,9 Ω sur moins d'un trentième de longueur d'onde à 1,575 GHz : réflexion inférieure à 0,02.
+- C'est la seule piste à impédance contrôlée de la carte (note de `toit_chef/README_v11.txt`).
+
+**2. « The IC spacing is very tight and short circuits may occur »**, avec la proposition de rogner une pastille de
+1 mil : accepté. L'image montre le connecteur USB-C J1, pas une puce. Il y a 0,07 mm (2,76 mil) entre la pastille
+d'une patte du capot (2,5 × 1,4 mm, percée à 0,6 mm) et celle de la broche de masse voisine, aux deux bouts du
+connecteur : en (5,93 ; 20,38) et en (5,93 ; 27,55). Les deux pastilles sont à la masse, et l'ouverture du vernis les
+réunit déjà : un pont entre elles est sans effet.
+- `python3 materiel/outils/ecarts_cuivre.py` cherche tous les écarts de cuivre sous les 5 mil annoncés dans les
+  notices : ce sont les deux seuls du toit chef. Le même dessin de connecteur en donne deux sur le portatif (J1) et
+  quatre sur le dos de l'écran (J1 et J2), tous entre deux pastilles de masse ; aucun sur la nacelle ni le toit voie.
+  La réponse le signale pour ces deux autres cartes.
+
+**3. Empilage et impédance** : accepté. L'empilage est celui du portatif, à 0,3 µm près sur l'isolant du dessus
+(0,1905 mm au lieu de 0,1902 ; 1,52 mm calculés après pressage, carte finie 1,60 mm). Une seule ligne d'impédance :
+microruban sous vernis, L4 au-dessus de L3, 50 Ω demandés ; 13,78 mil dessinés, ramenés à 12 mil (11,5 au sommet),
+49,4 Ω ± 5 annoncés, avec les mêmes paramètres de calcul que pour le portatif.
+- `microruban.py` : 49,4 Ω à 0,3048 mm, 45,9 Ω aux 0,35 mm dessinés.
+- `largeur_pistes.py` : L3 est le plan du 3,3 V ; il est plein sous 94,2 % de la piste, le reste étant ses deux
+  dégagements autour de la traversée et de la broche de l'antenne (à 1,15 mm au plus d'un bout). Aucun autre cuivre
+  du dessous à moins de 0,77 mm : la piste est bien un microruban. Redessinée en 0,3048 mm sur le même axe, elle
+  reste d'un seul tenant avec ses pastilles. La réponse donne l'axe à PCBWay, qui doit redessiner une surface.
+
+**4. Sérigraphie du dessous** : il n'y en a pas. `toit_chef_v11-B_Silkscreen.gbo` ne contient que son en-tête
+(76 octets), d'où la question. Même fichier vide pour le toit voie et le portatif ; la nacelle (32 formes) et le dos de
+l'écran (16 formes) ont une sérigraphie de dessous.
+
+Les trois contrôles tournent dans la CI « Matériel » (`ecarts_cuivre.py --verifier`, `largeur_pistes.py --verifier`,
+`microruban.py --verifier`).
