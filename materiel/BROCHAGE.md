@@ -264,6 +264,12 @@ pas exister sur la carte fabriquée. En rev2.1, un pont de cuivre de 0,5 mm les 
 **Carte livrée en rev2** (`rev2_verification.png`) : vérifier au multimètre la continuité entre les broches 3, 5 et 9 de J2 et la
 masse. Si elle manque, faire une goutte de soudure entre chaque pastille et sa via.
 
+**Pointes soudées sur la première platine (11 décembre 2026).** Deux photos de dessus, calées sur le cuivre (points de
+mesure, vias, trou de fixation) : une fois retirés le décalage et le grossissement communs dus à la hauteur des
+sommets (3,5 mm), l'écart de chaque sommet au motif du dessin est de 0,1 mm (DIO, CLK), 0,2 mm (3V1) et 0,2 à 0,3 mm
+(GND), à ± 0,15 mm près ; les pastilles du tag font 0,9 mm, la limite est donc 0,45 mm. Après nettoyage du flux :
+3,0 V entre 3V1 et GND, aucune continuité entre pointes voisines.
+
 ## Contrôle des autres cartes (1er décembre 2026)
 
 Les liaisons de chaque carte ont été relues en suivant le cuivre :

@@ -26,7 +26,12 @@ et les autres cartes ne se chargent que dans un sens de la fiche (défaut d'empr
 
 **Platine de programmation (rev2)**
 - [ ] Continuité entre les broches 3, 5, 9 du connecteur J-Link et la masse (sinon goutte de soudure, voir plus bas).
+- [ ] Pointes soudées à la main : flux enlevé à l'alcool isopropylique, chaque piston descend et remonte franchement ;
+      au multimètre, continuité entre chaque pointe et son point de mesure, aucune entre GND et 3V1, GND et CLK, DIO et CLK
+      (0,25 mm seulement entre pastilles voisines).
 - [ ] USB branché : LED allumée, 3,0 V entre les pointes VDD et GND (2,95 à 3,05 V).
+- [ ] Alignement : feutre sur les quatre sommets, tag posé dans le cadre puis retiré ; les quatre marques doivent tomber
+      dans les pastilles de 0,9 mm du tag. Sinon, réchauffer la soudure de la pointe décalée pour la redresser.
 
 **Chargeur (rev2)**
 - [ ] Réparation des places 5 et 6 faite (`materiel/BROCHAGE.md`).
