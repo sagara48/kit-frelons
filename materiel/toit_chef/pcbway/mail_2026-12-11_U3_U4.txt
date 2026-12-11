@@ -1,0 +1,15 @@
+Projet de réponse à la note de PCBWay du 11 décembre 2026 sur les marques de U3 et U4. Le message ne nomme pas la
+commande ; il renvoie au portatif (T-3FR8W1173826A) et correspond aux deux lignes « Fortune » du devis du toit chef
+(T-3FR14W1173826A).
+
+Subject: Order W1173826AS3 - U3 (8205A) and U4 (DW01A): brands accepted
+
+Hello,
+
+Thank you, both are noted and accepted:
+
+- U3: 8205A from HXY MOSFET (LCSC C5148694), as on T-3FR8W1173826A. It is the part of our BOM.
+- U4: DW01A from PUOLOP, as on T-3FR8W1173826A. It is the LCSC reference of our BOM (C351410), with the same pinout as the Fortune part.
+
+Best regards,
+Nicolas

@@ -480,6 +480,14 @@ fichier `..._reply.xls` à renvoyer (22 lignes) ; projet de mail dans `toit_chef
   plus sur la carte) et J2 = Zhouri 2.54-1*4 (C5116483 ; barrette mâle 1 × 4 au pas de 2,54 mm, traversante).
 - U5 (W25Q32JVSSIQ) : 3,55 $ pièce et 7 à 10 jours ouvrés d'approvisionnement, acceptés. Pas de remplacement : le
   firmware du chef contrôle l'identifiant de la puce (`jedec-id` EF 40 16 dans `firmware/chef/app.overlay`).
+- Note de PCBWay du 11 décembre sur les marques réellement livrées (« please kindly note it ») : U3 = 8205A HXY
+  MOSFET, « the same as that supplied for T-3FR8W1173826A U3 », Fortune étant arrêté ; U4 = DW01A PUOLOP (迪浦), comme
+  sur le portatif. Le devis du toit chef portait encore « Fortune » sur ces deux lignes. Rien ne change à l'achat : ce
+  sont les deux références LCSC de la nomenclature (C5148694 et C351410). DW01A PUOLOP relu : boîtier SOT-23-6L, même
+  brochage (1 OD, 2 mesure du courant, 3 OC, 4 TD à laisser sans liaison, 5 VCC, 6 GND), coupure de charge à 4,3 V et
+  de décharge à 2,5 V d'après la fiche de la référence chez JLCPCB ; la fiche technique elle-même n'a pas pu être
+  ouverte. Accepté : `toit_chef/pcbway/mail_2026-12-11_U3_U4.txt`. Le portatif reçoit donc lui aussi un DW01A PUOLOP ;
+  pour le dos de l'écran, c'est le Slkor proposé par PCBWay et accepté le 7 décembre.
 - Le devis ne dit pas de quels Gerber la carte sera faite : la confirmation de la V1.1 est redemandée dans le mail.
   L'USB-C (plus haut) n'est pas corrigé dans la V1.1.
 
