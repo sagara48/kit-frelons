@@ -261,6 +261,8 @@ Elle ne porte pas de microcontrôleur, donc pas de firmware :
 touchaient leurs vias de masse que par un point (bord de la pastille tangent au cercle de la via). La liaison risquait de ne
 pas exister sur la carte fabriquée. En rev2.1, un pont de cuivre de 0,5 mm les relie.
 
+**Boîtier imprimé** : `boitier/` (fond, couvercle avec puits qui place le tag sur les pointes).
+
 **Carte livrée en rev2** (`rev2_verification.png`) : vérifier au multimètre la continuité entre les broches 3, 5 et 9 de J2 et la
 masse. Si elle manque, faire une goutte de soudure entre chaque pastille et sa via.
 
