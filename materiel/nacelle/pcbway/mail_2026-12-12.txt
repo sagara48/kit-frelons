@@ -1,0 +1,20 @@
+Subject: T-3FR10W1173826A - sample pictures OK, please proceed
+
+Hi,
+
+Thank you for the sample pictures. I checked them against the placement file and the Gerber: all components are at
+the right positions and the polarity and orientation are correct. Please proceed with post-soldering.
+
+- LED1: correct as marked in your picture 1, cathode (K) on the pad away from R9, anode (A) next to R9.
+- U2 (TP4056): correct, pin 1 at the silkscreen dot as marked "1", R3 on the PROG pin.
+- U1 (E73): correct, IPEX connector toward the free edge, pads on three sides.
+- U7 (E22): correct, its IPEX next to the unconnected antenna pad (bottom left of the module).
+- U5 (ATGM336H): correct, module dot at the silkscreen dot (top left); its RF pin faces J2.
+- U6 (ME6211, SOT-23-5): correct, three pins toward J2 GPS, pin 1 at the dot.
+- Q2 (AO3401A): correct, one pin up, two pins down.
+- J1, J2 (U.FL) and J4 (USB-C): correct.
+- Bottom side: C10, C11, R4, R5 and C5 present.
+- SW1 not assembled, as agreed: please send the buttons loose with the boards.
+
+Best regards,
+Nicolas
