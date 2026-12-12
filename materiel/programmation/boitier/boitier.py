@@ -45,6 +45,7 @@ USB = (15.0, 9.4, 3.6)           # centre Y, largeur, hauteur de la prise (bouch
 FICHE_USB = (12.6, 7.0)          # surmoulage de la fiche : passe dans la paroi
 J2 = (34.0, 22.0, 14.0, 7.6)     # centre, ouverture pour la fiche Cortex 10 points
 LED = (14.0, 28.0, 2.6)
+BROCHE1_J2 = (31.46, 22.635)   # broche 1 (VTref) : rangée des impaires, côté des vias de masse, à gauche ; point de sérigraphie en (30,4 ; 25,3)
 COMPOSANTS = {                   # emprise (x0, x1, y0, y1) et hauteur, pour le contrôle des collisions
     "J1": (1.0, 7.5, 9.6, 20.4, 3.3), "J2": (31.0, 37.0, 19.1, 24.9, 6.0), "U1": (15.5, 18.5, 19.5, 22.5, 1.2),
     "D1": (9.5, 12.5, 19.5, 22.5, 1.2), "C1": (13.3, 14.7, 24.0, 25.9, 1.3), "C2": (17.3, 18.6, 16.6, 18.4, 1.3),
@@ -112,6 +113,11 @@ def couvercle():
     xc, yc, w, h = J2
     c = c.cut(arrondi(xc - w / 2, xc + w / 2, yc - h / 2, yc + h / 2, Z_DESSUS - 1, Z_HAUT + 1, 1.0))
     c = c.cut(cyl(LED[2], Z_DESSUS - 1, Z_HAUT + 1, LED[0], LED[1]))
+    # sens de la nappe : triangle pointé sur la broche 1 de J2 (fil rouge de la nappe), gravé au bord de l'ouverture
+    x1b, y1b = BROCHE1_J2; bord = yc + h / 2
+    tri = (W().workplane(offset=Z_HAUT - 0.5).polyline([(x1b - 1.0, bord + 2.2), (x1b + 1.0, bord + 2.2), (x1b, bord + 0.6)]).close().extrude(1.0))
+    c = c.cut(tri)
+    c = c.cut(W().workplane(offset=Z_HAUT - 0.4).center(x1b - 1.5, bord + 1.5).text("fil rouge = 1", 1.7, 1.0, halign="right", valign="center", kind="bold"))
     c = c.cut(ouverture_usb(Z_DESSUS - 0.01, Z_HAUT + 1))
     for nom, (x, y) in MESURE.items():                                                     # inscriptions gravées
         t = (W().workplane(offset=Z_HAUT - 0.4).center(x - 1.5, y).text(nom, 1.8, 1.0, halign="right", valign="center", kind="bold"))
@@ -148,6 +154,9 @@ def verifier(f, c):
     for x, y in MESURE.values():
         v = volume(c.intersect(cyl(D_SONDE - 0.2, Z_DESSUS, Z_HAUT + 1, x, y)))
         if v > 1e-3: ok = False; print("  ERREUR : point de mesure inaccessible")
+    x1b, y1b = BROCHE1_J2; v = volume(c.intersect(pave(x1b - 1.0, x1b + 1.0, J2[1] + J2[3] / 2 + 0.6, J2[1] + J2[3] / 2 + 2.2, Z_HAUT - 0.5, Z_HAUT)))
+    print(f"repère de la broche 1 de J2 gravé au-dessus de X = {x1b} mm ({v:.2f} mm3 retirés)")
+    if v < 0.3: ok = False; print("  ERREUR : repère de la broche 1 absent")
     print(f"hauteurs : fond {Z_DESSUS:.1f} mm, couvercle {Z_HAUT - Z_DESSUS:.1f} mm, boîtier {EX1 - EX0:.1f} × {EY1 - EY0:.1f} × {Z_HAUT:.1f} mm ; "
           f"vis M2 × 10 : {Z_HAUT - 0.6 - 10:.1f} mm, fond du trou à 0,8 mm")
     if Z_HAUT - 0.6 - 10 < 0.8: ok = False; print("  ERREUR : vis trop longue")

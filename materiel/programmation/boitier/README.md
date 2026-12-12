@@ -16,7 +16,8 @@ Boîtier 50 × 34 × 11,6 mm. Le couvercle porte :
 - un **puits à la forme du tag** (15,9 × 8,3 mm, entrée chanfreinée) au-dessus des pointes. Le tag s'y pose face
   contre les pointes, batterie du côté droit ; le jeu de 0,15 mm le garde à 0,21 mm au plus de sa place, et ses
   pastilles font 0,9 mm. Une encoche sur le bord permet de le reprendre ;
-- l'ouverture de la nappe J-Link au-dessus de J2, le passage de la fiche USB-C, un trou pour la LED ;
+- l'ouverture de la nappe J-Link au-dessus de J2, avec un triangle gravé au-dessus de la broche 1 et « fil rouge = 1 » :
+  le fil rouge de la nappe va du côté du triangle (broche 1 = VTref) ; le passage de la fiche USB-C, un trou pour la LED ;
 - un trou de 1,8 mm sur chaque point de mesure (DIO, CLK, GND, 3V1, gravés à côté) pour la pointe du multimètre.
 
 ## Impression et montage
