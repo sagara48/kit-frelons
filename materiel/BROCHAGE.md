@@ -621,6 +621,18 @@ réponse proposée « Accept that the characters will be blurry and illegible »
 - Les trois autres cartes en fabrication auront la même question, avec la même réponse.
 - Pour une prochaine carte : `pcblib.text` avec `size` de 1,1 au moins (majuscule = 0,73 × `size`, trait = 0,2 × `size`).
 
+**12 décembre 2026 : photos de la première nacelle montée** (T-3FR10W1173826A, huit photos du 11 décembre, avant la
+soudure à la main). Photo de dessus redressée sur les trois trous de fixation (`photo_montage.py nacelle … --reperes`),
+puis chaque pièce relue sur l'image d'origine : tout est en place et dans le bon sens.
+- LED1 : cathode sur la pastille loin de R9 (repère vert de la pièce de ce côté) ; PCBWay a marqué « K » et « A » au
+  même endroit. U2 (TP4056) : broche 1 au point de sérigraphie, R3 sur PROG.
+- U7 (E22) : son IPEX est à côté de la pastille d'antenne, la seule de la colonne gauche du bas qui n'est reliée à
+  rien (cuivre relu : (66,00 ; 29,27)). Les sept signaux du haut vont bien vers U1.
+- U5 (ATGM336H) : point du module au point de sérigraphie ; sa broche RF (11) est à Y = 12,7 mm, en face de J2.
+- U6 (SOT-23-5) : trois pattes vers le bas ; Q2 (SOT-23) : une patte en haut, deux en bas ; U1, J1, J2, J4 en place.
+- Dessous : C10, C11, R4, R5, C5 posés. SW1 non monté, comme convenu.
+- Réponse préparée : `nacelle/pcbway/mail_2026-12-12.txt`.
+
 ## Sens des LED (question de PCBWay du 10 décembre 2026 sur la nacelle)
 
 Question reçue pendant le montage de la nacelle, avec une image de LED1 et de R9 : « The incoming part KT-0603R has
