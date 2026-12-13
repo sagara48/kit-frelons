@@ -1,18 +1,24 @@
 # Boîtier de la platine de programmation
 
-Deux pièces à imprimer, pour les cartes rev2, rev2.1 et rev3 (même contour, mêmes trous, mêmes pointes).
+Trois pièces à imprimer, pour les cartes rev2, rev2.1 et rev3 (même contour, mêmes trous, mêmes pointes).
 **Pas encore imprimé.**
 
 | Fichier | Contenu |
 |---|---|
 | `fond.stl`, `fond.step` | fond : la carte repose sur quatre colonnes et sur un appui sous les pointes |
 | `couvercle.stl`, `couvercle.step` | couvercle, retourné pour l'impression (dessus sur le plateau) |
+| `presse_tag.stl`, `presse_tag.step` | poussoir qui appuie le tag sur les pointes, tenu par un élastique |
 | `boitier.png` | plan vu de dessus des deux pièces |
 | `boitier.py` | source paramétrée (CadQuery) et contrôles |
 
 ![plan](boitier.png)
 
 Boîtier 50 × 34 × 11,6 mm. Le couvercle porte :
+- **le sens du tag** : « PILE » et un cercle gravés à droite du puits. Le tag se pose face aux pointes, sa pile de ce
+  côté. Il n'y a pas de butée mécanique contre un tag tourné d'un demi-tour : sous la pile retournée, la face du tag
+  n'a nulle part 0,65 mm libres entre ses composants pour y loger un plot ;
+- **un rebord d'appui** dans le puits, à 3,0 mm de la carte : le tag repose dessus par le bord de sa face, ce qui fixe
+  l'enfoncement des pointes à 0,5 mm quel que soit l'effort. Le rebord est ouvert sous la pile et le long des pointes ;
 - un **puits à la forme du tag** (15,9 × 8,3 mm, entrée chanfreinée) au-dessus des pointes. Le tag s'y pose face
   contre les pointes, batterie du côté droit ; le jeu de 0,15 mm le garde à 0,21 mm au plus de sa place, et ses
   pastilles font 0,9 mm. Une encoche sur le bord permet de le reprendre ;
@@ -20,9 +26,15 @@ Boîtier 50 × 34 × 11,6 mm. Le couvercle porte :
   le fil rouge de la nappe va du côté du triangle (broche 1 = VTref) ; le passage de la fiche USB-C, un trou pour la LED ;
 - un trou de 1,8 mm sur chaque point de mesure (DIO, CLK, GND, 3V1, gravés à côté) pour la pointe du multimètre.
 
+## Programmer sans tenir le tag
+
+Poser le tag, puis le poussoir dans le puits (sens indifférent), et passer un élastique de bureau d'environ 4 mm dans
+la gorge du poussoir, les crans des deux bouts du couvercle et la gorge sous le fond. Le rebord arrête le tag : serrer
+plus fort n'enfonce pas davantage les pointes. Retirer le poussoir avant de reprendre le tag.
+
 ## Impression et montage
 
-- PLA ou PETG, buse 0,4, couches de 0,2 mm, sans support (couvercle posé sur son dessus).
+- PLA ou PETG, buse 0,4, couches de 0,2 mm, sans support : couvercle posé sur son dessus, poussoir sur sa tête.
 - Quatre vis M2 × 10 autotaraudeuses pour plastique, tête cylindrique : elles traversent le couvercle et la carte
   et se vissent dans les colonnes du fond. Le cinquième trou de la carte reste libre.
 - Si le tag force dans le puits, passer une lime fine ; s'il flotte, augmenter `JEU_TAG` vers le bas dans le script.

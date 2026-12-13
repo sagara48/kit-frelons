@@ -45,6 +45,16 @@ USB = (15.0, 9.4, 3.6)           # centre Y, largeur, hauteur de la prise (bouch
 FICHE_USB = (12.6, 7.0)          # surmoulage de la fiche : passe dans la paroi
 J2 = (34.0, 22.0, 14.0, 7.6)     # centre, ouverture pour la fiche Cortex 10 points
 LED = (14.0, 28.0, 2.6)
+# Appui du tag : le tag se pose face (composants) vers le bas sur un rebord a S_TAG au-dessus de la carte, ce qui fixe
+# l'enfoncement des pointes a ENFONCE. Le rebord fait le tour du puits sauf sous la pile (bout X >= PILE_X, pile et
+# languettes) et le long des pointes. Pas de butee contre un tag tourne d'un demi-tour : sous la pile retournee, la
+# face du tag n'a pas 0,65 mm libres entre ses composants pour un plot ; le sens est donne par la pile gravee.
+ENFONCE = 0.5
+S_TAG = H_POINTE - ENFONCE
+REBORD = (0.5, 1.0)              # largeur sous le bord du tag, epaisseur
+PILE_X, POINTES_X = 34.0, 31.0   # le rebord s'arrete a X = 34 (pile, tag x < 5,6) et a X = 31 cote Y bas (pointes)
+PILE_DESSUS = (44.0, 9.0)        # pile gravee a cote du puits, du cote ou elle doit aller
+ELASTIQUE = (7.0, 3.0)           # bande elastique le long de X : centre Y, largeur
 BROCHE1_J2 = (31.46, 22.635)   # broche 1 (VTref) : rangée des impaires, côté des vias de masse, à gauche ; point de sérigraphie en (30,4 ; 25,3)
 COMPOSANTS = {                   # emprise (x0, x1, y0, y1) et hauteur, pour le contrôle des collisions
     "J1": (1.0, 7.5, 9.6, 20.4, 3.3), "J2": (31.0, 37.0, 19.1, 24.9, 6.0), "U1": (15.5, 18.5, 19.5, 22.5, 1.2),
@@ -92,7 +102,21 @@ def fond():
         f = f.union(cyl(D_COLONNE, FOND - 0.01, Z_CARTE, x, y)).cut(cyl(D_VIS_AVANT_TROU, 0.8, Z_CARTE + 1, x, y))
     xs = [p[0] for p in POINTES.values()]; ys = [p[1] for p in POINTES.values()]
     f = f.union(pave(min(xs) - 2.0, max(xs) + 2.0, min(ys) - 2.0, max(ys) + 2.0, FOND - 0.01, Z_CARTE))   # appui sous les pointes
+    yb, wb = ELASTIQUE
+    f = f.cut(pave(EX0 - 1, EX1 + 1, yb - wb / 2, yb + wb / 2, -1, 0.8))                   # gorge de l'elastique sous le fond
+    for xa, xb in ((EX0 - 1, EX0 + 0.8), (EX1 - 0.8, EX1 + 1)):
+        f = f.cut(pave(xa, xb, yb - wb / 2, yb + wb / 2, -1, Z_DESSUS + 1))              # et sur les deux bouts
     return f.cut(ouverture_usb(0, Z_DESSUS + 0.01))
+
+
+def presse_tag():
+    """poussoir : entre dans le puits et appuie le dos du tag sur le rebord ; tenu par un elastique (gorge sur le dessus)"""
+    x0, x1, y0, y1 = TAG
+    zb = Z_DESSUS + S_TAG + 0.2                                                              # dos du tag pose sur le rebord
+    p = arrondi(x0 + 0.1, x1 - 0.1, y0 + 0.1, y1 - 0.1, zb, Z_HAUT + 4.0, 0.6)
+    p = p.union(arrondi(x0 - 2.0, x1 + 2.0, y0 - 0.5, y1 + 0.5, Z_HAUT + 1.2, Z_HAUT + 4.0, 1.5))   # tete : prise en main
+    yb, wb = ELASTIQUE
+    return p.cut(pave(x0 - 3, x1 + 3, yb - wb / 2, yb + wb / 2, Z_HAUT + 3.2, Z_HAUT + 5))
 
 
 def couvercle():
@@ -108,6 +132,19 @@ def couvercle():
              .translate(((x0 + x1) / 2, (y0 + y1) / 2, Z_HAUT + 0.001)))
     encoche = cyl(6.0, Z_PLAFOND - 1, Z_HAUT + 1, (x0 + x1) / 2, y0 - JEU_TAG)                  # pour prendre le tag
     c = c.cut(puits).cut(evase).cut(encoche)
+    # rebord d'appui du tag, porte par une jupe qui descend du plafond autour du puits
+    ex0, ex1, ey0, ey1 = x0 - JEU_TAG, x1 + JEU_TAG, y0 - JEU_TAG, y1 + JEU_TAG
+    zr = Z_DESSUS + S_TAG
+    jupe = pave(ex0 - 0.8, ex1 + 0.8, ey0 - 0.8, ey1 + 0.8, zr - REBORD[1], Z_PLAFOND + 0.01).cut(pave(ex0, ex1, ey0, ey1, zr - 2, Z_PLAFOND + 1))
+    rebord = pave(ex0, ex1, ey0, ey1, zr - REBORD[1], zr).cut(pave(x0 + REBORD[0], x1 - REBORD[0], y0 + REBORD[0], y1 - REBORD[0], zr - 2, zr + 1))
+    rebord = rebord.cut(pave(PILE_X, ex1 + 1, ey0 - 1, ey1 + 1, zr - 2, zr + 1)).cut(pave(POINTES_X, ex1 + 1, ey0 - 1, (y0 + y1) / 2, zr - 2, zr + 1))
+    c = c.union(jupe.union(rebord).cut(encoche))
+    c = c.cut(W().workplane(offset=Z_HAUT - 0.4).center(*PILE_DESSUS).circle(2.4).circle(1.9).extrude(1.0))
+    c = c.cut(W().workplane(offset=Z_HAUT - 0.4).center(PILE_DESSUS[0], PILE_DESSUS[1]).text("+", 2.2, 1.0, halign="center", valign="center", kind="bold"))
+    c = c.cut(W().workplane(offset=Z_HAUT - 0.4).center(PILE_DESSUS[0], PILE_DESSUS[1] + 3.6).text("PILE", 1.7, 1.0, halign="center", valign="center", kind="bold"))
+    yb, wb = ELASTIQUE
+    for xa, xb in ((EX0 - 1, EX0 + 0.8), (EX1 - 0.8, EX1 + 1)):                             # crans pour l'elastique sur les deux bouts
+        c = c.cut(pave(xa, xb, yb - wb / 2, yb + wb / 2, Z_HAUT - 0.8, Z_HAUT + 1))
     for x, y in MESURE.values():
         c = c.cut(cyl(D_SONDE, Z_DESSUS - 1, Z_HAUT + 1, x, y))
     xc, yc, w, h = J2
@@ -142,11 +179,24 @@ def verifier(f, c):
     for nom, (x, y) in POINTES.items():          # pointe et tout le volume du tag au-dessus d'elle, jusqu'en haut : libres
         v = volume(c.intersect(cyl(1.4, Z_DESSUS, Z_HAUT + 1, x, y)))
         if v > 1e-3: ok = False; print(f"  ERREUR : pointe {nom} gênée")
-    x0, x1, y0, y1 = TAG
-    v = volume(c.intersect(pave(x0, x1, y0, y1, Z_DESSUS, Z_HAUT)))
-    print(f"puits du tag : {x1 - x0 + 2 * JEU_TAG:.1f} × {y1 - y0 + 2 * JEU_TAG:.1f} mm, libre sur toute la hauteur ({v:.3f} mm3 de matière) ; "
-          f"tag libre à {Z_DESSUS + H_POINTE + 0.2 - Z_HAUT:+.1f} mm du dessus du couvercle")
+    x0, x1, y0, y1 = TAG; zr = Z_DESSUS + S_TAG; xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+    v = volume(c.intersect(pave(x0, x1, y0, y1, zr + 0.001, Z_HAUT)))
+    print(f"puits du tag : {x1 - x0 + 2 * JEU_TAG:.1f} × {y1 - y0 + 2 * JEU_TAG:.1f} mm, libre au-dessus du rebord ({v:.3f} mm3 de matière) ; "
+          f"rebord à {S_TAG:.1f} mm de la carte : pointes enfoncées de {ENFONCE:.1f} mm, dos du tag à {Z_HAUT - zr - 0.2:.1f} mm sous le dessus")
     if v > 1e-3: ok = False
+    # tag dans le bon sens : pile (centre tag (2,9 ; 4,0), Ø 4,8, 1,4 mm + 0,4 de languettes) en X = 39,6 - x, Y = 4 + y ;
+    # partout ailleurs, composants de 0,8 mm au plus sous la face
+    pile = (39.6 - 2.9, 4.0 + 4.0)
+    def tag(pile_xy, z):
+        return (pave(x0, x1, y0, y1, z, z + 0.2).union(cyl(4.8, z - 1.8, z, *pile_xy))
+                .union(pave(x0 + 0.6, x1 - 0.6, y0 + 0.6, y1 - 0.6, z - 0.8, z)))
+    v = volume(c.intersect(tag(pile, zr)))
+    print(f"tag dans le bon sens posé sur le rebord : touche le couvercle sur {v:.3f} mm3 (seule sa face doit porter)")
+    if v > 1e-3: ok = False
+    p = presse_tag()
+    v1 = volume(p.intersect(c)); v2 = volume(p.intersect(tag(pile, zr)))
+    print(f"poussoir en place : touche le couvercle sur {v1:.3f} mm3, le tag sur {v2:.3f} mm3 (il se pose sur son dos)")
+    if v1 > 1e-3 or v2 > 1e-3: ok = False
     # le tag, posé au fond du jeu dans un sens ou l'autre, garde chaque pointe dans sa pastille de 0,9 mm
     pire = JEU_TAG * 2 ** 0.5
     print(f"tag poussé dans un coin du puits : décalé de {pire:.2f} mm au plus (pastilles du tag : rayon 0,45 mm)")
@@ -201,7 +251,8 @@ if __name__ == "__main__":
     print("Boîtier de la platine de programmation :", "conforme" if bon else "NON CONFORME")
     if "--verifier" not in sys.argv and bon:
         retourne = c.rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, Z_HAUT))      # couvercle imprimé à l'envers, dessus sur le plateau
-        for nom, s in (("fond", f), ("couvercle", retourne)):
+        poussoir = presse_tag().rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, Z_HAUT + 4.0))   # tête sur le plateau
+        for nom, s in (("fond", f), ("couvercle", retourne), ("presse_tag", poussoir)):
             cq.exporters.export(s, os.path.join(ICI, f"{nom}.stl"), tolerance=0.02, angularTolerance=0.1)
             cq.exporters.export(s, os.path.join(ICI, f"{nom}.step"))
         vues(f, c, os.path.join(ICI, "boitier.png"))
