@@ -261,6 +261,8 @@ Elle ne porte pas de microcontrôleur, donc pas de firmware :
 touchaient leurs vias de masse que par un point (bord de la pastille tangent au cercle de la via). La liaison risquait de ne
 pas exister sur la carte fabriquée. En rev2.1, un pont de cuivre de 0,5 mm les relie.
 
+**Boîtier imprimé** : `boitier/` (fond, couvercle avec puits qui place le tag sur les pointes).
+
 **J2 en miroir (rev2, rev2.1 et rev3, constaté le 13 décembre 2026)** : sur la carte, la broche 2 (SWDIO) est en dessous
 de la broche 1 et la broche 3 à sa droite (vue de dessus, Y vers le haut) : 1 (31,46 ; 23,6), 2 (31,46 ; 20,4),
 3 (32,73 ; 23,6). Le brochage Cortex vu de dessus place la broche 2 à droite de la broche 1 et la 3 en dessous : notre
