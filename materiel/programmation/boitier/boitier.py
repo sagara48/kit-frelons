@@ -43,7 +43,8 @@ MESURE = {"DIO": (22.3, 8.0), "CLK": (22.3, 10.54), "GND": (22.3, 13.08), "3V1":
 D_SONDE = 1.8
 USB = (15.0, 9.4, 3.6)           # centre Y, largeur, hauteur de la prise (bouche au bord X = 0)
 FICHE_USB = (12.6, 7.0)          # surmoulage de la fiche : passe dans la paroi
-J2 = (34.0, 22.0, 14.0, 7.6)     # centre, ouverture pour la fiche Cortex 10 points
+J2 = (34.0, 22.0, 11.4, 3.4)     # centre, ouverture : fiche de la nappe 11 x 3 mm (mesuree) + 0,2 de jeu par cote
+ERGOT = (2.4, 1.2, -1)           # encoche de l'ergot (2 x 1 mm mesure, + jeu) au milieu du grand cote ; -1 = cote des pointes (Y bas), +1 = cote du bord
 LED = (14.0, 28.0, 2.6)
 # Appui du tag : le tag se pose face (composants) vers le bas sur un rebord a S_TAG au-dessus de la carte, ce qui fixe
 # l'enfoncement des pointes a ENFONCE. Le rebord fait le tour du puits sauf sous la pile (bout X >= PILE_X, pile et
@@ -57,7 +58,7 @@ PILE_DESSUS = (44.0, 9.0)        # pile gravee a cote du puits, du cote ou elle 
 ELASTIQUE = (7.0, 3.0)           # bande elastique le long de X : centre Y, largeur
 BROCHE1_J2 = (31.46, 22.635)   # broche 1 (VTref) : rangée des impaires, côté des vias de masse, à gauche ; point de sérigraphie en (30,4 ; 25,3)
 COMPOSANTS = {                   # emprise (x0, x1, y0, y1) et hauteur, pour le contrôle des collisions
-    "J1": (1.0, 7.5, 9.6, 20.4, 3.3), "J2": (31.0, 37.0, 19.1, 24.9, 6.0), "U1": (15.5, 18.5, 19.5, 22.5, 1.2),
+    "J1": (1.0, 7.5, 9.6, 20.4, 3.3), "J2": (30.8, 37.2, 20.3, 23.7, 1.5), "J2 broches": (31.1, 36.9, 21.2, 22.8, 6.0), "U1": (15.5, 18.5, 19.5, 22.5, 1.2),
     "D1": (9.5, 12.5, 19.5, 22.5, 1.2), "C1": (13.3, 14.7, 24.0, 25.9, 1.3), "C2": (17.3, 18.6, 16.6, 18.4, 1.3),
     "R6": (9.5, 11.5, 13.2, 14.3, 0.6), "R7": (9.5, 11.5, 16.2, 17.3, 0.6), "R5": (9.0, 11.0, 27.4, 28.6, 0.6),
     "LED1": (13.0, 15.0, 27.4, 28.6, 0.9),
@@ -93,6 +94,27 @@ def ouverture_usb(z0, z1):
     zc = Z_DESSUS + h / 2 - 0.3
     bouche = pave(EX0 - 1, X0 + 0.01, yc - FICHE_USB[0] / 2, yc + FICHE_USB[0] / 2, zc - FICHE_USB[1] / 2, zc + FICHE_USB[1] / 2)
     return bouche.intersect(pave(EX0 - 2, X0 + 1, EY0 - 1, EY1 + 1, z0, z1))
+
+
+def ouverture_nappe(z0, z1):
+    """fiche de la nappe J-Link + encoche de son ergot : la fiche n'entre que dans un sens"""
+    xc, yc, w, h = J2; le, pe, cote = ERGOT
+    o = arrondi(xc - w / 2, xc + w / 2, yc - h / 2, yc + h / 2, z0, z1, 0.3)
+    ye = yc + cote * (h / 2 + pe / 2)
+    return o.union(pave(xc - le / 2, xc + le / 2, ye - pe / 2 - 0.3, ye + pe / 2 + 0.3, z0, z1).intersect(
+        pave(xc - le / 2, xc + le / 2, min(yc, ye - pe / 2), max(yc, ye + pe / 2), z0, z1)))
+
+
+def essai_nappe():
+    """plaque d'essai de 1,4 mm : la même ouverture, à poser sur J2 pour vérifier l'ajustement et le sens de la fiche ;
+    la flèche gravée montre le côté des pointes, le triangle la broche 1"""
+    xc, yc, w, h = J2
+    p = arrondi(xc - w / 2 - 4, xc + w / 2 + 4, yc - h / 2 - 4.5, yc + h / 2 + 4.5, 0, 1.4, 1.5)
+    p = p.cut(ouverture_nappe(-1, 3))
+    x1b = BROCHE1_J2[0]; bord = yc + h / 2
+    p = p.cut(W().workplane(offset=1.0).polyline([(x1b - 1.0, bord + 2.4), (x1b + 1.0, bord + 2.4), (x1b, bord + 0.8)]).close().extrude(1.0))
+    p = p.cut(W().workplane(offset=1.0).center(xc + 3.0, yc - h / 2 - 2.6).text("pointes", 1.6, 1.0, halign="left", valign="center", kind="bold"))
+    return p
 
 
 def fond():
@@ -148,7 +170,7 @@ def couvercle():
     for x, y in MESURE.values():
         c = c.cut(cyl(D_SONDE, Z_DESSUS - 1, Z_HAUT + 1, x, y))
     xc, yc, w, h = J2
-    c = c.cut(arrondi(xc - w / 2, xc + w / 2, yc - h / 2, yc + h / 2, Z_DESSUS - 1, Z_HAUT + 1, 1.0))
+    c = c.cut(ouverture_nappe(Z_DESSUS - 1, Z_HAUT + 1))
     c = c.cut(cyl(LED[2], Z_DESSUS - 1, Z_HAUT + 1, LED[0], LED[1]))
     # sens de la nappe : triangle pointé sur la broche 1 de J2 (fil rouge de la nappe), gravé au bord de l'ouverture
     x1b, y1b = BROCHE1_J2; bord = yc + h / 2
@@ -207,6 +229,12 @@ def verifier(f, c):
     x1b, y1b = BROCHE1_J2; v = volume(c.intersect(pave(x1b - 1.0, x1b + 1.0, J2[1] + J2[3] / 2 + 0.6, J2[1] + J2[3] / 2 + 2.2, Z_HAUT - 0.5, Z_HAUT)))
     print(f"repère de la broche 1 de J2 gravé au-dessus de X = {x1b} mm ({v:.2f} mm3 retirés)")
     if v < 0.3: ok = False; print("  ERREUR : repère de la broche 1 absent")
+    xc, yc, w, h = J2; le, pe, cote = ERGOT
+    fiche = lambda s: pave(xc - 5.5, xc + 5.5, yc - 1.5, yc + 1.5, Z_DESSUS + 1.6, Z_HAUT + 2).union(
+        pave(xc - 1.0, xc + 1.0, yc + s * 1.5 - (s < 0) * 1.0, yc + s * 1.5 + (s > 0) * 1.0, Z_DESSUS + 1.6, Z_HAUT + 2))
+    v_bon, v_mauvais = volume(c.intersect(fiche(cote))), volume(c.intersect(fiche(-cote)))
+    print(f"fiche de la nappe (11 × 3 mm, ergot 2 × 1 mm) : dans le bon sens {v_bon:.3f} mm3 contre le couvercle, retournée {v_mauvais:.2f} mm3")
+    if v_bon > 1e-3 or v_mauvais < 1.0: ok = False; print("  ERREUR : détrompeur de la nappe")
     print(f"hauteurs : fond {Z_DESSUS:.1f} mm, couvercle {Z_HAUT - Z_DESSUS:.1f} mm, boîtier {EX1 - EX0:.1f} × {EY1 - EY0:.1f} × {Z_HAUT:.1f} mm ; "
           f"vis M2 × 10 : {Z_HAUT - 0.6 - 10:.1f} mm, fond du trou à 0,8 mm")
     if Z_HAUT - 0.6 - 10 < 0.8: ok = False; print("  ERREUR : vis trop longue")
@@ -252,7 +280,7 @@ if __name__ == "__main__":
     if "--verifier" not in sys.argv and bon:
         retourne = c.rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, Z_HAUT))      # couvercle imprimé à l'envers, dessus sur le plateau
         poussoir = presse_tag().rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, Z_HAUT + 4.0))   # tête sur le plateau
-        for nom, s in (("fond", f), ("couvercle", retourne), ("presse_tag", poussoir)):
+        for nom, s in (("fond", f), ("couvercle", retourne), ("presse_tag", poussoir), ("essai_nappe", essai_nappe())):
             cq.exporters.export(s, os.path.join(ICI, f"{nom}.stl"), tolerance=0.02, angularTolerance=0.1)
             cq.exporters.export(s, os.path.join(ICI, f"{nom}.step"))
         vues(f, c, os.path.join(ICI, "boitier.png"))

@@ -8,6 +8,7 @@ Trois pièces à imprimer, pour les cartes rev2, rev2.1 et rev3 (même contour, 
 | `fond.stl`, `fond.step` | fond : la carte repose sur quatre colonnes et sur un appui sous les pointes |
 | `couvercle.stl`, `couvercle.step` | couvercle, retourné pour l'impression (dessus sur le plateau) |
 | `presse_tag.stl`, `presse_tag.step` | poussoir qui appuie le tag sur les pointes, tenu par un élastique |
+| `essai_nappe.stl` | plaque d'essai de 1,4 mm avec la seule ouverture de la nappe : ajustement et sens de la fiche |
 | `boitier.png` | plan vu de dessus des deux pièces |
 | `boitier.py` | source paramétrée (CadQuery) et contrôles |
 
@@ -23,8 +24,10 @@ Boîtier 50 × 34 × 11,6 mm. Le couvercle porte :
   contre les pointes, batterie du côté droit ; le jeu de 0,15 mm le garde à 0,21 mm au plus de sa place, et ses
   pastilles font 0,9 mm. Une encoche sur le bord permet de le reprendre ;
 - l'ouverture de la nappe J-Link au-dessus de J2, avec un triangle gravé au-dessus de la broche 1 et « fil rouge = 1 » :
-  le fil rouge de la nappe va du côté du triangle (broche 1 = VTref), l'ergot de la fiche tourné vers les pointes
-  (sens vérifié sur la nappe du J-Link le 13 décembre 2026) ; le passage de la fiche USB-C, un trou pour la LED ;
+  le fil rouge de la nappe va du côté du triangle (broche 1 = VTref). L'ouverture est ajustée à la fiche mesurée
+  (11 × 3 mm, ergot de 2 × 1 mm) avec une encoche pour l'ergot côté pointes : la fiche n'entre que dans un sens.
+  **Sens de l'ergot encore à confirmer** : poser `essai_nappe.stl` sur J2, brancher la nappe et lire VTref dans
+  J-Link Commander (environ 3,0 V). Si elle ne passe que dans le mauvais sens, mettre `ERGOT` à +1 dans le script ; le passage de la fiche USB-C, un trou pour la LED ;
 - un trou de 1,8 mm sur chaque point de mesure (DIO, CLK, GND, 3V1, gravés à côté) pour la pointe du multimètre.
 
 ## Programmer sans tenir le tag
