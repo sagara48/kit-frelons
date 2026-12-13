@@ -263,6 +263,22 @@ pas exister sur la carte fabriquée. En rev2.1, un pont de cuivre de 0,5 mm les 
 
 **Boîtier imprimé** : `boitier/` (fond, couvercle avec puits qui place le tag sur les pointes).
 
+**J2 en miroir (rev2, rev2.1 et rev3, constaté le 13 décembre 2026)** : sur la carte, la broche 2 (SWDIO) est en dessous
+de la broche 1 et la broche 3 à sa droite (vue de dessus, Y vers le haut) : 1 (31,46 ; 23,6), 2 (31,46 ; 20,4),
+3 (32,73 ; 23,6). Le brochage Cortex vu de dessus place la broche 2 à droite de la broche 1 et la 3 en dessous : notre
+empreinte en est l'image dans un miroir, et aucun sens de la fiche ne met la broche 1 de la sonde sur notre broche 1.
+Symptôme : VTref à 0 V dans les deux sens (la broche 1 de la sonde tombe sur SWDIO, ou sur une masse). Contournement
+sur la carte livrée : programmer par les quatre points de mesure (3V1 = VTref, GND, DIO = SWDIO, CLK = SWCLK), au
+pas de 2,54 mm, avec une barrette de 4 broches soudée dans ces trous.
+
+**Corrigé en rev2.2** (`gerber_rev2.2/`, produite par `outils/prog_rev22.py` depuis la rev2.1, `rev2.2_avant_apres.png`) :
+les deux rangées de signaux sont échangées. Rangée du bas (Y = 20,4) : 1 VTref (3V1), 3, 5, 9 GND, 7 libre ; rangée du
+haut (Y = 23,6) : 2 SWDIO, 4 SWCLK, 6, 8, 10 libres. Le 3V1 descend par X = 30,4 ; DIO et CLK passent sous la carte
+entre deux paires de vias ; les masses du bas sont reliées par une piste et une via vers le plan ; les vias qui mettaient
+les broches 6 et 10 à la masse sont supprimées ; point de la broche 1 en bas à gauche. Même placement de J2, même
+liste de pièces. `brochages_cartes.py` décrit maintenant le connecteur vu de dessus (impaires en bas, 1 à gauche) :
+il signale « MIROIR » sur la rev2 et la rev2.1 (écart connu) et « OK » sur la rev2.2.
+
 **Carte livrée en rev2** (`rev2_verification.png`) : vérifier au multimètre la continuité entre les broches 3, 5 et 9 de J2 et la
 masse. Si elle manque, faire une goutte de soudure entre chaque pastille et sa via.
 
@@ -622,6 +638,18 @@ réponse proposée « Accept that the characters will be blurry and illegible »
   redessiner un par un, pour une carte de plus à faire relire.
 - Les trois autres cartes en fabrication auront la même question, avec la même réponse.
 - Pour une prochaine carte : `pcblib.text` avec `size` de 1,1 au moins (majuscule = 0,73 × `size`, trait = 0,2 × `size`).
+
+**12 décembre 2026 : photos de la première nacelle montée** (T-3FR10W1173826A, huit photos du 11 décembre, avant la
+soudure à la main). Photo de dessus redressée sur les trois trous de fixation (`photo_montage.py nacelle … --reperes`),
+puis chaque pièce relue sur l'image d'origine : tout est en place et dans le bon sens.
+- LED1 : cathode sur la pastille loin de R9 (repère vert de la pièce de ce côté) ; PCBWay a marqué « K » et « A » au
+  même endroit. U2 (TP4056) : broche 1 au point de sérigraphie, R3 sur PROG.
+- U7 (E22) : son IPEX est à côté de la pastille d'antenne, la seule de la colonne gauche du bas qui n'est reliée à
+  rien (cuivre relu : (66,00 ; 29,27)). Les sept signaux du haut vont bien vers U1.
+- U5 (ATGM336H) : point du module au point de sérigraphie ; sa broche RF (11) est à Y = 12,7 mm, en face de J2.
+- U6 (SOT-23-5) : trois pattes vers le bas ; Q2 (SOT-23) : une patte en haut, deux en bas ; U1, J1, J2, J4 en place.
+- Dessous : C10, C11, R4, R5, C5 posés. SW1 non monté, comme convenu.
+- Réponse préparée : `nacelle/pcbway/mail_2026-12-12.txt`.
 
 ## Sens des LED (question de PCBWay du 10 décembre 2026 sur la nacelle)
 
