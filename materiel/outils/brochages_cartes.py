@@ -143,6 +143,13 @@ def prog2(C): prog(C, gnd_j2=False)
 @carte("Platine de programmation (rev2.1)", "programmation/gerber_rev2.1/prog", "programmation/prog_CPL_PCBWAY.csv")
 def prog21(C): prog(C)
 
+# J2 en miroir en rev2 et rev2.1 (constate le 13 decembre 2026, BROCHAGE.md) ; rev2.2 : rangees de signaux echangees
+# (prog_rev22.py). Modele CORTEX10 vu de dessus : impaires sur la rangee du bas, broche 1 a gauche.
+CONNUS.update({("Platine de programmation (rev2 livree)", "J2"): "MIROIR", ("Platine de programmation (rev2.1)", "J2"): "MIROIR"})
+
+@carte("Platine de programmation (rev2.2)", "programmation/gerber_rev2.2/prog", "programmation/prog_CPL_PCBWAY.csv")
+def prog22(C): prog(C)
+
 @carte("Voie", "toit_voie/gerber/toit_voie", "toit_voie/toit_voie_CPL_PCBWAY.csv")
 def voie(C):
     C.controler("U1", "E73", E73_ALIM)
