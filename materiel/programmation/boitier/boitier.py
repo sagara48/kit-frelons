@@ -56,7 +56,8 @@ REBORD = (0.5, 1.0)              # largeur sous le bord du tag, epaisseur
 PILE_X, POINTES_X = 34.0, 31.0   # le rebord s'arrete a X = 34 (pile, tag x < 5,6) et a X = 31 cote Y bas (pointes)
 PILE_DESSUS = (44.0, 9.0)        # pile gravee a cote du puits, du cote ou elle doit aller
 ELASTIQUE = (7.0, 3.0)           # bande elastique le long de X : centre Y, largeur
-BROCHE1_J2 = (31.46, 22.635)   # broche 1 (VTref) : rangée des impaires, côté des vias de masse, à gauche ; point de sérigraphie en (30,4 ; 25,3)
+BROCHE1_J2 = (31.46, 21.365)   # broche 1 (VTref) en rev2.2 : rangée des impaires, côté des pointes, à gauche (point de sérigraphie en (30,4 ; 18,6))
+D_FIL = 2.2                      # couvercle rev2 : passage des 4 fils soudés dans les points de mesure (isolant de 1,6 mm au plus)
 COMPOSANTS = {                   # emprise (x0, x1, y0, y1) et hauteur, pour le contrôle des collisions
     "J1": (1.0, 7.5, 9.6, 20.4, 3.3), "J2": (30.8, 37.2, 20.3, 23.7, 1.5), "J2 broches": (31.1, 36.9, 21.2, 22.8, 6.0), "U1": (15.5, 18.5, 19.5, 22.5, 1.2),
     "D1": (9.5, 12.5, 19.5, 22.5, 1.2), "C1": (13.3, 14.7, 24.0, 25.9, 1.3), "C2": (17.3, 18.6, 16.6, 18.4, 1.3),
@@ -111,8 +112,8 @@ def essai_nappe():
     xc, yc, w, h = J2
     p = arrondi(xc - w / 2 - 4, xc + w / 2 + 4, yc - h / 2 - 4.5, yc + h / 2 + 4.5, 0, 1.4, 1.5)
     p = p.cut(ouverture_nappe(-1, 3))
-    x1b = BROCHE1_J2[0]; bord = yc + h / 2
-    p = p.cut(W().workplane(offset=1.0).polyline([(x1b - 1.0, bord + 2.4), (x1b + 1.0, bord + 2.4), (x1b, bord + 0.8)]).close().extrude(1.0))
+    x1b = BROCHE1_J2[0]; bord = yc - h / 2
+    p = p.cut(W().workplane(offset=1.0).polyline([(x1b - 1.0, bord - 2.4), (x1b + 1.0, bord - 2.4), (x1b, bord - 0.8)]).close().extrude(1.0))
     p = p.cut(W().workplane(offset=1.0).center(xc + 3.0, yc - h / 2 - 2.6).text("pointes", 1.6, 1.0, halign="left", valign="center", kind="bold"))
     return p
 
@@ -141,7 +142,8 @@ def presse_tag():
     return p.cut(pave(x0 - 3, x1 + 3, yb - wb / 2, yb + wb / 2, Z_HAUT + 3.2, Z_HAUT + 5))
 
 
-def couvercle():
+def couvercle(variante="rev2.2"):
+    """variante « rev2.2 » : nappe sur J2 ; « rev2 » (J2 en miroir) : quatre fils soudés dans les points de mesure"""
     c = arrondi(EX0, EX1, EY0, EY1, Z_DESSUS, Z_HAUT, R + PAROI)
     c = c.cut(arrondi(X0, X1, Y0, Y1, Z_DESSUS - 1, Z_PLAFOND, R + JEU))
     for x, y in TROUS:
@@ -168,15 +170,15 @@ def couvercle():
     for xa, xb in ((EX0 - 1, EX0 + 0.8), (EX1 - 0.8, EX1 + 1)):                             # crans pour l'elastique sur les deux bouts
         c = c.cut(pave(xa, xb, yb - wb / 2, yb + wb / 2, Z_HAUT - 0.8, Z_HAUT + 1))
     for x, y in MESURE.values():
-        c = c.cut(cyl(D_SONDE, Z_DESSUS - 1, Z_HAUT + 1, x, y))
+        c = c.cut(cyl(D_FIL if variante == "rev2" else D_SONDE, Z_DESSUS - 1, Z_HAUT + 1, x, y))
     xc, yc, w, h = J2
     c = c.cut(ouverture_nappe(Z_DESSUS - 1, Z_HAUT + 1))
     c = c.cut(cyl(LED[2], Z_DESSUS - 1, Z_HAUT + 1, LED[0], LED[1]))
     # sens de la nappe : triangle pointé sur la broche 1 de J2 (fil rouge de la nappe), gravé au bord de l'ouverture
-    x1b, y1b = BROCHE1_J2; bord = yc + h / 2
-    tri = (W().workplane(offset=Z_HAUT - 0.5).polyline([(x1b - 1.0, bord + 2.2), (x1b + 1.0, bord + 2.2), (x1b, bord + 0.6)]).close().extrude(1.0))
-    c = c.cut(tri)
-    c = c.cut(W().workplane(offset=Z_HAUT - 0.4).center(x1b - 1.5, bord + 1.5).text("fil rouge = 1", 1.7, 1.0, halign="right", valign="center", kind="bold"))
+    x1b, y1b = BROCHE1_J2; bord = yc - h / 2
+    tri = (W().workplane(offset=Z_HAUT - 0.5).polyline([(x1b - 1.0, bord - 2.2), (x1b + 1.0, bord - 2.2), (x1b, bord - 0.6)]).close().extrude(1.0))
+    if variante != "rev2": c = c.cut(tri)
+    if variante != "rev2": c = c.cut(W().workplane(offset=Z_HAUT - 0.4).center(x1b - 1.5, bord - 1.5).text("fil rouge = 1", 1.7, 1.0, halign="right", valign="center", kind="bold"))
     c = c.cut(ouverture_usb(Z_DESSUS - 0.01, Z_HAUT + 1))
     for nom, (x, y) in MESURE.items():                                                     # inscriptions gravées
         t = (W().workplane(offset=Z_HAUT - 0.4).center(x - 1.5, y).text(nom, 1.8, 1.0, halign="right", valign="center", kind="bold"))
@@ -226,8 +228,8 @@ def verifier(f, c):
     for x, y in MESURE.values():
         v = volume(c.intersect(cyl(D_SONDE - 0.2, Z_DESSUS, Z_HAUT + 1, x, y)))
         if v > 1e-3: ok = False; print("  ERREUR : point de mesure inaccessible")
-    x1b, y1b = BROCHE1_J2; v = volume(c.intersect(pave(x1b - 1.0, x1b + 1.0, J2[1] + J2[3] / 2 + 0.6, J2[1] + J2[3] / 2 + 2.2, Z_HAUT - 0.5, Z_HAUT)))
-    print(f"repère de la broche 1 de J2 gravé au-dessus de X = {x1b} mm ({v:.2f} mm3 retirés)")
+    x1b, y1b = BROCHE1_J2; v = volume(c.intersect(pave(x1b - 1.0, x1b + 1.0, J2[1] - J2[3] / 2 - 2.2, J2[1] - J2[3] / 2 - 0.6, Z_HAUT - 0.5, Z_HAUT)))
+    print(f"repère de la broche 1 de J2 gravé sous l'ouverture, en X = {x1b} mm ({v:.2f} mm3 retirés)")
     if v < 0.3: ok = False; print("  ERREUR : repère de la broche 1 absent")
     xc, yc, w, h = J2; le, pe, cote = ERGOT
     fiche = lambda s: pave(xc - 5.5, xc + 5.5, yc - 1.5, yc + 1.5, Z_DESSUS + 1.6, Z_HAUT + 2).union(
@@ -274,15 +276,23 @@ def vues(f, c, chemin):
 
 
 if __name__ == "__main__":
-    f, c = fond(), couvercle()
+    f, c, c2 = fond(), couvercle(), couvercle("rev2")
     bon = verifier(f, c)
+    # couvercle rev2 : un fil de 1,6 mm (isolant) monte de chaque point de mesure
+    fils = None
+    for x, y in MESURE.values():
+        fils = cyl(1.6, Z_DESSUS, Z_HAUT + 10, x, y) if fils is None else fils.union(cyl(1.6, Z_DESSUS, Z_HAUT + 10, x, y))
+    v = c2.intersect(fils).val().Volume(); v2 = c2.intersect(f).val().Volume()
+    print(f"couvercle rev2 : les quatre fils touchent le couvercle sur {v:.3f} mm3 ; fond et couvercle {v2:.3f} mm3")
+    if v > 1e-3 or v2 > 1e-3: bon = False
     print("Boîtier de la platine de programmation :", "conforme" if bon else "NON CONFORME")
     if "--verifier" not in sys.argv and bon:
         retourne = c.rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, Z_HAUT))      # couvercle imprimé à l'envers, dessus sur le plateau
         poussoir = presse_tag().rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, Z_HAUT + 4.0))   # tête sur le plateau
-        for nom, s in (("fond", f), ("couvercle", retourne), ("presse_tag", poussoir), ("essai_nappe", essai_nappe())):
+        retourne2 = c2.rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, Z_HAUT))
+        for nom, s in (("fond", f), ("couvercle", retourne), ("couvercle_rev2", retourne2), ("presse_tag", poussoir), ("essai_nappe", essai_nappe())):
             cq.exporters.export(s, os.path.join(ICI, f"{nom}.stl"), tolerance=0.02, angularTolerance=0.1)
             cq.exporters.export(s, os.path.join(ICI, f"{nom}.step"))
-        vues(f, c, os.path.join(ICI, "boitier.png"))
+        vues(f, c, os.path.join(ICI, "boitier.png")); vues(f, c2, os.path.join(ICI, "boitier_rev2.png"))
         print("STL, STEP et vues écrits")
     sys.exit(0 if bon else 1)
