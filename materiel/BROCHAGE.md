@@ -794,3 +794,7 @@ l'écran (16 formes) ont une sérigraphie de dessous.
 
 Les trois contrôles tournent dans la CI « Matériel » (`ecarts_cuivre.py --verifier`, `largeur_pistes.py --verifier`,
 `microruban.py --verifier`).
+
+**14 décembre 2026, hauteur des textes de sérigraphie** : PCBWay signale des textes de moins de 0,8 mm (« U6 LDO »,
+« IPEX -> antenne emaj », « U10 ATGM336H », « R10 R11 2k2 », « 18650 »). Réponse 1 : les accepter tels quels, flous ou
+incomplets ; ce ne sont que des notes, aucun repère de sens n'est en cause (`toit_chef/pcbway/mail_2026-12-14.txt`).
