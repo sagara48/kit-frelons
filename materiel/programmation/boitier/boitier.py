@@ -57,7 +57,8 @@ PILE_X, POINTES_X = 34.0, 31.0   # le rebord s'arrete a X = 34 (pile, tag x < 5,
 PILE_DESSUS = (44.0, 9.0)        # pile gravee a cote du puits, du cote ou elle doit aller
 ELASTIQUE = (7.0, 3.0)           # bande elastique le long de X : centre Y, largeur
 BROCHE1_J2 = (31.46, 21.365)   # broche 1 (VTref) en rev2.2 : rangée des impaires, côté des pointes, à gauche (point de sérigraphie en (30,4 ; 18,6))
-BARRETTE = (20.9, 23.6, 6.6, 17.0)   # couvercle rev2 : fente pour une barrette 1 x 4 au pas de 2,54 (points de mesure) et ses fiches Dupont
+BARRETTE = (2.5, 6.0, 1.2)       # couvercle rev2 : barrette 1 x 4 (corps 2,5 mm, broches 6 mm au-dessus) ; trous de 1,2 mm pour les broches
+ETRIER = (2.0, 2.5, 0.6)         # étrier d'appui : épaisseur des bras, du dos ; précontrainte sur le poussoir
 COMPOSANTS = {                   # emprise (x0, x1, y0, y1) et hauteur, pour le contrôle des collisions
     "J1": (1.0, 7.5, 9.6, 20.4, 3.3), "J2": (30.8, 37.2, 20.3, 23.7, 1.5), "J2 broches": (31.1, 36.9, 21.2, 22.8, 6.0), "U1": (15.5, 18.5, 19.5, 22.5, 1.2),
     "D1": (9.5, 12.5, 19.5, 22.5, 1.2), "C1": (13.3, 14.7, 24.0, 25.9, 1.3), "C2": (17.3, 18.6, 16.6, 18.4, 1.3),
@@ -142,10 +143,25 @@ def presse_tag():
     return p.cut(pave(x0 - 3, x1 + 3, yb - wb / 2, yb + wb / 2, Z_HAUT + 3.2, Z_HAUT + 5))
 
 
+def etrier():
+    """étrier d'appui : glissé depuis le bout droit du boîtier, il prend le fond par-dessous (sa semelle rentre dans la
+    gorge) et appuie sur le poussoir par la gorge de celui-ci, avec une précontrainte de 0,6 mm ; il remplace l'élastique.
+    Bout du bras du haut biseauté pour monter sur le poussoir."""
+    yb, wb = ELASTIQUE; e, d, pre = ETRIER; w = wb - 0.2; y0e, y1e = yb - w / 2, yb + w / 2
+    x0 = TAG[0] + 2.0
+    z_bras = Z_HAUT + 4.0 - 0.8 - pre
+    dos = pave(EX1 + 0.2, EX1 + 0.2 + d, y0e, y1e, -e, z_bras + e)
+    bas = pave(EX0 - 1.0, EX1 + 0.2 + d, y0e, y1e, -e, 0).union(pave(EX0 - 1.0, EX1 + 0.2, y0e + 0.3, y1e - 0.3, -0.01, 0.6))
+    haut = pave(x0, EX1 + 0.2 + d, y0e, y1e, z_bras, z_bras + e)
+    biseau = W().polyline([(x0 - 0.01, z_bras - 0.01), (x0 + 2.0, z_bras - 0.01), (x0 - 0.01, z_bras + 1.0)]).close().extrude(w + 2)
+    biseau = biseau.rotate((0, 0, 0), (1, 0, 0), 90).translate((0, y1e + 1, 0))
+    return dos.union(bas).union(haut).cut(biseau)
+
+
 def couvercle(variante="rev2.2"):
-    """variante « rev2.2 » : nappe sur J2 ; « rev2 » (J2 en miroir) : barrette de 4 broches dans les points de mesure,
-    fiches Dupont par une fente ; la fente rejoint le puits du tag au-dessus de Y = 6,6, le bord gauche du puits reste
-    en dessous et suffit à placer le tag"""
+    """variante « rev2.2 » : nappe sur J2 ; « rev2 » (J2 en miroir) : barrette de 4 broches dans les points de mesure ; son
+    corps reste sous le couvercle, ses broches traversent le dessus et les fiches Dupont se posent dessus : le puits du
+    tag garde ses quatre bords"""
     c = arrondi(EX0, EX1, EY0, EY1, Z_DESSUS, Z_HAUT, R + PAROI)
     c = c.cut(arrondi(X0, X1, Y0, Y1, Z_DESSUS - 1, Z_PLAFOND, R + JEU))
     for x, y in TROUS:
@@ -172,7 +188,10 @@ def couvercle(variante="rev2.2"):
     for xa, xb in ((EX0 - 1, EX0 + 0.8), (EX1 - 0.8, EX1 + 1)):                             # crans pour l'elastique sur les deux bouts
         c = c.cut(pave(xa, xb, yb - wb / 2, yb + wb / 2, Z_HAUT - 0.8, Z_HAUT + 1))
     if variante == "rev2":
-        c = c.cut(pave(BARRETTE[0], BARRETTE[1], BARRETTE[2], BARRETTE[3], Z_DESSUS - 1, Z_HAUT + 1))
+        x22 = MESURE["DIO"][0]
+        c = c.cut(pave(x22 - 1.4, x22 + 1.4, MESURE["DIO"][1] - 1.4, MESURE["3V1"][1] + 1.4, Z_DESSUS - 1, Z_DESSUS + BARRETTE[0] + 0.3))   # corps
+        for x, y in MESURE.values():
+            c = c.cut(cyl(BARRETTE[2], Z_DESSUS - 1, Z_HAUT + 1, x, y))
     else:
         for x, y in MESURE.values():
             c = c.cut(cyl(D_SONDE, Z_DESSUS - 1, Z_HAUT + 1, x, y))
@@ -186,7 +205,7 @@ def couvercle(variante="rev2.2"):
     if variante != "rev2": c = c.cut(W().workplane(offset=Z_HAUT - 0.4).center(x1b - 1.5, bord - 1.5).text("fil rouge = 1", 1.7, 1.0, halign="right", valign="center", kind="bold"))
     c = c.cut(ouverture_usb(Z_DESSUS - 0.01, Z_HAUT + 1))
     for nom, (x, y) in MESURE.items():                                                     # inscriptions gravées
-        t = (W().workplane(offset=Z_HAUT - 0.4).center(x - (2.2 if variante == "rev2" else 1.5), y).text(nom, 1.8, 1.0, halign="right", valign="center", kind="bold"))
+        t = (W().workplane(offset=Z_HAUT - 0.4).center(x - 1.5, y).text(nom, 1.8, 1.0, halign="right", valign="center", kind="bold"))
         c = c.cut(t)
     return c
 
@@ -283,21 +302,33 @@ def vues(f, c, chemin):
 if __name__ == "__main__":
     f, c, c2 = fond(), couvercle(), couvercle("rev2")
     bon = verifier(f, c)
-    # couvercle rev2 : barrette 1 x 4 (corps 2,54 x 10,16 x 2,5 mm) et fiches Dupont (2,54 de côté) au-dessus
+    # couvercle rev2 : corps de la barrette sous le couvercle, broches au travers, puits entier
     x22 = MESURE["DIO"][0]
-    fils = pave(x22 - 1.27, x22 + 1.27, MESURE["DIO"][1] - 1.27, MESURE["3V1"][1] + 1.27, Z_DESSUS, Z_HAUT + 10)
-    v = c2.intersect(fils).val().Volume(); v2 = c2.intersect(f).val().Volume()
-    x0, x1, y0, y1 = TAG; garde = c2.intersect(pave(x0 - JEU_TAG - 0.3, x0 - JEU_TAG, y0, BARRETTE[2], Z_PLAFOND, Z_HAUT)).val().Volume()
-    print(f"couvercle rev2 : barrette et fiches touchent le couvercle sur {v:.3f} mm3 ; fond et couvercle {v2:.3f} mm3 ; "
-          f"bord gauche du puits gardé de Y = {y0} à {BARRETTE[2]} ({garde:.2f} mm3)")
-    if garde < 0.3: bon = False
+    corps = pave(x22 - 1.27, x22 + 1.27, MESURE["DIO"][1] - 1.27, MESURE["3V1"][1] + 1.27, Z_DESSUS, Z_DESSUS + BARRETTE[0])
+    broches = None
+    for x, y in MESURE.values():
+        b_ = pave(x - 0.32, x + 0.32, y - 0.32, y + 0.32, Z_DESSUS, Z_DESSUS + BARRETTE[0] + BARRETTE[1])
+        broches = b_ if broches is None else broches.union(b_)
+    v = c2.intersect(corps.union(broches)).val().Volume(); v2 = c2.intersect(f).val().Volume()
+    sort = Z_DESSUS + BARRETTE[0] + BARRETTE[1] - Z_HAUT
+    x0, x1, y0, y1 = TAG; v3 = c2.intersect(pave(x0, x1, y0, y1, Z_DESSUS + S_TAG + 0.001, Z_HAUT)).val().Volume()
+    garde = c2.intersect(pave(x0 - JEU_TAG - 0.3, x0 - JEU_TAG, y0, y1, Z_PLAFOND, Z_HAUT)).val().Volume()
+    print(f"couvercle rev2 : la barrette touche le couvercle sur {v:.3f} mm3, ses broches dépassent de {sort:.1f} mm pour les fiches Dupont ; "
+          f"fond et couvercle {v2:.3f} mm3 ; puits libre ({v3:.3f} mm3), bord gauche entier ({garde:.2f} mm3)")
+    if v > 1e-3 or v2 > 1e-3 or v3 > 1e-3 or sort < 3.0 or garde < 0.6 * 0.3 * (y1 - y0) * (Z_HAUT - Z_PLAFOND): bon = False
+    # étrier : ne touche ni le fond ni les couvercles ; appuie sur le poussoir de la précontrainte voulue
+    et, pt = etrier(), presse_tag()
+    v_f, v_c, v_c2, v_p = (et.intersect(s).val().Volume() for s in (f, c, c2, pt))
+    print(f"étrier : touche le fond sur {v_f:.3f} mm3, les couvercles sur {v_c:.3f} / {v_c2:.3f} mm3 ; entre de {ETRIER[2]} mm dans la gorge du poussoir ({v_p:.1f} mm3)")
+    if v_f > 1e-3 or v_c > 1e-3 or v_c2 > 1e-3 or v_p < 5.0: bon = False
     if v > 1e-3 or v2 > 1e-3: bon = False
     print("Boîtier de la platine de programmation :", "conforme" if bon else "NON CONFORME")
     if "--verifier" not in sys.argv and bon:
         retourne = c.rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, Z_HAUT))      # couvercle imprimé à l'envers, dessus sur le plateau
         poussoir = presse_tag().rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, Z_HAUT + 4.0))   # tête sur le plateau
         retourne2 = c2.rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, Z_HAUT))
-        for nom, s in (("fond", f), ("couvercle", retourne), ("couvercle_rev2", retourne2), ("presse_tag", poussoir), ("essai_nappe", essai_nappe())):
+        et = etrier().rotate((0, 0, 0), (1, 0, 0), 90)                                         # imprimé couché sur son flanc
+        for nom, s in (("fond", f), ("couvercle", retourne), ("couvercle_rev2", retourne2), ("presse_tag", poussoir), ("essai_nappe", essai_nappe()), ("etrier", et)):
             cq.exporters.export(s, os.path.join(ICI, f"{nom}.stl"), tolerance=0.02, angularTolerance=0.1)
             cq.exporters.export(s, os.path.join(ICI, f"{nom}.step"))
         vues(f, c, os.path.join(ICI, "boitier.png")); vues(f, c2, os.path.join(ICI, "boitier_rev2.png"))
