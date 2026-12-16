@@ -1,0 +1,9 @@
+Subject: W1173826AS3FR13 - silkscreen text height: option 1
+
+Hi,
+
+Option 1: please accept the small silkscreen text as it is, no new file. These texts (U6 LDO, IPEX -> antenne emaj,
+U10 ATGM336H, R10 R11 2k2, 18650) are only notes for us; if they come out incomplete or blurry, it is not a problem.
+
+Best regards,
+Nicolas
