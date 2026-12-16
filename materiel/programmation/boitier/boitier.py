@@ -57,7 +57,7 @@ PILE_X, POINTES_X = 34.0, 31.0   # le rebord s'arrete a X = 34 (pile, tag x < 5,
 PILE_DESSUS = (44.0, 9.0)        # pile gravee a cote du puits, du cote ou elle doit aller
 ELASTIQUE = (7.0, 3.0)           # bande elastique le long de X : centre Y, largeur
 BROCHE1_J2 = (31.46, 21.365)   # broche 1 (VTref) en rev2.2 : rangée des impaires, côté des pointes, à gauche (point de sérigraphie en (30,4 ; 18,6))
-D_FIL = 2.2                      # couvercle rev2 : passage des 4 fils soudés dans les points de mesure (isolant de 1,6 mm au plus)
+BARRETTE = (20.9, 23.6, 6.6, 17.0)   # couvercle rev2 : fente pour une barrette 1 x 4 au pas de 2,54 (points de mesure) et ses fiches Dupont
 COMPOSANTS = {                   # emprise (x0, x1, y0, y1) et hauteur, pour le contrôle des collisions
     "J1": (1.0, 7.5, 9.6, 20.4, 3.3), "J2": (30.8, 37.2, 20.3, 23.7, 1.5), "J2 broches": (31.1, 36.9, 21.2, 22.8, 6.0), "U1": (15.5, 18.5, 19.5, 22.5, 1.2),
     "D1": (9.5, 12.5, 19.5, 22.5, 1.2), "C1": (13.3, 14.7, 24.0, 25.9, 1.3), "C2": (17.3, 18.6, 16.6, 18.4, 1.3),
@@ -143,7 +143,9 @@ def presse_tag():
 
 
 def couvercle(variante="rev2.2"):
-    """variante « rev2.2 » : nappe sur J2 ; « rev2 » (J2 en miroir) : quatre fils soudés dans les points de mesure"""
+    """variante « rev2.2 » : nappe sur J2 ; « rev2 » (J2 en miroir) : barrette de 4 broches dans les points de mesure,
+    fiches Dupont par une fente ; la fente rejoint le puits du tag au-dessus de Y = 6,6, le bord gauche du puits reste
+    en dessous et suffit à placer le tag"""
     c = arrondi(EX0, EX1, EY0, EY1, Z_DESSUS, Z_HAUT, R + PAROI)
     c = c.cut(arrondi(X0, X1, Y0, Y1, Z_DESSUS - 1, Z_PLAFOND, R + JEU))
     for x, y in TROUS:
@@ -169,8 +171,11 @@ def couvercle(variante="rev2.2"):
     yb, wb = ELASTIQUE
     for xa, xb in ((EX0 - 1, EX0 + 0.8), (EX1 - 0.8, EX1 + 1)):                             # crans pour l'elastique sur les deux bouts
         c = c.cut(pave(xa, xb, yb - wb / 2, yb + wb / 2, Z_HAUT - 0.8, Z_HAUT + 1))
-    for x, y in MESURE.values():
-        c = c.cut(cyl(D_FIL if variante == "rev2" else D_SONDE, Z_DESSUS - 1, Z_HAUT + 1, x, y))
+    if variante == "rev2":
+        c = c.cut(pave(BARRETTE[0], BARRETTE[1], BARRETTE[2], BARRETTE[3], Z_DESSUS - 1, Z_HAUT + 1))
+    else:
+        for x, y in MESURE.values():
+            c = c.cut(cyl(D_SONDE, Z_DESSUS - 1, Z_HAUT + 1, x, y))
     xc, yc, w, h = J2
     c = c.cut(ouverture_nappe(Z_DESSUS - 1, Z_HAUT + 1))
     c = c.cut(cyl(LED[2], Z_DESSUS - 1, Z_HAUT + 1, LED[0], LED[1]))
@@ -181,7 +186,7 @@ def couvercle(variante="rev2.2"):
     if variante != "rev2": c = c.cut(W().workplane(offset=Z_HAUT - 0.4).center(x1b - 1.5, bord - 1.5).text("fil rouge = 1", 1.7, 1.0, halign="right", valign="center", kind="bold"))
     c = c.cut(ouverture_usb(Z_DESSUS - 0.01, Z_HAUT + 1))
     for nom, (x, y) in MESURE.items():                                                     # inscriptions gravées
-        t = (W().workplane(offset=Z_HAUT - 0.4).center(x - 1.5, y).text(nom, 1.8, 1.0, halign="right", valign="center", kind="bold"))
+        t = (W().workplane(offset=Z_HAUT - 0.4).center(x - (2.2 if variante == "rev2" else 1.5), y).text(nom, 1.8, 1.0, halign="right", valign="center", kind="bold"))
         c = c.cut(t)
     return c
 
@@ -278,12 +283,14 @@ def vues(f, c, chemin):
 if __name__ == "__main__":
     f, c, c2 = fond(), couvercle(), couvercle("rev2")
     bon = verifier(f, c)
-    # couvercle rev2 : un fil de 1,6 mm (isolant) monte de chaque point de mesure
-    fils = None
-    for x, y in MESURE.values():
-        fils = cyl(1.6, Z_DESSUS, Z_HAUT + 10, x, y) if fils is None else fils.union(cyl(1.6, Z_DESSUS, Z_HAUT + 10, x, y))
+    # couvercle rev2 : barrette 1 x 4 (corps 2,54 x 10,16 x 2,5 mm) et fiches Dupont (2,54 de côté) au-dessus
+    x22 = MESURE["DIO"][0]
+    fils = pave(x22 - 1.27, x22 + 1.27, MESURE["DIO"][1] - 1.27, MESURE["3V1"][1] + 1.27, Z_DESSUS, Z_HAUT + 10)
     v = c2.intersect(fils).val().Volume(); v2 = c2.intersect(f).val().Volume()
-    print(f"couvercle rev2 : les quatre fils touchent le couvercle sur {v:.3f} mm3 ; fond et couvercle {v2:.3f} mm3")
+    x0, x1, y0, y1 = TAG; garde = c2.intersect(pave(x0 - JEU_TAG - 0.3, x0 - JEU_TAG, y0, BARRETTE[2], Z_PLAFOND, Z_HAUT)).val().Volume()
+    print(f"couvercle rev2 : barrette et fiches touchent le couvercle sur {v:.3f} mm3 ; fond et couvercle {v2:.3f} mm3 ; "
+          f"bord gauche du puits gardé de Y = {y0} à {BARRETTE[2]} ({garde:.2f} mm3)")
+    if garde < 0.3: bon = False
     if v > 1e-3 or v2 > 1e-3: bon = False
     print("Boîtier de la platine de programmation :", "conforme" if bon else "NON CONFORME")
     if "--verifier" not in sys.argv and bon:

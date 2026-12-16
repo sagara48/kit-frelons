@@ -7,7 +7,7 @@ Trois pièces à imprimer, pour les cartes rev2, rev2.1 et rev3 (même contour, 
 |---|---|
 | `fond.stl`, `fond.step` | fond : la carte repose sur quatre colonnes et sur un appui sous les pointes |
 | `couvercle.stl`, `couvercle.step` | couvercle pour la carte rev2.2 (nappe J-Link sur J2), retourné pour l'impression |
-| `couvercle_rev2.stl`, `couvercle_rev2.step` | couvercle pour la carte rev2 livrée (J2 en miroir) : passages des fils de programmation |
+| `couvercle_rev2.stl`, `couvercle_rev2.step` | couvercle pour la carte rev2 livrée (J2 en miroir) : fente pour la barrette de programmation |
 | `presse_tag.stl`, `presse_tag.step` | poussoir qui appuie le tag sur les pointes, tenu par un élastique |
 | `essai_nappe.stl` | plaque d'essai de 1,4 mm avec la seule ouverture de la nappe : ajustement et sens de la fiche |
 | `boitier.png`, `boitier_rev2.png` | plans vus de dessus |
@@ -34,9 +34,11 @@ Boîtier 50 × 34 × 11,6 mm. Le couvercle porte :
 ## Carte rev2 livrée : programmer par les points de mesure
 
 Sur la rev2 (et la rev2.1), J2 est câblé en miroir (`materiel/BROCHAGE.md`) : la nappe ne peut pas s'y brancher.
-Souder quatre fils souples (isolant de 1,6 mm au plus) dans les points de mesure, les passer par les trous de 2,2 mm de
-`couvercle_rev2.stl`, et les relier à la sonde par un adaptateur 1,27 → 2,54 mm : 3V1 → broche 1 (VTref),
-DIO → 2 (SWDIO), GND → 3, CLK → 4 (SWCLK). Ce couvercle n'a pas le repère de la broche 1 de J2.
+Souder une barrette mâle 1 × 4 au pas de 2,54 mm dans les points de mesure ; `couvercle_rev2.stl` la laisse passer par
+une fente, avec ses fiches Dupont. Relier à l'adaptateur Adafruit ADA2743 (nappe du J-Link sur son connecteur 1,27 mm)
+d'après les noms imprimés : 3V1 → VTref, DIO → SWDIO, GND → GND, CLK → SWCLK. La fente rejoint le puits du tag ;
+le bord gauche du puits reste entre Y = 4 et 6,6 mm et suffit à placer le tag. Ce couvercle n'a pas le repère de la
+broche 1 de J2.
 
 ## Programmer sans tenir le tag
 
