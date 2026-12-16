@@ -138,7 +138,8 @@ def presse_tag():
     x0, x1, y0, y1 = TAG
     zb = Z_DESSUS + S_TAG + 0.2                                                              # dos du tag pose sur le rebord
     p = arrondi(x0 + 0.1, x1 - 0.1, y0 + 0.1, y1 - 0.1, zb, Z_HAUT + 4.0, 0.6)
-    p = p.union(arrondi(x0 - 2.0, x1 + 2.0, y0 - 0.5, y1 + 0.5, Z_HAUT + 1.2, Z_HAUT + 4.0, 1.5))   # tete : prise en main
+    # tete : prise en main ; ne deborde pas a gauche, ou sortent la barrette et ses fiches Dupont (X <= 23,6)
+    p = p.union(arrondi(x0 + 0.1, x1 + 2.0, y0 - 0.5, y1 + 0.5, Z_HAUT + 1.2, Z_HAUT + 4.0, 1.5))
     yb, wb = ELASTIQUE
     return p.cut(pave(x0 - 3, x1 + 3, yb - wb / 2, yb + wb / 2, Z_HAUT + 3.2, Z_HAUT + 5))
 
@@ -315,6 +316,10 @@ if __name__ == "__main__":
     garde = c2.intersect(pave(x0 - JEU_TAG - 0.3, x0 - JEU_TAG, y0, y1, Z_PLAFOND, Z_HAUT)).val().Volume()
     print(f"couvercle rev2 : la barrette touche le couvercle sur {v:.3f} mm3, ses broches dépassent de {sort:.1f} mm pour les fiches Dupont ; "
           f"fond et couvercle {v2:.3f} mm3 ; puits libre ({v3:.3f} mm3), bord gauche entier ({garde:.2f} mm3)")
+    dupont = pave(x22 - 1.27 - 0.3, x22 + 1.27 + 0.3, MESURE["DIO"][1] - 1.27 - 0.3, MESURE["3V1"][1] + 1.27 + 0.3, Z_HAUT, Z_HAUT + 15)
+    v4 = presse_tag().intersect(broches.union(dupont)).val().Volume(); v5 = etrier().intersect(broches.union(dupont)).val().Volume()
+    print(f"poussoir et étrier contre les broches et les fiches Dupont (0,3 mm de marge) : {v4:.3f} / {v5:.3f} mm3")
+    if v4 > 1e-3 or v5 > 1e-3: bon = False
     if v > 1e-3 or v2 > 1e-3 or v3 > 1e-3 or sort < 3.0 or garde < 0.6 * 0.3 * (y1 - y0) * (Z_HAUT - Z_PLAFOND): bon = False
     # étrier : ne touche ni le fond ni les couvercles ; appuie sur le poussoir de la précontrainte voulue
     et, pt = etrier(), presse_tag()
