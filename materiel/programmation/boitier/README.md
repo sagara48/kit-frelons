@@ -7,10 +7,11 @@ Trois pièces à imprimer, pour les cartes rev2, rev2.1 et rev3 (même contour, 
 |---|---|
 | `fond.stl`, `fond.step` | fond : la carte repose sur quatre colonnes et sur un appui sous les pointes |
 | `couvercle.stl`, `couvercle.step` | couvercle pour la carte rev2.2 (nappe J-Link sur J2), retourné pour l'impression |
-| `couvercle_rev2.stl`, `couvercle_rev2.step` | couvercle pour la carte rev2 livrée (J2 en miroir) : passages des fils de programmation |
+| `couvercle_rev2.stl`, `couvercle_rev2.step` | couvercle pour la carte rev2 livrée (J2 en miroir) : fente pour la barrette de programmation |
 | `presse_tag.stl`, `presse_tag.step` | poussoir qui appuie le tag sur les pointes, tenu par un élastique |
 | `essai_nappe.stl` | plaque d'essai de 1,4 mm avec la seule ouverture de la nappe : ajustement et sens de la fiche |
-| `boitier.png`, `boitier_rev2.png` | plans vus de dessus |
+| `etrier.stl`, `etrier.step` | étrier d'appui glissé sur le boîtier, qui tient le poussoir (imprimé couché sur le flanc) |
+| `boitier.png`, `boitier_rev2.png`, `etrier_coupe.png` | plans vus de dessus, coupe avec l'étrier |
 | `boitier.py` | source paramétrée (CadQuery) et contrôles |
 
 ![plan](boitier.png)
@@ -34,19 +35,26 @@ Boîtier 50 × 34 × 11,6 mm. Le couvercle porte :
 ## Carte rev2 livrée : programmer par les points de mesure
 
 Sur la rev2 (et la rev2.1), J2 est câblé en miroir (`materiel/BROCHAGE.md`) : la nappe ne peut pas s'y brancher.
-Souder quatre fils souples (isolant de 1,6 mm au plus) dans les points de mesure, les passer par les trous de 2,2 mm de
-`couvercle_rev2.stl`, et les relier à la sonde par un adaptateur 1,27 → 2,54 mm : 3V1 → broche 1 (VTref),
-DIO → 2 (SWDIO), GND → 3, CLK → 4 (SWCLK). Ce couvercle n'a pas le repère de la broche 1 de J2.
+Souder une barrette mâle 1 × 4 au pas de 2,54 mm (corps de 2,5 mm, broches de 6 mm au-dessus) dans les points de
+mesure. Avec `couvercle_rev2.stl`, son corps reste sous le couvercle et ses broches sortent de 3,5 mm par quatre trous
+de 1,2 mm : les fiches Dupont se branchent dessus, et le puits du tag garde ses quatre bords. Relier à l'adaptateur
+Adafruit ADA2743 d'après les noms imprimés : 3V1 → VTref, DIO → SWDIO, GND → GND, CLK → SWCLK.
 
 ## Programmer sans tenir le tag
 
-Poser le tag, puis le poussoir dans le puits (sens indifférent), et passer un élastique de bureau d'environ 4 mm dans
-la gorge du poussoir, les crans des deux bouts du couvercle et la gorge sous le fond. Le rebord arrête le tag : serrer
-plus fort n'enfonce pas davantage les pointes. Retirer le poussoir avant de reprendre le tag.
+1. Poser le tag dans le puits, face aux pointes, pile du côté de la gravure « PILE ». Les quatre bords du puits le
+   calent à 0,2 mm près ; il repose sur le rebord, qui fixe l'enfoncement des pointes à 0,5 mm.
+2. Poser le poussoir dans le puits (sens indifférent).
+3. Glisser l'étrier (`etrier.stl`) depuis le bout droit du boîtier : sa semelle passe sous le fond, dans la gorge, et
+   son bras du haut monte sur le poussoir par son biseau et se loge dans sa gorge. Il appuie avec 0,6 mm de
+   précontrainte ; le rebord arrête le tag, serrer plus ne l'enfonce pas davantage (`etrier_coupe.png`).
+4. Programmer, retirer l'étrier puis le poussoir. Un élastique de bureau de 4 mm dans les mêmes gorges fait le même
+   travail.
 
 ## Impression et montage
 
-- PLA ou PETG, buse 0,4, couches de 0,2 mm, sans support : couvercle posé sur son dessus, poussoir sur sa tête.
+- PLA ou PETG, buse 0,4, couches de 0,2 mm, sans support : couvercle posé sur son dessus, poussoir sur sa tête, étrier couché sur son flanc (PETG de préférence, il
+  travaille en ressort).
 - Quatre vis M2 × 10 autotaraudeuses pour plastique, tête cylindrique : elles traversent le couvercle et la carte
   et se vissent dans les colonnes du fond. Le cinquième trou de la carte reste libre.
 - Si le tag force dans le puits, passer une lime fine ; s'il flotte, augmenter `JEU_TAG` vers le bas dans le script.
