@@ -1,0 +1,15 @@
+Subject: W1173826AS3FR21 (tag V4.2) - BT1 picture: OK, with a polarity check
+
+Hi,
+
+Thank you for the picture. The position is OK: the cell lies flat inside its circle, one tab on the small pad near the
+corner (pad "-", GND) and the other tab on the long pad along the edge (pad "+", VBAT).
+
+Before soldering all the boards, please check the polarity on this first one: the tab on the long edge pad must be the
+positive side of the cell (the side marked "+"). With a multimeter, the long pad must read positive compared with the
+small corner pad (a few volts, not negative). If it reads negative, the cell is upside down: please turn it over.
+
+If the reading is correct, you can proceed with all the boards.
+
+Best regards,
+Nicolas
