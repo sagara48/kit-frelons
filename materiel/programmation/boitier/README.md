@@ -12,6 +12,7 @@ Trois pièces à imprimer, pour les cartes rev2, rev2.1 et rev3 (même contour, 
 | `essai_nappe.stl` | plaque d'essai de 1,4 mm avec la seule ouverture de la nappe : ajustement et sens de la fiche |
 | `etrier.stl`, `etrier.step` | étrier d'appui glissé sur le boîtier, qui tient le poussoir (imprimé couché sur le flanc) |
 | `boitier.png`, `boitier_rev2.png`, `etrier_coupe.png` | plans vus de dessus, coupe avec l'étrier |
+| `boitier_3d_eclate.png`, `boitier_3d_monte.png` | vues 3D, éclatée et montée (`vues_3d.py`) |
 | `boitier.py` | source paramétrée (CadQuery) et contrôles |
 
 ![plan](boitier.png)
