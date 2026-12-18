@@ -813,3 +813,8 @@ réponse `mail_2026-12-18.txt`) :
 - LS1 ALS-PT19 (1,7 × 0,8) sur pastilles 0805 (écart intérieur 0,82 mm) : soudure plus petite acceptée.
 - J2 A2541HWR-8P coudée : couchée, elle couvrirait U6 ou U1 ; non montée, envoyée en vrac.
 - SMA traversantes : renvoyées avec les cartes (option C).
+
+**18 décembre 2026, photo de BT1 posée (tag V4.2)** (`tag_v42/pcbway/BT1_photo_PCBWay_2026-12-18.png`) : pile à plat dans
+son cercle, une languette sur la petite pastille du coin (« − », GND), l'autre sur la longue pastille du bord (« + »,
+VBAT). La face visible ne dit pas à coup sûr quel côté est le +, d'où la demande d'un contrôle au multimètre sur la
+première carte (longue pastille positive) avant de souder les autres (`tag_v42/pcbway/mail_2026-12-18.txt`).
