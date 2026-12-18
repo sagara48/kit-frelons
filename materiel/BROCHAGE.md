@@ -804,3 +804,12 @@ non acheté par PCBWay, pastille ANT laissée vide, le fil est soudé après la 
 fentes) ; (2) BT1 ML414H soudée à la main après refusion, à plat dans le cercle, languette + sur la pastille « + »
 (VBAT, près de R2), languette − sur « − » (GND), fer à 260 °C au plus, moins de 5 s par languette. Image de référence
 `tag_v42/pcbway/BT1_soldering_2026-12-17.png`, réponse `tag_v42/pcbway/mail_2026-12-17.txt`.
+
+**Portatif, pièces signalées par PCBWay le 18 décembre 2026 (T-3FR8W1173826A)** (`portatif/pcbway/`, tableau reçu et
+réponse `mail_2026-12-18.txt`) :
+- U5 ME6211 : pas de pastille pour la broche 4 (non connectée), voulu ; monter tel quel, broche 4 en l'air.
+- J6, J8 SMA-KWE901 : la pièce achetée est traversante coudée ; les pastilles (trois, dessus seulement) attendent une
+  SMA de bord de carte. Demandé : la même SMA de bord que J1 du toit voie (T-3FR16).
+- LS1 ALS-PT19 (1,7 × 0,8) sur pastilles 0805 (écart intérieur 0,82 mm) : soudure plus petite acceptée.
+- J2 A2541HWR-8P coudée : couchée, elle couvrirait U6 ou U1 ; non montée, envoyée en vrac.
+- SMA traversantes : renvoyées avec les cartes (option C).

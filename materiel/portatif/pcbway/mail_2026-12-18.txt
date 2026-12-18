@@ -1,0 +1,26 @@
+Subject: T-3FR8W1173826A - component issues: U5, J6/J8, LS1, J2
+
+Hi,
+
+Thank you for checking. My answers:
+
+1. U5 (ME6211C33M5G-N, SOT-23-5): the part is correct. Pin 4 of the ME6211 is not connected, so the footprint has no
+   pad for it on purpose: only pins 1, 2, 3 and 5 have pads. Please mount it as usual (pin 1 at the silkscreen dot,
+   three pins on the bottom row) and leave pin 4 unsoldered.
+
+2. J6 and J8 (SMA): the pads are for an edge-mount SMA (board-edge clamp type for 1.6 mm boards): centre pin on the
+   middle pad, the two top legs on the two side pads, the bottom legs simply rest under the board edge (there are no
+   bottom pads on this board). Please use the same edge-mount SMA as the one you mounted on J1 of order
+   T-3FR16W1173826A. The through-hole right-angle SMA you received cannot be used here.
+
+3. LS1 (ALS-PT19-315C/L177/TR8): the part is correct, please mount it centred on the pads and solder it as well as
+   possible; a smaller solder joint is acceptable for this sensor. Polarity unchanged: collector (marked side) = left
+   pad, X = 60.55 mm.
+
+4. J2 (A2541HWR-8P, right-angle female header): please do not mount it, and send the 2 headers loose with the boards.
+   I will fit the display connector myself.
+
+Wrong parts (the through-hole SMA): option C, please send them with the PCBAs.
+
+Best regards,
+Nicolas
