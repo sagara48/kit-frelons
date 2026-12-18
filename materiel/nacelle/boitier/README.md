@@ -8,17 +8,18 @@ les STL, les STEP et les vues.
 
 | Fichier | Pièce | Impression |
 |---|---|---|
-| `fond.stl` | fond : plots de la carte, ouverture USB-C, encoche de l'antenne LoRa | à plat sur son fond |
+| `fond.stl` | fond : plots de la carte, ouverture USB-C, encoche de l'antenne LoRa, trois patins à gorge en V | à plat sur ses patins (gorge à 45°, sans support) |
 | `couvercle.stl` | couvercle : colonnes, trous du bouton et de la LED, logement GPS | déjà retourné : dessus sur le plateau |
 
-PETG (ou ASA), couches de 0,2 mm, 3 périmètres, remplissage 20 %, sans support. Boîtier 97 × 57 × 17,1 mm, environ
-34 g imprimé plein (moins avec 20 % de remplissage).
+PETG (ou ASA), couches de 0,2 mm, 3 périmètres, remplissage 20 %, sans support. Boîtier 97 × 57 × 26 mm avec les patins, environ
+43 g imprimé plein (moins avec 20 % de remplissage).
 
 ## Fournitures
 
 - 3 vis M2,5 × 16 autotaraudeuses, tête cylindrique ;
 - adhésif double face mousse pour la batterie ;
-- 2 sangles auto-agrippantes de 20 mm (les gorges font 22 mm).
+- 2 sangles auto-agrippantes de 20 mm (les gorges font 22 mm) ;
+- 3 colliers de serrage de 3,6 mm au plus (sécurité).
 
 ## Montage
 
@@ -38,7 +39,13 @@ PETG (ou ASA), couches de 0,2 mm, 3 périmètres, remplissage 20 %, sans support
 
 - Le **fond** regarde le sol : c'est de ce côté que l'antenne Bluetooth gravée écoute les tags. Rien de métallique
   dessous (pas de boucle de sangle métallique sous la zone X 3 à 41).
-- Les sangles passent dans les deux gorges qui font le tour du boîtier, de part et d'autre du logement GPS.
+- Le boîtier se couche **sur** le tube horizontal d'un patin, moitié arrière, USB-C vers l'avant : le tube entre dans
+  la gorge en V des trois patins (tubes de Ø 5,4 à 18 mm) et dépasse dessous, donc le drone se pose toujours sur ses
+  tubes.
+- Les sangles passent dans les deux gorges qui font le tour du boîtier et sous le tube.
+- Sécurité : un collier de serrage par patin, passé dans le tunnel au-dessus de la gorge puis autour du tube. Si les
+  sangles lâchent, les colliers retiennent le boîtier.
+- Recalibrer la boussole du drone une fois la nacelle montée.
 - L'antenne GPS est sur le couvercle, donc tournée vers le ventre du drone : vérifier dehors que le GPS trouve sa
   position (`fix=1`). Sinon, la déporter sur le dessus du drone avec une rallonge U.FL.
 - Éloigner le bout de l'antenne LoRa des pieds du drone.
@@ -53,3 +60,5 @@ vis hors du logement et des gorges.
 de l'antenne LoRa (moins de 6 mm), épaisseur de l'antenne GPS.
 
 ![Vue éclatée](boitier_eclate.png)
+
+![Dessous : patins sur le tube](boitier_dessous.png)

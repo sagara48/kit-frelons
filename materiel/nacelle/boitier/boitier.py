@@ -43,7 +43,13 @@ GPS = (34.0, 60.0, 2.0, 28.0, 1.2)   # logement de l'antenne 25 × 25 : X, Y, pr
 FENTE_GPS = (55.5, 59.5, 10.2, 15.2)  # passage du câble et de la fiche U.FL vers J2 (61,6 ; 12,7)
 SANGLES = [(8.0, 30.0), (63.0, 85.0)]  # gorges en X ; profondeur :
 P_GORGE = 0.8
-LEVRE = (1.2, 1.5, 0.15)         # lèvre du couvercle dans le fond : épaisseur, hauteur, jeu
+LEVRE = (1.2, 1.5, 0.15)
+# Patins sous le fond : gorge en V à 90° (flancs à 45°, imprimables sans support) qui se pose sur le tube du patin du
+# drone (Ø 8 à 13 mm) et l'empêche de rouler ; un tunnel par patin pour un collier de serrage de sécurité (3,6 mm).
+PATINS = [(-2.5, 7.5), (38.5, 54.5), (86.5, 94.5)]   # en X, hors des gorges des sangles
+Y_TUBE, L_PATIN, H_PATIN = 26.0, 30.0, 9.0
+V_OUVERTURE = 13.0               # largeur de la gorge en bas ; sommet à H_PATIN - 6,5 sous le fond
+TUNNEL = (4.6, 2.0)              # largeur (X), hauteur ; juste sous le fond, au-dessus du sommet du V         # lèvre du couvercle dans le fond : épaisseur, hauteur, jeu
 
 Z_CARTE = FOND + SOUS_CARTE
 Z_DESSUS = Z_CARTE + EP_CARTE
@@ -94,6 +100,23 @@ def gorges(z0, z1, dessus):
     return g
 
 
+def patins():
+    """Patins sous le fond (Z négatif) : gorge en V le long de X et tunnel transversal pour un collier."""
+    p = None
+    for xa, xb in PATINS:
+        b = pave(xa, xb, Y_TUBE - L_PATIN / 2, Y_TUBE + L_PATIN / 2, -H_PATIN, 0.01)
+        demi = V_OUVERTURE / 2
+        v = (cq.Workplane("YZ").polyline([(Y_TUBE - demi - 2, -H_PATIN - 2), (Y_TUBE + demi + 2, -H_PATIN - 2),
+                                          (Y_TUBE, -H_PATIN + demi)]).close()
+             .extrude(xb - xa + 2).translate((xa - 1, 0, 0)))
+        b = b.cut(v)
+        xm = (xa + xb) / 2
+        b = b.cut(pave(xm - TUNNEL[0] / 2, xm + TUNNEL[0] / 2, Y_TUBE - L_PATIN, Y_TUBE + L_PATIN,
+                       -0.3 - TUNNEL[1], -0.3))
+        p = b if p is None else p.union(b)
+    return p
+
+
 def encoche_antenne():
     ya, yb = ANT_LORA[0] - ANT_LORA[1] / 2, ANT_LORA[0] + ANT_LORA[1] / 2
     zb = Z_DESSUS + 0.5 + ANT_LORA[1] / 2
@@ -114,6 +137,7 @@ def fond():
     f = f.cut(usb)
     f = f.cut(encoche_antenne())
     f = f.cut(gorges(-1, Z_JOINT + 1, dessus=False))
+    f = f.union(patins())
     return f
 
 
@@ -177,9 +201,17 @@ def verifier(f, c):
     dire(all(xb <= gx0 or xa >= gx1 for xa, xb in SANGLES), "gorges et logement GPS séparés")
     fx0, fx1, fy0, fy1 = FENTE_GPS
     dire(gx0 < fx0 and fx1 < gx1 and gy0 < fy0 and fy1 < gy1, "fente du câble GPS dans le logement")
+    dire(all(xb <= SANGLES[0][0] or xa >= SANGLES[0][1] for xa, xb in PATINS)
+         and all(xb <= SANGLES[1][0] or xa >= SANGLES[1][1] for xa, xb in PATINS), "patins hors des gorges des sangles")
+    demi = V_OUVERTURE / 2
+    dire(H_PATIN - demi - 0.3 - TUNNEL[1] >= -0.01, "tunnel du collier au-dessus du sommet du V")
+    # tube de rayon r dans le V à 90° : contact à r/√2 au-dessus du sommet (doit rester dans la gorge) ; le bas du tube,
+    # à r(1 + √2) sous le sommet, doit dépasser du bas des patins pour que le drone se pose sur son tube
+    rmin, rmax = demi / (1 + 2 ** 0.5), demi * 2 ** 0.5
+    print(f"  info gorge en V : tubes de Ø {2 * rmin:.1f} à {2 * rmax:.0f} mm (le tube dépasse sous les patins)")
     m = (f.val().Volume() + c.val().Volume()) * 1.27e-3
     print(f"  info masse imprimée pleine (PETG 1,27) : {m:.0f} g ; boîtier {X1 - X0 + 2 * PAROI:.0f} × "
-          f"{Y1 - Y0 + 2 * PAROI:.0f} × {Z_HAUT:.1f} mm")
+          f"{Y1 - Y0 + 2 * PAROI:.0f} × {Z_HAUT + H_PATIN:.1f} mm avec les patins")
     print("Conforme" if ok else "NON CONFORME")
     return ok
 
@@ -222,7 +254,7 @@ def vues(pieces, chemin, ecart):
         ren.AddActor(ae)
     cam = ren.GetActiveCamera()
     cam.SetFocalPoint(46, 26, 10)
-    cam.SetPosition(-40, -120, 150)
+    cam.SetPosition(-40, -120, float(os.environ.get("CAM_Z", 150)))
     cam.SetViewUp(0, 0, 1)
     ren.ResetCamera()
     w = vtk.vtkRenderWindow()
