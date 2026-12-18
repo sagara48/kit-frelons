@@ -799,6 +799,12 @@ Les trois contrôles tournent dans la CI « Matériel » (`ecarts_cuivre.py --ve
 « IPEX -> antenne emaj », « U10 ATGM336H », « R10 R11 2k2 », « 18650 »). Réponse 1 : les accepter tels quels, flous ou
 incomplets ; ce ne sont que des notes, aucun repère de sens n'est en cause (`toit_chef/pcbway/mail_2026-12-14.txt`).
 
+**Tag V4.2, questions de PCBWay du 17 décembre 2026 avant la soudure (W1173826AS3FR21)** : (1) fil d'antenne de 29 mm
+non acheté par PCBWay, pastille ANT laissée vide, le fil est soudé après la découpe du panneau (il traverserait les
+fentes) ; (2) BT1 ML414H soudée à la main après refusion, à plat dans le cercle, languette + sur la pastille « + »
+(VBAT, près de R2), languette − sur « − » (GND), fer à 260 °C au plus, moins de 5 s par languette. Image de référence
+`tag_v42/pcbway/BT1_soldering_2026-12-17.png`, réponse `tag_v42/pcbway/mail_2026-12-17.txt`.
+
 **Portatif, pièces signalées par PCBWay le 18 décembre 2026 (T-3FR8W1173826A)** (`portatif/pcbway/`, tableau reçu et
 réponse `mail_2026-12-18.txt`) :
 - U5 ME6211 : pas de pastille pour la broche 4 (non connectée), voulu ; monter tel quel, broche 4 en l'air.

@@ -1,0 +1,18 @@
+Subject: W1173826AS3FR21 (tag V4.2) - ANT wire and BT1 soldering
+
+Hi,
+
+1. ANT wire: no procurement needed. Please leave the round "ANT" pad empty; I will solder the wire myself after
+   depaneling (a 29 mm wire would cross the routed slots of the panel and get bent in transport).
+
+2. BT1 (ML414H-IV01E), see the attached picture (top view of one tag):
+   - Hand solder after reflow, one battery per tag.
+   - The cell lies flat on the top side, inside the silkscreen circle marked "BT1".
+   - Positive tab (the tab on the side marked "+" on the cell) to the pad marked "+" (top left, next to R2).
+   - Negative tab to the pad marked "-" (bottom left, next to the via).
+   - Iron 260 degC max, less than 5 s per tab, do not heat the cell itself (Seiko instructions).
+   - Make sure no tab or solder touches the other pad or the board edge. If the tabs do not reach the pads,
+     please tell me before bending or cutting them.
+
+Best regards,
+Nicolas
