@@ -798,3 +798,12 @@ Les trois contrôles tournent dans la CI « Matériel » (`ecarts_cuivre.py --ve
 **14 décembre 2026, hauteur des textes de sérigraphie** : PCBWay signale des textes de moins de 0,8 mm (« U6 LDO »,
 « IPEX -> antenne emaj », « U10 ATGM336H », « R10 R11 2k2 », « 18650 »). Réponse 1 : les accepter tels quels, flous ou
 incomplets ; ce ne sont que des notes, aucun repère de sens n'est en cause (`toit_chef/pcbway/mail_2026-12-14.txt`).
+
+**Portatif, pièces signalées par PCBWay le 18 décembre 2026 (T-3FR8W1173826A)** (`portatif/pcbway/`, tableau reçu et
+réponse `mail_2026-12-18.txt`) :
+- U5 ME6211 : pas de pastille pour la broche 4 (non connectée), voulu ; monter tel quel, broche 4 en l'air.
+- J6, J8 SMA-KWE901 : la pièce achetée est traversante coudée ; les pastilles (trois, dessus seulement) attendent une
+  SMA de bord de carte. Demandé : la même SMA de bord que J1 du toit voie (T-3FR16).
+- LS1 ALS-PT19 (1,7 × 0,8) sur pastilles 0805 (écart intérieur 0,82 mm) : soudure plus petite acceptée.
+- J2 A2541HWR-8P coudée : couchée, elle couvrirait U6 ou U1 ; non montée, envoyée en vrac.
+- SMA traversantes : renvoyées avec les cartes (option C).
