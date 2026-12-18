@@ -13,11 +13,11 @@
 #include <zephyr/drivers/hwinfo.h>
 #include <zephyr/bluetooth/bluetooth.h>
 #include <zephyr/bluetooth/gap.h>
-#include <zephyr/sys/poweroff.h>
 #include <zephyr/sys/reboot.h>
 #include <zephyr/random/random.h>
 #include <zephyr/dfu/mcuboot.h>
 #include <hal/nrf_gpio.h>
+#include <hal/nrf_power.h>
 #include <stdlib.h>
 #include <string.h>
 #include "tag.h"
@@ -191,16 +191,24 @@ static void cycle(int64_t debut)
 	seq += lent ? 4 : 1;                                       /* le numero suit toujours le temps (500 ms par numero) */
 }
 
+static void chien(void) { if (canal_wdt >= 0) wdt_feed(wdt, canal_wdt); }
+
 static void eteindre(void)
 {
 	gpio_pin_set_dt(&gps_pwr, 0);
 	gpio_pin_set_dt(&led, 0);
-	while (gpio_pin_get_dt(&bouton) == 1) k_msleep(20);
+	/* attente du relachement : le chien de garde (5 s) doit etre nourri, sinon il redemarre la nacelle bouton tenu */
+	while (gpio_pin_get_dt(&bouton) == 1) { chien(); k_msleep(20); }
 	k_msleep(100);
 	nrf_gpio_cfg_sense_input(NRF_GPIO_PIN_MAP(1, 11), NRF_GPIO_PIN_PULLUP, NRF_GPIO_PIN_SENSE_LOW);
-	sys_poweroff();
+	irq_lock();
+	NRF_POWER->SYSTEMOFF = POWER_SYSTEMOFF_SYSTEMOFF_Enter;
+	__DSB();
+	/* Si l'on passe ici, l'extinction n'est qu'emulee : interface de debogage active (J-Link branche depuis la
+	 * derniere coupure d'alimentation). Le chien de garde, lui, continue : on le nourrit pour que la nacelle reste
+	 * eteinte ; l'appui sur SW1 (SENSE) la redemarre comme apres une vraie extinction. */
+	for (;;) { chien(); k_busy_wait(100000); }
 }
-static void chien(void) { if (canal_wdt >= 0) wdt_feed(wdt, canal_wdt); }
 
 static void mode_maj(void)
 {
