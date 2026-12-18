@@ -17,7 +17,6 @@
 #include <zephyr/random/random.h>
 #include <zephyr/dfu/mcuboot.h>
 #include <hal/nrf_gpio.h>
-#include <hal/nrf_power.h>
 #include <stdlib.h>
 #include <string.h>
 #include "tag.h"
@@ -200,14 +199,18 @@ static void eteindre(void)
 	/* attente du relachement : le chien de garde (5 s) doit etre nourri, sinon il redemarre la nacelle bouton tenu */
 	while (gpio_pin_get_dt(&bouton) == 1) { chien(); k_msleep(20); }
 	k_msleep(100);
-	nrf_gpio_cfg_sense_input(NRF_GPIO_PIN_MAP(1, 11), NRF_GPIO_PIN_PULLUP, NRF_GPIO_PIN_SENSE_LOW);
-	irq_lock();
-	NRF_POWER->SYSTEMOFF = POWER_SYSTEMOFF_SYSTEMOFF_Enter;
-	__DSB();
-	/* Si l'on passe ici, l'extinction n'est qu'emulee : interface de debogage active (J-Link branche depuis la
-	 * derniere coupure d'alimentation). Le chien de garde, lui, continue : on le nourrit pour que la nacelle reste
-	 * eteinte ; l'appui sur SW1 (SENSE) la redemarre comme apres une vraie extinction. */
-	for (;;) { chien(); k_busy_wait(100000); }
+	/* Veille logicielle plutot que System OFF : mesure sur la carte (1.3.0 et 1.3.1), le System OFF n'etait pas
+	 * atteint et le chien de garde, qui ne peut pas etre arrete, redemarrait la nacelle 5 s apres (RESETREAS = DOG),
+	 * meme sans J-Link. Ici tout est coupe (GPS, Bluetooth, liaison serie ; le module LoRa dort entre deux
+	 * echanges) et le processeur dort, reveille toutes les 100 ms pour nourrir le chien et lire SW1. */
+	uart_irq_rx_disable(gps);
+	bt_le_scan_stop();
+	bt_disable();
+	for (;;) {
+		chien();
+		k_msleep(100);
+		if (gpio_pin_get_dt(&bouton) == 1) sys_reboot(SYS_REBOOT_COLD);   /* appui : redemarrage, comme un reveil */
+	}
 }
 
 static void mode_maj(void)
