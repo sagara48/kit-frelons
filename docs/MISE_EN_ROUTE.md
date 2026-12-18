@@ -220,10 +220,10 @@ reçues en fonction du niveau.
 
 | Étape | Attendu | Sinon |
 |---|---|---|
-| Appui sur SW1 | la LED s'allume à chaque émission (toutes les 0,5 s) | **clignotement rapide continu : le module LoRa ne répond pas** (voir ⚠ ci-dessous) |
+| Mise sous tension (ou fin de programmation) | démarrage seul, sans appui ; la LED s'allume à chaque émission : toutes les 0,5 s, puis toutes les 2 s (éclair plus long) après 6 s sans réponse du dos de l'écran | **clignotement rapide continu : le module LoRa ne répond pas** (voir ⚠ ci-dessous) |
 | GPS | dans l'appli « Vols » (dos de l'écran connecté), `D,...` avec `fix=1` après 1 à 2 min dehors | GPS alimenté par P1.13 (bas = allumé) ; liaison série TX P0.00, RX P0.01 |
 | Mode balise | appui court : LED allumée 0,6 s (balise en marche) ou 0,1 s (arrêt) | |
-| Extinction | SW1 tenu 3 s | |
+| Extinction | SW1 tenu 3 s : la LED s'éteint, relâcher ; un appui court rallume | en 1.3.0, bouton tenu plus de 5 s : redémarrage par le chien de garde (corrigé en 1.3.1) |
 | Mise à jour | SW1 tenu 5 s à l'allumage : « NACELLE-MAJ » visible 10 min | |
 
 ⚠ **Module LoRa E22-900M22S** : l'oscillateur du module (TCXO) est supposé alimenté en 1,8 V par sa broche DIO3. Si la nacelle

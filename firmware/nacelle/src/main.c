@@ -191,16 +191,18 @@ static void cycle(int64_t debut)
 	seq += lent ? 4 : 1;                                       /* le numero suit toujours le temps (500 ms par numero) */
 }
 
+static void chien(void) { if (canal_wdt >= 0) wdt_feed(wdt, canal_wdt); }
+
 static void eteindre(void)
 {
 	gpio_pin_set_dt(&gps_pwr, 0);
 	gpio_pin_set_dt(&led, 0);
-	while (gpio_pin_get_dt(&bouton) == 1) k_msleep(20);
+	/* attente du relachement : le chien de garde (5 s) doit etre nourri, sinon il redemarre la nacelle bouton tenu */
+	while (gpio_pin_get_dt(&bouton) == 1) { chien(); k_msleep(20); }
 	k_msleep(100);
 	nrf_gpio_cfg_sense_input(NRF_GPIO_PIN_MAP(1, 11), NRF_GPIO_PIN_PULLUP, NRF_GPIO_PIN_SENSE_LOW);
 	sys_poweroff();
 }
-static void chien(void) { if (canal_wdt >= 0) wdt_feed(wdt, canal_wdt); }
 
 static void mode_maj(void)
 {
