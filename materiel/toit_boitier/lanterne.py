@@ -43,11 +43,13 @@ CHEF_SW1, CHEF_LED = (24.0, 41.0, 4.5), (35.0, 37.4)   # bouton (hauteur 4,5 mm)
 CHEF_DESSUS = 21.5                        # support 18650 garni
 EP = 1.6
 ANT = dict(H=87.0, L=56.0, e=7.0, A=29.0, B=10.0, C=13.0, D=5.0)    # mesures du 19 décembre
-SMA_ROTULE = 36.0                         # bord de la carte voie → axe de la rotule, antenne vissée (mesuré le 19 déc.)
+SMA_ROTULE = 34.2                         # bord de la carte voie → axe de la rotule, antenne vissée : 36 mesurés le
+                                          # 19 déc., corrigé de 1,8 mm à l'essai du socle imprimé (trous décalés)
 
 # ---------------------------------------------------------------- choix
 FOND, PLOT_VOIE = 4.0, 5.0
-MOULINET = (-33.5, 56.5)                  # voie AV : X de son bord gauche, Y de son bord SMA (calculé : 3 mm entre voies)
+MOULINET = (-33.5, 58.3)                  # voie AV : X de son bord gauche, Y de son bord SMA (3 mm entre voies au moins ;
+                                          # 1,8 mm plus loin que le calcul, à l'essai du 19 déc.)
 D_COL_CHEF = 8.0
 JEU_ANT, RAIL = 1.2, (3.0, 1.6)           # jeu autour de l'antenne dans le rail ; profondeur de prise du chant, paroi
 H_RAIL = 40.0                             # hauteur tenue de l'antenne

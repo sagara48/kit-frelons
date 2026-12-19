@@ -44,7 +44,8 @@ chef fonctionne et recharge l'accu en même temps). Capuchon remis dès que le c
 Voies écartées de 3 mm au moins, colonnes et antennes sans contact avec les voies, le chef ou entre elles, chef
 au-dessus des voies et accu sous le plafond, socle, cloche et poussoir sans chevauchement, rotules libres.
 
-Distance entre le bord de la carte voie et l'axe de la rotule, antenne vissée à fond (`SMA_ROTULE`) : 36 mm environ,
-mesurée le 19 décembre. Les rails laissent 1,2 mm de jeu de part et d'autre de l'antenne.
+Distance entre le bord de la carte voie et l'axe de la rotule, antenne vissée à fond (`SMA_ROTULE`) : 36 mm environ
+mesurés le 19 décembre ; à l'essai du premier socle imprimé, antenne dans ses rails, les trous des voies tombaient
+1,8 mm trop vers l'extérieur : plots des voies avancés de 1,8 mm (`SMA_ROTULE` = 34,2), antennes et cloche inchangées. Les rails laissent 1,2 mm de jeu de part et d'autre de l'antenne.
 
 ![Fermée](lanterne_fermee.png)
