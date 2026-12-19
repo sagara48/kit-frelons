@@ -818,3 +818,12 @@ réponse `mail_2026-12-18.txt`) :
 son cercle, une languette sur la petite pastille du coin (« − », GND), l'autre sur la longue pastille du bord (« + »,
 VBAT). La face visible ne dit pas à coup sûr quel côté est le +, d'où la demande d'un contrôle au multimètre sur la
 première carte (longue pastille positive) avant de souder les autres (`tag_v42/pcbway/mail_2026-12-18.txt`).
+
+### Tag V4.2 : mesure de BT1 par PCBWay (19 décembre)
+
+Vidéo de PCBWay (`tag_v42/pcbway/BT1_mesure_PCBWay_2026-12-19.jpg`, image tirée de la vidéo) : pile posée selon les
+repères + et − de la carte, multimètre entre ses pastilles. Lecture de 0,7 à 1,2 V, environ 1,0 V, alors que la
+ML414H-IV01E est livrée entre 2,3 et 2,8 V à vide (fiche Seiko). Le signe et les pointes ne sont pas lisibles avec
+certitude sur la vidéo. Réponse préparée (`tag_v42/pcbway/mail_2026-12-19.txt`) : refaire la mesure en continu,
+pointe rouge sur la grande pastille + (VBAT), noire sur la petite − (masse), et mesurer une pile non soudée du même
+lot ; arrêter la soudure si la pile non soudée est à 2,3–2,8 V et la soudée à 1 V (chauffe ou courant consommé).

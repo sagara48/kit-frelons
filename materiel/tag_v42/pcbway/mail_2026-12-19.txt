@@ -1,0 +1,17 @@
+Subject: W1173826AS3FR21 (tag V4.2) - BT1 measurement: please check the voltage before going on
+
+Hi,
+
+Thank you for the video. The cell position matches the board markings.
+
+One point worries me: the meter reads about 1.0 V (0.7 to 1.2 V). The ML414H-IV01E is a 3 V cell, and Seiko gives an open-circuit voltage of 2.3 to 2.8 V at delivery. 1 V is much too low.
+
+Could you please check, on the same board:
+1. Meter on DC volts, red probe on the long pad "+" (VBAT, near R2), black probe on the small pad "-" (GND, at the corner). Please confirm the reading is positive (no "-" sign on the display) and send a clear picture of the display.
+2. One loose cell from the same reel, not soldered: its voltage between "+" and "-".
+
+If the loose cell reads 2.3 to 2.8 V but the soldered one reads about 1 V, please stop soldering BT1 and tell me: the cell may have been damaged by heat (Seiko: soldering iron 260 °C max, less than 5 s, cell body below 100 °C) or something on the board is drawing current.
+If the loose cell also reads about 1 V, please tell me the date code on the reel.
+
+Best regards,
+Nicolas
