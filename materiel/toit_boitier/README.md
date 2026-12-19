@@ -19,6 +19,8 @@ PETG ou ASA (soleil), 3 périmètres, remplissage 15 à 20 %. Lanterne 193 × 19
 - 16 vis M3 × 8 autotaraudeuses (voies), 4 vis M3 × 10 autotaraudeuses (chef), 8 vis M3 × 8 (cloche) ;
 - 4 aimants gainés de caoutchouc Ø 43 × 5 mm, taraudés au centre, et 4 vis M4 × 8 à tête cylindrique ;
 - 4 câbles JST PH 6 points droits d'environ 20 cm (voies → chef) ;
+- une traversée USB-C étanche IP67 femelle-femelle à visser (filetage M24 × 1,5, perçage 24 mm, paroi de 0,3 à
+  7 mm) avec son capuchon, et un câble USB-C mâle-mâle court (20 à 30 cm) vers le chef ;
 - une antenne 2,4 GHz souple à prise IPEX pour le module du chef (voie omni), collée sous le dessus de la cloche.
 
 ## Montage
@@ -32,7 +34,8 @@ PETG ou ASA (soleil), 3 périmètres, remplissage 15 à 20 %. Lanterne 193 × 19
 5. Aimants dans leurs logements sous le socle (0,8 mm de profondeur), vissés depuis l'intérieur : la tête de vis se
    loge dans le lamage du bossage. Ne pas serrer au point d'écraser le caoutchouc.
 
-Recharge de l'accu : retirer la cloche (8 vis) et brancher l'USB-C du chef.
+Recharge de l'accu, à l'arrêt ou pendant la recherche : câble USB-C de la voiture sur la traversée de la paroi AR (le
+chef fonctionne et recharge l'accu en même temps). Capuchon remis dès que le câble est retiré.
 
 ## Contrôles (`python3 lanterne.py --verifier`)
 

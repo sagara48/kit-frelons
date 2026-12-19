@@ -53,6 +53,8 @@ JEU_ANT, RAIL = 1.2, (3.0, 1.6)           # jeu autour de l'antenne dans le rail
 H_RAIL = 40.0                             # hauteur tenue de l'antenne
 PAROI, PLAFOND, R_COIN = 2.4, 3.0, 12.0
 JEU_CLOCHE, H_REBORD, EP_REBORD = 0.3, 10.0, 3.0
+USB = (-62.0, 45.0, 24.4, 30.0, 25.0)   # traversée USB-C étanche (IP67, filetage M24 × 1,5) sur la paroi AR :
+                                          # X, Z du centre, Ø du perçage, Ø de la collerette, profondeur intérieure
 AIMANT = (4.5, 8.5, 4.5, 30.0, 43.6, 0.8)   # Ø passage (vis M4), Ø et profondeur du lamage de la tête, retrait
                                           # des coins, Ø et profondeur du logement sous le socle (aimant Ø 43 × 5, taraudé)
 
@@ -171,6 +173,8 @@ def cloche():
     c = c.union(cyl(5.0, Z_PLAF_INT - 6, Z_PLAF_INT + 0.01, x, y)).cut(cyl(2.6, Z_PLAF_INT - 7, Z_HAUT + 1, x, y))
     xl, yl = chef_xy(CHEF_LED)
     c = c.cut(cyl(1.5, Z_PLAF_INT - 1, Z_HAUT + 1, xl, yl))
+    trav = cq.Workplane("XZ").circle(USB[2] / 2).extrude(-(PAROI + 2)).translate((USB[0], -S_EXT - 1, USB[1]))
+    c = c.cut(trav)
     # repère AV en creux sur le dessus
     fl = (cq.Workplane("XY").polyline([(-10, S_INT - 30), (10, S_INT - 30), (0, S_INT - 12)]).close()
           .extrude(1.0).translate((0, 0, Z_HAUT - 1.0)))
@@ -236,6 +240,12 @@ def verifier(so, cl, po):
                             .translate((LAT_ANT - ANT["C"] / 2 - 0.5, U_ROT, Z_SMA)), k)
         v_r = rot.intersect(so).val().Volume() + rot.intersect(cl).val().Volume()
         dire(v_r < 1e-3, f"rotule {COTES[k]} libre ({v_r:.4f} mm³)")
+    corps = cq.Workplane("XZ").circle(USB[3] / 2 + 1).extrude(-USB[4]).translate((USB[0], -S_INT, USB[1]))
+    v_u = corps.intersect(so).val().Volume() + corps.intersect(ant3d).val().Volume()
+    dire(v_u < 1e-3, f"traversée USB-C : corps et fiche intérieurs libres ({v_u:.4f} mm³)")
+    dire(abs(USB[0]) + USB[3] / 2 < S_INT - R_COIN and USB[1] - USB[3] / 2 > FOND + H_REBORD,
+         "collerette de la traversée sur une partie plane, au-dessus du rebord")
+    dire(all(abs(-v - USB[0]) > USB[3] / 2 + 6 for v in vis_lat()), "traversée loin des vis de la paroi AR")
     m = (so.val().Volume() + cl.val().Volume() + po.val().Volume()) * 1.27e-3
     print(f"  info lanterne {2 * S_EXT:.0f} × {2 * S_EXT:.0f} × {Z_HAUT:.0f} mm ; masse imprimée pleine {m:.0f} g")
     print(f"  info axe des rotules à {U_ROT:.1f} mm du centre ; chef à Z {Z_CHEF:.1f} ; plafond à Z {Z_PLAF_INT:.1f}")
