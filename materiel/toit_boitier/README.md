@@ -9,7 +9,7 @@ Source : `lanterne.py` (CadQuery) ; `python3 lanterne.py` refait les contrôles,
 | Fichier | Pièce | Impression |
 |---|---|---|
 | `socle.stl` | base : plots des voies, rails des antennes, colonnes du chef, rebord, bossages des vis, aimants | à plat |
-| `cloche.stl` | parois et dessus, trou de LED, guide du poussoir, repère AV | déjà retournée : dessus sur le plateau |
+| `cloche.stl` | parois et dessus, trou de LED, guide du poussoir, repères AV / DR / AR / GA, « AVANT » et flèche, détrompeur | déjà retournée : dessus sur le plateau |
 | `poussoir.stl` | tige du bouton du chef | debout, collet sur le plateau |
 
 PETG ou ASA (soleil), 3 périmètres, remplissage 15 à 20 %. Lanterne 193 × 193 × 114 mm (plateau de la H2C).
@@ -30,7 +30,9 @@ PETG ou ASA (soleil), 3 périmètres, remplissage 15 à 20 %. Lanterne 193 × 19
 2. Visser chaque antenne sur sa voie, plier la rotule à 90° vers le haut, face marquée d'un rectangle vers
    l'extérieur, et glisser ses deux chants dans les rails : ce sont eux qui portent l'antenne, pas la prise SMA.
 3. Câbles JST des voies vers J3 à J6 du chef, puis le chef sur ses 4 colonnes, accu et antenne GPS vers le haut.
-4. Poussoir dans son guide, cloche posée sur le rebord, 8 vis sur les côtés.
+4. Poussoir dans son guide, cloche posée sur le rebord, 8 vis sur les côtés. La nervure intérieure de la cloche
+   (paroi AV) n'entre que dans l'encoche du rebord marquée « AV » sur le fond : la cloche ne se pose que dans un sens.
+   Sur le toit : flèche et « AVANT » vers l'avant de la voiture ; chaque paroi porte le nom de sa voie.
 5. Aimants dans leurs logements sous le socle (0,8 mm de profondeur), vissés depuis l'intérieur : la tête de vis se
    loge dans le lamage du bossage. Ne pas serrer au point d'écraser le caoutchouc.
 
