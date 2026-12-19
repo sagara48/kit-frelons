@@ -53,7 +53,8 @@ JEU_ANT, RAIL = 1.2, (3.0, 1.6)           # jeu autour de l'antenne dans le rail
 H_RAIL = 40.0                             # hauteur tenue de l'antenne
 PAROI, PLAFOND, R_COIN = 2.4, 3.0, 12.0
 JEU_CLOCHE, H_REBORD, EP_REBORD = 0.3, 10.0, 3.0
-USB = (-62.0, 45.0, 24.4, 30.0, 25.0)   # traversée USB-C étanche (IP67, filetage M24 × 1,5) sur la paroi AR :
+DETROMPEUR = (60.0, 5.0, 2.0)            # nervure de la cloche, côté AV seulement : X, largeur, saillie ; encoche du rebord
+USB = (-62.0, 45.0, 20.4, 28.0, 25.0)   # traversée USB-C étanche (IP68, filetage M20) sur la paroi AR :
                                           # X, Z du centre, Ø du perçage, Ø de la collerette, profondeur intérieure
 AIMANT = (4.5, 8.5, 4.5, 30.0, 43.6, 0.8)   # Ø passage (vis M4), Ø et profondeur du lamage de la tête, retrait
                                           # des coins, Ø et profondeur du logement sous le socle (aimant Ø 43 × 5, taraudé)
@@ -119,7 +120,11 @@ def socle():
         carre(S_INT - JEU_CLOCHE - EP_REBORD, FOND - 1, FOND + H_REBORD + 1, R_COIN - EP_REBORD))
     for k in range(4):   # le rebord s'ouvre devant chaque rotule
         rebord = rebord.cut(tourne_solide(pave(LAT_ANT - 10, LAT_ANT + 10, U_ROT - 10, S_EXT + 1, FOND, FOND + H_REBORD + 1), k))
+    xd, ld, pd = DETROMPEUR
+    rebord = rebord.cut(pave(xd - ld / 2 - 0.4, xd + ld / 2 + 0.4, S_INT - pd - 4, S_INT + 1, FOND, FOND + H_REBORD + 1))
     s = s.union(rebord)
+    # repère AV sur le fond, visible cloche retirée
+    s = s.cut(texte("AV", 10, (60.0, S_INT - 16, FOND - 0.6), 0.6))
     for k in range(4):
         el = None
         for p in VOIE_TROUS:
@@ -158,6 +163,18 @@ def socle():
     return s
 
 
+def texte(t, h, pos, ep):
+    """Texte en creux à plat (lisible de dessus, avant vers +Y), posé à pos (centre, Z du bas)."""
+    return cq.Workplane("XY").text(t, h, ep + 0.01, kind="bold", halign="center", valign="center").translate(pos)
+
+
+def texte_paroi(t, h=16.0, ep=0.8, z=78.0):
+    """Texte en creux sur la paroi AV, lisible de l'extérieur ; tourné ensuite vers les autres côtés."""
+    s = cq.Workplane("XY").text(t, h, ep + 0.2, kind="bold", halign="center", valign="center")
+    s = s.rotate((0, 0, 0), (1, 0, 0), 90).rotate((0, 0, 0), (0, 0, 1), 180)
+    return s.translate((0, S_EXT - ep, z))
+
+
 def vis_lat():
     """Positions latérales des vis de chaque paroi, loin de l'antenne et des coins."""
     return (LAT_ANT - ANT["L"] / 2 - 26, LAT_ANT + ANT["L"] / 2 + 22)
@@ -175,6 +192,11 @@ def cloche():
     c = c.cut(cyl(1.5, Z_PLAF_INT - 1, Z_HAUT + 1, xl, yl))
     trav = cq.Workplane("XZ").circle(USB[2] / 2).extrude(-(PAROI + 2)).translate((USB[0], -S_EXT - 1, USB[1]))
     c = c.cut(trav)
+    xd, ld, pd = DETROMPEUR
+    c = c.union(pave(xd - ld / 2, xd + ld / 2, S_INT - pd, S_INT + 0.01, FOND, FOND + H_REBORD))
+    for k, nom in enumerate(COTES):
+        c = c.cut(tourne_solide(texte_paroi(nom), k))
+    c = c.cut(texte("AVANT", 12, (0.0, S_INT - 45, Z_HAUT - 1.0), 1.0))
     # repère AV en creux sur le dessus
     fl = (cq.Workplane("XY").polyline([(-10, S_INT - 30), (10, S_INT - 30), (0, S_INT - 12)]).close()
           .extrude(1.0).translate((0, 0, Z_HAUT - 1.0)))
@@ -246,6 +268,11 @@ def verifier(so, cl, po):
     dire(abs(USB[0]) + USB[3] / 2 < S_INT - R_COIN and USB[1] - USB[3] / 2 > FOND + H_REBORD,
          "collerette de la traversée sur une partie plane, au-dessus du rebord")
     dire(all(abs(-v - USB[0]) > USB[3] / 2 + 6 for v in vis_lat()), "traversée loin des vis de la paroi AR")
+    dire(all(abs(v - DETROMPEUR[0]) > DETROMPEUR[1] / 2 + 6 for v in vis_lat())
+         and abs(DETROMPEUR[0] - LAT_ANT) > ANT["L"] / 2 + 10, "détrompeur loin des vis et de la rotule AV")
+    nerv = pave(DETROMPEUR[0] - 3, DETROMPEUR[0] + 3, S_INT - 2, S_INT, FOND, FOND + H_REBORD)
+    autres = [tourne_solide(nerv, k).intersect(so).val().Volume() for k in (1, 2, 3)]
+    dire(min(autres) > 1, "la cloche ne se pose que dans un sens (nervure bloquée sur DR, AR et GA)")
     m = (so.val().Volume() + cl.val().Volume() + po.val().Volume()) * 1.27e-3
     print(f"  info lanterne {2 * S_EXT:.0f} × {2 * S_EXT:.0f} × {Z_HAUT:.0f} mm ; masse imprimée pleine {m:.0f} g")
     print(f"  info axe des rotules à {U_ROT:.1f} mm du centre ; chef à Z {Z_CHEF:.1f} ; plafond à Z {Z_PLAF_INT:.1f}")
