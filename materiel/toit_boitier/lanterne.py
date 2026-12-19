@@ -53,7 +53,7 @@ JEU_ANT, RAIL = 1.2, (3.0, 1.6)           # jeu autour de l'antenne dans le rail
 H_RAIL = 40.0                             # hauteur tenue de l'antenne
 PAROI, PLAFOND, R_COIN = 2.4, 3.0, 12.0
 JEU_CLOCHE, H_REBORD, EP_REBORD = 0.3, 10.0, 3.0
-AIMANT = (5.5, 10.0, 4.5, 30.0, 43.6, 0.8)  # Ø passage (vis M4 ou M5), Ø et profondeur du lamage de la tête, retrait
+AIMANT = (4.5, 8.5, 4.5, 30.0, 43.6, 0.8)   # Ø passage (vis M4), Ø et profondeur du lamage de la tête, retrait
                                           # des coins, Ø et profondeur du logement sous le socle (aimant Ø 43 × 5, taraudé)
 
 Z_VOIE = FOND + PLOT_VOIE                 # dessous des voies
