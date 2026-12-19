@@ -17,7 +17,8 @@ PETG ou ASA (soleil), 3 périmètres, remplissage 15 à 20 %. Lanterne 193 × 19
 ## Fournitures
 
 - 16 vis M3 × 8 autotaraudeuses (voies), 4 vis M3 × 10 autotaraudeuses (chef), 8 vis M3 × 8 (cloche) ;
-- 4 aimants en pot gainés de caoutchouc Ø 43 mm à goujon M5, 4 écrous M5 ;
+- 4 aimants gainés de caoutchouc Ø 43 × 5 mm, taraudés au centre, et 4 vis (M4 ou M5 selon le taraudage, longueur
+  5 mm + profondeur du taraudage, 8 mm en général) ;
 - 4 câbles JST PH 6 points droits d'environ 20 cm (voies → chef) ;
 - une antenne 2,4 GHz souple à prise IPEX pour le module du chef (voie omni), collée sous le dessus de la cloche.
 
@@ -29,7 +30,8 @@ PETG ou ASA (soleil), 3 périmètres, remplissage 15 à 20 %. Lanterne 193 × 19
    l'extérieur, et glisser ses deux chants dans les rails : ce sont eux qui portent l'antenne, pas la prise SMA.
 3. Câbles JST des voies vers J3 à J6 du chef, puis le chef sur ses 4 colonnes, accu et antenne GPS vers le haut.
 4. Poussoir dans son guide, cloche posée sur le rebord, 8 vis sur les côtés.
-5. Aimants sous le socle, goujon dans les trous des coins, écrou M5 dans son logement hexagonal.
+5. Aimants dans leurs logements sous le socle (0,8 mm de profondeur), vissés depuis l'intérieur : la tête de vis se
+   loge dans le lamage du bossage. Ne pas serrer au point d'écraser le caoutchouc.
 
 Recharge de l'accu : retirer la cloche (8 vis) et brancher l'USB-C du chef.
 

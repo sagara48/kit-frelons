@@ -53,7 +53,8 @@ JEU_ANT, RAIL = 1.2, (3.0, 1.6)           # jeu autour de l'antenne dans le rail
 H_RAIL = 40.0                             # hauteur tenue de l'antenne
 PAROI, PLAFOND, R_COIN = 2.4, 3.0, 12.0
 JEU_CLOCHE, H_REBORD, EP_REBORD = 0.3, 10.0, 3.0
-AIMANT = (5.5, 8.4, 4.5, 30.0)            # Ø passage M5, écrou M5 (sur plats), profondeur de l'écrou, retrait des coins
+AIMANT = (5.5, 10.0, 4.5, 30.0, 43.6, 0.8)  # Ø passage (vis M4 ou M5), Ø et profondeur du lamage de la tête, retrait
+                                          # des coins, Ø et profondeur du logement sous le socle (aimant Ø 43 × 5, taraudé)
 
 Z_VOIE = FOND + PLOT_VOIE                 # dessous des voies
 Z_SMA = Z_VOIE + EP + 0.4                 # axe des prises SMA
@@ -148,9 +149,8 @@ def socle():
         x, y = sx * (S_EXT - AIMANT[3]), sy * (S_EXT - AIMANT[3])
         s = s.union(cyl(8.0, FOND - 0.01, FOND + AIMANT[2], x, y))
         s = s.cut(cyl(AIMANT[0] / 2, -1, FOND + AIMANT[2] + 1, x, y))
-        ecrou = cq.Workplane("XY").polygon(6, AIMANT[1] / math.cos(math.pi / 6)).extrude(AIMANT[2] + 1).translate(
-            (x, y, FOND))
-        s = s.cut(ecrou)
+        s = s.cut(cyl(AIMANT[1] / 2, FOND + AIMANT[2] - 3.5, FOND + AIMANT[2] + 1, x, y))   # tête de vis, dessus
+        s = s.cut(cyl(AIMANT[4] / 2, -1, AIMANT[5], x, y))                                  # centrage de l'aimant
         xe, ye = sx * (S_EXT - 14), sy * (S_EXT - AIMANT[3] - 14)
         s = s.cut(cyl(1.5, -1, FOND + 1, xe, ye))           # écoulement
     return s
