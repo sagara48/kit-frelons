@@ -12,7 +12,7 @@ Source : `lanterne.py` (CadQuery) ; `python3 lanterne.py` refait les contrôles,
 | `cloche.stl` | parois et dessus, trou de LED, guide du poussoir, repères AV / DR / AR / GA, « AVANT » et flèche, détrompeur | déjà retournée : dessus sur le plateau |
 | `poussoir.stl` | tige du bouton du chef | debout, collet sur le plateau |
 
-PETG ou ASA (soleil), 3 périmètres, remplissage 15 à 20 %. Lanterne 205 × 205 × 114 mm (plateau de la H2C).
+PETG ou ASA (soleil), 3 périmètres, remplissage 15 à 20 %. Lanterne 225 × 225 × 114 mm (plateau de la H2C).
 
 ## Fournitures
 
@@ -44,7 +44,9 @@ chef fonctionne et recharge l'accu en même temps). Capuchon remis dès que le c
 Voies écartées de 3 mm au moins, colonnes et antennes sans contact avec les voies, le chef ou entre elles, chef
 au-dessus des voies et accu sous le plafond, socle, cloche et poussoir sans chevauchement, rotules libres.
 
-Distance entre le bord de la carte voie et l'axe de la rotule, antenne vissée à fond (`SMA_ROTULE`) : 36 mm environ,
-mesurée le 19 décembre. Les rails laissent 1,2 mm de jeu de part et d'autre de l'antenne.
+Distance entre le bord de la carte voie et l'axe de la rotule, antenne vissée à fond (`SMA_ROTULE`) : 36 mm environ
+mesurés le 19 décembre, 37,8 mm à l'essai du premier socle imprimé (trous des voies 1,8 mm trop vers l'antenne). Le
+même essai a montré que les fiches JST branchées sur J3 butaient contre la voie voisine : voies éloignées du centre
+(bord SMA à 64,5 mm), lanterne de 225 × 225 × 114 mm ; socle et cloche à réimprimer. Les rails laissent 1,2 mm de jeu de part et d'autre de l'antenne.
 
 ![Fermée](lanterne_fermee.png)

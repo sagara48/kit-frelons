@@ -43,11 +43,14 @@ CHEF_SW1, CHEF_LED = (24.0, 41.0, 4.5), (35.0, 37.4)   # bouton (hauteur 4,5 mm)
 CHEF_DESSUS = 21.5                        # support 18650 garni
 EP = 1.6
 ANT = dict(H=87.0, L=56.0, e=7.0, A=29.0, B=10.0, C=13.0, D=5.0)    # mesures du 19 décembre
-SMA_ROTULE = 36.0                         # bord de la carte voie → axe de la rotule, antenne vissée (mesuré le 19 déc.)
+SMA_ROTULE = 37.8                         # bord de la carte voie → axe de la rotule, antenne vissée : 36 mesurés le
+                                          # 19 déc. ; 37,8 à l'essai du socle imprimé (trous des voies 1,8 mm trop vers l'antenne)
 
 # ---------------------------------------------------------------- choix
 FOND, PLOT_VOIE = 4.0, 5.0
-MOULINET = (-33.5, 56.5)                  # voie AV : X de son bord gauche, Y de son bord SMA (calculé : 3 mm entre voies)
+MOULINET = (-33.5, 64.5)                  # voie AV : X de son bord gauche, Y de son bord SMA ; la fiche JST de chaque
+                                          # voie (10 mm sous son bord intérieur) doit passer devant la voie voisine
+FICHE_JST = (10.0, 24.0, 10.0)            # emprise de la fiche branchée sur J3 : X de la carte, longueur sous le bord
 D_COL_CHEF = 8.0
 JEU_ANT, RAIL = 1.2, (3.0, 1.6)           # jeu autour de l'antenne dans le rail ; profondeur de prise du chant, paroi
 H_RAIL = 40.0                             # hauteur tenue de l'antenne
@@ -233,6 +236,11 @@ def verifier(so, cl, po):
     voies, ants, chef, cols = empreintes()
     dire(min(a.distance(b) for a, b in itertools.combinations(voies, 2)) >= 3, "voies écartées d'au moins 3 mm")
     dire(min(c.distance(v) for c in cols for v in voies) >= 0.5, "colonnes du chef hors des voies")
+    fiches = [affinity.rotate(sbox(*voie_xy((FICHE_JST[0], -FICHE_JST[2])), *voie_xy((FICHE_JST[1], 0))), -90 * k,
+                              origin=(0, 0)) for k in range(4)]
+    d_f = min(f.distance(v) for i, f in enumerate(fiches) for j, v in enumerate(voies) if i != j)
+    dire(d_f >= 1.0, f"fiches JST branchées libres des voies voisines ({d_f:.1f} mm)")
+    dire(min(f.distance(c) for f in fiches for c in cols) >= 1.0, "fiches JST libres des colonnes du chef")
     dire(min(a.distance(b) for a, b in itertools.combinations(ants, 2)) >= 3, "antennes sans contact entre elles")
     dire(min(a.distance(chef) for a in ants) >= 3, "chef loin des antennes (dans le plan)")
     dire(min(c.distance(a) for c in cols for a in ants) >= 3, "colonnes loin des antennes")
