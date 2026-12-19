@@ -12,7 +12,7 @@ Source : `lanterne.py` (CadQuery) ; `python3 lanterne.py` refait les contrôles,
 | `cloche.stl` | parois et dessus, trou de LED, guide du poussoir, repères AV / DR / AR / GA, « AVANT » et flèche, détrompeur | déjà retournée : dessus sur le plateau |
 | `poussoir.stl` | tige du bouton du chef | debout, collet sur le plateau |
 
-PETG ou ASA (soleil), 3 périmètres, remplissage 15 à 20 %. Lanterne 193 × 193 × 114 mm (plateau de la H2C).
+PETG ou ASA (soleil), 3 périmètres, remplissage 15 à 20 %. Lanterne 205 × 205 × 114 mm (plateau de la H2C).
 
 ## Fournitures
 
@@ -44,7 +44,7 @@ chef fonctionne et recharge l'accu en même temps). Capuchon remis dès que le c
 Voies écartées de 3 mm au moins, colonnes et antennes sans contact avec les voies, le chef ou entre elles, chef
 au-dessus des voies et accu sous le plafond, socle, cloche et poussoir sans chevauchement, rotules libres.
 
-**À vérifier avant d'imprimer** : antenne vissée à fond sur une voie, la distance entre le bord de la carte et l'axe
-de la rotule (`SMA_ROTULE`, 29,8 mm calculés). Un écart de plus de 1 mm décale l'antenne hors de ses rails.
+Distance entre le bord de la carte voie et l'axe de la rotule, antenne vissée à fond (`SMA_ROTULE`) : 36 mm environ,
+mesurée le 19 décembre. Les rails laissent 1,2 mm de jeu de part et d'autre de l'antenne.
 
 ![Fermée](lanterne_fermee.png)

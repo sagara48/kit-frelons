@@ -18,8 +18,8 @@ Repère : centre de la lanterne, Z = 0 sous le socle ; AV vers +Y, DR vers +X, A
     python3 lanterne.py            # contrôles, STL, STEP, vues
     python3 lanterne.py --verifier # contrôles seuls
 
-Cote à vérifier avant d'imprimer : SMA_ROTULE, distance entre le bord de la carte voie et l'axe de la rotule, antenne
-vissée à fond (29,8 mm calculés : 0,8 mm de jeu de la prise + A = 29 mm mesuré sur l'antenne).
+SMA_ROTULE : distance entre le bord de la carte voie et l'axe de la rotule, antenne vissée à fond, mesurée à 36 mm
+environ le 19 décembre (29,8 mm calculés avant mesure).
 """
 import itertools
 import math
@@ -43,7 +43,7 @@ CHEF_SW1, CHEF_LED = (24.0, 41.0, 4.5), (35.0, 37.4)   # bouton (hauteur 4,5 mm)
 CHEF_DESSUS = 21.5                        # support 18650 garni
 EP = 1.6
 ANT = dict(H=87.0, L=56.0, e=7.0, A=29.0, B=10.0, C=13.0, D=5.0)    # mesures du 19 décembre
-SMA_ROTULE = 0.8 + ANT["A"]               # bord de la carte voie → axe de la rotule, antenne vissée
+SMA_ROTULE = 36.0                         # bord de la carte voie → axe de la rotule, antenne vissée (mesuré le 19 déc.)
 
 # ---------------------------------------------------------------- choix
 FOND, PLOT_VOIE = 4.0, 5.0
