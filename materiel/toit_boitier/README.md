@@ -50,3 +50,9 @@ même essai a montré que les fiches JST branchées sur J3 butaient contre la vo
 (bord SMA à 64,5 mm), lanterne de 225 × 225 × 114 mm ; socle et cloche à réimprimer. Les rails laissent 1,2 mm de jeu de part et d'autre de l'antenne.
 
 ![Fermée](lanterne_fermee.png)
+
+## Essai du premier jeu imprimé (19 décembre)
+
+Premier socle et première cloche imprimés dans la version de 205 mm (commit `f8ce40b`, avant la PR #63) : voies vissées
+malgré le décalage de 1,8 mm des trous, et fiches JST branchées sur J3 qui passent au-dessus de la voie voisine sans la
+toucher. Ce jeu est en service ; la version de 225 mm de ce dossier sert pour une réimpression.
