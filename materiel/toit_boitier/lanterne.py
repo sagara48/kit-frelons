@@ -54,7 +54,7 @@ H_RAIL = 40.0                             # hauteur tenue de l'antenne
 PAROI, PLAFOND, R_COIN = 2.4, 3.0, 12.0
 JEU_CLOCHE, H_REBORD, EP_REBORD = 0.3, 10.0, 3.0
 DETROMPEUR = (60.0, 5.0, 2.0)            # nervure de la cloche, côté AV seulement : X, largeur, saillie ; encoche du rebord
-USB = (-62.0, 45.0, 24.4, 30.0, 25.0)   # traversée USB-C étanche (IP67, filetage M24 × 1,5) sur la paroi AR :
+USB = (-62.0, 45.0, 20.4, 28.0, 25.0)   # traversée USB-C étanche (IP68, filetage M20) sur la paroi AR :
                                           # X, Z du centre, Ø du perçage, Ø de la collerette, profondeur intérieure
 AIMANT = (4.5, 8.5, 4.5, 30.0, 43.6, 0.8)   # Ø passage (vis M4), Ø et profondeur du lamage de la tête, retrait
                                           # des coins, Ø et profondeur du logement sous le socle (aimant Ø 43 × 5, taraudé)
