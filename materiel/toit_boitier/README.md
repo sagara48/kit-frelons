@@ -18,7 +18,7 @@ PETG ou ASA (soleil), 3 périmètres, remplissage 15 à 20 %. Lanterne 193 × 19
 
 - 16 vis M3 × 8 autotaraudeuses (voies), 4 vis M3 × 10 autotaraudeuses (chef), 8 vis M3 × 8 (cloche) ;
 - 4 aimants en pot gainés de caoutchouc Ø 43 mm à goujon M5, 4 écrous M5 ;
-- 4 câbles JST PH 6 points droits d'environ 15 cm (voies → chef) ;
+- 4 câbles JST PH 6 points droits d'environ 20 cm (voies → chef) ;
 - une antenne 2,4 GHz souple à prise IPEX pour le module du chef (voie omni), collée sous le dessus de la cloche.
 
 ## Montage
