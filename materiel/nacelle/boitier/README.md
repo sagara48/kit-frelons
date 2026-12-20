@@ -13,8 +13,8 @@ les STL, les STEP et les vues.
 | `poussoir.stl` | tige du bouton SW1, retenue par son collet sous le couvercle | debout, collet sur le plateau |
 
 PETG (ou ASA), couches de 0,2 mm, 3 périmètres, remplissage 20 %. Fond : supports arborescents sur le plateau
-seulement, sous le fond autour des patins (pas dans les gorges ni les tunnels). Couvercle et poussoir sans support. Boîtier 97 × 57 × 26 mm avec les patins, environ
-43 g imprimé plein (moins avec 20 % de remplissage).
+seulement, sous le fond autour des patins (pas dans les gorges ni les tunnels). Couvercle et poussoir sans support. Boîtier 97 × 57 × 30,5 mm avec les patins, environ
+46 g imprimé plein (moins avec 20 % de remplissage).
 
 ## Fournitures
 
@@ -55,7 +55,7 @@ seulement, sous le fond autour des patins (pas dans les gorges ni les tunnels). 
 ## Contrôles (`python3 boitier.py --verifier`)
 
 Fond et couvercle sans chevauchement, carte logée sans contact, colonnes et plots loin des composants (dessus et
-dessous), poussoir de SW1 au ras du dessus, rien sous l'antenne gravée, logement GPS de 25,5 mm au moins, têtes de
+dessous), collet du poussoir libre sous le couvercle, vis de 12 mm en prise sur 5 mm, batterie sous le couvercle, rien sous l'antenne gravée, logement GPS de 25,5 mm au moins, têtes de
 vis hors du logement et des gorges.
 
 À mesurer avant d'imprimer : épaisseur de la carte (1,6 supposé), largeur des sangles (20 mm), diamètre du ressort
