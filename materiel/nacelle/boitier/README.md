@@ -11,7 +11,7 @@ les STL, les STEP et les vues.
 | `fond.stl` | fond : plots de la carte, ouverture USB-C, encoche de l'antenne LoRa, trois patins à gorge en V | à plat sur ses patins (gorge à 45°, sans support) |
 | `couvercle.stl` | couvercle : colonnes, guide du poussoir, trou de la LED, logement GPS | déjà retourné : dessus sur le plateau |
 | `poussoir.stl` | tige du bouton SW1, retenue par son collet sous le couvercle | debout, collet sur le plateau |
-| `capot.stl` | plaque de dessus avec dôme qui protège l'antenne GPS, tenue par les sangles | à plat, dôme vers le haut, sans support |
+| `capot.stl` | plaque de dessus vissée, avec dôme qui protège l'antenne GPS | à plat, dôme vers le haut, sans support |
 
 PETG (ou ASA), couches de 0,2 mm, 3 périmètres, remplissage 20 %. Fond : supports arborescents sur le plateau
 seulement, sous le fond autour des patins (pas dans les gorges ni les tunnels). Couvercle et poussoir sans support. Boîtier 97 × 57 × 30,5 mm avec les patins, environ
@@ -19,7 +19,8 @@ seulement, sous le fond autour des patins (pas dans les gorges ni les tunnels). 
 
 ## Fournitures
 
-- 3 vis M2,5 × 12 autotaraudeuses, tête cylindrique (tête enfoncée dans un lamage du couvercle) ;
+- 6 vis M2,5 × 12 autotaraudeuses, tête cylindrique : 3 pour le couvercle (tête enfoncée dans un lamage), 3 pour le
+  capot (dans les bossages sous le couvercle) ;
 - adhésif double face mousse pour la batterie ;
 - 2 sangles auto-agrippantes de 20 mm (les gorges font 22 mm) ;
 - 3 colliers de serrage de 3,6 mm au plus (sécurité).
@@ -35,7 +36,7 @@ seulement, sous le fond autour des patins (pas dans les gorges ni les tunnels). 
 4. Passer la fiche GPS par la fente du logement, coller l'antenne GPS dans son logement, face céramique vers le haut.
 5. Poser le couvercle (la lèvre se loge dans le fond), visser les trois vis : elles pincent la carte entre les
    colonnes du couvercle et les plots du fond.
-6. Poser le capot sur le couvercle, dôme sur l'antenne GPS : les sangles, passées dans ses gorges, le plaquent.
+6. Poser le capot sur le couvercle, dôme sur l'antenne GPS, et le visser (3 vis) ; il cache les vis du couvercle.
    Le poussoir imprimé (collet sous le couvercle) dépasse de 1 mm du capot : appui court = mode balise, 3 s = extinction ; la LED se voit par
    le petit trou.
 

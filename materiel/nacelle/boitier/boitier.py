@@ -40,7 +40,9 @@ BATTERIE = (47.5, 82.5, 22.0, 52.0, 2.6 + 2.0, 5.0)   # X, Y, dessous au-dessus 
 SW1 = (44.0, 47.0, 4.6, 9.5)     # centre, guide du poussoir imprimé, hauteur du bouton au-dessus de la carte
 POUSSOIR = (2.1, 3.5, 1.2, 2.6)  # rayon de la tige, rayon du collet, épaisseur du collet, dépassement au-dessus
 CAPOT = (1.6, 7.5, 1.4, 1.6)     # capot de dessus : épaisseur, hauteur libre au-dessus du couvercle sous le dôme GPS,
-                                 # toit et parois du dôme ; tenu par les sangles qui passent dans ses gorges
+                                 # toit et parois du dôme
+VIS_CAPOT = [(3.5, 28.0), (88.5, 26.0), (88.5, 3.0)]   # 3 vis M2,5 × 12 dans des bossages sous le couvercle
+D_BOSSAGE, Z_BOSSAGE = 6.0, 11.0  # Ø des bossages, Z de leur bas (au-dessus de l'antenne LoRa et de l'USB-C)
 LED = (42.4, 40.76, 2.5)
 USB = (12.0, 13.0, 7.0)          # J4 : centre Y, ouverture (fiche surmoulée), au bout X = 92
 ANT_LORA = (20.0, 7.0)           # encoche au bout X = 0 : centre Y, largeur ; fond 0,5 mm au-dessus de la carte
@@ -158,6 +160,8 @@ def couvercle():
     for x, y in TROUS:
         c = c.union(cyl(D_COL / 2, Z_DESSUS, Z_JOINT + 0.01, x, y)).cut(cyl(D_PASSAGE / 2, Z_DESSUS - 1, Z_HAUT + 1, x, y))
         c = c.cut(cyl(D_TETE / 2, Z_TETE, Z_HAUT + 1, x, y))      # tête de vis enfoncée : vis de 12 mm
+    for x, y in VIS_CAPOT:
+        c = c.union(cyl(D_BOSSAGE / 2, Z_BOSSAGE, Z_JOINT + 0.01, x, y)).cut(cyl(D_AVANT_TROU / 2, Z_BOSSAGE - 1, Z_HAUT + 1, x, y))
     c = c.cut(cyl(SW1[2] / 2, Z_JOINT - 1, Z_HAUT + 1, SW1[0], SW1[1]))
     c = c.cut(cyl(LED[2] / 2, Z_JOINT - 1, Z_HAUT + 1, LED[0], LED[1]))
     gx0, gx1, gy0, gy1, gp = GPS
@@ -169,8 +173,8 @@ def couvercle():
 
 
 def capot():
-    """Plaque posée sur le couvercle, tenue par les sangles : dôme qui protège l'antenne GPS, trous du poussoir, de la
-    LED et des têtes de vis, mêmes gorges de sangles. S'imprime à plat, toit du dôme en pont."""
+    """Plaque vissée sur le couvercle (3 vis M2,5 × 12) : dôme qui protège l'antenne GPS, trous du poussoir et de la LED,
+    mêmes gorges de sangles ; elle cache les vis du couvercle. S'imprime à plat, toit du dôme en pont."""
     ep, h, toit, par = CAPOT
     z0 = Z_HAUT
     gx0, gx1, gy0, gy1, _ = GPS
@@ -178,8 +182,8 @@ def capot():
     dome = arrondi(gx0 - par, gx1 + par, gy0 - par, gy1 + par, z0, z0 + h + toit, 2.0)
     c = c.union(dome).cut(pave(gx0, gx1, gy0, gy1, z0 - 1, z0 + h))
     c = c.cut(cyl(3.0, z0 - 1, z0 + ep + 1, SW1[0], SW1[1])).cut(cyl(LED[2] / 2 + 0.5, z0 - 1, z0 + ep + 1, LED[0], LED[1]))
-    for x, y in TROUS:
-        c = c.cut(cyl(D_TETE / 2 + 0.5, z0 - 1, z0 + ep + 1, x, y))
+    for x, y in VIS_CAPOT:
+        c = c.cut(cyl(D_PASSAGE / 2, z0 - 1, z0 + ep + 1, x, y))
     for xa, xb in SANGLES:
         c = c.cut(pave(xa, xb, Y0 - PAROI - 1, Y1 + PAROI + 1, z0 + ep - 0.6, z0 + ep + 1))
     return c
@@ -336,6 +340,22 @@ if __name__ == "__main__":
     v_k = k.intersect(c).val().Volume() + k.intersect(p).val().Volume()
     print(("  ok   " if v_k < 1e-3 else "  FAUX ") + f"capot posé sur le couvercle, poussoir libre ({v_k:.4f} mm³)")
     ok &= v_k < 1e-3
+    for x, y in VIS_CAPOT:
+        loin = all(not _dans(x, y, b, D_BOSSAGE / 2) for n, b in DESSUS.items() if n not in ("J4 USB-C",))
+        bx0, bx1, by0, by1, bz, be = BATTERIE
+        hors_bat = not (bx0 - 3 < x < bx1 + 3 and by0 - 3 < y < by1 + 3)
+        hors_lora = abs(y - ANT_LORA[0]) > ANT_LORA[1] / 2 + D_BOSSAGE / 2 or x > 70
+        hors_usb = not _dans(x, y, DESSUS["J4 USB-C"], D_BOSSAGE / 2) or Z_BOSSAGE > Z_DESSUS + 3.2 + 0.5
+        bon = loin and hors_bat and hors_lora and hors_usb
+        print(("  ok   " if bon else "  FAUX ") + f"bossage du capot ({x} ; {y}) libre des composants, batterie, antenne LoRa")
+        ok &= bon
+        g = all(not (xa - 2.5 < x < xb + 2.5) for xa, xb in SANGLES)
+        print(("  ok   " if g else "  FAUX ") + f"tête de vis du capot ({x} ; {y}) hors des gorges")
+        ok &= g
+    prise_capot = Z_HAUT + CAPOT[0] - L_VIS
+    print(("  ok   " if Z_BOSSAGE <= prise_capot <= Z_JOINT - 4 else "  FAUX ")
+          + f"vis du capot : pointe à Z {prise_capot:.1f}, dans le bossage (bas à {Z_BOSSAGE:.1f})")
+    ok &= Z_BOSSAGE <= prise_capot <= Z_JOINT - 4
     dep = Z_HAUT + POUSSOIR[3] - (Z_HAUT + CAPOT[0])
     print(("  ok   " if dep >= 0.8 else "  FAUX ") + f"poussoir dépassant du capot de {dep:.1f} mm")
     ok &= dep >= 0.8
