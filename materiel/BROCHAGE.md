@@ -827,3 +827,11 @@ ML414H-IV01E est livrée entre 2,3 et 2,8 V à vide (fiche Seiko). Le signe et l
 certitude sur la vidéo. Réponse préparée (`tag_v42/pcbway/mail_2026-12-19.txt`) : refaire la mesure en continu,
 pointe rouge sur la grande pastille + (VBAT), noire sur la petite − (masse), et mesurer une pile non soudée du même
 lot ; arrêter la soudure si la pile non soudée est à 2,3–2,8 V et la soudée à 1 V (chauffe ou courant consommé).
+
+### Tag V4.2 : tension de BT1, précision à PCBWay (20 décembre)
+
+Explication probable des 1 V mesurés : la pile est reliée directement à l'alimentation de la nRF52820 (R2 = 0 Ω, ni
+interrupteur ni régulateur) ; la puce vierge consomme et la ML414H ne contient que 1 mAh, d'où une pile vidée en
+quelques heures après la soudure. Réponse à PCBWay (`tag_v42/pcbway/mail_2026-12-20.txt`) : mesurer une pile dans
+les 5 minutes qui suivent sa soudure ; 2,3 à 2,8 V : continuer ; déjà vers 1 V alors qu'une pile seule est bonne :
+arrêter (chauffe possible). À la réception, programmer les tags puis les charger sans attendre.
