@@ -39,7 +39,7 @@ D_COL, D_TETE, L_VIS = 7.6, 5.0, 12.0   # colonnes du couvercle, lamage de la t�
 BATTERIE = (47.5, 82.5, 22.0, 52.0, 2.6 + 2.0, 5.0)   # X, Y, dessous au-dessus de la carte (modules + mousse), épaisseur
 SW1 = (44.0, 47.0, 4.6, 9.5)     # centre, guide du poussoir imprimé, hauteur du bouton au-dessus de la carte
 POUSSOIR = (2.1, 3.5, 1.2, 2.6)  # rayon de la tige, rayon du collet, épaisseur du collet, dépassement au-dessus
-CAPOT = (1.6, 7.5, 1.4, 1.6)     # capot de dessus : épaisseur, hauteur libre au-dessus du couvercle sous le dôme GPS,
+CAPOT = (1.6, 10.0, 1.4, 1.6)     # capot de dessus : épaisseur, hauteur libre au-dessus du couvercle sous le dôme GPS (antenne 7 mm + double face, 10 mm environ, dont 1,2 dans le logement),
                                  # toit et parois du dôme
 VIS_CAPOT = [(3.5, 28.0), (88.5, 26.0), (88.5, 3.0)]   # 3 vis M2,5 × 12 dans des bossages sous le couvercle
 D_BOSSAGE, Z_BOSSAGE = 6.0, 11.0  # Ø des bossages, Z de leur bas (au-dessus de l'antenne LoRa et de l'USB-C)
