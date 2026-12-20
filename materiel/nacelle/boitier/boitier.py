@@ -38,7 +38,9 @@ D_PASSAGE, D_AVANT_TROU, D_PLOT = 2.8, 2.1, 6.0
 D_COL, D_TETE, L_VIS = 7.6, 5.0, 12.0   # colonnes du couvercle, lamage de la tête, vis M2,5 × 12
 BATTERIE = (47.5, 82.5, 22.0, 52.0, 2.6 + 2.0, 5.0)   # X, Y, dessous au-dessus de la carte (modules + mousse), épaisseur
 SW1 = (44.0, 47.0, 4.6, 9.5)     # centre, guide du poussoir imprimé, hauteur du bouton au-dessus de la carte
-POUSSOIR = (2.1, 3.5, 1.2, 1.0)  # rayon de la tige, rayon du collet, épaisseur du collet, dépassement au-dessus
+POUSSOIR = (2.1, 3.5, 1.2, 2.6)  # rayon de la tige, rayon du collet, épaisseur du collet, dépassement au-dessus
+CAPOT = (1.6, 7.5, 1.4, 1.6)     # capot de dessus : épaisseur, hauteur libre au-dessus du couvercle sous le dôme GPS,
+                                 # toit et parois du dôme ; tenu par les sangles qui passent dans ses gorges
 LED = (42.4, 40.76, 2.5)
 USB = (12.0, 13.0, 7.0)          # J4 : centre Y, ouverture (fiche surmoulée), au bout X = 92
 ANT_LORA = (20.0, 7.0)           # encoche au bout X = 0 : centre Y, largeur ; fond 0,5 mm au-dessus de la carte
@@ -163,6 +165,23 @@ def couvercle():
     fx0, fx1, fy0, fy1 = FENTE_GPS
     c = c.cut(pave(fx0, fx1, fy0, fy1, Z_JOINT - 1, Z_HAUT + 1))
     c = c.cut(gorges(Z_JOINT - 1, Z_HAUT + 1, dessus=True))
+    return c
+
+
+def capot():
+    """Plaque posée sur le couvercle, tenue par les sangles : dôme qui protège l'antenne GPS, trous du poussoir, de la
+    LED et des têtes de vis, mêmes gorges de sangles. S'imprime à plat, toit du dôme en pont."""
+    ep, h, toit, par = CAPOT
+    z0 = Z_HAUT
+    gx0, gx1, gy0, gy1, _ = GPS
+    c = arrondi(X0 - PAROI, X1 + PAROI, Y0 - PAROI, Y1 + PAROI, z0, z0 + ep, R_INT + PAROI)
+    dome = arrondi(gx0 - par, gx1 + par, gy0 - par, gy1 + par, z0, z0 + h + toit, 2.0)
+    c = c.union(dome).cut(pave(gx0, gx1, gy0, gy1, z0 - 1, z0 + h))
+    c = c.cut(cyl(3.0, z0 - 1, z0 + ep + 1, SW1[0], SW1[1])).cut(cyl(LED[2] / 2 + 0.5, z0 - 1, z0 + ep + 1, LED[0], LED[1]))
+    for x, y in TROUS:
+        c = c.cut(cyl(D_TETE / 2 + 0.5, z0 - 1, z0 + ep + 1, x, y))
+    for xa, xb in SANGLES:
+        c = c.cut(pave(xa, xb, Y0 - PAROI - 1, Y1 + PAROI + 1, z0 + ep - 0.6, z0 + ep + 1))
     return c
 
 
@@ -313,20 +332,30 @@ def maquette():
 if __name__ == "__main__":
     f, c, p = fond(), couvercle(), poussoir()
     ok = verifier(f, c)
+    k = capot()
+    v_k = k.intersect(c).val().Volume() + k.intersect(p).val().Volume()
+    print(("  ok   " if v_k < 1e-3 else "  FAUX ") + f"capot posé sur le couvercle, poussoir libre ({v_k:.4f} mm³)")
+    ok &= v_k < 1e-3
+    dep = Z_HAUT + POUSSOIR[3] - (Z_HAUT + CAPOT[0])
+    print(("  ok   " if dep >= 0.8 else "  FAUX ") + f"poussoir dépassant du capot de {dep:.1f} mm")
+    ok &= dep >= 0.8
+    print(("  ok   " if all(xb <= GPS[0] - CAPOT[3] or xa >= GPS[1] + CAPOT[3] for xa, xb in SANGLES) else "  FAUX ")
+          + "gorges des sangles hors du dôme")
     v_p = p.intersect(c).val().Volume() + p.intersect(f).val().Volume()
     print(("  ok   " if v_p < 1e-3 else "  FAUX ") + f"poussoir libre dans son guide ({v_p:.4f} mm³)")
     ok &= v_p < 1e-3
     if "--verifier" in sys.argv:
         sys.exit(0 if ok else 1)
     sorties = (("fond", f), ("couvercle", c.rotate((0, 0, 0), (1, 0, 0), 180)),
-               ("poussoir", p.translate((-SW1[0], -SW1[1], -(Z_DESSUS + SW1[3])))))
+               ("poussoir", p.translate((-SW1[0], -SW1[1], -(Z_DESSUS + SW1[3])))),
+               ("capot", k.translate((0, 0, -Z_HAUT))))
     for nom, s in sorties:
         cq.exporters.export(s, os.path.join(ICI, f"{nom}.stl"), tolerance=0.02, angularTolerance=0.1)
         cq.exporters.export(s, os.path.join(ICI, f"{nom}.step"))
     carte, modules, batterie, lora, gps = maquette()
     pieces = [("fond", f, "#8f9aa6", 0), ("carte", carte, "#2f6b1a", 1), ("modules", modules, "#c9ccd1", 1),
               ("batterie", batterie, "#e2c25b", 1.6), ("lora", lora, "#2C2C2C", 1.3),
-              ("couvercle", c, "#e3dccb", 2.6), ("gps", gps, "#185FA5", 3.4), ("poussoir", p, "#D85A30", 2.2)]
+              ("couvercle", c, "#e3dccb", 2.6), ("gps", gps, "#185FA5", 3.4), ("poussoir", p, "#D85A30", 2.2), ("capot", k, "#d8d2bd", 4.4)]
     vues(pieces, os.path.join(ICI, "boitier_eclate.png"), 14)
     vues(pieces, os.path.join(ICI, "boitier_monte.png"), 0)
     print("STL, STEP et vues écrits dans", ICI)
