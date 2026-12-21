@@ -835,3 +835,13 @@ interrupteur ni régulateur) ; la puce vierge consomme et la ML414H ne contient 
 quelques heures après la soudure. Réponse à PCBWay (`tag_v42/pcbway/mail_2026-12-20.txt`) : mesurer une pile dans
 les 5 minutes qui suivent sa soudure ; 2,3 à 2,8 V : continuer ; déjà vers 1 V alors qu'une pile seule est bonne :
 arrêter (chauffe possible). À la réception, programmer les tags puis les charger sans attendre.
+
+### Portatif : J6 et J8 non montés (21 décembre)
+
+PCBWay ne peut pas souder la SMA sur J6 et J8 : pastilles sur une seule face, la prise s'arracherait
+(`portatif/pcbway/SMA_J6_J8_PCBWay_2026-12-21.png`). Réponse (`portatif/pcbway/mail_2026-12-21.txt`) : J6 et J8 non
+montés. Montage à la main :
+- J8 (sortie du préampli vers le module) : câble U.FL court dont une extrémité est coupée, âme sur la pastille centrale,
+  tresse sur les pastilles de masse ; l'autre extrémité sur l'IPEX du module. Aucun effort mécanique, câble intérieur.
+- J6 (antenne GPS externe) : inutile tant que l'antenne céramique ANT1 suffit (P1.09 à 1) ; sinon, même câble vers
+  une traversée SMA fixée dans le boîtier.

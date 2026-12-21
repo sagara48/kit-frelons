@@ -1,0 +1,17 @@
+PCBWay, 21 December (received): J6 and J8 (SMA) differ from J1 of order T-3FR16W1173826A; they cannot be soldered,
+they would peel off easily (pictures: connector beside the top-only pads).
+
+Reply:
+
+Subject: Re: T-3FR8W1173826A - J6 and J8 (SMA): please leave them unmounted
+
+Hi,
+
+Thank you for checking. You are right, these pads are not good enough for this connector.
+
+Please leave J6 and J8 unmounted (no SMA on these two positions) and go on with the rest of the assembly. You can send the SMA connectors loose with the boards, or keep them.
+
+I will solder short coaxial cables directly on these pads myself.
+
+Best regards,
+Nicolas
