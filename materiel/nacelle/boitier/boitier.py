@@ -31,11 +31,18 @@ EP_CARTE = 1.6
 JEU = 0.5                        # entre la carte et les parois
 PAROI, FOND, PLAFOND = 2.0, 2.0, 2.4
 SOUS_CARTE = 4.0                 # antenne gravée dessous, pastilles SWD (fils éventuels), 0603 du dessous
-SUR_CARTE = 7.1                  # batterie 503035 (5 mm) + mousse, câbles U.FL, antenne LoRa couchée
+SUR_CARTE = 11.5                 # batterie 503035 posée sur les modules E73 et E22 (mousse 2 mm, 5 mm), câbles dessous
 TROUS = [(3.5, 3.5), (3.5, 48.5), (88.5, 48.5)]   # NPTH Ø 2,7
 APPUI = (89.5, 3.0, 1.5)         # appui sans vis près de l'USB-C (pas de 4e trou)
 D_PASSAGE, D_AVANT_TROU, D_PLOT = 2.8, 2.1, 6.0
-SW1 = (44.0, 47.0, 4.5, 9.5)     # centre, trou, hauteur du poussoir au-dessus de la carte (TS-1102S-B-L-B)
+D_COL, D_TETE, L_VIS = 7.6, 5.0, 12.0   # colonnes du couvercle, lamage de la tête, vis M2,5 × 12
+BATTERIE = (47.5, 82.5, 22.0, 52.0, 2.6 + 2.0, 5.0)   # X, Y, dessous au-dessus de la carte (modules + mousse), épaisseur
+SW1 = (44.0, 47.0, 4.6, 9.5)     # centre, guide du poussoir imprimé, hauteur du bouton au-dessus de la carte
+POUSSOIR = (2.1, 3.5, 1.2, 2.6)  # rayon de la tige, rayon du collet, épaisseur du collet, dépassement au-dessus
+CAPOT = (1.6, 10.0, 1.4, 1.6)     # capot de dessus : épaisseur, hauteur libre au-dessus du couvercle sous le dôme GPS (antenne 7 mm + double face, 10 mm environ, dont 1,2 dans le logement),
+                                 # toit et parois du dôme
+VIS_CAPOT = [(3.5, 28.0), (88.5, 26.0), (88.5, 3.0)]   # 3 vis M2,5 × 12 dans des bossages sous le couvercle
+D_BOSSAGE, Z_BOSSAGE = 6.0, 11.0  # Ø des bossages, Z de leur bas (au-dessus de l'antenne LoRa et de l'USB-C)
 LED = (42.4, 40.76, 2.5)
 USB = (12.0, 13.0, 7.0)          # J4 : centre Y, ouverture (fiche surmoulée), au bout X = 92
 ANT_LORA = (20.0, 7.0)           # encoche au bout X = 0 : centre Y, largeur ; fond 0,5 mm au-dessus de la carte
@@ -55,6 +62,7 @@ Z_CARTE = FOND + SOUS_CARTE
 Z_DESSUS = Z_CARTE + EP_CARTE
 Z_JOINT = Z_DESSUS + SUR_CARTE
 Z_HAUT = Z_JOINT + PLAFOND
+Z_TETE = 1.0 + L_VIS              # dessous de la tête : pointe à 1 mm du dessous du fond (avant-trou dès 0,8)
 
 X0, X1 = -JEU, CARTE[0] + JEU
 Y0, Y1 = -JEU, CARTE[1] + JEU
@@ -150,7 +158,10 @@ def couvercle():
                            Z_JOINT - h - 1, Z_JOINT + 1))
     c = c.union(levre)
     for x, y in TROUS:
-        c = c.union(cyl(D_PLOT / 2, Z_DESSUS, Z_JOINT + 0.01, x, y)).cut(cyl(D_PASSAGE / 2, Z_DESSUS - 1, Z_HAUT + 1, x, y))
+        c = c.union(cyl(D_COL / 2, Z_DESSUS, Z_JOINT + 0.01, x, y)).cut(cyl(D_PASSAGE / 2, Z_DESSUS - 1, Z_HAUT + 1, x, y))
+        c = c.cut(cyl(D_TETE / 2, Z_TETE, Z_HAUT + 1, x, y))      # tête de vis enfoncée : vis de 12 mm
+    for x, y in VIS_CAPOT:
+        c = c.union(cyl(D_BOSSAGE / 2, Z_BOSSAGE, Z_JOINT + 0.01, x, y)).cut(cyl(D_AVANT_TROU / 2, Z_BOSSAGE - 1, Z_HAUT + 1, x, y))
     c = c.cut(cyl(SW1[2] / 2, Z_JOINT - 1, Z_HAUT + 1, SW1[0], SW1[1]))
     c = c.cut(cyl(LED[2] / 2, Z_JOINT - 1, Z_HAUT + 1, LED[0], LED[1]))
     gx0, gx1, gy0, gy1, gp = GPS
@@ -159,6 +170,30 @@ def couvercle():
     c = c.cut(pave(fx0, fx1, fy0, fy1, Z_JOINT - 1, Z_HAUT + 1))
     c = c.cut(gorges(Z_JOINT - 1, Z_HAUT + 1, dessus=True))
     return c
+
+
+def capot():
+    """Plaque vissée sur le couvercle (3 vis M2,5 × 12) : dôme qui protège l'antenne GPS, trous du poussoir et de la LED,
+    mêmes gorges de sangles ; elle cache les vis du couvercle. S'imprime à plat, toit du dôme en pont."""
+    ep, h, toit, par = CAPOT
+    z0 = Z_HAUT
+    gx0, gx1, gy0, gy1, _ = GPS
+    c = arrondi(X0 - PAROI, X1 + PAROI, Y0 - PAROI, Y1 + PAROI, z0, z0 + ep, R_INT + PAROI)
+    dome = arrondi(gx0 - par, gx1 + par, gy0 - par, gy1 + par, z0, z0 + h + toit, 2.0)
+    c = c.union(dome).cut(pave(gx0, gx1, gy0, gy1, z0 - 1, z0 + h))
+    c = c.cut(cyl(3.0, z0 - 1, z0 + ep + 1, SW1[0], SW1[1])).cut(cyl(LED[2] / 2 + 0.5, z0 - 1, z0 + ep + 1, LED[0], LED[1]))
+    for x, y in VIS_CAPOT:
+        c = c.cut(cyl(D_PASSAGE / 2, z0 - 1, z0 + ep + 1, x, y))
+    for xa, xb in SANGLES:
+        c = c.cut(pave(xa, xb, Y0 - PAROI - 1, Y1 + PAROI + 1, z0 + ep - 0.6, z0 + ep + 1))
+    return c
+
+
+def poussoir():
+    """Tige qui transmet l'appui du dessus au bouton SW1, retenue par son collet sous le couvercle."""
+    r, rc, ec, dep = POUSSOIR
+    z0 = Z_DESSUS + SW1[3]
+    return cyl(r, z0, Z_HAUT + dep, SW1[0], SW1[1]).union(cyl(rc, z0, z0 + ec, SW1[0], SW1[1]))
 
 
 # ---------------------------------------------------------------- contrôles
@@ -185,11 +220,22 @@ def verifier(f, c):
     dire(vf < 1e-3 and vc < 1e-3, f"la carte loge sans toucher les pièces ({vf:.4f} / {vc:.4f} mm³)")
     for (x, y) in TROUS:
         for n, b in DESSUS.items():
-            dire(not _dans(x, y, b, D_PLOT / 2), f"colonne ({x} ; {y}) loin de {n}")
+            dire(not _dans(x, y, b, D_COL / 2), f"colonne ({x} ; {y}) loin de {n}")
         for n, b in DESSOUS.items():
             dire(not _dans(x, y, b, D_PLOT / 2), f"plot ({x} ; {y}) loin de {n} (dessous)")
-    dire(abs(Z_DESSUS + SW1[3] - Z_HAUT) <= 0.3,
-         f"poussoir de SW1 au ras du dessus ({Z_DESSUS + SW1[3]:.1f} pour {Z_HAUT:.1f} mm)")
+    jeu = Z_JOINT - (Z_DESSUS + SW1[3])
+    dire(POUSSOIR[2] + 0.2 <= jeu, f"collet du poussoir entre le bouton et le couvercle ({jeu:.1f} mm de place)")
+    prise = Z_TETE - L_VIS + EP_CARTE
+    dire(Z_TETE - L_VIS >= 0.8 and Z_CARTE - (Z_TETE - L_VIS) >= 4.0,
+         f"vis M2,5 × {L_VIS:.0f} : {Z_CARTE - (Z_TETE - L_VIS):.1f} mm dans le plot, pointe à {Z_TETE - L_VIS:.1f} mm")
+    dire(Z_TETE >= Z_DESSUS + 2.5 and (D_COL - D_TETE) / 2 >= 1.2, "lamage de la tête dans la colonne, paroi de 1,2 mm au moins")
+    bx0, bx1, by0, by1, bz, be = BATTERIE
+    dire(Z_DESSUS + bz + be <= Z_JOINT - 0.5, f"batterie sous le couvercle ({Z_JOINT - Z_DESSUS - bz - be:.1f} mm de jeu)")
+    dire(all(not (bx0 - D_COL / 2 < x < bx1 + D_COL / 2 and by0 - D_COL / 2 < y < by1 + D_COL / 2) for x, y in TROUS),
+         "batterie hors des colonnes")
+    dire(not (bx0 < SW1[0] + 3.5 and SW1[0] - 3.5 < bx1 and by0 < SW1[1] + 3.5), "batterie hors du bouton SW1")
+    fx0, fx1, fy0, fy1 = FENTE_GPS
+    dire(fy1 < by0, "câble GPS hors de la batterie")
     sous = pave(3.3, 40.7, 11.5, 40.5, FOND + 0.01, Z_CARTE - 0.01)
     dire(sous.intersect(f).val().Volume() < 1e-3, "rien sous l'antenne gravée (X 3,3 à 40,7 ; Y 11,5 à 40,5)")
     gx0, gx1, gy0, gy1, _ = GPS
@@ -280,24 +326,56 @@ def maquette():
     modules = (pave(47.5, 61.5, 28, 46, Z_DESSUS, Z_DESSUS + 2.0).union(pave(66, 80, 27, 47, Z_DESSUS, Z_DESSUS + 2.6))
                .union(pave(48.5, 58.5, 11, 21, Z_DESSUS, Z_DESSUS + 2.2)).union(pave(82, 91.5, 8.4, 15.6, Z_DESSUS, Z_DESSUS + 3.2))
                .union(pave(41, 47, 44, 50, Z_DESSUS, Z_DESSUS + 3.5)).union(cyl(1.75, Z_DESSUS, Z_DESSUS + SW1[3], SW1[0], SW1[1])))
-    batterie = pave(4.5, 39.5, 23, 52, Z_DESSUS + 0.5, Z_DESSUS + 5.5)
+    bx0, bx1, by0, by1, bz, be = BATTERIE
+    batterie = pave(bx0, bx1, by0, by1, Z_DESSUS + bz, Z_DESSUS + bz + be)
     lora = cq.Workplane("YZ").circle(2.7).extrude(48).translate((-6, ANT_LORA[0], Z_DESSUS + 3.2))
     gps = pave(GPS[0] + 0.5, GPS[1] - 0.5, GPS[2] + 0.5, GPS[3] - 0.5, Z_HAUT - GPS[4], Z_HAUT - GPS[4] + 7)
     return carte, modules, batterie, lora, gps
 
 
 if __name__ == "__main__":
-    f, c = fond(), couvercle()
+    f, c, p = fond(), couvercle(), poussoir()
     ok = verifier(f, c)
+    k = capot()
+    v_k = k.intersect(c).val().Volume() + k.intersect(p).val().Volume()
+    print(("  ok   " if v_k < 1e-3 else "  FAUX ") + f"capot posé sur le couvercle, poussoir libre ({v_k:.4f} mm³)")
+    ok &= v_k < 1e-3
+    for x, y in VIS_CAPOT:
+        loin = all(not _dans(x, y, b, D_BOSSAGE / 2) for n, b in DESSUS.items() if n not in ("J4 USB-C",))
+        bx0, bx1, by0, by1, bz, be = BATTERIE
+        hors_bat = not (bx0 - 3 < x < bx1 + 3 and by0 - 3 < y < by1 + 3)
+        hors_lora = abs(y - ANT_LORA[0]) > ANT_LORA[1] / 2 + D_BOSSAGE / 2 or x > 70
+        hors_usb = not _dans(x, y, DESSUS["J4 USB-C"], D_BOSSAGE / 2) or Z_BOSSAGE > Z_DESSUS + 3.2 + 0.5
+        bon = loin and hors_bat and hors_lora and hors_usb
+        print(("  ok   " if bon else "  FAUX ") + f"bossage du capot ({x} ; {y}) libre des composants, batterie, antenne LoRa")
+        ok &= bon
+        g = all(not (xa - 2.5 < x < xb + 2.5) for xa, xb in SANGLES)
+        print(("  ok   " if g else "  FAUX ") + f"tête de vis du capot ({x} ; {y}) hors des gorges")
+        ok &= g
+    prise_capot = Z_HAUT + CAPOT[0] - L_VIS
+    print(("  ok   " if Z_BOSSAGE <= prise_capot <= Z_JOINT - 4 else "  FAUX ")
+          + f"vis du capot : pointe à Z {prise_capot:.1f}, dans le bossage (bas à {Z_BOSSAGE:.1f})")
+    ok &= Z_BOSSAGE <= prise_capot <= Z_JOINT - 4
+    dep = Z_HAUT + POUSSOIR[3] - (Z_HAUT + CAPOT[0])
+    print(("  ok   " if dep >= 0.8 else "  FAUX ") + f"poussoir dépassant du capot de {dep:.1f} mm")
+    ok &= dep >= 0.8
+    print(("  ok   " if all(xb <= GPS[0] - CAPOT[3] or xa >= GPS[1] + CAPOT[3] for xa, xb in SANGLES) else "  FAUX ")
+          + "gorges des sangles hors du dôme")
+    v_p = p.intersect(c).val().Volume() + p.intersect(f).val().Volume()
+    print(("  ok   " if v_p < 1e-3 else "  FAUX ") + f"poussoir libre dans son guide ({v_p:.4f} mm³)")
+    ok &= v_p < 1e-3
     if "--verifier" in sys.argv:
         sys.exit(0 if ok else 1)
-    for nom, s in (("fond", f), ("couvercle", c.rotate((0, 0, 0), (1, 0, 0), 180))):
+    sorties = (("fond", f), ("couvercle", c.rotate((0, 0, 0), (1, 0, 0), 180)),
+               ("poussoir", p.translate((-SW1[0], -SW1[1], -(Z_DESSUS + SW1[3])))),
+               ("capot", k.translate((0, 0, -Z_HAUT))))
+    for nom, s in sorties:
         cq.exporters.export(s, os.path.join(ICI, f"{nom}.stl"), tolerance=0.02, angularTolerance=0.1)
         cq.exporters.export(s, os.path.join(ICI, f"{nom}.step"))
     carte, modules, batterie, lora, gps = maquette()
     pieces = [("fond", f, "#8f9aa6", 0), ("carte", carte, "#2f6b1a", 1), ("modules", modules, "#c9ccd1", 1),
               ("batterie", batterie, "#e2c25b", 1.6), ("lora", lora, "#2C2C2C", 1.3),
-              ("couvercle", c, "#e3dccb", 2.6), ("gps", gps, "#185FA5", 3.4)]
+              ("couvercle", c, "#e3dccb", 2.6), ("gps", gps, "#185FA5", 3.4), ("poussoir", p, "#D85A30", 2.2), ("capot", k, "#d8d2bd", 4.4)]
     vues(pieces, os.path.join(ICI, "boitier_eclate.png"), 14)
     vues(pieces, os.path.join(ICI, "boitier_monte.png"), 0)
     print("STL, STEP et vues écrits dans", ICI)
