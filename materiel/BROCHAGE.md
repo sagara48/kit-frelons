@@ -827,3 +827,13 @@ ML414H-IV01E est livrée entre 2,3 et 2,8 V à vide (fiche Seiko). Le signe et l
 certitude sur la vidéo. Réponse préparée (`tag_v42/pcbway/mail_2026-12-19.txt`) : refaire la mesure en continu,
 pointe rouge sur la grande pastille + (VBAT), noire sur la petite − (masse), et mesurer une pile non soudée du même
 lot ; arrêter la soudure si la pile non soudée est à 2,3–2,8 V et la soudée à 1 V (chauffe ou courant consommé).
+
+### Portatif : J6 et J8 non montés (21 décembre)
+
+PCBWay ne peut pas souder la SMA sur J6 et J8 : pastilles sur une seule face, la prise s'arracherait
+(`portatif/pcbway/SMA_J6_J8_PCBWay_2026-12-21.png`). Réponse (`portatif/pcbway/mail_2026-12-21.txt`) : J6 et J8 non
+montés. Montage à la main :
+- J8 (sortie du préampli vers le module) : câble U.FL court dont une extrémité est coupée, âme sur la pastille centrale,
+  tresse sur les pastilles de masse ; l'autre extrémité sur l'IPEX du module. Aucun effort mécanique, câble intérieur.
+- J6 (antenne GPS externe) : inutile tant que l'antenne céramique ANT1 suffit (P1.09 à 1) ; sinon, même câble vers
+  une traversée SMA fixée dans le boîtier.
