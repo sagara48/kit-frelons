@@ -1,0 +1,22 @@
+PCBWay, 20 December (received):
+
+  We have received your message. We'll perform the two voltage tests as you requested and send you the results
+  soon. If the soldered cell shows low voltage but the loose one from the same reel is normal, we will suspend BT1
+  soldering and update you. If the loose cell is also low, we will send the reel date code to you.
+
+Reply:
+
+Subject: Re: W1173826AS3FR21 (tag V4.2) - BT1 voltage: one more detail
+
+Hi,
+
+Thank you. One more detail, so that BT1 soldering is not stopped for nothing:
+
+The nRF52820 on the tag is not programmed yet, and it is powered directly by the cell (no switch). A blank chip draws some current, and the ML414H holds only 1 mAh, so a soldered cell can drop to about 1 V within hours. This is expected and not a soldering problem.
+
+To tell the difference, please measure one cell within 5 minutes after soldering it:
+- 2.3 to 2.8 V right after soldering: soldering is OK, please go on with all the boards, even if the voltage drops later.
+- Already about 1 V right after soldering, while a loose cell is 2.3 to 2.8 V: please stop and tell me (possible heat damage).
+
+Best regards,
+Nicolas
