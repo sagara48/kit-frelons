@@ -1,0 +1,12 @@
+PCBWay, 23 December (received): order T-3FR14W1173826A, please mark the cathode side of LED1 on the attached picture.
+
+Reply (with LED1_cathode_2026-12-23.png):
+
+Subject: Re: T-3FR14W1173826A - LED1 cathode
+
+Hi,
+
+Please see the attached picture: the cathode (K) of LED1 is the lower pad, the pad away from R9. It is the pad connected to GND (at Y = 36.6 mm). The anode is the upper pad, next to R9.
+
+Best regards,
+Nicolas

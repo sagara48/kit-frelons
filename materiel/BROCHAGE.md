@@ -845,3 +845,9 @@ montés. Montage à la main :
   tresse sur les pastilles de masse ; l'autre extrémité sur l'IPEX du module. Aucun effort mécanique, câble intérieur.
 - J6 (antenne GPS externe) : inutile tant que l'antenne céramique ANT1 suffit (P1.09 à 1) ; sinon, même câble vers
   une traversée SMA fixée dans le boîtier.
+
+### Toit chef : sens de LED1 redemandé (23 décembre)
+
+PCBWay (T-3FR14W1173826A) redemande la cathode de LED1 sur une image de R7, R8, R9, LED1 et C5. Réponse avec l'image
+annotée (`toit_chef/pcbway/LED1_cathode_2026-12-23.png`, `mail_2026-12-23.txt`) : cathode sur la pastille du bas, loin
+de R9, reliée à la masse (Y = 36,6 mm), comme dans les réponses du 7 et du 9 décembre.
