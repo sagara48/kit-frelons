@@ -858,3 +858,7 @@ La BWGNSCNX25-25W4 achetée a sa broche décentrée, alors que le trou de la car
 (`toit_chef/pcbway/ANT1_PCBWay_2026-12-23.png`). Réponse (`mail_2026-12-23_ANT1.txt`) : poser la pièce telle quelle,
 céramique en haut, bords parallèles à ceux de la carte, corps de l'antenne décalé vers l'intérieur de la carte (côté
 J2, X décroissant), broche du côté du bord X = 112 : le carré ne dépasse pas du bord et s'éloigne de U10 (96 ; 44).
+
+Correction le même jour : PCBWay a proposé le corps vers le bord du haut (`ANT1_PCBWay_proposition_2026-12-23.jpg`), ce qui
+masque le trou de fixation d'angle ; le côté J2 est pris par le support 18650. Pose retenue (`mail_2026-12-23_ANT1_b.txt`,
+`ANT1_pose_corrigee_2026-12-23.jpg`) : tourner de 180° autour de la broche, corps vers U10, environ 2 mm de jeu avec U10.
