@@ -1,0 +1,21 @@
+PCBWay, 23 December (received): ANT1, the purchased BWGNSCNX25-25W4 does not match the pad: its pin is not centred,
+the PCB hole is centred; the part goes past the silkscreen outline but can be placed. Place as per the incoming
+part, and in which orientation?
+
+Reply:
+
+Subject: Re: T-3FR14W1173826A - ANT1 (BWGNSCNX25-25W4): place as the incoming part
+
+Hi,
+
+Yes, please place ANT1 as per the incoming part (BWGNSCNX25-25W4). The off-centre pin is normal for this antenna.
+
+Placement:
+- Pin in the centred PCB hole, soldered on the bottom side.
+- Ceramic face up, silver face flat on the PCB, edges parallel to the board edges.
+- Orientation: the antenna body must go towards the inside of the board (towards J2, the left side when J2 is on the left), so that the pin is on the side of the patch closest to the right board edge (X = 112 mm). This way the patch does not go past the board edge and stays away from U10.
+
+It may go past the silkscreen outline: that is OK. If possible, a piece of double-sided tape under the antenna is welcome.
+
+Best regards,
+Nicolas

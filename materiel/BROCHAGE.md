@@ -851,3 +851,10 @@ montés. Montage à la main :
 PCBWay (T-3FR14W1173826A) redemande la cathode de LED1 sur une image de R7, R8, R9, LED1 et C5. Réponse avec l'image
 annotée (`toit_chef/pcbway/LED1_cathode_2026-12-23.png`, `mail_2026-12-23.txt`) : cathode sur la pastille du bas, loin
 de R9, reliée à la masse (Y = 36,6 mm), comme dans les réponses du 7 et du 9 décembre.
+
+### Toit chef : antenne GPS ANT1 à broche décentrée (23 décembre)
+
+La BWGNSCNX25-25W4 achetée a sa broche décentrée, alors que le trou de la carte est au centre du cadre de 25 × 25 mm
+(`toit_chef/pcbway/ANT1_PCBWay_2026-12-23.png`). Réponse (`mail_2026-12-23_ANT1.txt`) : poser la pièce telle quelle,
+céramique en haut, bords parallèles à ceux de la carte, corps de l'antenne décalé vers l'intérieur de la carte (côté
+J2, X décroissant), broche du côté du bord X = 112 : le carré ne dépasse pas du bord et s'éloigne de U10 (96 ; 44).
