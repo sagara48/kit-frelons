@@ -852,3 +852,20 @@ Vidéo de PCBWay (`tag_v42/pcbway/BT1_mesures_2026-12-22.jpg`, images tirées de
 2,47 V, pile tout juste soudée environ 2,45 V, dans la plage Seiko (2,3 à 2,8 V à la livraison). Bobine ML414H-IV01E,
 LCSC C167511, code date 26+ (`BT1_bobine_2026-12-22.jpg`). Les 1 V du 19 décembre venaient donc de la puce vierge qui
 vide la pile. Accord donné pour souder toutes les cartes (`tag_v42/pcbway/mail_2026-12-22.txt`).
+
+### Toit chef : sens de LED1 redemandé (23 décembre)
+
+PCBWay (T-3FR14W1173826A) redemande la cathode de LED1 sur une image de R7, R8, R9, LED1 et C5. Réponse avec l'image
+annotée (`toit_chef/pcbway/LED1_cathode_2026-12-23.png`, `mail_2026-12-23.txt`) : cathode sur la pastille du bas, loin
+de R9, reliée à la masse (Y = 36,6 mm), comme dans les réponses du 7 et du 9 décembre.
+
+### Toit chef : antenne GPS ANT1 à broche décentrée (23 décembre)
+
+La BWGNSCNX25-25W4 achetée a sa broche décentrée, alors que le trou de la carte est au centre du cadre de 25 × 25 mm
+(`toit_chef/pcbway/ANT1_PCBWay_2026-12-23.png`). Réponse (`mail_2026-12-23_ANT1.txt`) : poser la pièce telle quelle,
+céramique en haut, bords parallèles à ceux de la carte, corps de l'antenne décalé vers l'intérieur de la carte (côté
+J2, X décroissant), broche du côté du bord X = 112 : le carré ne dépasse pas du bord et s'éloigne de U10 (96 ; 44).
+
+Correction le même jour : PCBWay a proposé le corps vers le bord du haut (`ANT1_PCBWay_proposition_2026-12-23.jpg`), ce qui
+masque le trou de fixation d'angle ; le côté J2 est pris par le support 18650. Pose retenue (`mail_2026-12-23_ANT1_b.txt`,
+`ANT1_pose_corrigee_2026-12-23.jpg`) : tourner de 180° autour de la broche, corps vers U10, environ 2 mm de jeu avec U10. Confirmé par PCBWay le 23 décembre au soir.

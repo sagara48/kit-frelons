@@ -1,0 +1,24 @@
+PCBWay, 23 December (received): photo of ANT1 placed, body towards the top edge, covering the corner mounting hole.
+"We will mount component ANT1 like this attached image, is it correct?"
+
+Reply:
+
+Subject: Re: T-3FR14W1173826A - ANT1 orientation: please rotate 180 degrees
+
+Hi,
+
+Thank you for the photo. Almost: please rotate the antenna 180 degrees around the pin.
+
+In your photo the antenna body goes towards the top edge and covers the corner mounting hole. This hole is needed to screw the board in its enclosure.
+
+Please mount it with the body towards U10 (the bottom side in your photo), pin still in the same centred hole. The antenna then stays clear of the mounting hole and does not touch U10 (about 2 mm gap). Please do not move it towards the left either: the 18650 battery holder goes there.
+
+Ceramic face up, flat on the PCB, edges parallel to the board edges, as in your photo. Annotated picture attached.
+
+Sorry for the confusion in my previous message.
+
+Best regards,
+Nicolas
+
+PCBWay, 23 December 20:31 (received): confirmed. Antenna rotated 180 degrees around its pin, body towards U10,
+mounting hole clear, about 2 mm from U10, not shifted left (18650 holder), ceramic up, flat, edges parallel.
