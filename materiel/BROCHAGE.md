@@ -861,4 +861,4 @@ J2, X décroissant), broche du côté du bord X = 112 : le carré ne dépasse pa
 
 Correction le même jour : PCBWay a proposé le corps vers le bord du haut (`ANT1_PCBWay_proposition_2026-12-23.jpg`), ce qui
 masque le trou de fixation d'angle ; le côté J2 est pris par le support 18650. Pose retenue (`mail_2026-12-23_ANT1_b.txt`,
-`ANT1_pose_corrigee_2026-12-23.jpg`) : tourner de 180° autour de la broche, corps vers U10, environ 2 mm de jeu avec U10.
+`ANT1_pose_corrigee_2026-12-23.jpg`) : tourner de 180° autour de la broche, corps vers U10, environ 2 mm de jeu avec U10. Confirmé par PCBWay le 23 décembre au soir.

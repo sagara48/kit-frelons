@@ -19,3 +19,6 @@ Sorry for the confusion in my previous message.
 
 Best regards,
 Nicolas
+
+PCBWay, 23 December 20:31 (received): confirmed. Antenna rotated 180 degrees around its pin, body towards U10,
+mounting hole clear, about 2 mm from U10, not shifted left (18650 holder), ceramic up, flat, edges parallel.
