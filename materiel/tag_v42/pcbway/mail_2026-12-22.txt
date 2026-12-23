@@ -1,0 +1,22 @@
+PCBWay, 22 December (received): measurement video, reel label and picture of the first board with BT1; "If no
+problem, pls inform us to finalize the soldering of all other components right away."
+
+Measured in the video: loose cells about 2.47 V; freshly soldered cell about 2.45 V. Reel label: ML414H-IV01E,
+LCSC C167511, date code 26+, quantity 23.
+
+Reply:
+
+Subject: Re: W1173826AS3FR21 (tag V4.2) - BT1 voltage OK, please proceed
+
+Hi,
+
+Thank you for the video and the reel label, this is very clear.
+
+The loose cells read about 2.47 V and the freshly soldered cell about 2.45 V, both inside the Seiko range (2.3 to 2.8 V at delivery). The polarity and the soldering are OK.
+
+Please go on and finalize the soldering of BT1 and all other components on all the boards.
+
+As explained, the voltage of the soldered cells will slowly drop until I program the tags: this is expected, no need to check it again.
+
+Best regards,
+Nicolas

@@ -846,6 +846,13 @@ montés. Montage à la main :
 - J6 (antenne GPS externe) : inutile tant que l'antenne céramique ANT1 suffit (P1.09 à 1) ; sinon, même câble vers
   une traversée SMA fixée dans le boîtier.
 
+### Tag V4.2 : BT1 validée (22 décembre)
+
+Vidéo de PCBWay (`tag_v42/pcbway/BT1_mesures_2026-12-22.jpg`, images tirées de la vidéo) : piles seules environ
+2,47 V, pile tout juste soudée environ 2,45 V, dans la plage Seiko (2,3 à 2,8 V à la livraison). Bobine ML414H-IV01E,
+LCSC C167511, code date 26+ (`BT1_bobine_2026-12-22.jpg`). Les 1 V du 19 décembre venaient donc de la puce vierge qui
+vide la pile. Accord donné pour souder toutes les cartes (`tag_v42/pcbway/mail_2026-12-22.txt`).
+
 ### Toit chef : sens de LED1 redemandé (23 décembre)
 
 PCBWay (T-3FR14W1173826A) redemande la cathode de LED1 sur une image de R7, R8, R9, LED1 et C5. Réponse avec l'image
