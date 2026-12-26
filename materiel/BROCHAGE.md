@@ -869,3 +869,8 @@ J2, X décroissant), broche du côté du bord X = 112 : le carré ne dépasse pa
 Correction le même jour : PCBWay a proposé le corps vers le bord du haut (`ANT1_PCBWay_proposition_2026-12-23.jpg`), ce qui
 masque le trou de fixation d'angle ; le côté J2 est pris par le support 18650. Pose retenue (`mail_2026-12-23_ANT1_b.txt`,
 `ANT1_pose_corrigee_2026-12-23.jpg`) : tourner de 180° autour de la broche, corps vers U10, environ 2 mm de jeu avec U10. Confirmé par PCBWay le 23 décembre au soir.
+
+### Toit chef : pose de ANT1 validée (26 décembre)
+
+Photo PCBWay de l'antenne tournée (`toit_chef/pcbway/ANT1_PCBWay_pose_2026-12-26.jpg`) : broche côté bord de carte,
+corps vers U10 sans contact (environ 1 à 2 mm), trou de fixation d'angle dégagé. Validée (`mail_2026-12-26_ANT1.txt`).

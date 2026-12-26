@@ -1,0 +1,14 @@
+PCBWay, 26 December (received): new photo of ANT1 rotated 180 degrees, "is it correct for you now?"
+
+Reply:
+
+Subject: Re: T-3FR14W1173826A - ANT1 orientation OK
+
+Hi,
+
+Yes, this is correct now, thank you. The mounting hole is clear and the antenna does not touch U10.
+
+You can solder it like this. If the white strip at the edge of the antenna is the protective liner of the double-sided tape, please remove it.
+
+Best regards,
+Nicolas
