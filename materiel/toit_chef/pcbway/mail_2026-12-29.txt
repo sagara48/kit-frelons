@@ -1,0 +1,22 @@
+PCBWay, 29 December (received): sample pictures for T-3FR14W1173826A (8 photos, the annotated one is
+echantillon_polarites_2026-12-29.jpg). Check positions, polarity and orientation before post-soldering.
+
+Check against gerber_v11 and the centroid file (photo = board turned 180 degrees, JST connectors at the top):
+U1 E73 (IPEX side towards J2), U2 TP4056, U3 8205A, U4 DW01A, U5 W25Q32, U16 USBLC6: pin 1 on the silkscreen dot.
+U6 ME6211 and Q1: 3 + 2 and 2 + 1 pins on the right pads. U10 ATGM336H: module dot on the silkscreen dot.
+D1 SS34: cathode on the side of the double line of the silkscreen. LED1: cathode away from R9. BT1: + of the holder
+on the "+" of the board (side of F1). ANT1: as agreed on 26 December. All conform.
+
+Reply:
+
+Subject: Re: T-3FR14W1173826A - sample pictures OK
+
+Hi,
+
+Thank you for the pictures. I checked them against my files: all positions, polarities and orientations are correct
+(including the marked pin 1, K/A of D1 and LED1, the battery holder + side and ANT1).
+
+You can proceed with post-soldering.
+
+Best regards,
+Nicolas
