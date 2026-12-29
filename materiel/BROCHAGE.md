@@ -881,3 +881,10 @@ Photos de l'échantillon (`toit_chef/pcbway/echantillon_polarites_2026-12-29.jpg
 aux Gerber V1.1 et au fichier de placement : broche 1 de U1, U2, U3, U4, U5, U6, U10, U16 et Q1 sur le point ou le bon
 côté, D1 cathode côté double trait, LED1 cathode à l'opposé de R9, « + » du support 18650 côté F1, ANT1 comme convenu.
 Tout est conforme ; soudure des traversants autorisée (`mail_2026-12-29.txt`).
+
+### Tag V4.2 : échantillon PCBWay validé (29 décembre)
+
+Photos du panneau assemblé (`tag_v42/pcbway/echantillon_LS1_2026-12-29.jpg`, `echantillon_zoom_2026-12-29.jpg`) ;
+PCBWay encadre LS1. Sur les 9 tags, la puce de l'ALS-PT19 (collée sur la patte collecteur, le fil va à l'émetteur) est
+sur la pastille VDD (collecteur en haut dans le dessin) : correct. Point A1 de U1 et broche 1 de X1 côté point de
+sérigraphie : corrects. Soudure de finition autorisée (`mail_2026-12-29.txt`).
