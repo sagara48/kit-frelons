@@ -874,3 +874,10 @@ masque le trou de fixation d'angle ; le côté J2 est pris par le support 18650.
 
 Photo PCBWay de l'antenne tournée (`toit_chef/pcbway/ANT1_PCBWay_pose_2026-12-26.jpg`) : broche côté bord de carte,
 corps vers U10 sans contact (environ 1 à 2 mm), trou de fixation d'angle dégagé. Validée (`mail_2026-12-26_ANT1.txt`).
+
+### Toit chef : échantillon PCBWay validé (29 décembre)
+
+Photos de l'échantillon (`toit_chef/pcbway/echantillon_polarites_2026-12-29.jpg`, carte tournée de 180°) comparées
+aux Gerber V1.1 et au fichier de placement : broche 1 de U1, U2, U3, U4, U5, U6, U10, U16 et Q1 sur le point ou le bon
+côté, D1 cathode côté double trait, LED1 cathode à l'opposé de R9, « + » du support 18650 côté F1, ANT1 comme convenu.
+Tout est conforme ; soudure des traversants autorisée (`mail_2026-12-29.txt`).
