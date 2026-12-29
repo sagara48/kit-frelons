@@ -1,0 +1,25 @@
+PCBWay, 29 December (received): sample pictures for T-3FR2W1173826A (tag V4.2 panel, 4 photos; LS1 boxed in red
+on echantillon_LS1_2026-12-29.jpg). Check positions, polarity and orientation before post-soldering.
+
+Check against tag_v42.py (photo with the coin cell at the bottom: board X towards the top, board Y towards the left):
+- LS1 ALS-PT19, the 9 tags alike: the die (collector side, the chip is bonded on the collector pad, the wire goes to
+  the emitter) is on the left pad = VDD pad (Y = 3.25, collector at the top in the design). Correct.
+- U1 nRF52820: package dot (A1) next to the silkscreen dot (top right of the footprint in the design). Correct.
+- X1 32 MHz: pin 1 (bottom left when the marking reads normally) next to the silkscreen dot, crystal terminals on the
+  XC1/XC2 diagonal. Correct.
+- BT1 already validated on 22 December.
+
+Reply:
+
+Subject: Re: T-3FR2W1173826A - sample pictures OK
+
+Hi,
+
+Thank you for the pictures. I checked them against my files: positions, polarity and orientation are correct on the
+9 tags, including LS1 (collector, the side of the sensor chip, on the pad towards the crystal side as in your photos),
+U1 and X1.
+
+You can proceed with post-soldering.
+
+Best regards,
+Nicolas
