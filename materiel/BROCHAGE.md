@@ -888,3 +888,11 @@ Photos du panneau assemblé (`tag_v42/pcbway/echantillon_LS1_2026-12-29.jpg`, `e
 PCBWay encadre LS1. Sur les 9 tags, la puce de l'ALS-PT19 (collée sur la patte collecteur, le fil va à l'émetteur) est
 sur la pastille VDD (collecteur en haut dans le dessin) : correct. Point A1 de U1 et broche 1 de X1 côté point de
 sérigraphie : corrects. Soudure de finition autorisée (`mail_2026-12-29.txt`).
+
+### Portatif : échantillon PCBWay, support 18650 à l'envers (31 décembre)
+
+Photo de l'échantillon (`portatif/pcbway/echantillon_2026-12-31.jpg`) redressée et superposée au Gerber V2.1.3
+(`BT1_superposition_gerber_2026-12-31.jpg`) : le ressort (contact −) de BT1 est à droite, côté F1 et du « + » de
+sérigraphie caché sous le support ; le contact plat + est à gauche, sur la pastille reliée à la protection (B−).
+Demande de le tourner de 180° (`mail_2026-12-31.txt`, `BT1_inverse_2026-12-31.jpg`). LED1, D2, U2 (point), U10, U1,
+U6, U8, U13 / U15 : corrects. Marquages de U3, U4, D1 et BZ1 illisibles sur les photos.

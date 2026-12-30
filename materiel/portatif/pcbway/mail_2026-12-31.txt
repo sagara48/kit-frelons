@@ -1,0 +1,32 @@
+PCBWay, 30 December (received): sample pictures for T-3FR8W1173826A (portatif V2.1.3, 6 photos, top view in
+echantillon_2026-12-31.jpg). Check positions, polarity and orientation before post-soldering.
+
+Check (photo straightened and overlaid with gerber_v213 by outils/photo_montage.py; BT1_superposition_gerber_2026-12-31.jpg):
+- BT1 (18650 holder) REVERSED: the spring (- contact) is on the right, next to F1 and the silkscreen "+" (hidden
+  under the holder); the flat + contact is on the left, on the pad wired to the protection (U3 / U4, B-). The BOM says
+  "+ terminal on the side marked +". To turn 180 degrees.
+- U2 TP4056: package dot next to the silkscreen dot. U10 ATGM336H, U1 E73 (IPEX side), U6 W25Q32, U8 PCF8563,
+  U13 / U15 (placed 180 degrees from each other, as in the CPL): consistent.
+- LED1: green cathode mark on the pad away from R11 (Y = 77.55). D2: band on the left pad (X = 46.35). Correct.
+- J6 / J8 SMA pads empty, as agreed on 21 December.
+- U3, U4, D1, BZ1: the photos are too small to read the mark; not questioned.
+
+Reply:
+
+Subject: Re: T-3FR8W1173826A - sample pictures: BT1 to turn 180 degrees, rest OK
+
+Hi,
+
+Thank you for the pictures. One part must be corrected: BT1, the 18650 battery holder, is mounted the wrong way.
+
+The + contact of the holder (the flat contact, without spring) must be on the right side in your top photo, next to
+the fuse F1, where the silkscreen "+" is printed on the board (now hidden under the holder). The spring (- contact)
+must be on the left side. Today it is the opposite. Please turn the holder 180 degrees (annotated picture attached).
+
+The other parts are correct for me: LED1, D2, U1, U2, U6, U8, U10, U13 and U15. J6 and J8 stay empty as agreed.
+
+After this correction you can proceed with post-soldering. A photo of the holder after the correction would be
+welcome.
+
+Best regards,
+Nicolas
