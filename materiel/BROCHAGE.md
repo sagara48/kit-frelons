@@ -895,4 +895,4 @@ Photo de l'échantillon (`portatif/pcbway/echantillon_2026-12-31.jpg`) redressé
 (`BT1_superposition_gerber_2026-12-31.jpg`) : le ressort (contact −) de BT1 est à droite, côté F1 et du « + » de
 sérigraphie caché sous le support ; le contact plat + est à gauche, sur la pastille reliée à la protection (B−).
 Demande de le tourner de 180° (`mail_2026-12-31.txt`, `BT1_inverse_2026-12-31.jpg`). LED1, D2, U2 (point), U10, U1,
-U6, U8, U13 / U15 : corrects. Marquages de U3, U4, D1 et BZ1 illisibles sur les photos.
+U6, U8, U13 / U15 : corrects. Marquages de U3, U4, D1 et BZ1 illisibles sur les photos. Support retourné par PCBWay le 31 décembre (`BT1_corrige_2026-12-31.jpg`) : correct.

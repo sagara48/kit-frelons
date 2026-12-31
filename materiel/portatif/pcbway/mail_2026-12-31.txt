@@ -30,3 +30,19 @@ welcome.
 
 Best regards,
 Nicolas
+
+PCBWay, 31 December (received): BT1 rotated, new photo BT1_corrige_2026-12-31.jpg. Spring (-) now on the left,
+flat + contact on the right next to F1. Correct.
+
+Reply:
+
+Subject: Re: T-3FR8W1173826A - BT1 OK
+
+Hi,
+
+Yes, BT1 is correct now: + contact on the right next to F1, spring on the left. Thank you.
+
+You can proceed with post-soldering.
+
+Best regards,
+Nicolas
