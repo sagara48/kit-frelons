@@ -1,0 +1,20 @@
+PCBWay, 30 December (received): 12 X-ray pictures (BMP) of the tag V4.2 panel, "are they correct?"
+Montage: rayons_X_2026-12-30.jpg; zoom on U1: rayons_X_U1_2026-12-30.png.
+
+Check: U1 nRF52820 shows 44 balls, round and of even size, no bridge, no missing ball; the 5 empty places of the grid
+(B1, B2, C3, D1, D2 of the Nordic ball map) are where the package has no ball. Same picture on all the tags
+visible. Passives, crystal and cell tabs: no bridge seen.
+
+Reply:
+
+Subject: Re: T-3FR2W1173826A - X-ray pictures OK
+
+Hi,
+
+Thank you for the X-ray pictures. They look correct to me: on U1 the 44 balls are all present, round and even, with no
+bridge, and the empty places match the ball map of the nRF52820. No other problem seen.
+
+OK for me, you can continue.
+
+Best regards,
+Nicolas
