@@ -894,3 +894,11 @@ sérigraphie : corrects. Soudure de finition autorisée (`mail_2026-12-29.txt`).
 12 vues aux rayons X (`tag_v42/pcbway/rayons_X_2026-12-30.jpg`, zoom `rayons_X_U1_2026-12-30.png`) : 44 billes de U1
 présentes, rondes et régulières, sans pont ; les 5 places vides (B1, B2, C3, D1, D2) sont celles sans bille du
 boîtier. Réponse : `mail_2026-12-30.txt`.
+
+### Portatif : échantillon PCBWay, support 18650 à l'envers (31 décembre)
+
+Photo de l'échantillon (`portatif/pcbway/echantillon_2026-12-31.jpg`) redressée et superposée au Gerber V2.1.3
+(`BT1_superposition_gerber_2026-12-31.jpg`) : le ressort (contact −) de BT1 est à droite, côté F1 et du « + » de
+sérigraphie caché sous le support ; le contact plat + est à gauche, sur la pastille reliée à la protection (B−).
+Demande de le tourner de 180° (`mail_2026-12-31.txt`, `BT1_inverse_2026-12-31.jpg`). LED1, D2, U2 (point), U10, U1,
+U6, U8, U13 / U15 : corrects. Marquages de U3, U4, D1 et BZ1 illisibles sur les photos. Support retourné par PCBWay le 31 décembre (`BT1_corrige_2026-12-31.jpg`) : correct.
