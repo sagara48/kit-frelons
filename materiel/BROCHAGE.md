@@ -889,6 +889,12 @@ PCBWay encadre LS1. Sur les 9 tags, la puce de l'ALS-PT19 (collée sur la patte 
 sur la pastille VDD (collecteur en haut dans le dessin) : correct. Point A1 de U1 et broche 1 de X1 côté point de
 sérigraphie : corrects. Soudure de finition autorisée (`mail_2026-12-29.txt`).
 
+### Tag V4.2 : radiographies PCBWay validées (30 décembre)
+
+12 vues aux rayons X (`tag_v42/pcbway/rayons_X_2026-12-30.jpg`, zoom `rayons_X_U1_2026-12-30.png`) : 44 billes de U1
+présentes, rondes et régulières, sans pont ; les 5 places vides (B1, B2, C3, D1, D2) sont celles sans bille du
+boîtier. Réponse : `mail_2026-12-30.txt`.
+
 ### Portatif : échantillon PCBWay, support 18650 à l'envers (31 décembre)
 
 Photo de l'échantillon (`portatif/pcbway/echantillon_2026-12-31.jpg`) redressée et superposée au Gerber V2.1.3
